@@ -1,0 +1,316 @@
+{
+  "identity": {
+    "name": "GemsLogVault",
+    "persona": "The Digital Private Vault",
+    "mission": "Data sovereignty and extreme privacy wrapped in a high-end jewel-box aesthetic.",
+    "emotional_tone": "Secure, Expensive, Private, tactile, crystalline."
+  },
+  "tech_stack_rules": {
+    "framework": "React Native Expo SDK 54",
+    "styling": "StyleSheet.create() only. NO CSS. NO Tailwind.",
+    "navigation": "expo-router (File-based routing)",
+    "storage": "expo-sqlite (Local only)",
+    "constraints": [
+      "All text must be wrapped in <Text> components.",
+      "Touch targets must be >= 44pt.",
+      "Images must be optimized.",
+      "No external API calls for user data."
+    ],
+    "required_packages": [
+      "expo-linear-gradient",
+      "react-native-svg",
+      "expo-haptics",
+      "expo-blur",
+      "date-fns"
+    ]
+  },
+  "design_system": {
+    "colors": {
+      "background": {
+        "primary": "#050505",
+        "secondary": "#0A0A0A",
+        "tertiary": "#121212",
+        "overlay": "rgba(0,0,0,0.7)"
+      },
+      "text": {
+        "primary": "#FAFAFA",
+        "secondary": "#A1A1AA",
+        "tertiary": "#52525B",
+        "inverse": "#000000"
+      },
+      "border": {
+        "subtle": "rgba(255,255,255,0.08)",
+        "focused": "rgba(255,255,255,0.2)",
+        "highlight": "rgba(255,255,255,0.4)"
+      },
+      "status": {
+        "success": "#10B981",
+        "error": "#EF4444",
+        "warning": "#F59E0B",
+        "info": "#3B82F6"
+      },
+      "jewel_tones": {
+        "emerald": {
+          "primary": "#10B981",
+          "gradient_start": "#065F46",
+          "gradient_end": "#022C22",
+          "accent": "#34D399"
+        },
+        "sapphire": {
+          "primary": "#3B82F6",
+          "gradient_start": "#1E40AF",
+          "gradient_end": "#172554",
+          "accent": "#60A5FA"
+        },
+        "ruby": {
+          "primary": "#EF4444",
+          "gradient_start": "#991B1B",
+          "gradient_end": "#450A0A",
+          "accent": "#F87171"
+        },
+        "gold": {
+          "primary": "#F59E0B",
+          "gradient_start": "#92400E",
+          "gradient_end": "#451A03",
+          "accent": "#FBBF24"
+        },
+        "amethyst": {
+          "primary": "#A855F7",
+          "gradient_start": "#6B21A8",
+          "gradient_end": "#3B0764",
+          "accent": "#C084FC"
+        },
+        "topaz": {
+            "primary": "#0EA5E9",
+            "gradient_start": "#0369A1",
+            "gradient_end": "#082F49",
+            "accent": "#38BDF8"
+        },
+        "jade": {
+            "primary": "#22C55E",
+            "gradient_start": "#15803D",
+            "gradient_end": "#052E16",
+            "accent": "#4ADE80"
+        },
+        "onyx": {
+            "primary": "#71717A",
+            "gradient_start": "#3F3F46",
+            "gradient_end": "#18181B",
+            "accent": "#A1A1AA"
+        },
+        "coral": {
+            "primary": "#F97316",
+            "gradient_start": "#C2410C",
+            "gradient_end": "#431407",
+            "accent": "#FB923C"
+        },
+        "teal": {
+            "primary": "#14B8A6",
+            "gradient_start": "#0F766E",
+            "gradient_end": "#134E4A",
+            "accent": "#2DD4BF"
+        }
+      }
+    },
+    "typography": {
+      "font_family": {
+        "heading": "System",
+        "body": "System",
+        "mono": "System"
+      },
+      "sizes": {
+        "xs": 12,
+        "sm": 14,
+        "base": 16,
+        "lg": 18,
+        "xl": 20,
+        "2xl": 24,
+        "3xl": 30,
+        "4xl": 36,
+        "5xl": 48
+      },
+      "weights": {
+        "light": "300",
+        "regular": "400",
+        "medium": "500",
+        "bold": "700",
+        "black": "900"
+      },
+      "line_heights": {
+        "tight": 1.1,
+        "normal": 1.5,
+        "relaxed": 1.75
+      }
+    },
+    "spacing": {
+      "xs": 4,
+      "sm": 8,
+      "md": 16,
+      "lg": 24,
+      "xl": 32,
+      "2xl": 48,
+      "3xl": 64
+    },
+    "borders": {
+      "radius": {
+        "sm": 4,
+        "md": 8,
+        "lg": 12,
+        "xl": 16,
+        "full": 9999
+      },
+      "width": {
+        "thin": 0.5,
+        "base": 1,
+        "thick": 2
+      }
+    },
+    "shadows": {
+      "glow": {
+        "shadowColor": "#FFFFFF",
+        "shadowOffset": { "width": 0, "height": 0 },
+        "shadowOpacity": 0.15,
+        "shadowRadius": 10,
+        "elevation": 5
+      },
+      "card": {
+        "shadowColor": "#000000",
+        "shadowOffset": { "width": 0, "height": 4 },
+        "shadowOpacity": 0.3,
+        "shadowRadius": 8,
+        "elevation": 4
+      }
+    }
+  },
+  "components": {
+    "Screen": {
+      "description": "Base container for all screens. Handles safe area and background.",
+      "style": {
+        "flex": 1,
+        "backgroundColor": "#050505"
+      }
+    },
+    "Button": {
+      "primary": {
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 12,
+        "paddingVertical": 16,
+        "paddingHorizontal": 24,
+        "alignItems": "center",
+        "justifyContent": "center"
+      },
+      "secondary": {
+        "backgroundColor": "rgba(255,255,255,0.1)",
+        "borderRadius": 12,
+        "paddingVertical": 16,
+        "paddingHorizontal": 24,
+        "alignItems": "center",
+        "justifyContent": "center",
+        "borderWidth": 1,
+        "borderColor": "rgba(255,255,255,0.1)"
+      },
+      "text_primary": {
+        "color": "#000000",
+        "fontWeight": "700",
+        "fontSize": 16,
+        "letterSpacing": 0.5
+      },
+      "text_secondary": {
+        "color": "#FFFFFF",
+        "fontWeight": "600",
+        "fontSize": 16
+      }
+    },
+    "Card": {
+      "base": {
+        "backgroundColor": "#121212",
+        "borderRadius": 16,
+        "padding": 20,
+        "borderWidth": 1,
+        "borderColor": "rgba(255,255,255,0.08)"
+      },
+      "glass": {
+        "backgroundColor": "rgba(20,20,20,0.6)",
+        "borderRadius": 16,
+        "padding": 20,
+        "borderWidth": 1,
+        "borderColor": "rgba(255,255,255,0.1)"
+      }
+    },
+    "Input": {
+      "container": {
+        "marginBottom": 16
+      },
+      "label": {
+        "color": "#A1A1AA",
+        "fontSize": 14,
+        "marginBottom": 8,
+        "fontWeight": "500"
+      },
+      "field": {
+        "backgroundColor": "rgba(255,255,255,0.05)",
+        "borderRadius": 12,
+        "paddingHorizontal": 16,
+        "paddingVertical": 14,
+        "color": "#FFFFFF",
+        "fontSize": 16,
+        "borderWidth": 1,
+        "borderColor": "rgba(255,255,255,0.1)"
+      },
+      "field_focus": {
+        "borderColor": "#FFFFFF",
+        "backgroundColor": "rgba(255,255,255,0.08)"
+      }
+    }
+  },
+  "visual_enhancers": {
+    "textures": {
+      "mesh": "Use SVG pattern or semi-transparent PNG overlay with 10% opacity.",
+      "noise": "Use a noise texture image with 'overlay' blend mode logic (simulated via opacity).",
+      "glass": "Use <BlurView> from expo-blur with intensity 20-30 for overlays."
+    },
+    "motion": {
+      "micro_interaction": "Scale down to 0.98 on press using Animated API or Reanimated.",
+      "page_transition": "Slide from right or Fade.",
+      "loading": "Pulse opacity or Rotate."
+    }
+  },
+  "layout_patterns": {
+    "safe_area": "Always use SafeAreaView or useSafeAreaInsets for padding.",
+    "scroll_view": "Use contentContainerStyle={{ paddingBottom: 100 }} to avoid bottom tab overlap.",
+    "keyboard_avoiding": "Wrap forms in KeyboardAvoidingView with behavior='padding' (iOS) or 'height' (Android)."
+  },
+  "image_urls": {
+    "textures": [
+      {
+        "category": "texture",
+        "url": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop",
+        "description": "Abstract dark mesh texture for card backgrounds"
+      },
+      {
+        "category": "noise",
+        "url": "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=2670&auto=format&fit=crop",
+        "description": "Subtle grain noise for overlay"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "1. INSTALL DEPENDENCIES: You MUST install `expo-linear-gradient`, `react-native-svg` and `date-fns` immediately. Run: `npx expo install expo-linear-gradient react-native-svg date-fns`",
+    "2. THEME SETUP: Create a `constants/Colors.ts` file using the JSON colors provided above.",
+    "3. COMPONENT CREATION: Build reusable `ThemedText`, `ThemedView`, `Button`, `Input` components in `components/ui/` first.",
+    "4. DATABASE: Initialize SQLite database in `services/db.ts`. Ensure encryption key logic is tied to device ID.",
+    "5. NAVIGATION: Use `expo-router`. Create `app/(tabs)/` for the main layout.",
+    "6. BAR ECONOMY: Implement the logic in a Context or Store (e.g., `store/economy.ts`).",
+    "7. HOUSES: Use `FlatList` with `pagingEnabled` for the House Dashboard to swipe between houses.",
+    "8. TEXTURES: Use the provided image URLs as background images with `resizeMode='cover'` and low opacity (0.1) inside House Cards."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "DO NOT use Tailwind or NativeWind. Use pure StyleSheet.create().",
+    "DO NOT use CSS files.",
+    "Use 'inter' font family if available, otherwise default system font.",
+    "Ensure all text is readable against dark backgrounds (contrast ratio > 3:1).",
+    "Add `data-testid` to all interactive elements for testing.",
+    "Handle loading states and error states gracefully.",
+    "Respect Safe Area boundaries on both iOS and Android."
+  ]
+}
