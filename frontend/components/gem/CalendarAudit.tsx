@@ -17,7 +17,7 @@ interface Props {
 
 function padStart(n: number) { return String(n).padStart(2, '0'); }
 
-export default function CalendarAudit({ gemId, accent }: Props) {
+export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequencyDetails, defaultAmount }: Props) {
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today);
   const [logs, setLogs] = useState<GemLog[]>([]);
