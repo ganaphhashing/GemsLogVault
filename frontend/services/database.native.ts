@@ -77,6 +77,10 @@ async function initDB(db: SQLite.SQLiteDatabase) {
     );
   `);
   await db.runAsync('INSERT OR IGNORE INTO wallet (id, balance, reserved) VALUES (1, 50, 0)');
+  // Schema migration: add frequency_details for existing databases
+  try {
+    await db.execAsync(`ALTER TABLE gems ADD COLUMN frequency_details TEXT NOT NULL DEFAULT ''`);
+  } catch { /* Column already exists — safe to ignore */ }
 }
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
