@@ -78,7 +78,8 @@ export default function NewGemScreen() {
           Alert.alert('No Bars', 'You need at least 1 Bar to create a Gem. Purchase more in the Wallet tab.');
           return;
         }
-        const result = await createDraftGem(houseIdNum, name.trim(), description, amountNum, frequency, startDate, notes);
+        const freqDetails = frequency === 'select_days' ? selectedDays.join(',') : '';
+        const result = await createDraftGem(houseIdNum, name.trim(), description, amountNum, frequency, freqDetails, startDate, notes);
         if (!result.gem) { Alert.alert('Error', result.error || 'Failed to create gem.'); return; }
         await refreshGems(houseIdNum);
         await refreshWallet();
