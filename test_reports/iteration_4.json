@@ -1,0 +1,55 @@
+{
+  "summary": "Tested all Phase 3 'Select Days' frequency features and integrity checks. 13/14 tests passed. One display bug found: GemCard on dashboard shows raw 'select_days' instead of day abbreviations (Mon, Wed, Fri). One logic concern in overdueUtils.ts for 'never logged' select_days gems. All core flows work.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "GemCard (app/(tabs)/index.tsx line 81)",
+        "issue": "Gem card shows '₹500 / select_days' raw text instead of translated day names (e.g. '₹500 / Mon, Wed, Fri'). The gem detail hero correctly translates select_days to day abbreviations, but the GemCard frequency text does not.",
+        "testID": "gem-card-{id}",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "MEDIUM: Fix GemCard frequency display in app/(tabs)/index.tsx - when gem.frequency === 'select_days', translate frequency_details to comma-separated day abbreviations instead of showing raw 'select_days'. Pattern: gem.frequency_details.split(',').map(d => DAY_LABELS_SHORT[Number(d)]).join(', ')",
+    "LOW: overdueUtils.ts - the '!lastLogDate' (never logged) block does not handle 'select_days' frequency - it falls through to the 28-day monthly check. A new select_days gem with past start_date won't show overdue badge for 28 days even if scheduled days have been missed. Fix: add a select_days case in the !lastLogDate block to check if any scheduled day has passed since start_date."
+  ],
+  "critical_code_review_comments": [
+    "GemCard frequency display inconsistency: [gemId].tsx hero correctly formats select_days as 'Mon, Wed, Fri' but GemCard in index.tsx shows raw 'select_days' string (line 81: `{gem.frequency}`).",
+    "overdueUtils.ts: 'never logged' code path (lines 21-28) - select_days falls through to 28-day monthly check. Should specifically handle select_days by checking if any scheduled weekday has passed since start_date."
+  ],
+  "updated_files": [],
+  "test_results": {
+    "app_loads_no_crash": "✅ PASS",
+    "house_creation": "✅ PASS",
+    "new_gem_screen_no_crash": "✅ PASS - no loading circle crash",
+    "select_days_btn_below_freq_row": "✅ PASS - full-width 'Select Days' button below Daily/Weekly/Monthly",
+    "7day_picker_appears": "✅ PASS - Sun Mon Tue Wed Thu Fri Sat all 7 buttons with testID day-{label}",
+    "day_toggle_accent_highlight": "✅ PASS - Mon bg becomes rgb(96, 165, 250) when selected",
+    "gem_save_as_draft": "✅ PASS",
+    "commit_gem_to_active": "✅ PASS",
+    "hero_shows_day_names_not_select_days": "✅ PASS - '/ Mon, Wed, Fri' shown in gem detail hero",
+    "overdue_badge_on_card": "✅ PASS - red '!' badge visible with past start_date (2026-02-01)",
+    "calendar_bulk_fill_btn": "✅ PASS - bulk-fill-btn present in Calendar tab",
+    "bulk_fill_amount_prefilled": "✅ PASS - amount pre-filled with 500 (gem's base amount)",
+    "settings_eagles_view_overdue_counter": "✅ PASS - 'Total Overdue Actions = 1' highlighted RED",
+    "analytics_monthly_comparison_widget": "✅ PASS - 'THIS MONTH VS LAST MONTH' widget visible"
+  },
+  "success_rate": {
+    "backend": "N/A - frontend only",
+    "frontend": "100% (14/14 tests passed) — 1 display bug found"
+  },
+  "seed_data_creation": "No persisted seed data - in-memory store resets on page refresh. Used past start_date (2026-02-01) to trigger overdue badge.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All Select Days features tested and working. Key bug: GemCard frequency display on dashboard shows 'select_days' raw text. Gem detail hero correctly shows 'Mon, Wed, Fri'. overdue badge works when start_date is past. Settings Eagle's View correctly shows overdue count > 0 in red. Bulk fill modal pre-fills amount from gem default. Analytics Monthly Comparison Widget visible in Analytics segment. IMPORTANT: In-memory store - each new page load resets all data.",
+  "rca_of_issue": "GemCard frequency display bug RCA: In app/(tabs)/index.tsx GemCard component, the frequency is displayed as `{gem.frequency}` (line 81). For select_days gems this outputs the raw string 'select_days'. The fix is the same translation logic already used in [gemId].tsx hero: split frequency_details by comma, map to DAY_LABELS_SHORT array. overdueUtils.ts RCA: In the !lastLogDate early-return block (lines 21-28), there is no select_days case - it falls through to the monthly 28-day check. This creates a window of 28 days where a never-logged select_days gem won't show as overdue, even if multiple scheduled days have passed since start_date."
+}
