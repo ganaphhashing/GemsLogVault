@@ -108,12 +108,13 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 ### Phase 3 — Advanced Features (Completed — Feb 2026)
 - **Crash Fix**: gem/[gemId].tsx loading screen crash (try/finally in loadGem)
-- **Overdue Badge**: Red `!` badge on Gem Cards for overdue active gems (daily/weekly/monthly logic)
-- **Monthly Comparison Widget**: "This Month vs Last Month" with % change + color-coded arrows (green=less, red=more)
-- **Bulk Date Log Entry**: "Bulk" button in calendar → fills all unlogged days in a date range
-- **Multi-House PDF Export**: 📤 button on dashboard → single PDF covering all houses/gems
+- **Select Days Frequency**: Full weekday picker (Sun–Sat) in New/Edit Gem form. `frequency_details` column added to all 3 DB files with safe migration. GemCard + Detail Hero show "Mon, Wed, Fri" not raw key.
+- **Overdue Badge**: Red `!` badge on Gem Cards — daily/weekly/monthly/select_days aware. Clears on ⚡ Quick-Log.
+- **Monthly Comparison Widget**: "This Month vs Last Month" with ↑↓ arrows + % change in Analytics tab
+- **Bulk Date Log Entry**: "Bulk" button in Calendar header. Pre-fills base amount. For select_days gems, only fills scheduled weekdays. Free (0 bars).
+- **Multi-House PDF Export**: 📤 button on dashboard → single PDF covering all houses/gems. Frequency shown as day names in PDF.
 - **Eagle's View Settings**: "Total Overdue Actions" counter in Settings (red when >0)
-- **DB Helper**: getLastLogDates(gem_ids) added to all 3 DB files
+- **DB Helpers**: `getLastLogDates(gem_ids)` added to all 3 DB files
 
 ---
 
@@ -121,7 +122,7 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 - **wallet**: id, balance, reserved
 - **houses**: id (1-15), name, theme_index, created_at
-- **gems**: id, house_id, gem_index (1-50), name, description, status (draft/active/stopped), amount, frequency (daily/weekly/monthly), start_date, notes, legacy_balance, committed_at, created_at, updated_at
+- **gems**: id, house_id, gem_index (1-50), name, description, status (draft/active/stopped), amount, frequency (daily/weekly/monthly/**select_days**), **frequency_details**, start_date, notes, legacy_balance, committed_at, created_at, updated_at
 - **gem_logs**: id, gem_id, log_date, amount, notes, created_at
 - **audit_log**: id, gem_id, action, details, timestamp
 - **metadata**: key, value (db_hmac, db_signed_at)
