@@ -37,10 +37,15 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
   const handleCancelDraft = () =>
     Alert.alert('Cancel Draft', 'Release this draft? The reserved Bar will be returned.', [
       { text: 'Keep', style: 'cancel' },
-      { text: 'Cancel Draft', style: 'destructive', onPress: () => run(async () => {
-        await cancelDraftGem(gem.id);
+      { text: 'Cancel Draft', style: 'destructive', onPress: async () => {
+        setBusy(true);
+        try {
+          await cancelDraftGem(gem.id);
+          await refreshWallet();
+          await refreshGems(gem.house_id);
+        } finally { setBusy(false); }
         router.back();
-      })},
+      }},
     ]);
 
   const handleStop = () => run(() => stopGem(gem.id));
@@ -52,10 +57,15 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
   const handleDelete = () =>
     Alert.alert('Delete Gem', 'This action is irreversible. All logs will be lost.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => run(async () => {
-        await deleteGem(gem.id);
+      { text: 'Delete', style: 'destructive', onPress: async () => {
+        setBusy(true);
+        try {
+          await deleteGem(gem.id);
+          await refreshWallet();
+          await refreshGems(gem.house_id);
+        } finally { setBusy(false); }
         router.back();
-      })},
+      }},
     ]);
 
   if (busy) return <ActivityIndicator color={themeAccent} style={{ padding: 20 }} />;
