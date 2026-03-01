@@ -48,6 +48,9 @@ export default function NewGemScreen() {
           setDescription(g.description);
           setAmount(String(g.amount));
           setFrequency(g.frequency);
+          if (g.frequency === 'select_days' && g.frequency_details) {
+            setSelectedDays(g.frequency_details.split(',').map(Number).filter(d => !isNaN(d)));
+          }
           setStartDate(g.start_date || new Date().toISOString().split('T')[0]);
           setNotes(g.notes);
         }
