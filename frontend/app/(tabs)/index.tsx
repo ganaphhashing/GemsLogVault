@@ -131,6 +131,9 @@ export default function HouseDashboard() {
     setLocalGems(g);
     const logged = await getTodayLoggedGems(houseId);
     setTodayLogged(logged);
+    const activeIds = g.filter(gem => gem.status === 'active').map(gem => gem.id);
+    const dates = await getLastLogDates(activeIds);
+    setLastLogDates(dates);
   }, []);
 
   useEffect(() => {
