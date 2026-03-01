@@ -1,0 +1,43 @@
+{
+  "summary": "GemsLogVault final regression test (iteration 5). Verified both bug fixes from iteration_4: (1) GemCard now shows 'Mon, Wed, Fri' instead of raw 'select_days', (2) overdueUtils never-logged select_days path correctly shows overdue badge immediately. All 11 test scenarios passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Minor: After clicking 'Commit Gem' on the gem detail page and returning immediately via gem-back-btn, the status badge in the hero briefly showed DRAFT before updating to ACTIVE. This is a transient rendering issue - the GemCard on the dashboard correctly shows ACTIVE on return. Not a blocking bug.",
+    "House creation modal 'Create' button can be outside viewport on 375x667 screens - requires JS click workaround in tests. Pre-existing design issue noted in iteration_3."
+  ],
+  "updated_files": [],
+  "test_results": {
+    "app_loads_no_crash": "✅ PASS - Dashboard loads correctly",
+    "house_creation": "✅ PASS - House modal creates successfully",
+    "new_gem_select_days_btn": "✅ PASS - Select Days button and full-width layout works",
+    "day_picker_mon_wed_fri": "✅ PASS - Day picker shows all 7 days; Mon, Wed, Fri selected with accent highlight",
+    "gem_save_draft": "✅ PASS - Gem saved as draft",
+    "gemcard_shows_day_names_not_select_days": "✅ PASS (BUG FIX VERIFIED) - GemCard shows '₹750 / Mon, Wed, Fri' NOT 'select_days'",
+    "commit_gem_to_active": "✅ PASS - Commit Gem button works, gem becomes ACTIVE",
+    "overdue_badge_never_logged_select_days": "✅ PASS (BUG FIX VERIFIED) - Red '!' badge appears immediately on never-logged select_days gem with past start_date (overdueUtils fix working)",
+    "gem_detail_hero_shows_day_names": "✅ PASS - Hero shows '₹750.00 / Mon, Wed, Fri' with ACTIVE badge",
+    "analytics_monthly_comparison_widget": "✅ PASS - 'THIS MONTH VS LAST MONTH' widget visible in Analytics tab",
+    "calendar_bulk_fill_amount_prefilled": "✅ PASS - Bulk Fill modal opens with amount=750 pre-filled (base gem amount)",
+    "settings_eagles_view_overdue_counter": "✅ PASS - EAGLE'S VIEW section shows 'Total Overdue Actions = 1' highlighted in red"
+  },
+  "success_rate": {
+    "backend": "N/A - frontend only",
+    "frontend": "100% (12/12 tests passed)"
+  },
+  "seed_data_creation": "No persisted seed data - in-memory store resets on page refresh. Used start_date=2025-01-01 to ensure select_days overdueUtils never-logged path triggers correctly.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All features working correctly after bug fixes. Key fix 1: GemCard (index.tsx line 82-84) now maps frequency_details digits to ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] array. Key fix 2: overdueUtils.ts !lastLogDate block now has select_days case that looks back 14 days for any missed scheduled day. Both verified passing. No regression issues found.",
+  "rca_of_issue": "Both bugs from iteration_4 are fixed and verified: (1) GemCard bug was that gem.frequency was rendered as raw text 'select_days'. Fix: conditional check for select_days frequency with frequency_details.split(',').map to day name array. (2) overdueUtils never-logged select_days fell through to 28-day monthly check. Fix: new select_days case in !lastLogDate branch iterates back 14 days to find if any scheduled weekday occurred since start_date."
+}
