@@ -107,23 +107,42 @@ export default function HouseDashboard() {
   const { wallet, houses, gems, selectedHouseId, dbIntegrity, loading,
     setSelectedHouse, createHouseAction, deleteHouseAction, refreshGems } = useApp();
   const [localGems, setLocalGems] = useState<Gem[]>([]);
+  const [todayLogged, setTodayLogged] = useState<Set<number>>(new Set());
+  const [searchQuery, setSearchQuery] = useState('');
   const [showAddHouse, setShowAddHouse] = useState(false);
   const [houseName, setHouseName] = useState('');
   const [houseTheme, setHouseTheme] = useState(0);
   const [creating, setCreating] = useState(false);
 
+  const loadHouseData = useCallback(async (houseId: number) => {
+    const g = await getGems(houseId);
+    setLocalGems(g);
+    const logged = await getTodayLoggedGems(houseId);
+    setTodayLogged(logged);
+  }, []);
+
   useEffect(() => {
     if (selectedHouseId) {
-      getGems(selectedHouseId).then(setLocalGems);
+      loadHouseData(selectedHouseId);
     } else {
       setLocalGems([]);
+      setTodayLogged(new Set());
     }
   }, [selectedHouseId, gems]);
 
+  const handleQuickLog = useCallback((gemId: number) => {
+    setTodayLogged(prev => new Set([...prev, gemId]));
+  }, []);
+
   const handleSelectHouse = useCallback((id: number) => {
     setSelectedHouse(id);
-    getGems(id).then(setLocalGems);
-  }, [setSelectedHouse]);
+    loadHouseData(id);
+    setSearchQuery('');
+  }, [setSelectedHouse, loadHouseData]);
+
+  const filteredGems = searchQuery.trim()
+    ? localGems.filter(g => g.name.toLowerCase().includes(searchQuery.toLowerCase()))
+    : localGems;
 
   const handleAddHouse = async () => {
     if (!houseName.trim()) return;
