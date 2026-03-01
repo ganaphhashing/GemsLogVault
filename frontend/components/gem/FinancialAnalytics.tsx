@@ -231,19 +231,6 @@ const styles = StyleSheet.create({
 });
 
 
-interface Props {
-  gemId: number;
-  gemName: string;
-  gemAmount: number;
-  gemFrequency: string;
-  legacyBalance: number;
-  accent: string;
-}
-
-type RangeType = 'weekly' | 'monthly' | 'custom';
-
-export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequency, legacyBalance, accent }: Props) {
-  const [range, setRange] = useState<RangeType>('monthly');
   const [logs, setLogs] = useState<GemLog[]>([]);
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
