@@ -420,8 +420,13 @@ const styles = StyleSheet.create({
   statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, borderWidth: 1 },
   statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
   gemName: { fontSize: 17, fontWeight: '700', letterSpacing: -0.3 },
+  gemBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   gemAmount: { fontSize: 15, fontWeight: '700' },
   gemFreq: { fontSize: 12, fontWeight: '400', color: 'rgba(255,255,255,0.5)' },
+  quickLogBtn: {
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, borderWidth: 1, minWidth: 72, alignItems: 'center',
+  },
+  quickLogText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
   legacyBadge: { color: 'rgba(255,255,255,0.4)', fontSize: 11, marginTop: 2 },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 40 },
   emptyEmoji: { fontSize: 48 },
