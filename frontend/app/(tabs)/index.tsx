@@ -13,7 +13,9 @@ import GradientCard from '../../components/ui/GradientCard';
 import BarMeter from '../../components/ui/BarMeter';
 import { THEMES } from '../../constants/Themes';
 import { Colors } from '../../constants/Colors';
-import { Gem, getGems, upsertGemLog, getTodayLoggedGems } from '../../services/database';
+import { Gem, getGems, upsertGemLog, getTodayLoggedGems, getLastLogDates } from '../../services/database';
+import { exportAllHousesPDF } from '../../services/pdfExport';
+import { isGemOverdue } from '../../utils/overdueUtils';
 
 const STATUS_COLORS: Record<string, string> = {
   active: Colors.status.active,
