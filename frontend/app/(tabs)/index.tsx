@@ -24,10 +24,11 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 function GemCard({
-  gem, themeIndex, onPress, isLoggedToday, onQuickLog,
+  gem, themeIndex, onPress, isLoggedToday, onQuickLog, isOverdue,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   isLoggedToday: boolean; onQuickLog: (id: number) => void;
+  isOverdue: boolean;
 }) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const scale = useRef(new Animated.Value(1)).current;
