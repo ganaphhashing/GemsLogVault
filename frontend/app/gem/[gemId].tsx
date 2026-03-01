@@ -136,7 +136,13 @@ export default function GemDetailScreen() {
           <OriginalIntent gem={gem} accent={theme.accent} />
         )}
         {activeSegment === 'calendar' && (
-          <CalendarAudit gemId={gem.id} accent={theme.accent} />
+          <CalendarAudit
+            gemId={gem.id}
+            accent={theme.accent}
+            gemFrequency={gem.frequency}
+            gemFrequencyDetails={gem.frequency_details}
+            defaultAmount={gem.amount}
+          />
         )}
       </ScrollView>
     </SafeAreaView>

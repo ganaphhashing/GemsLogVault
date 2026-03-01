@@ -33,6 +33,12 @@ export default function NewGemScreen() {
 
   const houseIdNum = Number(houseId);
 
+  const toggleDay = (idx: number) => {
+    setSelectedDays(prev =>
+      prev.includes(idx) ? prev.filter(d => d !== idx) : [...prev, idx].sort((a, b) => a - b)
+    );
+  };
+
   useEffect(() => {
     if (isEdit && gemId) {
       getGem(Number(gemId)).then(g => {
