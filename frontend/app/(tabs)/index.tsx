@@ -78,7 +78,11 @@ function GemCard({
             <View style={styles.gemBottom}>
               <Text style={[styles.gemAmount, { color: theme.accent }]}>
                 ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
-                <Text style={styles.gemFreq}> / {gem.frequency}</Text>
+                <Text style={styles.gemFreq}>
+                  {gem.frequency === 'select_days' && gem.frequency_details
+                    ? ` / ${gem.frequency_details.split(',').map((d: string) => ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][Number(d)]).filter(Boolean).join(', ')}`
+                    : ` / ${gem.frequency}`}
+                </Text>
               </Text>
               {gem.status === 'active' && (
                 <TouchableOpacity
