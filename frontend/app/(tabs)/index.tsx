@@ -400,8 +400,19 @@ const styles = StyleSheet.create({
   houseBarBtnText: { color: Colors.text.secondary, fontSize: 12, fontWeight: '600' },
   houseBarBtnDanger: { paddingVertical: 5, paddingHorizontal: 12, borderRadius: 8, backgroundColor: 'rgba(239,68,68,0.12)' },
   houseBarBtnDangerText: { color: Colors.status.error, fontSize: 12, fontWeight: '600' },
+  searchRow: {
+    flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 8, marginBottom: 4,
+    backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12,
+    borderWidth: 1, borderColor: Colors.border.subtle,
+    paddingHorizontal: 12,
+  },
+  searchInput: {
+    flex: 1, paddingVertical: 10, color: Colors.text.primary, fontSize: 14,
+  },
+  searchCount: {
+    color: Colors.text.tertiary, fontSize: 12, paddingLeft: 8,
+  },
   gemList: { padding: 16, gap: 12, paddingBottom: 100 },
-  gemCardWrap: {},
   gemCard: { minHeight: 110 },
   gemCardInner: { padding: 16, gap: 6 },
   gemCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
