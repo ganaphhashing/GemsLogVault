@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import { getGems, getLogsForGem, getAudit, Gem, GemLog, AuditEntry } from '../../../services/database';
+import { getDeviceFingerprint } from '../../../services/crypto';
 import { THEMES } from '../../../constants/Themes';
 import { Colors } from '../../../constants/Colors';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
 
 function SectionTitle({ title }: { title: string }) {
   return <Text style={styles.sectionTitle}>{title}</Text>;
