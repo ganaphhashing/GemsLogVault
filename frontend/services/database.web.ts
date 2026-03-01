@@ -1,0 +1,131 @@
+// Web stub for database service — expo-sqlite is native-only
+// This in-memory implementation allows the web preview to work
+
+export interface Wallet { balance: number; reserved: number; }
+export interface House { id: number; name: string; theme_index: number; created_at: number; }
+export interface Gem {
+  id: number; house_id: number; gem_index: number; name: string;
+  description: string; status: 'draft' | 'active' | 'stopped';
+  amount: number; frequency: 'daily' | 'weekly' | 'monthly';
+  start_date: string; notes: string; legacy_balance: number;
+  committed_at: number | null; created_at: number; updated_at: number;
+}
+export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; created_at: number; }
+export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
+
+let _wallet: Wallet = { balance: 50, reserved: 0 };
+let _houses: House[] = [];
+let _gems: Gem[] = [];
+let _logs: GemLog[] = [];
+let _audit: AuditEntry[] = [];
+let _nextGemId = 1;
+let _nextLogId = 1;
+let _nextAuditId = 1;
+
+export async function getDB(): Promise<any> { return {}; }
+export async function getWallet(): Promise<Wallet> { return { ..._wallet }; }
+export async function updateWallet(balance: number, reserved: number): Promise<void> { _wallet = { balance, reserved }; }
+export async function getHouses(): Promise<House[]> { return [..._houses]; }
+export async function createHouse(name: string, theme_index: number): Promise<House | null> {
+  if (_houses.length >= 15) return null;
+  const ids = _houses.map(h => h.id);
+  let nextId = 1;
+  for (let i = 1; i <= 15; i++) { if (!ids.includes(i)) { nextId = i; break; } }
+  const h: House = { id: nextId, name, theme_index, created_at: Date.now() };
+  _houses.push(h);
+  return h;
+}
+export async function updateHouse(id: number, name: string, theme_index: number): Promise<void> {
+  const h = _houses.find(h => h.id === id);
+  if (h) { h.name = name; h.theme_index = theme_index; }
+}
+export async function deleteHouse(id: number): Promise<{ success: boolean; message: string }> {
+  const gems = _gems.filter(g => g.house_id === id);
+  if (gems.length > 0) return { success: false, message: `Cannot delete: ${gems.length} gem(s) still exist.` };
+  _houses = _houses.filter(h => h.id !== id);
+  return { success: true, message: 'House deleted.' };
+}
+export async function getGems(house_id: number): Promise<Gem[]> {
+  return _gems.filter(g => g.house_id === house_id).sort((a, b) =>
+    (b.committed_at || b.created_at) - (a.committed_at || a.created_at));
+}
+export async function getGem(id: number): Promise<Gem | null> { return _gems.find(g => g.id === id) ?? null; }
+export async function getSmallestGemIndex(house_id: number): Promise<number> {
+  const indices = _gems.filter(g => g.house_id === house_id).map(g => g.gem_index);
+  for (let i = 1; i <= 50; i++) { if (!indices.includes(i)) return i; }
+  return -1;
+}
+export async function createDraftGem(house_id: number, name: string, description: string, amount: number, frequency: 'daily'|'weekly'|'monthly', start_date: string, notes: string): Promise<{ gem: Gem | null; error?: string }> {
+  const gemIndex = await getSmallestGemIndex(house_id);
+  if (gemIndex === -1) return { gem: null, error: 'House is full.' };
+  if (_wallet.balance < 1) return { gem: null, error: 'Not enough Bars.' };
+  _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved + 1 };
+  const gem: Gem = { id: _nextGemId++, house_id, gem_index: gemIndex, name, description, status: 'draft', amount, frequency, start_date, notes, legacy_balance: 0, committed_at: null, created_at: Date.now(), updated_at: Date.now() };
+  _gems.push(gem);
+  return { gem };
+}
+export async function commitDraftGem(id: number): Promise<void> {
+  const g = _gems.find(g => g.id === id);
+  if (g) { g.status = 'active'; g.committed_at = Date.now(); g.updated_at = Date.now(); }
+  _wallet = { balance: _wallet.balance, reserved: Math.max(0, _wallet.reserved - 1) };
+}
+export async function cancelDraftGem(id: number): Promise<void> {
+  _wallet = { balance: _wallet.balance + 1, reserved: Math.max(0, _wallet.reserved - 1) };
+  _gems = _gems.filter(g => g.id !== id);
+}
+export async function editGem(id: number, name: string, description: string, amount: number, frequency: 'daily'|'weekly'|'monthly', start_date: string, notes: string): Promise<{ success: boolean; error?: string }> {
+  if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
+  const g = _gems.find(g => g.id === id);
+  if (g) { Object.assign(g, { name, description, amount, frequency, start_date, notes, updated_at: Date.now() }); }
+  _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
+  return { success: true };
+}
+export async function stopGem(id: number): Promise<void> {
+  const g = _gems.find(g => g.id === id);
+  if (g) { g.status = 'stopped'; g.updated_at = Date.now(); }
+}
+export async function renewGem(id: number): Promise<{ success: boolean; error?: string }> {
+  if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
+  const g = _gems.find(g => g.id === id);
+  if (g) { g.status = 'active'; g.updated_at = Date.now(); }
+  _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
+  return { success: true };
+}
+export async function deleteGem(id: number): Promise<void> {
+  const gem = _gems.find(g => g.id === id);
+  if (gem?.status === 'draft') _wallet = { balance: _wallet.balance + 1, reserved: Math.max(0, _wallet.reserved - 1) };
+  _gems = _gems.filter(g => g.id !== id);
+  _logs = _logs.filter(l => l.gem_id !== id);
+  _audit = _audit.filter(a => a.gem_id !== id);
+}
+export async function getLogsForGem(gem_id: number): Promise<GemLog[]> { return _logs.filter(l => l.gem_id === gem_id); }
+export async function getLogsForRange(gem_id: number, startDate: string, endDate: string): Promise<GemLog[]> {
+  return _logs.filter(l => l.gem_id === gem_id && l.log_date >= startDate && l.log_date <= endDate);
+}
+export async function upsertGemLog(gem_id: number, log_date: string, amount: number, notes: string): Promise<void> {
+  const existing = _logs.find(l => l.gem_id === gem_id && l.log_date === log_date);
+  if (existing) { existing.amount = amount; existing.notes = notes; }
+  else _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, created_at: Date.now() });
+}
+export async function deleteGemLog(id: number): Promise<void> { _logs = _logs.filter(l => l.id !== id); }
+export async function addAudit(gem_id: number, action: string, details: string): Promise<void> {
+  _audit.push({ id: _nextAuditId++, gem_id, action, details, timestamp: Date.now() });
+}
+export async function getAudit(gem_id: number): Promise<AuditEntry[]> {
+  return _audit.filter(a => a.gem_id === gem_id).sort((a, b) => b.timestamp - a.timestamp);
+}
+export async function getMeta(key: string): Promise<string | null> { return null; }
+export async function setMeta(key: string, value: string): Promise<void> {}
+export async function signDB(): Promise<void> {}
+export async function verifyDB(): Promise<boolean> { return true; }
+export async function performFIFOPurge(): Promise<number> { return 0; }
+export async function exportAllData(): Promise<object> {
+  return { wallet: [_wallet], houses: _houses, gems: _gems, gem_logs: _logs, audit_log: _audit, metadata: [] };
+}
+export async function importAllData(data: any): Promise<void> {
+  _wallet = data.wallet?.[0] ?? { balance: 50, reserved: 0 };
+  _houses = data.houses ?? [];
+  _gems = data.gems ?? [];
+  _logs = data.gem_logs ?? [];
+  _audit = data.audit_log ?? [];
+}
