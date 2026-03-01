@@ -184,6 +184,59 @@ export default function CalendarAudit({ gemId, accent }: Props) {
         ))
       )}
 
+      {/* Bulk Fill Modal */}
+      <Modal visible={showBulkFill} transparent animationType="slide">
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <View style={styles.modalBg}>
+            <View style={styles.modalBox}>
+              <Text style={styles.modalTitle}>Bulk Fill</Text>
+              <Text style={styles.bulkDesc}>Fill all unlogged days in range with the specified amount.</Text>
+              <TextInput
+                testID="bulk-start-input"
+                style={styles.input}
+                placeholder="Start Date (YYYY-MM-DD)"
+                placeholderTextColor={Colors.text.tertiary}
+                value={bulkStartDate}
+                onChangeText={setBulkStartDate}
+              />
+              <TextInput
+                testID="bulk-end-input"
+                style={styles.input}
+                placeholder="End Date (YYYY-MM-DD)"
+                placeholderTextColor={Colors.text.tertiary}
+                value={bulkEndDate}
+                onChangeText={setBulkEndDate}
+              />
+              <TextInput
+                testID="bulk-amount-input"
+                style={styles.input}
+                placeholder="Amount per day (₹)"
+                placeholderTextColor={Colors.text.tertiary}
+                value={bulkAmount}
+                onChangeText={setBulkAmount}
+                keyboardType="numeric"
+              />
+              <View style={styles.modalBtns}>
+                <TouchableOpacity testID="cancel-bulk-btn" style={styles.cancelBtn} onPress={() => setShowBulkFill(false)}>
+                  <Text style={styles.cancelBtnText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID="confirm-bulk-btn"
+                  style={[styles.saveBtn, { backgroundColor: accent }]}
+                  onPress={handleBulkFill}
+                  disabled={bulkFilling}
+                >
+                  {bulkFilling
+                    ? <ActivityIndicator color="#000" />
+                    : <Text style={styles.saveBtnText}>Fill</Text>
+                  }
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
       {/* Log Modal */}
       <Modal visible={modalVisible} transparent animationType="slide">
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
