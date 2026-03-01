@@ -46,6 +46,7 @@ async function initDB(db: SQLite.SQLiteDatabase) {
       status TEXT NOT NULL DEFAULT 'draft',
       amount REAL NOT NULL DEFAULT 0,
       frequency TEXT NOT NULL DEFAULT 'monthly',
+      frequency_details TEXT NOT NULL DEFAULT '',
       start_date TEXT NOT NULL DEFAULT '',
       notes TEXT NOT NULL DEFAULT '',
       legacy_balance REAL NOT NULL DEFAULT 0,

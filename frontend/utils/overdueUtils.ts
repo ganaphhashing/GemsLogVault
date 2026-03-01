@@ -38,6 +38,22 @@ export function isGemOverdue(gem: Gem, lastLogDate: string | null): boolean {
     return lastLogDate < format(weekStart, 'yyyy-MM-dd');
   }
 
+  if (gem.frequency === 'select_days') {
+    const selectedDays = (gem.frequency_details || '')
+      .split(',').map(Number).filter(d => !isNaN(d) && d >= 0 && d <= 6);
+    if (selectedDays.length === 0) return false;
+    // Find the most recent past scheduled day (look back up to 14 days)
+    for (let i = 1; i <= 14; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      if (selectedDays.includes(d.getDay())) {
+        const dayStr = format(d, 'yyyy-MM-dd');
+        return !lastLogDate || lastLogDate < dayStr;
+      }
+    }
+    return false;
+  }
+
   // monthly
   const monthStart = startOfMonth(today);
   return lastLogDate < format(monthStart, 'yyyy-MM-dd');
