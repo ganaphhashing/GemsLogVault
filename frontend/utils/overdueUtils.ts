@@ -24,6 +24,19 @@ export function isGemOverdue(gem: Gem, lastLogDate: string | null): boolean {
     const daysSinceStart = Math.floor((today.getTime() - start.getTime()) / 86400000);
     if (gem.frequency === 'daily') return daysSinceStart >= 1;
     if (gem.frequency === 'weekly') return daysSinceStart >= 7;
+    if (gem.frequency === 'select_days') {
+      const selectedDays = (gem.frequency_details || '')
+        .split(',').map(Number).filter(d => !isNaN(d) && d >= 0 && d <= 6);
+      if (selectedDays.length === 0) return false;
+      // Check if any scheduled weekday has passed since start_date
+      for (let i = 1; i <= 14; i++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        if (d < start) return false;
+        if (selectedDays.includes(d.getDay())) return true;
+      }
+      return false;
+    }
     return daysSinceStart >= 28; // monthly ~ 4 weeks
   }
 
