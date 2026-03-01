@@ -12,6 +12,8 @@ import FinancialAnalytics from '../../components/gem/FinancialAnalytics';
 import OriginalIntent from '../../components/gem/OriginalIntent';
 import CalendarAudit from '../../components/gem/CalendarAudit';
 
+const DAY_LABELS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
 type Segment = 'action' | 'analytics' | 'intent' | 'calendar';
 
 const SEGMENT_LABELS: { key: Segment; label: string }[] = [

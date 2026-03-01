@@ -12,6 +12,7 @@ import { THEMES } from '../../constants/Themes';
 import { Colors } from '../../constants/Colors';
 
 const FREQS = ['daily', 'weekly', 'monthly'] as const;
+const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function NewGemScreen() {
   const { houseId, gemId } = useLocalSearchParams<{ houseId: string; gemId: string }>();
