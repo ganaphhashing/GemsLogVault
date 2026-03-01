@@ -74,10 +74,10 @@ export async function cancelDraftGem(id: number): Promise<void> {
   _wallet = { balance: _wallet.balance + 1, reserved: Math.max(0, _wallet.reserved - 1) };
   _gems = _gems.filter(g => g.id !== id);
 }
-export async function editGem(id: number, name: string, description: string, amount: number, frequency: 'daily'|'weekly'|'monthly', start_date: string, notes: string): Promise<{ success: boolean; error?: string }> {
+export async function editGem(id: number, name: string, description: string, amount: number, frequency: 'daily'|'weekly'|'monthly'|'select_days', frequency_details: string, start_date: string, notes: string): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
   const g = _gems.find(g => g.id === id);
-  if (g) { Object.assign(g, { name, description, amount, frequency, start_date, notes, updated_at: Date.now() }); }
+  if (g) { Object.assign(g, { name, description, amount, frequency, frequency_details, start_date, notes, updated_at: Date.now() }); }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
   return { success: true };
 }

@@ -217,8 +217,8 @@ export async function cancelDraftGem(id: number): Promise<void> {
 
 export async function editGem(
   id: number, name: string, description: string,
-  amount: number, frequency: 'daily' | 'weekly' | 'monthly',
-  start_date: string, notes: string
+  amount: number, frequency: 'daily' | 'weekly' | 'monthly' | 'select_days',
+  frequency_details: string, start_date: string, notes: string
 ): Promise<{ success: boolean; error?: string }> {
   const wallet = await getWallet();
   if (wallet.balance < 1) return { success: false, error: 'Not enough Bars to edit.' };
