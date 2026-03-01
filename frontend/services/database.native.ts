@@ -225,8 +225,8 @@ export async function editGem(
   const db = await getDB();
   const now = Date.now();
   await db.runAsync(
-    `UPDATE gems SET name=?, description=?, amount=?, frequency=?, start_date=?, notes=?, updated_at=? WHERE id=?`,
-    [name, description, amount, frequency, start_date, notes, now, id]
+    `UPDATE gems SET name=?, description=?, amount=?, frequency=?, frequency_details=?, start_date=?, notes=?, updated_at=? WHERE id=?`,
+    [name, description, amount, frequency, frequency_details, start_date, notes, now, id]
   );
   await updateWallet(wallet.balance - 1, wallet.reserved);
   await addAudit(id, 'edited', `Name: ${name}, Amount: ₹${amount}`);
