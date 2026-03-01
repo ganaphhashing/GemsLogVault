@@ -98,6 +98,13 @@ export async function deleteGem(id: number): Promise<void> {
   _logs = _logs.filter(l => l.gem_id !== id);
   _audit = _audit.filter(a => a.gem_id !== id);
 }
+export async function getTodayLoggedGems(house_id: number): Promise<Set<number>> {
+  const today = new Date().toISOString().split('T')[0];
+  const houseGemIds = new Set(_gems.filter(g => g.house_id === house_id).map(g => g.id));
+  const loggedIds = new Set<number>();
+  for (const l of _logs) { if (houseGemIds.has(l.gem_id) && l.log_date === today) loggedIds.add(l.gem_id); }
+  return loggedIds;
+}
 export async function getLogsForGem(gem_id: number): Promise<GemLog[]> { return _logs.filter(l => l.gem_id === gem_id); }
 export async function getLogsForRange(gem_id: number, startDate: string, endDate: string): Promise<GemLog[]> {
   return _logs.filter(l => l.gem_id === gem_id && l.log_date >= startDate && l.log_date <= endDate);
