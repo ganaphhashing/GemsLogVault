@@ -79,6 +79,27 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 
   useEffect(() => { loadLogs(); }, [loadLogs]);
 
+  // Monthly comparison loader
+  useEffect(() => {
+    const loadComparison = async () => {
+      const today = new Date();
+      const thisStart = format(startOfMonth(today), 'yyyy-MM-dd');
+      const thisEnd = format(endOfMonth(today), 'yyyy-MM-dd');
+      const thisLogs = await getLogsForRange(gemId, thisStart, thisEnd);
+      const thisTotal = thisLogs.reduce((s, l) => s + l.amount, 0);
+
+      const lastMonthDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const lastStart = format(startOfMonth(lastMonthDate), 'yyyy-MM-dd');
+      const lastEnd = format(endOfMonth(lastMonthDate), 'yyyy-MM-dd');
+      const lastLogs = await getLogsForRange(gemId, lastStart, lastEnd);
+      const lastTotal = lastLogs.reduce((s, l) => s + l.amount, 0);
+
+      setThisMonthTotal(thisTotal);
+      setLastMonthTotal(lastTotal);
+    };
+    loadComparison();
+  }, [gemId]);
+
   const total = logs.reduce((s, l) => s + l.amount, 0);
   const logCount = logs.length;
   const avg = logCount > 0 ? total / logCount : 0;
