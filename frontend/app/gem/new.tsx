@@ -68,7 +68,8 @@ export default function NewGemScreen() {
     setSaving(true);
     try {
       if (isEdit && gemId) {
-        const result = await editGem(Number(gemId), name.trim(), description, amountNum, frequency, startDate, notes);
+        const freqDetails = frequency === 'select_days' ? selectedDays.join(',') : '';
+        const result = await editGem(Number(gemId), name.trim(), description, amountNum, frequency, freqDetails, startDate, notes);
         if (!result.success) { Alert.alert('Not Enough Bars', result.error); return; }
         if (existingGem) await refreshGems(existingGem.house_id);
         await refreshWallet();
