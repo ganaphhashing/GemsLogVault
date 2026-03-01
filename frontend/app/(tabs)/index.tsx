@@ -340,6 +340,7 @@ export default function HouseDashboard() {
               onPress={() => router.push(`/gem/${item.id}`)}
               isLoggedToday={todayLogged.has(item.id)}
               onQuickLog={handleQuickLog}
+              isOverdue={isGemOverdue(item, lastLogDates[item.id] ?? null)}
             />
           )}
         />
