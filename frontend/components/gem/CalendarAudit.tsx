@@ -61,6 +61,38 @@ export default function CalendarAudit({ gemId, accent }: Props) {
     loadData();
   };
 
+  const handleBulkFill = async () => {
+    if (!bulkStartDate || !bulkEndDate) {
+      Alert.alert('Required', 'Please enter both start and end dates.');
+      return;
+    }
+    const start = new Date(bulkStartDate);
+    const end = new Date(bulkEndDate);
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) {
+      Alert.alert('Invalid Range', 'Please enter a valid date range (YYYY-MM-DD).');
+      return;
+    }
+    setBulkFilling(true);
+    try {
+      const amount = parseFloat(bulkAmount) || 0;
+      const loggedDates = new Set(logs.map(l => l.log_date));
+      const days = eachDayOfInterval({ start, end });
+      let filled = 0;
+      for (const day of days) {
+        const dateStr = format(day, 'yyyy-MM-dd');
+        if (!loggedDates.has(dateStr)) {
+          await upsertGemLog(gemId, dateStr, amount, 'Bulk fill');
+          filled++;
+        }
+      }
+      setShowBulkFill(false);
+      await loadData();
+      Alert.alert('Done', `Filled ${filled} unlogged day${filled !== 1 ? 's' : ''}.`);
+    } finally {
+      setBulkFilling(false);
+    }
+  };
+
   const prevMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
   const nextMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
 
