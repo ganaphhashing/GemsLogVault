@@ -166,7 +166,40 @@ export default function NewGemScreen() {
                 </TouchableOpacity>
               ))}
             </View>
+            <TouchableOpacity
+              testID="freq-select_days"
+              style={[styles.freqBtnWide, frequency === 'select_days' && { backgroundColor: theme.accent }]}
+              onPress={() => setFrequency('select_days')}
+            >
+              <Text style={[styles.freqText, frequency === 'select_days' && { color: '#000' }]}>
+                Select Days
+              </Text>
+            </TouchableOpacity>
           </View>
+
+          {/* Weekday picker (visible only for Select Days) */}
+          {frequency === 'select_days' && (
+            <View style={styles.field}>
+              <Text style={styles.label}>Scheduled Days</Text>
+              <View style={styles.dayRow}>
+                {DAY_LABELS.map((label, idx) => (
+                  <TouchableOpacity
+                    key={idx}
+                    testID={`day-${label}`}
+                    style={[styles.dayBtn, selectedDays.includes(idx) && { backgroundColor: theme.accent }]}
+                    onPress={() => toggleDay(idx)}
+                  >
+                    <Text style={[styles.dayText, selectedDays.includes(idx) && { color: '#000' }]}>
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {selectedDays.length === 0 && (
+                <Text style={styles.dayHint}>Tap days above to set your logging schedule.</Text>
+              )}
+            </View>
+          )}
 
           <View style={styles.field}>
             <Text style={styles.label}>Start Date</Text>
