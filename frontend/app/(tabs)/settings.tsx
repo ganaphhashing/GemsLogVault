@@ -4,6 +4,8 @@ import {
   ScrollView, ActivityIndicator
 } from 'react-native';
 import { exportBackup, importBackup } from '../../services/backup';
+import { getHouses, getGems, getLastLogDates } from '../../services/database';
+import { isGemOverdue } from '../../utils/overdueUtils';
 import { Colors } from '../../constants/Colors';
 
 export default function SettingsScreen() {
