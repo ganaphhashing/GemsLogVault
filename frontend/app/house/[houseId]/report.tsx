@@ -140,8 +140,24 @@ export default function HouseReport() {
         <TouchableOpacity testID="report-back-btn" onPress={() => router.back()}>
           <Text style={[styles.backBtn, { color: theme.accent }]}>‹ Back</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>House #{String(houseIdNum).padStart(2, '0')} Report</Text>
-        <Text style={styles.headerSub}>{gems.length} active gems · Drafts excluded</Text>
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle}>House #{String(houseIdNum).padStart(2, '0')} Report</Text>
+            <Text style={styles.headerSub}>{gems.length} active gems · Drafts excluded</Text>
+          </View>
+          <TouchableOpacity
+            testID="export-pdf-btn"
+            style={[styles.pdfBtn, { backgroundColor: theme.accent }]}
+            onPress={handleExportPDF}
+            disabled={exporting}
+          >
+            {exporting ? (
+              <ActivityIndicator size="small" color="#000" />
+            ) : (
+              <Text style={styles.pdfBtnText}>📄 PDF</Text>
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
