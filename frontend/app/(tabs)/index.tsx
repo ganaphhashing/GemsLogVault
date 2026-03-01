@@ -58,9 +58,16 @@ function GemCard({
         <GradientCard themeIndex={themeIndex} style={styles.gemCard}>
           <View style={styles.gemCardInner}>
             <View style={styles.gemCardTop}>
-              <Text style={[styles.gemIndex, { color: theme.accent }]}>
-                #{String(gem.gem_index).padStart(2, '0')}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={[styles.gemIndex, { color: theme.accent }]}>
+                  #{String(gem.gem_index).padStart(2, '0')}
+                </Text>
+                {isOverdue && (
+                  <View style={styles.overdueBadge}>
+                    <Text style={styles.overdueBadgeText}>!</Text>
+                  </View>
+                )}
+              </View>
               <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[gem.status] + '30', borderColor: STATUS_COLORS[gem.status] }]}>
                 <Text style={[styles.statusText, { color: STATUS_COLORS[gem.status] }]}>
                   {gem.status.toUpperCase()}
