@@ -1,114 +1,138 @@
-# GemsLogVault — PRD
+# GemsLogVault — Product Requirements Document
 
-## Problem Statement
-Build a high-end, local-first domestic ledger app called GemsLogVault. Core mission: data sovereignty and extreme privacy. Use Expo SQLite for all data storage. Strictly NO cloud, NO Firebase, NO external APIs for user data.
+## Original Problem Statement
+Build a high-end, local-first domestic ledger app called GemsLogVault. Core mission: data sovereignty and extreme privacy. Use Expo SQLite for all data storage. Strictly NO cloud, NO Firebase, and NO external APIs for user data.
 
-## User Choices
-- Bar Economy: Simulated / In-App (full capacity check logic)
-- Encrypted Backup: Device-ID-based AES-256 auto-encryption
-- Currency: INR (₹)
-- Visual Theme: Jewel tones (emerald, sapphire, ruby, gold, amethyst, topaz, jade, onyx, coral, teal + 5 more)
-- Platform: Both iOS and Android equally
+---
+
+## User Personas
+- Privacy-conscious individuals tracking domestic expenses
+- Users who want complete control over their financial data
+- People who track recurring expenses (rent, utilities, subscriptions)
+
+---
+
+## Core Requirements
+
+### Data & Security
+- Local SQLite storage (expo-sqlite)
+- HMAC-signed database tied to Device ID (expo-crypto)
+- 3-year rolling data purge with aggregated legacy balances
+- Local encrypted backups (.glv files) rejected if older than 72 hours
+
+### Structure & Numbering
+- Up to 15 Houses, 50 Gems per House
+- "Smallest Available Index" logic for creating items (#01-#15, #01-#50)
+- House cannot be deleted until all Gem slots are empty
+
+### Bar Economy
+- Local wallet with 300 Bar capacity
+- Creating, editing, renewing a Gem costs 1 Bar
+- Drafts reserve a Bar (returned on cancellation)
+- Simulated in-app purchases: 100 or 200 Bars
+
+### UI/UX
+- 15 unique textured gradient themes
+- Newly committed Gems appear at top
+- Gem Detail: 4 segments (Actions, Analytics, Intent, Calendar/Audit)
+
+### Reporting
+- 4-table House Reports (Intent, Execution, Financials, Activity)
+- Drafts excluded from reports
+
+---
 
 ## Architecture
-- **Frontend**: Expo SDK 54, React Native, expo-router (file-based routing)
-- **Storage**: expo-sqlite (native) / in-memory stub (web)
-- **Encryption**: crypto-js AES-256 + HMAC-SHA256, device fingerprint via expo-secure-store
-- **Backup**: expo-file-system + expo-sharing + expo-document-picker
-- **Backend**: FastAPI (minimal health check only — all data is local)
 
-## Database Schema (SQLite)
-- `wallet`: id, balance, reserved
-- `houses`: id(1-15, smallest-available), name, theme_index, created_at
-- `gems`: id, house_id, gem_index(1-50), name, description, status(draft/active/stopped), amount, frequency, start_date, notes, legacy_balance, committed_at, created_at, updated_at
-- `gem_logs`: id, gem_id, log_date(YYYY-MM-DD), amount, notes, created_at
-- `audit_log`: id, gem_id, action, details, timestamp
-- `metadata`: key, value (HMAC hash, device fingerprint)
+```
+/frontend
+├── app/
+│   ├── (tabs)/
+│   │   ├── index.tsx          # Main Dashboard (Houses + Gems list)
+│   │   ├── settings.tsx       # Settings (Backup, Security, Eagle's View)
+│   │   └── wallet.tsx         # Bar wallet screen
+│   ├── gem/
+│   │   ├── [gemId].tsx        # Gem Detail (4 segment tabs)
+│   │   └── new.tsx            # Create/Edit Gem form
+│   ├── house/[houseId]/
+│   │   └── report.tsx         # Single House Report + PDF Export
+│   └── _layout.tsx
+├── components/
+│   ├── gem/
+│   │   ├── ActionHeader.tsx   # Gem actions (commit, stop, renew, delete)
+│   │   ├── FinancialAnalytics.tsx  # Charts + Monthly Comparison Widget
+│   │   ├── CalendarAudit.tsx  # Calendar + Bulk Fill + Audit Log
+│   │   └── OriginalIntent.tsx
+│   ├── charts/
+│   │   ├── SparklineChart.tsx
+│   │   └── TrendLineChart.tsx
+│   └── ui/
+│       ├── GradientCard.tsx
+│       ├── BarMeter.tsx
+│       └── HoldButton.tsx
+├── services/
+│   ├── database.native.ts     # SQLite for iOS/Android
+│   ├── database.web.ts        # In-memory for web preview
+│   ├── database.ts            # Fallback (same as web)
+│   ├── pdfExport.ts           # Multi-house PDF export
+│   ├── backup.ts              # Encrypted .glv backup
+│   └── crypto.ts              # HMAC + device fingerprint
+├── store/
+│   └── AppContext.tsx         # Global state (wallet, houses, gems)
+├── utils/
+│   └── overdueUtils.ts        # isGemOverdue() frequency logic
+└── constants/
+    ├── Themes.ts              # 15 gradient themes
+    └── Colors.ts
+```
 
-## Navigation Structure
-- `app/(tabs)/index.tsx` — House Dashboard (main)
-- `app/(tabs)/wallet.tsx` — Bar Wallet (balance, purchase)
-- `app/(tabs)/settings.tsx` — Settings (backup, security info)
-- `app/gem/[gemId].tsx` — Gem Detail (4 segments)
-- `app/gem/new.tsx` — Create/Edit Gem (modal)
-- `app/house/[houseId]/report.tsx` — House Report
+---
 
-## What's Been Implemented (Updated — March 2026)
+## Implemented Features (Changelog)
 
-### ✅ Phase 1 — Core MVP
-- SQLite local storage with HMAC-SHA256 integrity signing
-- Device fingerprint via expo-secure-store (UUID on first launch)
-- AES-256 encrypted .glv backup export with device fingerprint as key
-- 72-hour freshness check on backup restore
-- FIFO 3-year (1,095 day) rolling purge with Legacy Balance aggregation
-- 15 House Tabs + 50 Gem Cards (smallest-available-index per house)
-- Bar Economy (300 max, draft reserve/commit/cancel logic)
-- 15 jewel-tone gradient themes with SVG texture overlays
-- Gem 4-Segment detail (Actions, Analytics, Intent, Calendar+Audit)
-- 4-table House Reports excluding drafts
+### Phase 1 — Core (Completed)
+- Houses and Gems CRUD with Smallest Available Index logic
+- Bar economy (create, edit, renew cost 1 Bar; drafts reserve)
+- HMAC-signed SQLite database
+- 3-year FIFO data purge with legacy_balance aggregation
+- Encrypted local backup/restore (.glv files, 72h freshness)
+- 15 gradient themes
+- Gem Detail with 4 segments (Actions, Analytics, Intent, Calendar)
+- Audit log for all gem actions
 
-### ✅ Phase 2 — High-Value Features (March 2026)
-- **Quick-Log Auto-Fill**: ⚡ Log button on active gem cards; one-tap logs today's entry with gem's base amount; success animation + ✓ Today state (idempotent, no double-logging)
-- **Visual Analytics Charts**: 7-day Sparkline bar chart + 30-day Trend line chart (bezier fill, SVG, gem theme accent color) in Financial Analytics segment
-- **PDF Engine**: Export House Report to PDF via expo-print; styled HTML→PDF with 4 tables; footer with masked Device ID (first4****last4) and timestamp
-- **Search & Filter**: Real-time search bar on House Dashboard filters gems by name with count indicator and 🔍 empty state
+### Phase 2 — High-Value Features (Completed)
+- Quick-Log button on Gem Cards (⚡ Log)
+- 7-day Sparkline chart + 30-day Trend Line chart in Analytics
+- PDF export for single House Report (4-table format)
+- Search/filter on main dashboard
 
-### ✅ Data & Security
-- SQLite local storage with HMAC-SHA256 integrity signing
-- Device fingerprint via expo-secure-store (UUID on first launch)
-- AES-256 encrypted .glv backup export with device fingerprint as key
-- 72-hour freshness check on backup restore
-- FIFO 3-year (1,095 day) rolling purge with Legacy Balance aggregation
+### Phase 3 — Advanced Features (Completed — Feb 2026)
+- **Crash Fix**: gem/[gemId].tsx loading screen crash (try/finally in loadGem)
+- **Overdue Badge**: Red `!` badge on Gem Cards for overdue active gems (daily/weekly/monthly logic)
+- **Monthly Comparison Widget**: "This Month vs Last Month" with % change + color-coded arrows (green=less, red=more)
+- **Bulk Date Log Entry**: "Bulk" button in calendar → fills all unlogged days in a date range
+- **Multi-House PDF Export**: 📤 button on dashboard → single PDF covering all houses/gems
+- **Eagle's View Settings**: "Total Overdue Actions" counter in Settings (red when >0)
+- **DB Helper**: getLastLogDates(gem_ids) added to all 3 DB files
 
-### ✅ Structure & Numbering
-- 15 House Tabs (IDs #01–15, smallest-available-index logic)
-- 50 Gem Cards per House (smallest-available-index logic per house)
-- House deletion gate: requires all gem slots empty
+---
 
-### ✅ Bar Economy
-- Wallet max 300 bars, starts at 50
-- Draft start: reserves 1 bar (balance--, reserved++)
-- Draft cancel: returns reserved bar
-- Draft commit: consumes reserved bar (reserved--)
-- Edit gem: directly consumes 1 bar
-- Renew stopped gem: consumes 1 bar
-- Purchase 100 or 200 bars (simulated, with capacity enforcement)
+## Database Schema
 
-### ✅ UI/UX
-- 15 unique jewel-tone gradient themes (Emerald, Sapphire, Ruby, Gold, Amethyst, Topaz, Jade, Onyx, Coral, Teal, Rose, Cobalt, Obsidian, Bronze, Crimson)
-- SVG texture overlays (Mesh, Dots, Pinstripe, Crosshatch, Hexagon) at 10% opacity
-- Gems sorted by committed_at DESC (newest at top)
-- 3-second hold friction for destructive actions (Stop, Delete, Renew)
+- **wallet**: id, balance, reserved
+- **houses**: id (1-15), name, theme_index, created_at
+- **gems**: id, house_id, gem_index (1-50), name, description, status (draft/active/stopped), amount, frequency (daily/weekly/monthly), start_date, notes, legacy_balance, committed_at, created_at, updated_at
+- **gem_logs**: id, gem_id, log_date, amount, notes, created_at
+- **audit_log**: id, gem_id, action, details, timestamp
+- **metadata**: key, value (db_hmac, db_signed_at)
 
-### ✅ Gem View — 4 Segments
-1. **Action Header**: Commit, Cancel Draft, Edit, Stop (3s hold), Delete (3s hold), Renew (3s hold)
-2. **Financial Analytics**: Weekly/Monthly/Custom totals, Share button, Legacy Balance display
-3. **Original Intent**: Read-only metadata view
-4. **Calendar & Audit Log**: Monthly calendar with per-day log entries, timestamped audit history
+---
 
-### ✅ Reporting
-- 4-table House Report: Intent, Execution, Financials (Logged/Legacy/Lifetime), Activity
-- Strict exclusion of Draft gems from all reports
-
-## Prioritized Backlog
-
-### P0 (Critical — implement next)
-- None remaining for core MVP
-
-### P1 (High Priority)
-- Gem search/filter within a house
-- Bulk log entry (multiple dates at once)
-- Monthly financial summary chart (bar chart or line chart)
-
-### P2 (Nice to have)
-- Push notifications for recurring gem reminders
-- PDF export of house reports
+## Backlog / Future Tasks (P2)
+- Frequency: expand to "Select Days" (specific weekdays)
+- Notification system for overdue gems
+- Data export to CSV
+- Passcode/biometric lock screen
 - Dark/light theme toggle
-- Gem duplication within a house
-- Custom gem categories/tags
-
-## Next Tasks
-1. Add monthly summary charts to Financial Analytics segment
-2. Add gem search/filter in house dashboard
-3. PDF export for house reports
-4. Add category/tag system for gems
+- Widget for overdue count on home screen
+- Year-over-year analytics comparison
