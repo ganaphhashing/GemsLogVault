@@ -136,6 +136,46 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
         </Text>
       </View>
 
+      {/* Monthly Comparison Widget */}
+      <View style={styles.comparisonCard}>
+        <Text style={styles.chartLabel}>This Month vs Last Month</Text>
+        <View style={styles.comparisonRow}>
+          <View style={styles.comparisonStat}>
+            <Text style={[styles.comparisonValue, { color: accent }]}>
+              ₹{thisMonthTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+            </Text>
+            <Text style={styles.comparisonLabel}>This Month</Text>
+          </View>
+          <View style={styles.comparisonMiddle}>
+            {lastMonthTotal === 0 ? (
+              <Text style={styles.arrowNeutral}>—</Text>
+            ) : thisMonthTotal < lastMonthTotal ? (
+              <>
+                <Text style={[styles.arrowIcon, { color: '#10B981' }]}>↓</Text>
+                <Text style={[styles.pctText, { color: '#10B981' }]}>
+                  {Math.round(((lastMonthTotal - thisMonthTotal) / lastMonthTotal) * 100)}%
+                </Text>
+              </>
+            ) : thisMonthTotal > lastMonthTotal ? (
+              <>
+                <Text style={[styles.arrowIcon, { color: '#EF4444' }]}>↑</Text>
+                <Text style={[styles.pctText, { color: '#EF4444' }]}>
+                  {Math.round(((thisMonthTotal - lastMonthTotal) / lastMonthTotal) * 100)}%
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.arrowNeutral}>→</Text>
+            )}
+          </View>
+          <View style={[styles.comparisonStat, { alignItems: 'flex-end' }]}>
+            <Text style={styles.comparisonValue}>
+              ₹{lastMonthTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+            </Text>
+            <Text style={styles.comparisonLabel}>Last Month</Text>
+          </View>
+        </View>
+      </View>
+
       {/* Range Tabs */}
       <View style={styles.tabRow}>
         {(['weekly', 'monthly', 'custom'] as RangeType[]).map(r => (
