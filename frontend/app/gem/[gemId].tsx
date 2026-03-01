@@ -35,10 +35,15 @@ export default function GemDetailScreen() {
   const [activeSegment, setActiveSegment] = useState<Segment>('action');
 
   const loadGem = useCallback(async () => {
-    if (!gemId) return;
-    const g = await getGem(Number(gemId));
-    setGem(g);
-    setLoading(false);
+    if (!gemId) { setLoading(false); return; }
+    try {
+      const g = await getGem(Number(gemId));
+      setGem(g);
+    } catch {
+      // DB error, gem stays null
+    } finally {
+      setLoading(false);
+    }
   }, [gemId]);
 
   useEffect(() => { loadGem(); }, [loadGem]);
