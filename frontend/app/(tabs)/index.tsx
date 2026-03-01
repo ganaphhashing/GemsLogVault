@@ -464,6 +464,17 @@ const styles = StyleSheet.create({
   gemIndex: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, borderWidth: 1 },
   statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  overdueBadge: {
+    backgroundColor: Colors.status.error,
+    width: 16, height: 16, borderRadius: 8,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  overdueBadgeText: { color: '#fff', fontSize: 9, fontWeight: '900', lineHeight: 16 },
+  exportAllBtn: {
+    width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.07)',
+  },
+  exportAllText: { fontSize: 18 },
   gemName: { fontSize: 17, fontWeight: '700', letterSpacing: -0.3 },
   gemBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   gemAmount: { fontSize: 15, fontWeight: '700' },
