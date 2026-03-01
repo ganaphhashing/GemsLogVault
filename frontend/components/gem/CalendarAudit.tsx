@@ -106,9 +106,23 @@ export default function CalendarAudit({ gemId, accent }: Props) {
           <Text style={styles.navText}>‹</Text>
         </TouchableOpacity>
         <Text style={styles.monthLabel}>{format(currentMonth, 'MMMM yyyy')}</Text>
-        <TouchableOpacity testID="next-month-btn" onPress={nextMonth} style={styles.navBtn}>
-          <Text style={styles.navText}>›</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <TouchableOpacity
+            testID="bulk-fill-btn"
+            style={[styles.bulkBtn, { borderColor: accent }]}
+            onPress={() => {
+              setBulkStartDate(format(startOfMonth(currentMonth), 'yyyy-MM-dd'));
+              setBulkEndDate(format(endOfMonth(currentMonth), 'yyyy-MM-dd'));
+              setBulkAmount('');
+              setShowBulkFill(true);
+            }}
+          >
+            <Text style={[styles.bulkBtnText, { color: accent }]}>Bulk</Text>
+          </TouchableOpacity>
+          <TouchableOpacity testID="next-month-btn" onPress={nextMonth} style={styles.navBtn}>
+            <Text style={styles.navText}>›</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Day of week headers */}
