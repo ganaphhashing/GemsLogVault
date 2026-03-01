@@ -247,6 +247,24 @@ export default function HouseDashboard() {
         </View>
       )}
 
+      {/* Search Bar */}
+      {selectedHouseId && (
+        <View style={styles.searchRow}>
+          <TextInput
+            testID="gem-search-input"
+            style={styles.searchInput}
+            placeholder="Search gems..."
+            placeholderTextColor={Colors.text.tertiary}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            clearButtonMode="while-editing"
+          />
+          {searchQuery.length > 0 && (
+            <Text style={styles.searchCount}>{filteredGems.length}</Text>
+          )}
+        </View>
+      )}
+
       {/* Gem List */}
       {!selectedHouseId ? (
         <View style={styles.emptyState}>
