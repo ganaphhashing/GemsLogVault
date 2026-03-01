@@ -1,0 +1,157 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator
+} from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { getGem, Gem } from '../../services/database';
+import { THEMES } from '../../constants/Themes';
+import { Colors } from '../../constants/Colors';
+import ActionHeader from '../../components/gem/ActionHeader';
+import FinancialAnalytics from '../../components/gem/FinancialAnalytics';
+import OriginalIntent from '../../components/gem/OriginalIntent';
+import CalendarAudit from '../../components/gem/CalendarAudit';
+
+type Segment = 'action' | 'analytics' | 'intent' | 'calendar';
+
+const SEGMENT_LABELS: { key: Segment; label: string }[] = [
+  { key: 'action', label: 'Actions' },
+  { key: 'analytics', label: 'Analytics' },
+  { key: 'intent', label: 'Intent' },
+  { key: 'calendar', label: 'Calendar' },
+];
+
+const STATUS_COLORS: Record<string, string> = {
+  active: Colors.status.active,
+  stopped: Colors.status.stopped,
+  draft: Colors.status.draft,
+};
+
+export default function GemDetailScreen() {
+  const { gemId } = useLocalSearchParams<{ gemId: string }>();
+  const router = useRouter();
+  const [gem, setGem] = useState<Gem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeSegment, setActiveSegment] = useState<Segment>('action');
+
+  const loadGem = useCallback(async () => {
+    if (!gemId) return;
+    const g = await getGem(Number(gemId));
+    setGem(g);
+    setLoading(false);
+  }, [gemId]);
+
+  useEffect(() => { loadGem(); }, [loadGem]);
+
+  if (loading) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color={Colors.bar.fill} />
+      </View>
+    );
+  }
+
+  if (!gem) {
+    return (
+      <View style={styles.loading}>
+        <Text style={styles.errorText}>Gem not found.</Text>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>Go Back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const theme = THEMES[gem.house_id % THEMES.length] ?? THEMES[0];
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      {/* Hero Header */}
+      <LinearGradient colors={[theme.gradientStart, theme.gradientEnd]} style={styles.hero}>
+        <TouchableOpacity testID="gem-back-btn" onPress={() => router.back()} style={styles.backBtnHero}>
+          <Text style={styles.backBtnHeroText}>‹ Back</Text>
+        </TouchableOpacity>
+        <View style={styles.heroContent}>
+          <View style={styles.heroTop}>
+            <Text style={[styles.gemIdx, { color: theme.accent }]}>
+              #{String(gem.gem_index).padStart(2, '0')}
+            </Text>
+            <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[gem.status] + '30', borderColor: STATUS_COLORS[gem.status] }]}>
+              <Text style={[styles.statusText, { color: STATUS_COLORS[gem.status] }]}>
+                {gem.status.toUpperCase()}
+              </Text>
+            </View>
+          </View>
+          <Text style={[styles.gemName, { color: theme.textLight }]}>{gem.name}</Text>
+          <Text style={[styles.gemAmt, { color: theme.accent }]}>
+            ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            <Text style={styles.gemFreq}> / {gem.frequency}</Text>
+          </Text>
+        </View>
+      </LinearGradient>
+
+      {/* Segment Tabs */}
+      <View style={styles.segmentRow}>
+        {SEGMENT_LABELS.map(s => (
+          <TouchableOpacity
+            key={s.key}
+            testID={`segment-${s.key}`}
+            style={[styles.segmentTab, activeSegment === s.key && { borderBottomColor: theme.accent, borderBottomWidth: 2 }]}
+            onPress={() => setActiveSegment(s.key)}
+          >
+            <Text style={[styles.segmentText, activeSegment === s.key && { color: theme.accent }]}>
+              {s.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Segment Content */}
+      <ScrollView style={styles.content} contentContainerStyle={styles.contentInner}>
+        {activeSegment === 'action' && (
+          <ActionHeader gem={gem} themeAccent={theme.accent} onRefresh={loadGem} />
+        )}
+        {activeSegment === 'analytics' && (
+          <FinancialAnalytics
+            gemId={gem.id}
+            gemName={gem.name}
+            gemAmount={gem.amount}
+            gemFrequency={gem.frequency}
+            legacyBalance={gem.legacy_balance}
+            accent={theme.accent}
+          />
+        )}
+        {activeSegment === 'intent' && (
+          <OriginalIntent gem={gem} accent={theme.accent} />
+        )}
+        {activeSegment === 'calendar' && (
+          <CalendarAudit gemId={gem.id} accent={theme.accent} />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.bg.primary },
+  loading: { flex: 1, backgroundColor: Colors.bg.primary, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  errorText: { color: Colors.text.secondary, fontSize: 16 },
+  backBtn: { padding: 12 },
+  backBtnText: { color: Colors.bar.fill, fontSize: 14 },
+  hero: { paddingBottom: 20 },
+  backBtnHero: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
+  backBtnHeroText: { color: 'rgba(255,255,255,0.7)', fontSize: 15 },
+  heroContent: { paddingHorizontal: 20, gap: 6 },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  gemIdx: { fontSize: 13, fontWeight: '800', letterSpacing: 1 },
+  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1 },
+  statusText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  gemName: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
+  gemAmt: { fontSize: 18, fontWeight: '700' },
+  gemFreq: { fontSize: 13, fontWeight: '400', color: 'rgba(255,255,255,0.5)' },
+  segmentRow: { flexDirection: 'row', backgroundColor: Colors.bg.secondary, borderBottomWidth: 1, borderBottomColor: Colors.border.subtle },
+  segmentTab: { flex: 1, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  segmentText: { color: Colors.text.tertiary, fontSize: 12, fontWeight: '600' },
+  content: { flex: 1 },
+  contentInner: { padding: 20, paddingBottom: 40 },
+});

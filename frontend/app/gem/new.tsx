@@ -1,0 +1,230 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View, Text, TextInput, TouchableOpacity, ScrollView,
+  KeyboardAvoidingView, Platform, StyleSheet, SafeAreaView,
+  ActivityIndicator, Alert
+} from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useApp } from '../../store/AppContext';
+import { getGem, createDraftGem, editGem, Gem } from '../../services/database';
+import { THEMES } from '../../constants/Themes';
+import { Colors } from '../../constants/Colors';
+
+const FREQS = ['daily', 'weekly', 'monthly'] as const;
+
+export default function NewGemScreen() {
+  const { houseId, gemId } = useLocalSearchParams<{ houseId: string; gemId: string }>();
+  const router = useRouter();
+  const { wallet, refreshWallet, refreshGems } = useApp();
+
+  const isEdit = !!gemId;
+  const [existingGem, setExistingGem] = useState<Gem | null>(null);
+
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [amount, setAmount] = useState('');
+  const [frequency, setFrequency] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
+  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const houseIdNum = Number(houseId);
+
+  useEffect(() => {
+    if (isEdit && gemId) {
+      getGem(Number(gemId)).then(g => {
+        if (g) {
+          setExistingGem(g);
+          setName(g.name);
+          setDescription(g.description);
+          setAmount(String(g.amount));
+          setFrequency(g.frequency);
+          setStartDate(g.start_date || new Date().toISOString().split('T')[0]);
+          setNotes(g.notes);
+        }
+      });
+    }
+  }, [isEdit, gemId]);
+
+  const availableThemeIndex = isEdit && existingGem ? (existingGem.house_id % THEMES.length) : (houseIdNum % THEMES.length);
+  const theme = THEMES[availableThemeIndex] ?? THEMES[0];
+
+  const handleSave = async () => {
+    if (!name.trim()) { Alert.alert('Required', 'Gem name is required.'); return; }
+    const amountNum = parseFloat(amount) || 0;
+
+    setSaving(true);
+    try {
+      if (isEdit && gemId) {
+        const result = await editGem(Number(gemId), name.trim(), description, amountNum, frequency, startDate, notes);
+        if (!result.success) { Alert.alert('Not Enough Bars', result.error); return; }
+        if (existingGem) await refreshGems(existingGem.house_id);
+        await refreshWallet();
+        router.back();
+      } else {
+        if (wallet.balance < 1) {
+          Alert.alert('No Bars', 'You need at least 1 Bar to create a Gem. Purchase more in the Wallet tab.');
+          return;
+        }
+        const result = await createDraftGem(houseIdNum, name.trim(), description, amountNum, frequency, startDate, notes);
+        if (!result.gem) { Alert.alert('Error', result.error || 'Failed to create gem.'); return; }
+        await refreshGems(houseIdNum);
+        await refreshWallet();
+        router.back();
+      }
+    } finally { setSaving(false); }
+  };
+
+  const barCost = isEdit ? 'Edit costs 1 Bar' : 'Creating reserves 1 Bar';
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        {/* Header */}
+        <LinearGradient colors={[theme.gradientStart, theme.gradientEnd]} style={styles.header}>
+          <TouchableOpacity testID="gem-form-cancel" onPress={() => router.back()} style={styles.cancelBtn}>
+            <Text style={styles.cancelText}>Cancel</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>{isEdit ? 'Edit Gem' : 'New Gem Draft'}</Text>
+          <View style={styles.barCostBadge}>
+            <Text style={[styles.barCostText, { color: theme.accent }]}>{barCost}</Text>
+          </View>
+        </LinearGradient>
+
+        <ScrollView style={styles.form} contentContainerStyle={styles.formInner} keyboardShouldPersistTaps="handled">
+          {/* Bar warning */}
+          {wallet.balance === 0 && !isEdit && (
+            <View style={styles.warningBanner} testID="no-bars-warning">
+              <Text style={styles.warningText}>⚠ No Bars available. Go to Wallet to purchase.</Text>
+            </View>
+          )}
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Gem Name *</Text>
+            <TextInput
+              testID="gem-name-input"
+              style={styles.input}
+              placeholder="e.g. Monthly Rent"
+              placeholderTextColor={Colors.text.tertiary}
+              value={name}
+              onChangeText={setName}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Description</Text>
+            <TextInput
+              testID="gem-desc-input"
+              style={styles.input}
+              placeholder="Brief description"
+              placeholderTextColor={Colors.text.tertiary}
+              value={description}
+              onChangeText={setDescription}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Amount (₹)</Text>
+            <TextInput
+              testID="gem-amount-input"
+              style={styles.input}
+              placeholder="0.00"
+              placeholderTextColor={Colors.text.tertiary}
+              value={amount}
+              onChangeText={setAmount}
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Frequency</Text>
+            <View style={styles.freqRow}>
+              {FREQS.map(f => (
+                <TouchableOpacity
+                  key={f}
+                  testID={`freq-${f}`}
+                  style={[styles.freqBtn, frequency === f && { backgroundColor: theme.accent }]}
+                  onPress={() => setFrequency(f)}
+                >
+                  <Text style={[styles.freqText, frequency === f && { color: '#000' }]}>
+                    {f.charAt(0).toUpperCase() + f.slice(1)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Start Date</Text>
+            <TextInput
+              testID="gem-startdate-input"
+              style={styles.input}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={Colors.text.tertiary}
+              value={startDate}
+              onChangeText={setStartDate}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Notes</Text>
+            <TextInput
+              testID="gem-notes-input"
+              style={[styles.input, styles.textArea]}
+              placeholder="Any additional notes..."
+              placeholderTextColor={Colors.text.tertiary}
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              numberOfLines={3}
+            />
+          </View>
+
+          <TouchableOpacity
+            testID="save-gem-btn"
+            style={[styles.saveBtn, { backgroundColor: theme.accent }]}
+            onPress={handleSave}
+            disabled={saving || (wallet.balance < 1 && !isEdit)}
+          >
+            {saving ? <ActivityIndicator color="#000" /> : (
+              <Text style={styles.saveBtnText}>
+                {isEdit ? 'Save Changes (1 Bar)' : 'Create Draft (1 Bar)'}
+              </Text>
+            )}
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.bg.primary },
+  header: { paddingHorizontal: 20, paddingVertical: 16, gap: 4 },
+  cancelBtn: { alignSelf: 'flex-start' },
+  cancelText: { color: 'rgba(255,255,255,0.6)', fontSize: 14 },
+  headerTitle: { color: '#fff', fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+  barCostBadge: {},
+  barCostText: { fontSize: 12, fontWeight: '600' },
+  form: { flex: 1 },
+  formInner: { padding: 20, gap: 16, paddingBottom: 40 },
+  warningBanner: { backgroundColor: 'rgba(239,68,68,0.15)', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: Colors.status.error },
+  warningText: { color: Colors.status.error, fontSize: 13 },
+  field: { gap: 6 },
+  label: { color: Colors.text.secondary, fontSize: 13, fontWeight: '600' },
+  input: {
+    backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12,
+    paddingHorizontal: 16, paddingVertical: 14, color: '#fff',
+    fontSize: 15, borderWidth: 1, borderColor: Colors.border.base,
+  },
+  textArea: { height: 80, textAlignVertical: 'top' },
+  freqRow: { flexDirection: 'row', gap: 10 },
+  freqBtn: {
+    flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: Colors.border.subtle,
+  },
+  freqText: { color: Colors.text.secondary, fontSize: 13, fontWeight: '600' },
+  saveBtn: { borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  saveBtnText: { color: '#000', fontWeight: '800', fontSize: 15 },
+});
