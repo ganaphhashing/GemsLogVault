@@ -84,8 +84,13 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
       const loggedDates = new Set(logs.map(l => l.log_date));
       const days = eachDayOfInterval({ start, end });
       let filled = 0;
+      const scheduledDayNums = gemFrequency === 'select_days' && gemFrequencyDetails
+        ? gemFrequencyDetails.split(',').map(Number).filter(d => !isNaN(d) && d >= 0 && d <= 6)
+        : null;
       for (const day of days) {
         const dateStr = format(day, 'yyyy-MM-dd');
+        // For select_days, skip days not in schedule
+        if (scheduledDayNums && !scheduledDayNums.includes(day.getDay())) continue;
         if (!loggedDates.has(dateStr)) {
           await upsertGemLog(gemId, dateStr, amount, 'Bulk fill');
           filled++;
