@@ -68,6 +68,7 @@ export async function commitDraftGem(id: number): Promise<void> {
   const g = _gems.find(g => g.id === id);
   if (g) { g.status = 'active'; g.committed_at = Date.now(); g.updated_at = Date.now(); }
   _wallet = { balance: _wallet.balance, reserved: Math.max(0, _wallet.reserved - 1) };
+  _audit.push({ id: _nextAuditId++, gem_id: id, action: 'committed', details: 'Draft committed to Active', timestamp: Date.now() });
 }
 export async function cancelDraftGem(id: number): Promise<void> {
   _wallet = { balance: _wallet.balance + 1, reserved: Math.max(0, _wallet.reserved - 1) };
@@ -78,17 +79,20 @@ export async function editGem(id: number, name: string, description: string, amo
   const g = _gems.find(g => g.id === id);
   if (g) { Object.assign(g, { name, description, amount, frequency, start_date, notes, updated_at: Date.now() }); }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
+  _audit.push({ id: _nextAuditId++, gem_id: id, action: 'edited', details: `Name: ${name}, Amount: ₹${amount}`, timestamp: Date.now() });
   return { success: true };
 }
 export async function stopGem(id: number): Promise<void> {
   const g = _gems.find(g => g.id === id);
   if (g) { g.status = 'stopped'; g.updated_at = Date.now(); }
+  _audit.push({ id: _nextAuditId++, gem_id: id, action: 'stopped', details: 'Gem stopped', timestamp: Date.now() });
 }
 export async function renewGem(id: number): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
   const g = _gems.find(g => g.id === id);
   if (g) { g.status = 'active'; g.updated_at = Date.now(); }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
+  _audit.push({ id: _nextAuditId++, gem_id: id, action: 'renewed', details: 'Gem renewed to Active', timestamp: Date.now() });
   return { success: true };
 }
 export async function deleteGem(id: number): Promise<void> {

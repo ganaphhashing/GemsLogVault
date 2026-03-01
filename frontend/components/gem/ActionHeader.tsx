@@ -6,6 +6,7 @@ import HoldButton from '../ui/HoldButton';
 import { Colors } from '../../constants/Colors';
 import { Gem } from '../../services/database';
 import { commitDraftGem, cancelDraftGem, stopGem, renewGem, deleteGem } from '../../services/database';
+import { useApp } from '../../store/AppContext';
 
 interface Props {
   gem: Gem;
@@ -15,12 +16,18 @@ interface Props {
 
 export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
   const router = useRouter();
+  const { refreshWallet, refreshGems } = useApp();
   const [busy, setBusy] = useState(false);
 
   const run = useCallback(async (fn: () => Promise<any>) => {
     setBusy(true);
-    try { await fn(); onRefresh(); } finally { setBusy(false); }
-  }, [onRefresh]);
+    try {
+      await fn();
+      onRefresh();
+      await refreshWallet();
+      await refreshGems(gem.house_id);
+    } finally { setBusy(false); }
+  }, [onRefresh, refreshWallet, refreshGems, gem.house_id]);
 
   const handleCommit = () => run(async () => {
     await commitDraftGem(gem.id);
