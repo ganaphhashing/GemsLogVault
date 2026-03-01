@@ -1,18 +1,19 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList, ScrollView, Modal,
   TextInput, KeyboardAvoidingView, Platform, ActivityIndicator,
-  Alert, StyleSheet, SafeAreaView
+  Alert, StyleSheet, SafeAreaView, Animated
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
+import { format } from 'date-fns';
 import { useApp } from '../../store/AppContext';
 import GradientCard from '../../components/ui/GradientCard';
 import BarMeter from '../../components/ui/BarMeter';
 import { THEMES } from '../../constants/Themes';
 import { Colors } from '../../constants/Colors';
-import { Gem, getGems } from '../../services/database';
+import { Gem, getGems, upsertGemLog, getTodayLoggedGems } from '../../services/database';
 
 const STATUS_COLORS: Record<string, string> = {
   active: Colors.status.active,
@@ -20,33 +21,84 @@ const STATUS_COLORS: Record<string, string> = {
   draft: Colors.status.draft,
 };
 
-function GemCard({ gem, themeIndex, onPress }: { gem: Gem; themeIndex: number; onPress: () => void }) {
+function GemCard({
+  gem, themeIndex, onPress, isLoggedToday, onQuickLog,
+}: {
+  gem: Gem; themeIndex: number; onPress: () => void;
+  isLoggedToday: boolean; onQuickLog: (id: number) => void;
+}) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
+  const scale = useRef(new Animated.Value(1)).current;
+  const [logging, setLogging] = useState(false);
+
+  const handleQuickLog = async (e: any) => {
+    e.stopPropagation?.();
+    if (isLoggedToday || logging) return;
+    setLogging(true);
+    try {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      await upsertGemLog(gem.id, today, gem.amount, 'Quick log');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Animated.sequence([
+        Animated.spring(scale, { toValue: 1.04, useNativeDriver: true, speed: 50 }),
+        Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 30 }),
+      ]).start();
+      onQuickLog(gem.id);
+    } finally {
+      setLogging(false);
+    }
+  };
+
   return (
-    <TouchableOpacity testID={`gem-card-${gem.id}`} onPress={onPress} activeOpacity={0.85} style={styles.gemCardWrap}>
-      <GradientCard themeIndex={themeIndex} style={styles.gemCard}>
-        <View style={styles.gemCardInner}>
-          <View style={styles.gemCardTop}>
-            <Text style={[styles.gemIndex, { color: theme.accent }]}>
-              #{String(gem.gem_index).padStart(2, '0')}
-            </Text>
-            <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[gem.status] + '30', borderColor: STATUS_COLORS[gem.status] }]}>
-              <Text style={[styles.statusText, { color: STATUS_COLORS[gem.status] }]}>
-                {gem.status.toUpperCase()}
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <TouchableOpacity testID={`gem-card-${gem.id}`} onPress={onPress} activeOpacity={0.85}>
+        <GradientCard themeIndex={themeIndex} style={styles.gemCard}>
+          <View style={styles.gemCardInner}>
+            <View style={styles.gemCardTop}>
+              <Text style={[styles.gemIndex, { color: theme.accent }]}>
+                #{String(gem.gem_index).padStart(2, '0')}
               </Text>
+              <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[gem.status] + '30', borderColor: STATUS_COLORS[gem.status] }]}>
+                <Text style={[styles.statusText, { color: STATUS_COLORS[gem.status] }]}>
+                  {gem.status.toUpperCase()}
+                </Text>
+              </View>
             </View>
+            <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1}>{gem.name}</Text>
+            <View style={styles.gemBottom}>
+              <Text style={[styles.gemAmount, { color: theme.accent }]}>
+                ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
+                <Text style={styles.gemFreq}> / {gem.frequency}</Text>
+              </Text>
+              {gem.status === 'active' && (
+                <TouchableOpacity
+                  testID={`quick-log-${gem.id}`}
+                  style={[
+                    styles.quickLogBtn,
+                    isLoggedToday
+                      ? { backgroundColor: Colors.status.active + '25', borderColor: Colors.status.active }
+                      : { backgroundColor: theme.accent + '20', borderColor: theme.accent },
+                  ]}
+                  onPress={handleQuickLog}
+                  disabled={isLoggedToday || logging}
+                >
+                  {logging ? (
+                    <ActivityIndicator size="small" color={theme.accent} />
+                  ) : (
+                    <Text style={[styles.quickLogText, { color: isLoggedToday ? Colors.status.active : theme.accent }]}>
+                      {isLoggedToday ? '✓ Today' : '⚡ Log'}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              )}
+            </View>
+            {gem.legacy_balance > 0 && (
+              <Text style={styles.legacyBadge}>Legacy ₹{gem.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
+            )}
           </View>
-          <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1}>{gem.name}</Text>
-          <Text style={[styles.gemAmount, { color: theme.accent }]}>
-            ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
-            <Text style={styles.gemFreq}> / {gem.frequency}</Text>
-          </Text>
-          {gem.legacy_balance > 0 && (
-            <Text style={styles.legacyBadge}>Legacy ₹{gem.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
-          )}
-        </View>
-      </GradientCard>
-    </TouchableOpacity>
+        </GradientCard>
+      </TouchableOpacity>
+    </Animated.View>
   );
 }
 
