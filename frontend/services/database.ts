@@ -1,0 +1,437 @@
+import * as SQLite from 'expo-sqlite';
+import { computeHMAC } from './crypto';
+
+export interface Wallet { balance: number; reserved: number; }
+export interface House { id: number; name: string; theme_index: number; created_at: number; }
+export interface Gem {
+  id: number; house_id: number; gem_index: number; name: string;
+  description: string; status: 'draft' | 'active' | 'stopped';
+  amount: number; frequency: 'daily' | 'weekly' | 'monthly';
+  start_date: string; notes: string; legacy_balance: number;
+  committed_at: number | null; created_at: number; updated_at: number;
+}
+export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; created_at: number; }
+export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
+
+let _db: SQLite.SQLiteDatabase | null = null;
+
+export async function getDB(): Promise<SQLite.SQLiteDatabase> {
+  if (_db) return _db;
+  _db = await SQLite.openDatabaseAsync('gemslogvault.db');
+  await initDB(_db);
+  return _db;
+}
+
+async function initDB(db: SQLite.SQLiteDatabase) {
+  await db.execAsync(`PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`);
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS wallet (
+      id INTEGER PRIMARY KEY DEFAULT 1,
+      balance INTEGER NOT NULL DEFAULT 50,
+      reserved INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS houses (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      theme_index INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS gems (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      house_id INTEGER NOT NULL,
+      gem_index INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'draft',
+      amount REAL NOT NULL DEFAULT 0,
+      frequency TEXT NOT NULL DEFAULT 'monthly',
+      start_date TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      legacy_balance REAL NOT NULL DEFAULT 0,
+      committed_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      FOREIGN KEY (house_id) REFERENCES houses(id)
+    );
+    CREATE TABLE IF NOT EXISTS gem_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      gem_id INTEGER NOT NULL,
+      log_date TEXT NOT NULL,
+      amount REAL NOT NULL DEFAULT 0,
+      notes TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (gem_id) REFERENCES gems(id) ON DELETE CASCADE
+    );
+    CREATE TABLE IF NOT EXISTS audit_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      gem_id INTEGER NOT NULL,
+      action TEXT NOT NULL,
+      details TEXT NOT NULL DEFAULT '',
+      timestamp INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS metadata (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+  `);
+  await db.runAsync('INSERT OR IGNORE INTO wallet (id, balance, reserved) VALUES (1, 50, 0)');
+}
+
+// ── Wallet ────────────────────────────────────────────────────────────────────
+export async function getWallet(): Promise<Wallet> {
+  const db = await getDB();
+  const row = await db.getFirstAsync<{ balance: number; reserved: number }>(
+    'SELECT balance, reserved FROM wallet WHERE id = 1'
+  );
+  return row ?? { balance: 50, reserved: 0 };
+}
+
+export async function updateWallet(balance: number, reserved: number): Promise<void> {
+  const db = await getDB();
+  await db.runAsync('UPDATE wallet SET balance = ?, reserved = ? WHERE id = 1', [balance, reserved]);
+  await signDB();
+}
+
+// ── Houses ────────────────────────────────────────────────────────────────────
+export async function getHouses(): Promise<House[]> {
+  const db = await getDB();
+  return db.getAllAsync<House>('SELECT * FROM houses ORDER BY id ASC');
+}
+
+export async function getSmallestHouseIndex(existing: number[]): number {
+  for (let i = 1; i <= 15; i++) { if (!existing.includes(i)) return i; }
+  return -1;
+}
+
+export async function createHouse(name: string, theme_index: number): Promise<House | null> {
+  const db = await getDB();
+  const houses = await getHouses();
+  if (houses.length >= 15) return null;
+  const ids = houses.map(h => h.id);
+  let nextId = 1;
+  for (let i = 1; i <= 15; i++) { if (!ids.includes(i)) { nextId = i; break; } }
+  const now = Date.now();
+  await db.runAsync(
+    'INSERT INTO houses (id, name, theme_index, created_at) VALUES (?, ?, ?, ?)',
+    [nextId, name, theme_index, now]
+  );
+  await signDB();
+  return { id: nextId, name, theme_index, created_at: now };
+}
+
+export async function updateHouse(id: number, name: string, theme_index: number): Promise<void> {
+  const db = await getDB();
+  await db.runAsync('UPDATE houses SET name = ?, theme_index = ? WHERE id = ?', [name, theme_index, id]);
+  await signDB();
+}
+
+export async function deleteHouse(id: number): Promise<{ success: boolean; message: string }> {
+  const db = await getDB();
+  const gems = await db.getAllAsync<{ id: number }>('SELECT id FROM gems WHERE house_id = ?', [id]);
+  if (gems.length > 0) {
+    return { success: false, message: `Cannot delete: ${gems.length} gem(s) still exist. Remove all gems first.` };
+  }
+  await db.runAsync('DELETE FROM houses WHERE id = ?', [id]);
+  await signDB();
+  return { success: true, message: 'House deleted.' };
+}
+
+// ── Gems ──────────────────────────────────────────────────────────────────────
+export async function getGems(house_id: number): Promise<Gem[]> {
+  const db = await getDB();
+  return db.getAllAsync<Gem>(
+    'SELECT * FROM gems WHERE house_id = ? ORDER BY COALESCE(committed_at, created_at) DESC',
+    [house_id]
+  );
+}
+
+export async function getGem(id: number): Promise<Gem | null> {
+  const db = await getDB();
+  return db.getFirstAsync<Gem>('SELECT * FROM gems WHERE id = ?', [id]);
+}
+
+export async function getSmallestGemIndex(house_id: number): Promise<number> {
+  const db = await getDB();
+  const rows = await db.getAllAsync<{ gem_index: number }>(
+    'SELECT gem_index FROM gems WHERE house_id = ? ORDER BY gem_index ASC',
+    [house_id]
+  );
+  const indices = rows.map(r => r.gem_index);
+  for (let i = 1; i <= 50; i++) { if (!indices.includes(i)) return i; }
+  return -1;
+}
+
+export async function createDraftGem(
+  house_id: number, name: string, description: string,
+  amount: number, frequency: 'daily' | 'weekly' | 'monthly',
+  start_date: string, notes: string
+): Promise<{ gem: Gem | null; error?: string }> {
+  const db = await getDB();
+  // Check gem slot
+  const gemIndex = await getSmallestGemIndex(house_id);
+  if (gemIndex === -1) return { gem: null, error: 'House is full (50 gems max).' };
+  // Reserve 1 bar
+  const wallet = await getWallet();
+  if (wallet.balance < 1) return { gem: null, error: 'Not enough Bars. Purchase more in Wallet.' };
+  await updateWallet(wallet.balance - 1, wallet.reserved + 1);
+  const now = Date.now();
+  const result = await db.runAsync(
+    `INSERT INTO gems (house_id, gem_index, name, description, status, amount, frequency, start_date, notes, legacy_balance, committed_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, 0, NULL, ?, ?)`,
+    [house_id, gemIndex, name, description, amount, frequency, start_date, notes, now, now]
+  );
+  const gem = await getGem(result.lastInsertRowId);
+  await addAudit(result.lastInsertRowId, 'created', `Draft created: ${name}`);
+  await signDB();
+  return { gem };
+}
+
+export async function commitDraftGem(id: number): Promise<void> {
+  const db = await getDB();
+  const now = Date.now();
+  await db.runAsync(
+    `UPDATE gems SET status = 'active', committed_at = ?, updated_at = ? WHERE id = ?`,
+    [now, now, id]
+  );
+  // Consume reserved bar
+  const wallet = await getWallet();
+  await updateWallet(wallet.balance, Math.max(0, wallet.reserved - 1));
+  await addAudit(id, 'committed', 'Draft committed to Active');
+  await signDB();
+}
+
+export async function cancelDraftGem(id: number): Promise<void> {
+  const db = await getDB();
+  // Return reserved bar
+  const wallet = await getWallet();
+  await updateWallet(wallet.balance + 1, Math.max(0, wallet.reserved - 1));
+  await db.runAsync('DELETE FROM gems WHERE id = ?', [id]);
+  await signDB();
+}
+
+export async function editGem(
+  id: number, name: string, description: string,
+  amount: number, frequency: 'daily' | 'weekly' | 'monthly',
+  start_date: string, notes: string
+): Promise<{ success: boolean; error?: string }> {
+  const wallet = await getWallet();
+  if (wallet.balance < 1) return { success: false, error: 'Not enough Bars to edit.' };
+  const db = await getDB();
+  const now = Date.now();
+  await db.runAsync(
+    `UPDATE gems SET name=?, description=?, amount=?, frequency=?, start_date=?, notes=?, updated_at=? WHERE id=?`,
+    [name, description, amount, frequency, start_date, notes, now, id]
+  );
+  await updateWallet(wallet.balance - 1, wallet.reserved);
+  await addAudit(id, 'edited', `Name: ${name}, Amount: ₹${amount}`);
+  await signDB();
+  return { success: true };
+}
+
+export async function stopGem(id: number): Promise<void> {
+  const db = await getDB();
+  await db.runAsync(`UPDATE gems SET status='stopped', updated_at=? WHERE id=?`, [Date.now(), id]);
+  await addAudit(id, 'stopped', 'Gem stopped');
+  await signDB();
+}
+
+export async function renewGem(id: number): Promise<{ success: boolean; error?: string }> {
+  const wallet = await getWallet();
+  if (wallet.balance < 1) return { success: false, error: 'Not enough Bars to renew.' };
+  const db = await getDB();
+  await db.runAsync(`UPDATE gems SET status='active', updated_at=? WHERE id=?`, [Date.now(), id]);
+  await updateWallet(wallet.balance - 1, wallet.reserved);
+  await addAudit(id, 'renewed', 'Gem renewed to Active');
+  await signDB();
+  return { success: true };
+}
+
+export async function deleteGem(id: number): Promise<void> {
+  const db = await getDB();
+  // If draft, return reserved bar
+  const gem = await getGem(id);
+  if (gem?.status === 'draft') {
+    const wallet = await getWallet();
+    await updateWallet(wallet.balance + 1, Math.max(0, wallet.reserved - 1));
+  }
+  await db.runAsync('DELETE FROM gem_logs WHERE gem_id = ?', [id]);
+  await db.runAsync('DELETE FROM audit_log WHERE gem_id = ?', [id]);
+  await db.runAsync('DELETE FROM gems WHERE id = ?', [id]);
+  await signDB();
+}
+
+// ── Gem Logs ──────────────────────────────────────────────────────────────────
+export async function getLogsForGem(gem_id: number): Promise<GemLog[]> {
+  const db = await getDB();
+  return db.getAllAsync<GemLog>('SELECT * FROM gem_logs WHERE gem_id = ? ORDER BY log_date DESC', [gem_id]);
+}
+
+export async function getLogsForRange(gem_id: number, startDate: string, endDate: string): Promise<GemLog[]> {
+  const db = await getDB();
+  return db.getAllAsync<GemLog>(
+    `SELECT * FROM gem_logs WHERE gem_id = ? AND log_date >= ? AND log_date <= ? ORDER BY log_date ASC`,
+    [gem_id, startDate, endDate]
+  );
+}
+
+export async function upsertGemLog(gem_id: number, log_date: string, amount: number, notes: string): Promise<void> {
+  const db = await getDB();
+  const existing = await db.getFirstAsync<{ id: number }>(
+    'SELECT id FROM gem_logs WHERE gem_id = ? AND log_date = ?', [gem_id, log_date]
+  );
+  const now = Date.now();
+  if (existing) {
+    await db.runAsync('UPDATE gem_logs SET amount = ?, notes = ? WHERE id = ?', [amount, notes, existing.id]);
+  } else {
+    await db.runAsync(
+      'INSERT INTO gem_logs (gem_id, log_date, amount, notes, created_at) VALUES (?, ?, ?, ?, ?)',
+      [gem_id, log_date, amount, notes, now]
+    );
+  }
+  await signDB();
+}
+
+export async function deleteGemLog(id: number): Promise<void> {
+  const db = await getDB();
+  await db.runAsync('DELETE FROM gem_logs WHERE id = ?', [id]);
+  await signDB();
+}
+
+// ── Audit ─────────────────────────────────────────────────────────────────────
+export async function addAudit(gem_id: number, action: string, details: string): Promise<void> {
+  const db = await getDB();
+  await db.runAsync(
+    'INSERT INTO audit_log (gem_id, action, details, timestamp) VALUES (?, ?, ?, ?)',
+    [gem_id, action, details, Date.now()]
+  );
+}
+
+export async function getAudit(gem_id: number): Promise<AuditEntry[]> {
+  const db = await getDB();
+  return db.getAllAsync<AuditEntry>(
+    'SELECT * FROM audit_log WHERE gem_id = ? ORDER BY timestamp DESC',
+    [gem_id]
+  );
+}
+
+// ── Metadata ──────────────────────────────────────────────────────────────────
+export async function getMeta(key: string): Promise<string | null> {
+  const db = await getDB();
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM metadata WHERE key = ?', [key]);
+  return row?.value ?? null;
+}
+
+export async function setMeta(key: string, value: string): Promise<void> {
+  const db = await getDB();
+  await db.runAsync('INSERT OR REPLACE INTO metadata (key, value) VALUES (?, ?)', [key, value]);
+}
+
+// ── HMAC Integrity ────────────────────────────────────────────────────────────
+export async function signDB(): Promise<void> {
+  try {
+    const db = await getDB();
+    const houses = await db.getAllAsync<{ id: number; name: string }>('SELECT id, name FROM houses');
+    const gems = await db.getAllAsync<{ id: number; name: string; amount: number }>('SELECT id, name, amount FROM gems');
+    const wallet = await getWallet();
+    const payload = JSON.stringify({ houses, gems, wallet });
+    const hmac = await computeHMAC(payload);
+    await setMeta('db_hmac', hmac);
+    await setMeta('db_signed_at', String(Date.now()));
+  } catch { /* silent fail */ }
+}
+
+export async function verifyDB(): Promise<boolean> {
+  try {
+    const db = await getDB();
+    const storedHmac = await getMeta('db_hmac');
+    if (!storedHmac) return true; // first run
+    const houses = await db.getAllAsync<{ id: number; name: string }>('SELECT id, name FROM houses');
+    const gems = await db.getAllAsync<{ id: number; name: string; amount: number }>('SELECT id, name, amount FROM gems');
+    const wallet = await getWallet();
+    const payload = JSON.stringify({ houses, gems, wallet });
+    const computed = await computeHMAC(payload);
+    return computed === storedHmac;
+  } catch { return false; }
+}
+
+// ── FIFO Purge ────────────────────────────────────────────────────────────────
+export async function performFIFOPurge(): Promise<number> {
+  const db = await getDB();
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 1095);
+  const cutoffStr = cutoff.toISOString().split('T')[0];
+
+  const oldLogs = await db.getAllAsync<{ gem_id: number; amount: number }>(
+    'SELECT gem_id, amount FROM gem_logs WHERE log_date < ?', [cutoffStr]
+  );
+  if (oldLogs.length === 0) return 0;
+
+  // Aggregate by gem
+  const byGem: Record<number, number> = {};
+  for (const log of oldLogs) {
+    byGem[log.gem_id] = (byGem[log.gem_id] || 0) + log.amount;
+  }
+
+  for (const [gemId, total] of Object.entries(byGem)) {
+    await db.runAsync(
+      'UPDATE gems SET legacy_balance = legacy_balance + ? WHERE id = ?',
+      [total, Number(gemId)]
+    );
+  }
+  await db.runAsync('DELETE FROM gem_logs WHERE log_date < ?', [cutoffStr]);
+  await signDB();
+  return oldLogs.length;
+}
+
+// ── Full DB Export ────────────────────────────────────────────────────────────
+export async function exportAllData(): Promise<object> {
+  const db = await getDB();
+  return {
+    wallet: await db.getAllAsync('SELECT * FROM wallet'),
+    houses: await db.getAllAsync('SELECT * FROM houses'),
+    gems: await db.getAllAsync('SELECT * FROM gems'),
+    gem_logs: await db.getAllAsync('SELECT * FROM gem_logs'),
+    audit_log: await db.getAllAsync('SELECT * FROM audit_log'),
+    metadata: await db.getAllAsync('SELECT * FROM metadata'),
+  };
+}
+
+export async function importAllData(data: any): Promise<void> {
+  const db = await getDB();
+  // Clear existing
+  await db.execAsync(`
+    DELETE FROM audit_log; DELETE FROM gem_logs; DELETE FROM gems;
+    DELETE FROM houses; DELETE FROM wallet; DELETE FROM metadata;
+  `);
+  // Restore wallet
+  for (const row of (data.wallet || [])) {
+    await db.runAsync('INSERT OR REPLACE INTO wallet (id, balance, reserved) VALUES (?, ?, ?)',
+      [row.id, row.balance, row.reserved]);
+  }
+  // Restore houses
+  for (const row of (data.houses || [])) {
+    await db.runAsync('INSERT INTO houses (id, name, theme_index, created_at) VALUES (?, ?, ?, ?)',
+      [row.id, row.name, row.theme_index, row.created_at]);
+  }
+  // Restore gems
+  for (const row of (data.gems || [])) {
+    await db.runAsync(
+      `INSERT INTO gems (id, house_id, gem_index, name, description, status, amount, frequency, start_date, notes, legacy_balance, committed_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [row.id, row.house_id, row.gem_index, row.name, row.description, row.status,
+       row.amount, row.frequency, row.start_date, row.notes, row.legacy_balance,
+       row.committed_at, row.created_at, row.updated_at]
+    );
+  }
+  // Restore logs
+  for (const row of (data.gem_logs || [])) {
+    await db.runAsync('INSERT INTO gem_logs (id, gem_id, log_date, amount, notes, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [row.id, row.gem_id, row.log_date, row.amount, row.notes, row.created_at]);
+  }
+  // Restore audit
+  for (const row of (data.audit_log || [])) {
+    await db.runAsync('INSERT INTO audit_log (id, gem_id, action, details, timestamp) VALUES (?, ?, ?, ?, ?)',
+      [row.id, row.gem_id, row.action, row.details, row.timestamp]);
+  }
+  await signDB();
+}
