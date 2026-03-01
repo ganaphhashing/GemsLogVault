@@ -61,7 +61,7 @@ export async function createDraftGem(house_id: number, name: string, description
   if (gemIndex === -1) return { gem: null, error: 'House is full.' };
   if (_wallet.balance < 1) return { gem: null, error: 'Not enough Bars.' };
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved + 1 };
-  const gem: Gem = { id: _nextGemId++, house_id, gem_index: gemIndex, name, description, status: 'draft', amount, frequency, start_date, notes, legacy_balance: 0, committed_at: null, created_at: Date.now(), updated_at: Date.now() };
+  const gem: Gem = { id: _nextGemId++, house_id, gem_index: gemIndex, name, description, status: 'draft', amount, frequency, frequency_details, start_date, notes, legacy_balance: 0, committed_at: null, created_at: Date.now(), updated_at: Date.now() };
   _gems.push(gem);
   return { gem };
 }

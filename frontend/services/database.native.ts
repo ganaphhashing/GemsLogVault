@@ -182,9 +182,9 @@ export async function createDraftGem(
   await updateWallet(wallet.balance - 1, wallet.reserved + 1);
   const now = Date.now();
   const result = await db.runAsync(
-    `INSERT INTO gems (house_id, gem_index, name, description, status, amount, frequency, start_date, notes, legacy_balance, committed_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, 0, NULL, ?, ?)`,
-    [house_id, gemIndex, name, description, amount, frequency, start_date, notes, now, now]
+    `INSERT INTO gems (house_id, gem_index, name, description, status, amount, frequency, frequency_details, start_date, notes, legacy_balance, committed_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, 0, NULL, ?, ?)`,
+    [house_id, gemIndex, name, description, amount, frequency, frequency_details, start_date, notes, now, now]
   );
   const gem = await getGem(result.lastInsertRowId);
   await addAudit(result.lastInsertRowId, 'created', `Draft created: ${name}`);
