@@ -118,11 +118,13 @@ export default function HouseDashboard() {
     setSelectedHouse, createHouseAction, deleteHouseAction, refreshGems } = useApp();
   const [localGems, setLocalGems] = useState<Gem[]>([]);
   const [todayLogged, setTodayLogged] = useState<Set<number>>(new Set());
+  const [lastLogDates, setLastLogDates] = useState<Record<number, string | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddHouse, setShowAddHouse] = useState(false);
   const [houseName, setHouseName] = useState('');
   const [houseTheme, setHouseTheme] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [exportingAll, setExportingAll] = useState(false);
 
   const loadHouseData = useCallback(async (houseId: number) => {
     const g = await getGems(houseId);
