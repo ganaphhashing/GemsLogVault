@@ -306,6 +306,20 @@ export async function deleteGemLog(id: number): Promise<void> {
   await signDB();
 }
 
+export async function getLastLogDates(gem_ids: number[]): Promise<Record<number, string | null>> {
+  if (gem_ids.length === 0) return {};
+  const db = await getDB();
+  const placeholders = gem_ids.map(() => '?').join(',');
+  const rows = await db.getAllAsync<{ gem_id: number; last_date: string }>(
+    `SELECT gem_id, MAX(log_date) as last_date FROM gem_logs WHERE gem_id IN (${placeholders}) GROUP BY gem_id`,
+    gem_ids
+  );
+  const result: Record<number, string | null> = {};
+  for (const id of gem_ids) result[id] = null;
+  for (const r of rows) result[r.gem_id] = r.last_date;
+  return result;
+}
+
 // ── Audit ─────────────────────────────────────────────────────────────────────
 export async function addAudit(gem_id: number, action: string, details: string): Promise<void> {
   const db = await getDB();
