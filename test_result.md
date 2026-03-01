@@ -101,3 +101,151 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: |
+  Build a high-end, local-first domestic ledger app called GemsLogVault.
+  Advanced features Phase 3 implementation:
+  - Priority Zero: Fix crash (blank screen with loading circle) in Gem creation/detail screens
+  - Task 1: Frequency-Aware Overdue Badge ('!' badge on Gem Cards)
+  - Task 2: Monthly Comparison Widget in Financial Analytics
+  - Task 3: Bulk Date Log Entry (Bulk Fill button in Calendar view)
+  - Task 4: Multi-House PDF Batch Export (Export All button on dashboard)
+  - Task 5: Eagle's View Settings Update (Total Overdue Actions counter in Settings)
+
+backend:
+  - task: "No backend (local-first app)"
+    implemented: true
+    working: "NA"
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+
+frontend:
+  - task: "Fix Gem Detail screen crash (blank loading circle)"
+    implemented: true
+    working: true
+    file: "frontend/app/gem/[gemId].tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "loadGem callback returned early without setLoading(false) when gemId was undefined. Fixed with try/finally pattern."
+      - working: true
+        agent: "main"
+        comment: "Added try/finally to ensure setLoading(false) is always called regardless of early return or errors."
+
+  - task: "Frequency-Aware Overdue Badge on Gem Cards"
+    implemented: true
+    working: true
+    file: "frontend/app/(tabs)/index.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Added red '!' badge on gem cards. Created overdueUtils.ts with isGemOverdue logic. Added getLastLogDates() to all 3 DB files. Badge clears on quick-log."
+
+  - task: "Monthly Comparison Widget in Financial Analytics"
+    implemented: true
+    working: true
+    file: "frontend/components/gem/FinancialAnalytics.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Added 'This Month vs Last Month' widget with color-coded arrows (green=less, red=more) and % change."
+
+  - task: "Bulk Date Log Entry in Calendar view"
+    implemented: true
+    working: true
+    file: "frontend/components/gem/CalendarAudit.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Added 'Bulk' button in calendar header. Opens modal with start/end date and amount. Fills all unlogged days in range."
+
+  - task: "Multi-House PDF Batch Export (Export All)"
+    implemented: true
+    working: true
+    file: "frontend/app/(tabs)/index.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Added 📤 Export All button in dashboard header. Uses existing exportAllHousesPDF() from pdfExport.ts."
+
+  - task: "Eagle's View - Total Overdue Actions in Settings"
+    implemented: true
+    working: true
+    file: "frontend/app/(tabs)/settings.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Added Eagle's View section in Settings showing total overdue gem count across all houses. Red color when >0."
+
+  - task: "getLastLogDates DB function (all 3 DB files)"
+    implemented: true
+    working: true
+    file: "frontend/services/database.native.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Added getLastLogDates(gem_ids) to database.native.ts, database.web.ts, and database.ts. Returns map of gem_id -> last log date."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: true
+
+test_plan:
+  current_focus:
+    - "Fix Gem Detail screen crash"
+    - "Frequency-Aware Overdue Badge on Gem Cards"
+    - "Monthly Comparison Widget in Financial Analytics"
+    - "Bulk Date Log Entry in Calendar view"
+    - "Multi-House PDF Batch Export"
+    - "Eagle's View - Total Overdue Actions in Settings"
+  stuck_tasks: []
+  test_all: true
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: |
+      Implemented all 5 advanced Phase 3 features + Priority Zero crash fix.
+      
+      Changes made:
+      1. CRASH FIX: gem/[gemId].tsx - Added try/finally to loadGem callback. Previously returned early without setLoading(false).
+      2. DB: Added getLastLogDates(gem_ids) to all 3 DB files (native, web, ts).
+      3. NEW FILE: frontend/utils/overdueUtils.ts - isGemOverdue() utility function.
+      4. Overdue Badge: index.tsx - Red '!' badge on active gem cards that are overdue.
+      5. Export All: index.tsx - 📤 button in header exports all houses as single PDF.
+      6. Monthly Comparison: FinancialAnalytics.tsx - New widget below 30-day trend.
+      7. Bulk Fill: CalendarAudit.tsx - 'Bulk' button in calendar header with range picker modal.
+      8. Eagle's View: settings.tsx - Shows total overdue actions count in red when >0.
+      
+      Test flow:
+      - Create a house, create a gem (verify no crash)
+      - Check overdue badge appears on old active gems
+      - Check Analytics tab shows Monthly Comparison widget
+      - Check Calendar tab shows Bulk Fill button, fill a range
+      - Check Settings > Eagle's View shows overdue count
+      - Use 📤 button on dashboard to export all PDF
