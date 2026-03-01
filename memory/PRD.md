@@ -33,7 +33,25 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 - `app/gem/new.tsx` — Create/Edit Gem (modal)
 - `app/house/[houseId]/report.tsx` — House Report
 
-## What's Been Implemented (MVP — March 2026)
+## What's Been Implemented (Updated — March 2026)
+
+### ✅ Phase 1 — Core MVP
+- SQLite local storage with HMAC-SHA256 integrity signing
+- Device fingerprint via expo-secure-store (UUID on first launch)
+- AES-256 encrypted .glv backup export with device fingerprint as key
+- 72-hour freshness check on backup restore
+- FIFO 3-year (1,095 day) rolling purge with Legacy Balance aggregation
+- 15 House Tabs + 50 Gem Cards (smallest-available-index per house)
+- Bar Economy (300 max, draft reserve/commit/cancel logic)
+- 15 jewel-tone gradient themes with SVG texture overlays
+- Gem 4-Segment detail (Actions, Analytics, Intent, Calendar+Audit)
+- 4-table House Reports excluding drafts
+
+### ✅ Phase 2 — High-Value Features (March 2026)
+- **Quick-Log Auto-Fill**: ⚡ Log button on active gem cards; one-tap logs today's entry with gem's base amount; success animation + ✓ Today state (idempotent, no double-logging)
+- **Visual Analytics Charts**: 7-day Sparkline bar chart + 30-day Trend line chart (bezier fill, SVG, gem theme accent color) in Financial Analytics segment
+- **PDF Engine**: Export House Report to PDF via expo-print; styled HTML→PDF with 4 tables; footer with masked Device ID (first4****last4) and timestamp
+- **Search & Filter**: Real-time search bar on House Dashboard filters gems by name with count indicator and 🔍 empty state
 
 ### ✅ Data & Security
 - SQLite local storage with HMAC-SHA256 integrity signing
