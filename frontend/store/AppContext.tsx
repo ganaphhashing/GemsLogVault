@@ -1,0 +1,129 @@
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import {
+  getWallet, updateWallet, getHouses, createHouse, updateHouse, deleteHouse,
+  getGems, performFIFOPurge, verifyDB, Wallet, House, Gem
+} from '../services/database';
+
+interface AppState {
+  wallet: Wallet;
+  houses: House[];
+  gems: Record<number, Gem[]>;
+  selectedHouseId: number | null;
+  dbIntegrity: boolean;
+  loading: boolean;
+}
+
+interface AppActions {
+  refreshWallet: () => Promise<void>;
+  refreshHouses: () => Promise<void>;
+  refreshGems: (houseId: number) => Promise<void>;
+  setSelectedHouse: (id: number) => void;
+  createHouseAction: (name: string, theme: number) => Promise<House | null>;
+  updateHouseAction: (id: number, name: string, theme: number) => Promise<void>;
+  deleteHouseAction: (id: number) => Promise<{ success: boolean; message: string }>;
+  purchaseBars: (amount: 100 | 200) => Promise<{ success: boolean; message: string }>;
+}
+
+const AppContext = createContext<(AppState & AppActions) | null>(null);
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [wallet, setWallet] = useState<Wallet>({ balance: 50, reserved: 0 });
+  const [houses, setHouses] = useState<House[]>([]);
+  const [gems, setGems] = useState<Record<number, Gem[]>>({});
+  const [selectedHouseId, setSelectedHouseId] = useState<number | null>(null);
+  const [dbIntegrity, setDbIntegrity] = useState(true);
+  const [loading, setLoading] = useState(true);
+
+  const refreshWallet = useCallback(async () => {
+    const w = await getWallet();
+    setWallet(w);
+  }, []);
+
+  const refreshHouses = useCallback(async () => {
+    const h = await getHouses();
+    setHouses(h);
+    if (h.length > 0 && selectedHouseId === null) {
+      setSelectedHouseId(h[0].id);
+    }
+  }, [selectedHouseId]);
+
+  const refreshGems = useCallback(async (houseId: number) => {
+    const g = await getGems(houseId);
+    setGems(prev => ({ ...prev, [houseId]: g }));
+  }, []);
+
+  useEffect(() => {
+    const init = async () => {
+      setLoading(true);
+      try {
+        await performFIFOPurge();
+        const integrity = await verifyDB();
+        setDbIntegrity(integrity);
+        await refreshWallet();
+        await refreshHouses();
+      } finally {
+        setLoading(false);
+      }
+    };
+    init();
+  }, []);
+
+  const setSelectedHouse = useCallback((id: number) => {
+    setSelectedHouseId(id);
+    refreshGems(id);
+  }, [refreshGems]);
+
+  const createHouseAction = useCallback(async (name: string, theme: number) => {
+    const house = await createHouse(name, theme);
+    if (house) {
+      await refreshHouses();
+      setSelectedHouseId(house.id);
+      await refreshGems(house.id);
+    }
+    return house;
+  }, [refreshHouses, refreshGems]);
+
+  const updateHouseAction = useCallback(async (id: number, name: string, theme: number) => {
+    await updateHouse(id, name, theme);
+    await refreshHouses();
+  }, [refreshHouses]);
+
+  const deleteHouseAction = useCallback(async (id: number) => {
+    const result = await deleteHouse(id);
+    if (result.success) {
+      await refreshHouses();
+      if (selectedHouseId === id) {
+        const updatedHouses = await getHouses();
+        setSelectedHouseId(updatedHouses.length > 0 ? updatedHouses[0].id : null);
+      }
+    }
+    return result;
+  }, [refreshHouses, selectedHouseId]);
+
+  const purchaseBars = useCallback(async (amount: 100 | 200) => {
+    const current = await getWallet();
+    const total = current.balance + current.reserved + amount;
+    if (total > 300) {
+      return { success: false, message: `Cannot purchase: would exceed 300-bar limit (current: ${current.balance + current.reserved}).` };
+    }
+    await updateWallet(current.balance + amount, current.reserved);
+    await refreshWallet();
+    return { success: true, message: `${amount} Bars added to your wallet!` };
+  }, [refreshWallet]);
+
+  return (
+    <AppContext.Provider value={{
+      wallet, houses, gems, selectedHouseId, dbIntegrity, loading,
+      refreshWallet, refreshHouses, refreshGems, setSelectedHouse,
+      createHouseAction, updateHouseAction, deleteHouseAction, purchaseBars,
+    }}>
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used within AppProvider');
+  return ctx;
+}
