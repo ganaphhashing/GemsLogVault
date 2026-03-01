@@ -215,7 +215,22 @@ export default function HouseDashboard() {
             <Text style={styles.integrityWarning}>⚠ Integrity Warning</Text>
           )}
         </View>
-        <BarMeter balance={wallet.balance} reserved={wallet.reserved} compact />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          {houses.length > 0 && (
+            <TouchableOpacity
+              testID="export-all-btn"
+              onPress={handleExportAll}
+              disabled={exportingAll}
+              style={styles.exportAllBtn}
+            >
+              {exportingAll
+                ? <ActivityIndicator size="small" color={Colors.bar.fill} />
+                : <Text style={styles.exportAllText}>📤</Text>
+              }
+            </TouchableOpacity>
+          )}
+          <BarMeter balance={wallet.balance} reserved={wallet.reserved} compact />
+        </View>
       </View>
 
       {/* House Tabs */}
