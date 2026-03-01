@@ -63,6 +63,23 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>Settings</Text>
 
+        {/* Eagle's View */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Eagle's View</Text>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoKey}>Total Overdue Actions</Text>
+            <Text style={[
+              styles.infoVal,
+              overdueCount !== null && overdueCount > 0 ? { color: Colors.status.error } : null,
+            ]}>
+              {overdueCount === null ? '…' : overdueCount}
+            </Text>
+          </View>
+          <Text style={styles.sectionDesc}>
+            Active gems that have missed their scheduled logging cycle across all houses.
+          </Text>
+        </View>
+
         {/* Backup Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Local Backup</Text>
