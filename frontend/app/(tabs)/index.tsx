@@ -278,13 +278,15 @@ export default function HouseDashboard() {
       ) : (
         <FlatList
           testID="gem-list"
-          data={localGems}
+          data={filteredGems}
           keyExtractor={g => String(g.id)}
           contentContainerStyle={styles.gemList}
           ListEmptyComponent={
             <View style={styles.emptyGems}>
-              <Text style={styles.emptyGemEmoji}>💎</Text>
-              <Text style={styles.emptyGemText}>No Gems in this House yet.</Text>
+              <Text style={styles.emptyGemEmoji}>{searchQuery ? '🔍' : '💎'}</Text>
+              <Text style={styles.emptyGemText}>
+                {searchQuery ? `No gems match "${searchQuery}"` : 'No Gems in this House yet.'}
+              </Text>
             </View>
           }
           renderItem={({ item }) => (
@@ -292,6 +294,8 @@ export default function HouseDashboard() {
               gem={item}
               themeIndex={selectedHouse?.theme_index ?? 0}
               onPress={() => router.push(`/gem/${item.id}`)}
+              isLoggedToday={todayLogged.has(item.id)}
+              onQuickLog={handleQuickLog}
             />
           )}
         />
