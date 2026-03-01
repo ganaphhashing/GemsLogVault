@@ -115,6 +115,18 @@ export async function upsertGemLog(gem_id: number, log_date: string, amount: num
   else _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, created_at: Date.now() });
 }
 export async function deleteGemLog(id: number): Promise<void> { _logs = _logs.filter(l => l.id !== id); }
+export async function getLastLogDates(gem_ids: number[]): Promise<Record<number, string | null>> {
+  const result: Record<number, string | null> = {};
+  for (const id of gem_ids) result[id] = null;
+  for (const l of _logs) {
+    if (gem_ids.includes(l.gem_id)) {
+      if (!result[l.gem_id] || l.log_date > (result[l.gem_id] as string)) {
+        result[l.gem_id] = l.log_date;
+      }
+    }
+  }
+  return result;
+}
 export async function addAudit(gem_id: number, action: string, details: string): Promise<void> {
   _audit.push({ id: _nextAuditId++, gem_id, action, details, timestamp: Date.now() });
 }
