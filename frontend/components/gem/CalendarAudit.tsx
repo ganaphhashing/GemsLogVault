@@ -313,4 +313,9 @@ const styles = StyleSheet.create({
   cancelBtnText: { color: Colors.text.secondary, fontWeight: '600' },
   saveBtn: { flex: 1, borderRadius: 10, paddingVertical: 13, alignItems: 'center' },
   saveBtnText: { color: '#000', fontWeight: '700' },
+  bulkBtn: {
+    borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5,
+  },
+  bulkBtnText: { fontSize: 11, fontWeight: '700' },
+  bulkDesc: { color: Colors.text.tertiary, fontSize: 12, lineHeight: 17, marginBottom: 4 },
 });
