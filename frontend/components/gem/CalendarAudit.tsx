@@ -7,7 +7,13 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay } from 'dat
 import { Colors } from '../../constants/Colors';
 import { getLogsForRange, getAudit, upsertGemLog, AuditEntry, GemLog } from '../../services/database';
 
-interface Props { gemId: number; accent: string; }
+interface Props {
+  gemId: number;
+  accent: string;
+  gemFrequency?: string;
+  gemFrequencyDetails?: string;
+  defaultAmount?: number;
+}
 
 function padStart(n: number) { return String(n).padStart(2, '0'); }
 
