@@ -92,7 +92,11 @@ export default function GemDetailScreen() {
           <Text style={[styles.gemName, { color: theme.textLight }]}>{gem.name}</Text>
           <Text style={[styles.gemAmt, { color: theme.accent }]}>
             ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            <Text style={styles.gemFreq}> / {gem.frequency}</Text>
+            <Text style={styles.gemFreq}>
+              {gem.frequency === 'select_days' && gem.frequency_details
+                ? ` / ${gem.frequency_details.split(',').map(d => DAY_LABELS_SHORT[Number(d)]).filter(Boolean).join(', ')}`
+                : ` / ${gem.frequency}`}
+            </Text>
           </Text>
         </View>
       </LinearGradient>
