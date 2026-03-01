@@ -119,7 +119,7 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
             onPress={() => {
               setBulkStartDate(format(startOfMonth(currentMonth), 'yyyy-MM-dd'));
               setBulkEndDate(format(endOfMonth(currentMonth), 'yyyy-MM-dd'));
-              setBulkAmount('');
+              setBulkAmount(defaultAmount ? String(defaultAmount) : '');
               setShowBulkFill(true);
             }}
           >
