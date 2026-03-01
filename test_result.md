@@ -230,7 +230,26 @@ test_plan:
 agent_communication:
   - agent: "main"
     message: |
-      Implemented all 5 advanced Phase 3 features + Priority Zero crash fix.
+      Implemented all Select Days frequency + Final Integrity & Feature Sync.
+      
+      NEW in this session:
+      1. SELECT DAYS frequency added to all 3 DB files (native/web/ts)
+      2. Schema migration in database.native.ts (ALTER TABLE, safe try/catch)
+      3. overdueUtils.ts: select_days overdue case (look back 14 days for last scheduled weekday)
+      4. new.tsx: "Select Days" wide button + 7-day picker (Sun-Sat toggles) + selectedDays state + toggleDay
+      5. [gemId].tsx: shows comma-separated day names (e.g., Mon, Wed, Fri) in gem hero
+      6. CalendarAudit.tsx: Props updated, Bulk Fill pre-fills defaultAmount, smart filter for select_days
+      7. pdfExport.ts: formatGemFreq helper, shows day names in PDF instead of 'select_days'
+      8. house/[houseId]/report.tsx: shows day names in Intent table
+      
+      VERIFY:
+      - Create a gem with "Select Days" frequency → day picker (Sun Mon Tue Wed Thu Fri Sat) appears
+      - Select Mon, Wed, Fri → gem shows "/Mon, Wed, Fri" in detail screen hero
+      - Select Days overdue badge triggers if Mon/Wed/Fri hasn't been logged this week
+      - Bulk Fill in Calendar auto-filters to only Mon/Wed/Fri
+      - PDF report shows "Mon, Wed, Fri" not "select_days"
+      - Foundation checks still passing (SQLite, smallest index, HMAC)
+
       
       Changes made:
       1. CRASH FIX: gem/[gemId].tsx - Added try/finally to loadGem callback. Previously returned early without setLoading(false).
