@@ -169,8 +169,8 @@ export async function getSmallestGemIndex(house_id: number): Promise<number> {
 
 export async function createDraftGem(
   house_id: number, name: string, description: string,
-  amount: number, frequency: 'daily' | 'weekly' | 'monthly',
-  start_date: string, notes: string
+  amount: number, frequency: 'daily' | 'weekly' | 'monthly' | 'select_days',
+  frequency_details: string, start_date: string, notes: string
 ): Promise<{ gem: Gem | null; error?: string }> {
   const db = await getDB();
   // Check gem slot

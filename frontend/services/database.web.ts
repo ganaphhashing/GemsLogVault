@@ -56,7 +56,7 @@ export async function getSmallestGemIndex(house_id: number): Promise<number> {
   for (let i = 1; i <= 50; i++) { if (!indices.includes(i)) return i; }
   return -1;
 }
-export async function createDraftGem(house_id: number, name: string, description: string, amount: number, frequency: 'daily'|'weekly'|'monthly', start_date: string, notes: string): Promise<{ gem: Gem | null; error?: string }> {
+export async function createDraftGem(house_id: number, name: string, description: string, amount: number, frequency: 'daily'|'weekly'|'monthly'|'select_days', frequency_details: string, start_date: string, notes: string): Promise<{ gem: Gem | null; error?: string }> {
   const gemIndex = await getSmallestGemIndex(house_id);
   if (gemIndex === -1) return { gem: null, error: 'House is full.' };
   if (_wallet.balance < 1) return { gem: null, error: 'Not enough Bars.' };
