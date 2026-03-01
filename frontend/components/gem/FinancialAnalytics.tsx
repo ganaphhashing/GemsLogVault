@@ -28,6 +28,8 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
   const [showCustom, setShowCustom] = useState(false);
   const [sparkData, setSparkData] = useState<{ date: string; amount: number; label: string }[]>([]);
   const [trendData, setTrendData] = useState<number[]>([]);
+  const [thisMonthTotal, setThisMonthTotal] = useState(0);
+  const [lastMonthTotal, setLastMonthTotal] = useState(0);
 
   const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
