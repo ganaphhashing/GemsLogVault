@@ -261,6 +261,15 @@ export async function deleteGem(id: number): Promise<void> {
 }
 
 // ── Gem Logs ──────────────────────────────────────────────────────────────────
+export async function getTodayLoggedGems(house_id: number): Promise<Set<number>> {
+  const db = await getDB();
+  const today = new Date().toISOString().split('T')[0];
+  const rows = await db.getAllAsync<{ gem_id: number }>(
+    `SELECT DISTINCT gl.gem_id FROM gem_logs gl INNER JOIN gems g ON g.id = gl.gem_id WHERE g.house_id = ? AND gl.log_date = ?`,
+    [house_id, today]
+  );
+  return new Set(rows.map(r => r.gem_id));
+}
 export async function getLogsForGem(gem_id: number): Promise<GemLog[]> {
   const db = await getDB();
   return db.getAllAsync<GemLog>('SELECT * FROM gem_logs WHERE gem_id = ? ORDER BY log_date DESC', [gem_id]);
