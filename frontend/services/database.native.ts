@@ -445,10 +445,10 @@ export async function importAllData(data: any): Promise<void> {
   // Restore gems
   for (const row of (data.gems || [])) {
     await db.runAsync(
-      `INSERT INTO gems (id, house_id, gem_index, name, description, status, amount, frequency, start_date, notes, legacy_balance, committed_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO gems (id, house_id, gem_index, name, description, status, amount, frequency, frequency_details, start_date, notes, legacy_balance, committed_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [row.id, row.house_id, row.gem_index, row.name, row.description, row.status,
-       row.amount, row.frequency, row.start_date, row.notes, row.legacy_balance,
+       row.amount, row.frequency, row.frequency_details || '', row.start_date, row.notes, row.legacy_balance,
        row.committed_at, row.created_at, row.updated_at]
     );
   }
