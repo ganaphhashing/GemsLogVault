@@ -11,6 +11,25 @@ import { Colors } from '../../constants/Colors';
 export default function SettingsScreen() {
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [overdueCount, setOverdueCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    const loadOverdue = async () => {
+      try {
+        const houses = await getHouses();
+        let total = 0;
+        for (const h of houses) {
+          const gems = await getGems(h.id);
+          const activeGems = gems.filter(g => g.status === 'active');
+          if (activeGems.length === 0) continue;
+          const lastDates = await getLastLogDates(activeGems.map(g => g.id));
+          total += activeGems.filter(g => isGemOverdue(g, lastDates[g.id] ?? null)).length;
+        }
+        setOverdueCount(total);
+      } catch { setOverdueCount(0); }
+    };
+    loadOverdue();
+  }, []);
 
   const handleExport = async () => {
     setExporting(true);
