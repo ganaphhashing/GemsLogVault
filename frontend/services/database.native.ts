@@ -6,7 +6,8 @@ export interface House { id: number; name: string; theme_index: number; created_
 export interface Gem {
   id: number; house_id: number; gem_index: number; name: string;
   description: string; status: 'draft' | 'active' | 'stopped';
-  amount: number; frequency: 'daily' | 'weekly' | 'monthly';
+  amount: number; frequency: 'daily' | 'weekly' | 'monthly' | 'select_days';
+  frequency_details: string;
   start_date: string; notes: string; legacy_balance: number;
   committed_at: number | null; created_at: number; updated_at: number;
 }
