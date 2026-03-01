@@ -30,7 +30,7 @@ export async function exportAllHousesPDF(): Promise<{ success: boolean; message:
       if (gems.length === 0) continue;
 
       const intentRows = gems.map(g =>
-        `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>₹${g.amount.toLocaleString('en-IN')}</td><td>${g.frequency}</td><td>${g.start_date || '—'}</td></tr>`
+        `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>₹${g.amount.toLocaleString('en-IN')}</td><td>${formatGemFreq(g)}</td><td>${g.start_date || '—'}</td></tr>`
       ).join('');
 
       const execRows = await Promise.all(gems.map(async g => {

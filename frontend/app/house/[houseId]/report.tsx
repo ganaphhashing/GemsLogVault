@@ -171,7 +171,9 @@ export default function HouseReport() {
             <TableRow key={g.id} cols={[
               `#${String(g.gem_index).padStart(2, '0')} ${g.name}`,
               `₹${g.amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
-              g.frequency,
+              g.frequency === 'select_days' && g.frequency_details
+                ? g.frequency_details.split(',').map((d: string) => ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][Number(d)]).filter(Boolean).join(', ')
+                : g.frequency,
               g.start_date || '—',
             ]} />
           ))}
