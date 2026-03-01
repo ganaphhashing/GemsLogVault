@@ -147,7 +147,21 @@ export default function HouseDashboard() {
 
   const handleQuickLog = useCallback((gemId: number) => {
     setTodayLogged(prev => new Set([...prev, gemId]));
+    const today = new Date().toISOString().split('T')[0];
+    setLastLogDates(prev => ({ ...prev, [gemId]: today }));
   }, []);
+
+  const handleExportAll = async () => {
+    setExportingAll(true);
+    try {
+      const result = await exportAllHousesPDF();
+      Alert.alert(result.success ? '✓ Export Complete' : 'Export Failed', result.message);
+    } catch (e: any) {
+      Alert.alert('Export Failed', e.message || 'Could not generate PDF.');
+    } finally {
+      setExportingAll(false);
+    }
+  };
 
   const handleSelectHouse = useCallback((id: number) => {
     setSelectedHouse(id);
