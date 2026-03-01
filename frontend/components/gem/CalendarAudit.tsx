@@ -20,6 +20,11 @@ export default function CalendarAudit({ gemId, accent }: Props) {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalAmount, setModalAmount] = useState('');
   const [modalNotes, setModalNotes] = useState('');
+  const [showBulkFill, setShowBulkFill] = useState(false);
+  const [bulkStartDate, setBulkStartDate] = useState('');
+  const [bulkEndDate, setBulkEndDate] = useState('');
+  const [bulkAmount, setBulkAmount] = useState('');
+  const [bulkFilling, setBulkFilling] = useState(false);
 
   const loadData = useCallback(async () => {
     const start = format(startOfMonth(currentMonth), 'yyyy-MM-dd');
