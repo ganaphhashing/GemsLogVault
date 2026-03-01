@@ -270,7 +270,19 @@ const styles = StyleSheet.create({
     flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: Colors.border.subtle,
   },
+  freqBtnWide: {
+    paddingVertical: 12, borderRadius: 10, alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: Colors.border.subtle,
+    marginTop: 8,
+  },
   freqText: { color: Colors.text.secondary, fontSize: 13, fontWeight: '600' },
+  dayRow: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
+  dayBtn: {
+    flex: 1, minWidth: 40, paddingVertical: 10, borderRadius: 8, alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: Colors.border.subtle,
+  },
+  dayText: { color: Colors.text.secondary, fontSize: 11, fontWeight: '700' },
+  dayHint: { color: Colors.text.tertiary, fontSize: 11, marginTop: 4 },
   saveBtn: { borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   saveBtnText: { color: '#000', fontWeight: '800', fontSize: 15 },
 });
