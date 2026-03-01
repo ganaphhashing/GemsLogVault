@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, Modal, TextInput, KeyboardAvoidingView,
-  Platform, ScrollView, StyleSheet, Alert
+  Platform, ScrollView, StyleSheet, Alert, ActivityIndicator
 } from 'react-native';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay } from 'date-fns';
 import { Colors } from '../../constants/Colors';
