@@ -1,0 +1,158 @@
+<analysis>
+
+**original_problem_statement**:
+Build a high-end, local-first domestic ledger app called GemsLogVault. The core mission is data sovereignty and extreme privacy. Use Expo SQLite for all data storage. Strictly NO cloud, NO Firebase, and NO external APIs for user data.
+
+PRODUCT REQUIREMENTS:
+1.  **Data & Security**: Local SQLite storage, HMAC-signed database tied to Device ID, 3-year rolling data purge with aggregated legacy balances, local encrypted backups (.glv files) that are rejected if older than 72 hours.
+2.  **Structure & Numbering**: Up to 15 Houses, 50 Gems per House. 'Smallest Available Index' logic for creating new items. A House cannot be deleted until all its Gem slots are empty.
+3.  **Bar Economy**: A local wallet with a 300 Bar capacity. Actions like creating, editing, or renewing a Gem consume 1 Bar. Drafts reserve a Bar, which is returned on cancellation. Simulated in-app purchases for 100 or 200 Bars are available if capacity allows.
+4.  **UI/UX**: 15 unique textured gradient themes. Newly committed Gems appear at the top. Gem Detail view has four segments: Action Header, Financial Analytics, Original Intent, and Calendar/Audit Log.
+5.  **Reporting**: Generate 4-table House Reports (Intent, Execution, Financials, Activity), excluding 'Draft' gems.
+6.  **High-Value Features (Phase 2 - COMPLETED)**: Quick-Log button, Visual Analytics charts (7-day/30-day), PDF export for House Reports, Search/Filter on the dashboard.
+7.  **Advanced Features (Phase 3 - PENDING)**: Frequency-aware overdue badge, Monthly comparison widget, Bulk date log entry, Multi-House PDF export, Total Overdue Actions counter in Settings.
+
+**User's preferred language**: English
+
+**what currently exists?**
+GemsLogVault is a fully functional, local-first Expo mobile app. It uses SQLite for all data storage, ensuring user data privacy. Key completed features include a House and Gem management system with 'Smallest Available Index' logic, a simulated Bar in-app economy, search/filter functionality, visual analytics charts for gem expenses, and PDF export for individual house reports. The application has been designed with platform-specific code to handle differences between native and web environments, particularly for the SQLite database.
+
+**Last working item**:
+- Last item agent was working: The agent was about to begin implementing a new set of five advanced features requested by the user in message #137. Due to context window resets, the agent's most recent actions were to re-read key project files (, , , , etc.) to regain context before starting the implementation. The agent had not yet written any new code for this feature set.
+- Status: NOT STARTED
+- Agent Testing Done: N
+- Which testing method agent to use? both
+- User Testing Done: N
+
+**All Pending/In progress Issue list**:
+There are no pending bugs or issues. The focus is on new feature development.
+
+**In progress Task List**:
+- Task 1: Implement the 5 Advanced Utility and Logic Features requested by the user. (P0)
+  - Where to resume: The agent has finished gathering context by reading the relevant files. The next step is to create a detailed plan and begin implementation. A good starting point would be to implement the necessary database schema and function updates in parallel across  and .
+  - What will be achieved with this? This will add a final layer of polish and utility to the application, fulfilling all the user's specified requirements.
+  - Status: NOT STARTED
+  - Should Test frontend/backend/both after fix? both
+  - Blocked on something: None.
+
+**Upcoming and Future Tasks**
+Upcoming Tasks:
+- **Task 1 (P0): Frequency-Aware Overdue Badge:** Implement a '!' badge on Gem Cards that triggers based on the Gem's logging frequency (Daily, Select Days, Weekly, etc.). The badge should clear upon logging an entry.
+- **Task 2 (P0): Monthly Comparison Widget:** In the Gem Detail Analytics, add a This Month vs Last Month widget with a percentage change and a color-coded arrow (Green for less spending, Red for more).
+- **Task 3 (P0): Bulk Date Log Entry:** In the Calendar view, add a 'Bulk Fill' button to allow users to select a date range and automatically create log entries for all unlogged days.
+- **Task 4 (P0): Multi-House PDF Batch Export:** On the main dashboard, add an 'Export All' button to generate a single PDF report for all active Gems across all Houses.
+- **Task 5 (P0): Eagle's View Settings Update:** Add a Total Overdue Actions counter to the Settings screen, showing a sum of all badged/overdue Gems.
+
+Future Tasks:
+- No future tasks have been defined beyond the current set of five.
+
+**Completed work in this session**
+- **Core Application Build (DONE)**
+  - Local-first architecture with Expo SQLite (, ).
+  - House and Gem data models and CRUD operations.
+  - Bar economy simulation logic ().
+  - Smallest Available Index logic for item creation.
+  - Encryption and backup services (, ).
+  - UI scaffolding with 15 themes ().
+- **High-Value Features (DONE)**
+  - Quick-Log button on Gem Cards ().
+  - Financial analytics charts (, , ).
+  - PDF export for single House reports ().
+  - Search and filter functionality on the main dashboard ().
+
+**Earlier issues found/mentioned but not fixed**
+None. All issues identified by the testing agent during previous development phases were resolved.
+
+**Known issue recurrence from previous fork**
+None. This is the first summary for this project.
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+- **Frontend**: React Native, Expo (SDK 50+), TypeScript, Expo Router for file-based navigation.
+- **Database**:  for local, on-device storage.
+- **Architecture**: **Strictly Local-First**. All business logic, data storage, and state management are handled on the client-side within the Expo application. There is no active backend server for user data.
+- **Platform Specificity**: Uses  and  file extensions to provide different implementations of the database service for native mobile and web, respectively.
+- **Data Visualization**:  for financial analytics graphs.
+- **PDF Generation**:  and  for creating and exporting reports.
+
+**key DB schema**
+(Implicit schema from  type definitions)
+- **houses**: uid=0(root) gid=0(root) groups=0(root), , 
+- **gems**: uid=0(root) gid=0(root) groups=0(root), , , , , , , , 
+- **gem_logs**: uid=0(root) gid=0(root) groups=0(root), , Sun Mar  1 18:32:13 UTC 2026, , , 
+- **audit_logs**: uid=0(root) gid=0(root) groups=0(root), , , , 
+- **app_metadata**:  (e.g., 'bars'), 
+
+**changes in tech stack**
+No changes from the initial user request. The tech stack has been consistent.
+
+**All files of reference**
+- : The core database service for mobile. **CRITICAL: Any DB logic change must be mirrored in .**
+- : The core database service for web.
+- : Manages global state like the Bar wallet, houses, and gems.
+- : The main dashboard screen, which will need updates for the 'Export All' button and overdue badges.
+- : The gem detail screen, which needs the monthly comparison widget and bulk-log feature.
+- : The settings screen, which needs the Total Overdue Actions counter.
+- : Exists but is not used. It's a remnant of a standard full-stack template and can be ignored.
+
+**Areas that need refactoring**:
+- The  file is unused as the application is local-first. It should be noted that this file is vestigial and all development should focus on the  directory.
+
+**key api endpoints**
+None. All operations are direct function calls to the SQLite database service on the client.
+
+**Critical Info for New Agent**
+1.  **Local-First Architecture**: This is NOT a full-stack app in the traditional sense. All logic and data are on the client. DO NOT attempt to use or modify the  file. The user's core requirement is data sovereignty.
+2.  **Dual Database Files**: Any changes to the database logic or schema MUST be applied to BOTH  and  to maintain platform consistency. The testing agent previously caught a bug where a function was missing from the web version.
+3.  **Current Task**: Your immediate goal is to implement the five Advanced Utility and Logic Features from the user's last request (message #137). You are starting this task from scratch, as no code has been written for it yet.
+
+**documents created in this job**
+- : Contains the project requirements, implemented features, and backlog. It was last updated after Phase 2 was completed.
+
+**Last 10 User Messages and any pending HUMAN messages**
+1.  : User provided context sync message, reiterating the pending task to implement the final 4 (actually 5) features. (PENDING)
+2.  : Agent lists files to view.
+3.  : Agent starts viewing files after context reset.
+4.  : Agent acknowledges context reset and plans to scan the codebase.
+5.  : User provided context sync message after a previous reset, stating the current task. (PENDING)
+6.  : Agent attempts to create files but is interrupted.
+7.  : Agent announces plan to create PDF service and update DB files.
+8.  : Agent lists key files to read.
+9.  : Agent acknowledges the new feature request and plans to read files.
+10. : **(PRIMARY PENDING TASK)** User requests 5 new advanced features: Overdue Badge, Monthly Comparison Widget, Bulk Date Log, Multi-House PDF, and an Overdue Actions counter in Settings.
+
+**Project Health Check:**
+- **Broken**: None. The app was successfully tested after the last feature implementation phase.
+- **Mocked**:
+    - The  file acts as a functional equivalent to the native SQLite implementation for web compatibility.
+    - The Purchase Bars feature is a simulation and does not involve real transactions, as per the user's request.
+
+**3rd Party Integrations**
+- : For database storage.
+- : For HMAC signing of the database.
+- : For getting a unique device ID.
+- : For data visualization.
+- : Dependency for .
+- : For generating PDFs from HTML.
+- : For sharing the generated PDF.
+- **Note**: None of these integrations require external API keys or use the Emergent LLM Key.
+
+**Testing status**
+- Testing agent used after significant changes: YES
+- Troubleshoot agent used after agent stuck in loop: NO
+- Test files created: []
+- Known regressions: []
+
+**Credentials to test flow:**
+No credentials are required. The application is entirely self-contained and local.
+
+**What agent forgot to execute**
+The agent has not forgotten any tasks, but was interrupted by context resets while preparing to work on the user's latest request (message #137). The full implementation of the five advanced features is the main pending action.
+
+</analysis>
+<SYS_PROMPT_SEPARATOR>
+<workspace_dir>
+/app
+</workspace_dir>
