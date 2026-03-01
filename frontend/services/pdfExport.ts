@@ -4,6 +4,14 @@ import { getHouses, getGems, getLogsForGem, getAudit } from './database';
 import { getDeviceFingerprint } from './crypto';
 import { THEMES } from '../constants/Themes';
 
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function formatGemFreq(g: { frequency: string; frequency_details?: string }): string {
+  if (g.frequency === 'select_days' && g.frequency_details) {
+    return g.frequency_details.split(',').map(d => DAY_NAMES[Number(d)]).filter(Boolean).join(', ');
+  }
+  return g.frequency.charAt(0).toUpperCase() + g.frequency.slice(1);
+}
+
 export async function exportAllHousesPDF(): Promise<{ success: boolean; message: string }> {
   try {
     const fp = await getDeviceFingerprint();
