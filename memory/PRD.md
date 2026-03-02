@@ -126,6 +126,13 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
   - Info icon opens modal showing House Name, Description, and Theme.
   - "Edit House" button in modal enables editing Name and Description.
   - Save updates house details via `updateHouseAction`.
+- **Layout & Validation Fixes (Dec 2025)**:
+  - House Name: `maxLength={30}` with "0/30" character counter.
+  - House Description: `maxLength={150}` with "0/150" character counter.
+  - Dashboard header: `numberOfLines={1}` + `ellipsizeMode="tail"` for long names.
+  - Info/Edit modals: Wrapped in `<ScrollView>` for long content; sticky buttons at bottom.
+  - House Tab `(i)` icon: Fixed position with `flexShrink: 0` regardless of name length.
+  - House tabs fixed width (`width: 100`) to prevent expansion with long names.
 
 ---
 
