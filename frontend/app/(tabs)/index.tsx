@@ -59,7 +59,7 @@ function GemCard({
         <GradientCard themeIndex={themeIndex} style={styles.gemCard}>
           <View style={styles.gemCardInner}>
             <View style={styles.gemCardTop}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={styles.gemIndexContainer}>
                 <Text style={[styles.gemIndex, { color: theme.accent }]}>
                   #{String(gem.gem_index).padStart(2, '0')}
                 </Text>
