@@ -116,6 +116,17 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 - **Eagle's View Settings**: "Total Overdue Actions" counter in Settings (red when >0)
 - **DB Helpers**: `getLastLogDates(gem_ids)` added to all 3 DB files
 
+### Phase 4 — UI/UX Corrections (Completed — Dec 2025)
+- **Light/Dark Theme Support**: Automatic system theme detection via `useColorScheme()`. All screens and components now use `useThemeColors()` hook for dynamic styling. Jewel-tone gradients remain vibrant on both light and dark backgrounds.
+- **Improved Empty State**: Replaced emoji with minimalist SVG line-sketch house icon (`EmptyHouseIcon.tsx`). New hint text: "Your vault is empty. Secure your first House to begin logging." Web-compatible version created for Expo web preview.
+- **House Metadata & Interactive Info**:
+  - Added `description` column to `houses` table (both native and web DB with safe migration).
+  - Updated "New House" form with "Description (optional)" text field.
+  - Added `(i)` info icon to each House Tab.
+  - Info icon opens modal showing House Name, Description, and Theme.
+  - "Edit House" button in modal enables editing Name and Description.
+  - Save updates house details via `updateHouseAction`.
+
 ---
 
 ## Database Schema
