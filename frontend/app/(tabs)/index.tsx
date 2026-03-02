@@ -393,10 +393,12 @@ export default function HouseDashboard() {
       {/* House Actions Bar */}
       {selectedHouse && (
         <View style={dynamicStyles.houseBar}>
-          <Text style={dynamicStyles.houseBarTitle}>
-            {selectedHouse.name}
-            <Text style={dynamicStyles.houseBarCount}> · {localGems.length}/50 gems</Text>
-          </Text>
+          <View style={{ flex: 1, marginRight: 12 }}>
+            <Text style={dynamicStyles.houseBarTitle} numberOfLines={1} ellipsizeMode="tail">
+              {selectedHouse.name}
+              <Text style={dynamicStyles.houseBarCount}> · {localGems.length}/50 gems</Text>
+            </Text>
+          </View>
           <View style={styles.houseBarActions}>
             <TouchableOpacity
               testID="view-house-report-btn"
