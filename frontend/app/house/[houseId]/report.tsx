@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, Act
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { getGems, getLogsForGem, getAudit, Gem, GemLog, AuditEntry } from '../../../services/database';
+import { getHouses, getGems, getLogsForGem, getAudit, Gem, GemLog, AuditEntry, House } from '../../../services/database';
 import { getDeviceFingerprint } from '../../../services/crypto';
 import { THEMES } from '../../../constants/Themes';
 import { Colors } from '../../../constants/Colors';
