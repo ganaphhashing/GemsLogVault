@@ -488,25 +488,33 @@ export default function HouseDashboard() {
           <View style={dynamicStyles.modalBg}>
             <View style={dynamicStyles.modalBox}>
               <Text style={dynamicStyles.modalTitle}>New House</Text>
-              <TextInput
-                testID="house-name-input"
-                style={dynamicStyles.input}
-                placeholder="House Name"
-                placeholderTextColor={colors.text.tertiary}
-                value={houseName}
-                onChangeText={setHouseName}
-                autoFocus
-              />
-              <TextInput
-                testID="house-description-input"
-                style={[dynamicStyles.input, { minHeight: 80, textAlignVertical: 'top' }]}
-                placeholder="Description (optional)"
-                placeholderTextColor={colors.text.tertiary}
-                value={houseDescription}
-                onChangeText={setHouseDescription}
-                multiline
-                numberOfLines={3}
-              />
+              <View>
+                <TextInput
+                  testID="house-name-input"
+                  style={dynamicStyles.input}
+                  placeholder="House Name"
+                  placeholderTextColor={colors.text.tertiary}
+                  value={houseName}
+                  onChangeText={setHouseName}
+                  maxLength={30}
+                  autoFocus
+                />
+                <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{houseName.length}/30</Text>
+              </View>
+              <View>
+                <TextInput
+                  testID="house-description-input"
+                  style={[dynamicStyles.input, { minHeight: 80, textAlignVertical: 'top' }]}
+                  placeholder="Description (optional)"
+                  placeholderTextColor={colors.text.tertiary}
+                  value={houseDescription}
+                  onChangeText={setHouseDescription}
+                  maxLength={150}
+                  multiline
+                  numberOfLines={3}
+                />
+                <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{houseDescription.length}/150</Text>
+              </View>
               <Text style={dynamicStyles.themeLabel}>Choose Theme</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
