@@ -27,12 +27,12 @@ export async function getDB(): Promise<any> { return {}; }
 export async function getWallet(): Promise<Wallet> { return { ..._wallet }; }
 export async function updateWallet(balance: number, reserved: number): Promise<void> { _wallet = { balance, reserved }; }
 export async function getHouses(): Promise<House[]> { return [..._houses]; }
-export async function createHouse(name: string, theme_index: number): Promise<House | null> {
+export async function createHouse(name: string, theme_index: number, description: string = ''): Promise<House | null> {
   if (_houses.length >= 15) return null;
   const ids = _houses.map(h => h.id);
   let nextId = 1;
   for (let i = 1; i <= 15; i++) { if (!ids.includes(i)) { nextId = i; break; } }
-  const h: House = { id: nextId, name, theme_index, created_at: Date.now() };
+  const h: House = { id: nextId, name, description, theme_index, created_at: Date.now() };
   _houses.push(h);
   return h;
 }
