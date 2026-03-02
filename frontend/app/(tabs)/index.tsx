@@ -733,7 +733,7 @@ export default function HouseDashboard() {
                 </>
               )}
             </View>
-          </TouchableOpacity>
+          </View>
         </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
