@@ -114,7 +114,7 @@ export async function getSmallestHouseIndex(existing: number[]): number {
   return -1;
 }
 
-export async function createHouse(name: string, theme_index: number): Promise<House | null> {
+export async function createHouse(name: string, theme_index: number, description: string = ''): Promise<House | null> {
   const db = await getDB();
   const houses = await getHouses();
   if (houses.length >= 15) return null;
@@ -123,11 +123,11 @@ export async function createHouse(name: string, theme_index: number): Promise<Ho
   for (let i = 1; i <= 15; i++) { if (!ids.includes(i)) { nextId = i; break; } }
   const now = Date.now();
   await db.runAsync(
-    'INSERT INTO houses (id, name, theme_index, created_at) VALUES (?, ?, ?, ?)',
-    [nextId, name, theme_index, now]
+    'INSERT INTO houses (id, name, theme_index, description, created_at) VALUES (?, ?, ?, ?, ?)',
+    [nextId, name, theme_index, description, now]
   );
   await signDB();
-  return { id: nextId, name, theme_index, created_at: now };
+  return { id: nextId, name, description, theme_index, created_at: now };
 }
 
 export async function updateHouse(id: number, name: string, theme_index: number): Promise<void> {
