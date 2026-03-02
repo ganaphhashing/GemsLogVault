@@ -73,8 +73,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refreshGems(id);
   }, [refreshGems]);
 
-  const createHouseAction = useCallback(async (name: string, theme: number) => {
-    const house = await createHouse(name, theme);
+  const createHouseAction = useCallback(async (name: string, theme: number, description: string = '') => {
+    const house = await createHouse(name, theme, description);
     if (house) {
       await refreshHouses();
       setSelectedHouseId(house.id);
@@ -83,8 +83,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return house;
   }, [refreshHouses, refreshGems]);
 
-  const updateHouseAction = useCallback(async (id: number, name: string, theme: number) => {
-    await updateHouse(id, name, theme);
+  const updateHouseAction = useCallback(async (id: number, name: string, theme: number, description: string = '') => {
+    await updateHouse(id, name, theme, description);
     await refreshHouses();
   }, [refreshHouses]);
 
