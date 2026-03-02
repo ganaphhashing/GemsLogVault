@@ -219,6 +219,7 @@ export default function HouseDashboard() {
     setInfoHouse(house);
     setEditName(house.name);
     setEditDescription(house.description || '');
+    setEditTheme(house.theme_index);
     setEditMode(false);
     setShowHouseInfo(true);
   };
@@ -227,9 +228,9 @@ export default function HouseDashboard() {
     if (!infoHouse || !editName.trim()) return;
     setSaving(true);
     try {
-      await updateHouseAction(infoHouse.id, editName.trim(), infoHouse.theme_index, editDescription.trim());
+      await updateHouseAction(infoHouse.id, editName.trim(), editTheme, editDescription.trim());
       await refreshHouses();
-      setInfoHouse({ ...infoHouse, name: editName.trim(), description: editDescription.trim() });
+      setInfoHouse({ ...infoHouse, name: editName.trim(), description: editDescription.trim(), theme_index: editTheme });
       setEditMode(false);
     } finally {
       setSaving(false);
