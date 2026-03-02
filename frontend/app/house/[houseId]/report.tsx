@@ -95,6 +95,7 @@ export default function HouseReport() {
   body { font-family: -apple-system, Arial, sans-serif; color: #111; padding: 24px; }
   h1 { color: ${theme.gradientStart}; font-size: 22px; margin-bottom: 4px; }
   h2 { font-size: 14px; color: #555; margin: 20px 0 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .description { color: #555; font-size: 13px; font-style: italic; margin: 8px 0 16px; padding: 12px 16px; background: #f8f8f8; border-left: 3px solid ${theme.gradientStart}; border-radius: 4px; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 12px; }
   th { background: ${theme.gradientStart}; color: white; padding: 8px 10px; text-align: left; font-size: 11px; }
   td { padding: 7px 10px; border-bottom: 1px solid #eee; }
@@ -102,8 +103,9 @@ export default function HouseReport() {
   .footer { margin-top: 32px; padding-top: 12px; border-top: 1px solid #ddd; font-size: 10px; color: #888; }
   .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: bold; }
 </style></head><body>
-<h1>GemsLogVault — House #${String(houseIdNum).padStart(2, '0')} Report</h1>
+<h1>GemsLogVault — House #${String(houseIdNum).padStart(2, '0')}${house?.name ? ` · ${house.name}` : ''}</h1>
 <p style="color:#777;font-size:12px;">Generated: ${timestamp} · ${gems.length} active gem(s) · Drafts excluded</p>
+${house?.description ? `<div class="description">${house.description}</div>` : ''}
 
 <h2>1. Intent Table</h2>
 <table><tr><th>Gem Name</th><th>Amount</th><th>Frequency</th><th>Start Date</th></tr>${intentRows || '<tr><td colspan="4">No active gems.</td></tr>'}</table>
