@@ -558,7 +558,7 @@ export default function HouseDashboard() {
             activeOpacity={1}
             onPress={() => { if (!editMode) setShowHouseInfo(false); }}
           >
-            <View style={[dynamicStyles.modalBox, { maxHeight: '60%' }]} onStartShouldSetResponder={() => true}>
+            <View style={[dynamicStyles.modalBox, { maxHeight: '70%' }]} onStartShouldSetResponder={() => true}>
               {infoHouse && (
                 <>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -574,78 +574,93 @@ export default function HouseDashboard() {
                     </TouchableOpacity>
                   </View>
 
+                  <ScrollView 
+                    style={{ flexGrow: 0 }} 
+                    showsVerticalScrollIndicator={true}
+                    contentContainerStyle={{ paddingBottom: 8 }}
+                  >
+                    {editMode ? (
+                      <View style={dynamicStyles.infoModalContent}>
+                        <View>
+                          <Text style={dynamicStyles.infoLabel}>Name</Text>
+                          <TextInput
+                            testID="edit-house-name-input"
+                            style={dynamicStyles.input}
+                            value={editName}
+                            onChangeText={setEditName}
+                            placeholder="House Name"
+                            placeholderTextColor={colors.text.tertiary}
+                            maxLength={30}
+                          />
+                          <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{editName.length}/30</Text>
+                        </View>
+                        <View>
+                          <Text style={dynamicStyles.infoLabel}>Description</Text>
+                          <TextInput
+                            testID="edit-house-description-input"
+                            style={[dynamicStyles.input, { minHeight: 80, textAlignVertical: 'top' }]}
+                            value={editDescription}
+                            onChangeText={setEditDescription}
+                            placeholder="Description (optional)"
+                            placeholderTextColor={colors.text.tertiary}
+                            maxLength={150}
+                            multiline
+                            numberOfLines={3}
+                          />
+                          <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{editDescription.length}/150</Text>
+                        </View>
+                      </View>
+                    ) : (
+                      <View style={dynamicStyles.infoModalContent}>
+                        <View>
+                          <Text style={dynamicStyles.infoLabel}>Name</Text>
+                          <Text style={dynamicStyles.infoValue}>{infoHouse.name}</Text>
+                        </View>
+                        <View>
+                          <Text style={dynamicStyles.infoLabel}>Description</Text>
+                          <Text style={dynamicStyles.infoDescription}>
+                            {infoHouse.description || 'No description provided.'}
+                          </Text>
+                        </View>
+                        <View>
+                          <Text style={dynamicStyles.infoLabel}>Theme</Text>
+                          <Text style={dynamicStyles.infoValue}>{THEMES[infoHouse.theme_index]?.name ?? 'Unknown'}</Text>
+                        </View>
+                      </View>
+                    )}
+                  </ScrollView>
+
+                  {/* Sticky buttons at bottom */}
                   {editMode ? (
-                    <View style={dynamicStyles.infoModalContent}>
-                      <View>
-                        <Text style={dynamicStyles.infoLabel}>Name</Text>
-                        <TextInput
-                          testID="edit-house-name-input"
-                          style={dynamicStyles.input}
-                          value={editName}
-                          onChangeText={setEditName}
-                          placeholder="House Name"
-                          placeholderTextColor={colors.text.tertiary}
-                        />
-                      </View>
-                      <View>
-                        <Text style={dynamicStyles.infoLabel}>Description</Text>
-                        <TextInput
-                          testID="edit-house-description-input"
-                          style={[dynamicStyles.input, { minHeight: 80, textAlignVertical: 'top' }]}
-                          value={editDescription}
-                          onChangeText={setEditDescription}
-                          placeholder="Description (optional)"
-                          placeholderTextColor={colors.text.tertiary}
-                          multiline
-                          numberOfLines={3}
-                        />
-                      </View>
-                      <View style={styles.modalBtns}>
-                        <TouchableOpacity
-                          testID="cancel-edit-btn"
-                          style={dynamicStyles.cancelBtn}
-                          onPress={() => {
-                            setEditName(infoHouse.name);
-                            setEditDescription(infoHouse.description || '');
-                            setEditMode(false);
-                          }}
-                        >
-                          <Text style={dynamicStyles.cancelBtnText}>Cancel</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          testID="save-house-btn"
-                          style={[styles.confirmBtn, { backgroundColor: THEMES[infoHouse.theme_index].accent }]}
-                          onPress={handleSaveHouseEdit}
-                          disabled={saving}
-                        >
-                          {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.confirmBtnText}>Save</Text>}
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  ) : (
-                    <View style={dynamicStyles.infoModalContent}>
-                      <View>
-                        <Text style={dynamicStyles.infoLabel}>Name</Text>
-                        <Text style={dynamicStyles.infoValue}>{infoHouse.name}</Text>
-                      </View>
-                      <View>
-                        <Text style={dynamicStyles.infoLabel}>Description</Text>
-                        <Text style={dynamicStyles.infoDescription}>
-                          {infoHouse.description || 'No description provided.'}
-                        </Text>
-                      </View>
-                      <View>
-                        <Text style={dynamicStyles.infoLabel}>Theme</Text>
-                        <Text style={dynamicStyles.infoValue}>{THEMES[infoHouse.theme_index]?.name ?? 'Unknown'}</Text>
-                      </View>
+                    <View style={styles.modalBtns}>
                       <TouchableOpacity
-                        testID="edit-house-btn"
-                        style={dynamicStyles.editBtn}
-                        onPress={() => setEditMode(true)}
+                        testID="cancel-edit-btn"
+                        style={dynamicStyles.cancelBtn}
+                        onPress={() => {
+                          setEditName(infoHouse.name);
+                          setEditDescription(infoHouse.description || '');
+                          setEditMode(false);
+                        }}
                       >
-                        <Text style={dynamicStyles.editBtnText}>Edit House</Text>
+                        <Text style={dynamicStyles.cancelBtnText}>Cancel</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        testID="save-house-btn"
+                        style={[styles.confirmBtn, { backgroundColor: THEMES[infoHouse.theme_index].accent }]}
+                        onPress={handleSaveHouseEdit}
+                        disabled={saving}
+                      >
+                        {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.confirmBtnText}>Save</Text>}
                       </TouchableOpacity>
                     </View>
+                  ) : (
+                    <TouchableOpacity
+                      testID="edit-house-btn"
+                      style={dynamicStyles.editBtn}
+                      onPress={() => setEditMode(true)}
+                    >
+                      <Text style={dynamicStyles.editBtnText}>Edit House</Text>
+                    </TouchableOpacity>
                   )}
                 </>
               )}
