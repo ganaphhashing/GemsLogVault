@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
   KeyboardAvoidingView, Platform, StyleSheet, SafeAreaView,
@@ -7,12 +7,13 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../../store/AppContext';
-import { getGem, createDraftGem, editGem, Gem } from '../../services/database';
+import { getGem, getGems, createDraftGem, editGem, Gem } from '../../services/database';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 const FREQS = ['daily', 'weekly', 'monthly'] as const;
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MAX_AMOUNT = 1000000000; // 1 Billion cap
 
 export default function NewGemScreen() {
   const colors = useThemeColors();
@@ -22,6 +23,7 @@ export default function NewGemScreen() {
 
   const isEdit = !!gemId;
   const [existingGem, setExistingGem] = useState<Gem | null>(null);
+  const [nextGemIndex, setNextGemIndex] = useState<number>(1);
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -40,6 +42,19 @@ export default function NewGemScreen() {
     );
   };
 
+  // Calculate next available gem index (smallest available 1-50)
+  const calculateNextGemIndex = useCallback(async (hId: number) => {
+    const gems = await getGems(hId);
+    const usedIndexes = gems.map(g => g.gem_index);
+    for (let i = 1; i <= 50; i++) {
+      if (!usedIndexes.includes(i)) {
+        setNextGemIndex(i);
+        return;
+      }
+    }
+    setNextGemIndex(gems.length + 1);
+  }, []);
+
   useEffect(() => {
     if (isEdit && gemId) {
       getGem(Number(gemId)).then(g => {
@@ -54,17 +69,33 @@ export default function NewGemScreen() {
           }
           setStartDate(g.start_date || new Date().toISOString().split('T')[0]);
           setNotes(g.notes);
+          setNextGemIndex(g.gem_index);
         }
       });
+    } else if (houseIdNum) {
+      calculateNextGemIndex(houseIdNum);
     }
-  }, [isEdit, gemId]);
+  }, [isEdit, gemId, houseIdNum, calculateNextGemIndex]);
 
   const availableThemeIndex = isEdit && existingGem ? (existingGem.house_id % THEMES.length) : (houseIdNum % THEMES.length);
   const theme = THEMES[availableThemeIndex] ?? THEMES[0];
 
+  // Handle amount change with cap
+  const handleAmountChange = (text: string) => {
+    // Remove non-numeric characters except decimal point
+    const cleaned = text.replace(/[^0-9.]/g, '');
+    const num = parseFloat(cleaned) || 0;
+    if (num > MAX_AMOUNT) {
+      setAmount(String(MAX_AMOUNT));
+      Alert.alert('Amount Limit', `Maximum amount is ₹${MAX_AMOUNT.toLocaleString('en-IN')} (1 Billion).`);
+    } else {
+      setAmount(cleaned);
+    }
+  };
+
   const handleSave = async () => {
     if (!name.trim()) { Alert.alert('Required', 'Gem name is required.'); return; }
-    const amountNum = parseFloat(amount) || 0;
+    const amountNum = Math.min(parseFloat(amount) || 0, MAX_AMOUNT);
 
     setSaving(true);
     try {
@@ -100,6 +131,12 @@ export default function NewGemScreen() {
           <TouchableOpacity testID="gem-form-cancel" onPress={() => router.back()} style={styles.cancelBtn}>
             <Text style={styles.cancelText}>Cancel</Text>
           </TouchableOpacity>
+          {/* Gem Index Badge */}
+          <View style={styles.gemIndexBadge}>
+            <Text style={[styles.gemIndexText, { color: theme.accent }]}>
+              Gem #{String(nextGemIndex).padStart(2, '0')}
+            </Text>
+          </View>
           <Text style={styles.headerTitle}>{isEdit ? 'Edit Gem' : 'New Gem Draft'}</Text>
           <View style={styles.barCostBadge}>
             <Text style={[styles.barCostText, { color: theme.accent }]}>{barCost}</Text>
@@ -123,30 +160,36 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={name}
               onChangeText={setName}
+              maxLength={30}
             />
+            <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{name.length}/30</Text>
           </View>
 
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.text.secondary }]}>Description</Text>
             <TextInput
               testID="gem-desc-input"
-              style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+              style={[styles.input, styles.textAreaSmall, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
               placeholder="Brief description"
               placeholderTextColor={colors.text.tertiary}
               value={description}
               onChangeText={setDescription}
+              maxLength={150}
+              multiline
+              numberOfLines={2}
             />
+            <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{description.length}/150</Text>
           </View>
 
           <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Amount (₹)</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Amount (₹) — Max ₹1,00,00,00,000</Text>
             <TextInput
               testID="gem-amount-input"
               style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
               placeholder="0.00"
               placeholderTextColor={colors.text.tertiary}
               value={amount}
-              onChangeText={setAmount}
+              onChangeText={handleAmountChange}
               keyboardType="numeric"
             />
           </View>
@@ -223,9 +266,11 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={notes}
               onChangeText={setNotes}
+              maxLength={200}
               multiline
               numberOfLines={3}
             />
+            <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{notes.length}/200</Text>
           </View>
 
           <TouchableOpacity
@@ -251,6 +296,15 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingVertical: 16, gap: 4 },
   cancelBtn: { alignSelf: 'flex-start' },
   cancelText: { color: 'rgba(255,255,255,0.6)', fontSize: 14 },
+  gemIndexBadge: { 
+    alignSelf: 'flex-start', 
+    backgroundColor: 'rgba(0,0,0,0.3)', 
+    paddingVertical: 4, 
+    paddingHorizontal: 12, 
+    borderRadius: 8,
+    marginTop: 4,
+  },
+  gemIndexText: { fontSize: 14, fontWeight: '800', letterSpacing: 0.5 },
   headerTitle: { color: '#fff', fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
   barCostBadge: {},
   barCostText: { fontSize: 12, fontWeight: '600' },
@@ -266,6 +320,8 @@ const styles = StyleSheet.create({
     fontSize: 15, borderWidth: 1,
   },
   textArea: { height: 80, textAlignVertical: 'top' },
+  textAreaSmall: { height: 60, textAlignVertical: 'top' },
+  charCounter: { fontSize: 11, textAlign: 'right', marginTop: 2 },
   freqRow: { flexDirection: 'row', gap: 10 },
   freqBtn: {
     flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
