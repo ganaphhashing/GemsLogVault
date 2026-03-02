@@ -27,6 +27,7 @@ function TableRow({ cols, header }: { cols: string[]; header?: boolean }) {
 export default function HouseReport() {
   const { houseId } = useLocalSearchParams<{ houseId: string }>();
   const router = useRouter();
+  const [house, setHouse] = useState<House | null>(null);
   const [gems, setGems] = useState<Gem[]>([]);
   const [allLogs, setAllLogs] = useState<Record<number, GemLog[]>>({});
   const [allAudit, setAllAudit] = useState<Record<number, AuditEntry[]>>({});
@@ -36,6 +37,11 @@ export default function HouseReport() {
 
   useEffect(() => {
     const load = async () => {
+      // Get house details
+      const houses = await getHouses();
+      const currentHouse = houses.find(h => h.id === houseIdNum);
+      setHouse(currentHouse || null);
+      
       const g = await getGems(houseIdNum);
       const activeGems = g.filter(gem => gem.status !== 'draft');
       setGems(activeGems);
@@ -52,7 +58,7 @@ export default function HouseReport() {
     load();
   }, [houseIdNum]);
 
-  const theme = THEMES[houseIdNum % THEMES.length] ?? THEMES[0];
+  const theme = THEMES[house?.theme_index ?? (houseIdNum % THEMES.length)] ?? THEMES[0];
 
   const handleExportPDF = async () => {
     setExporting(true);
