@@ -82,6 +82,10 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try {
     await db.execAsync(`ALTER TABLE gems ADD COLUMN frequency_details TEXT NOT NULL DEFAULT ''`);
   } catch { /* Column already exists — safe to ignore */ }
+  // Schema migration: add description to houses table
+  try {
+    await db.execAsync(`ALTER TABLE houses ADD COLUMN description TEXT NOT NULL DEFAULT ''`);
+  } catch { /* Column already exists — safe to ignore */ }
 }
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
