@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getGem, Gem } from '../../services/database';
 import { THEMES } from '../../constants/Themes';
-import { Colors } from '../../constants/Colors';
+import { useThemeColors } from '../../hooks/useThemeColors';
 import ActionHeader from '../../components/gem/ActionHeader';
 import FinancialAnalytics from '../../components/gem/FinancialAnalytics';
 import OriginalIntent from '../../components/gem/OriginalIntent';
@@ -23,18 +23,19 @@ const SEGMENT_LABELS: { key: Segment; label: string }[] = [
   { key: 'calendar', label: 'Calendar' },
 ];
 
-const STATUS_COLORS: Record<string, string> = {
-  active: Colors.status.active,
-  stopped: Colors.status.stopped,
-  draft: Colors.status.draft,
-};
-
 export default function GemDetailScreen() {
+  const colors = useThemeColors();
   const { gemId } = useLocalSearchParams<{ gemId: string }>();
   const router = useRouter();
   const [gem, setGem] = useState<Gem | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeSegment, setActiveSegment] = useState<Segment>('action');
+
+  const STATUS_COLORS: Record<string, string> = {
+    active: colors.status.active,
+    stopped: colors.status.stopped,
+    draft: colors.status.draft,
+  };
 
   const loadGem = useCallback(async () => {
     if (!gemId) { setLoading(false); return; }
@@ -52,18 +53,18 @@ export default function GemDetailScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator size="large" color={Colors.bar.fill} />
+      <View style={[styles.loading, { backgroundColor: colors.bg.primary }]}>
+        <ActivityIndicator size="large" color={colors.bar.fill} />
       </View>
     );
   }
 
   if (!gem) {
     return (
-      <View style={styles.loading}>
-        <Text style={styles.errorText}>Gem not found.</Text>
+      <View style={[styles.loading, { backgroundColor: colors.bg.primary }]}>
+        <Text style={[styles.errorText, { color: colors.text.secondary }]}>Gem not found.</Text>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>Go Back</Text>
+          <Text style={[styles.backBtnText, { color: colors.bar.fill }]}>Go Back</Text>
         </TouchableOpacity>
       </View>
     );
@@ -72,7 +73,7 @@ export default function GemDetailScreen() {
   const theme = THEMES[gem.house_id % THEMES.length] ?? THEMES[0];
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]}>
       {/* Hero Header */}
       <LinearGradient colors={[theme.gradientStart, theme.gradientEnd]} style={styles.hero}>
         <TouchableOpacity testID="gem-back-btn" onPress={() => router.back()} style={styles.backBtnHero}>
@@ -102,7 +103,7 @@ export default function GemDetailScreen() {
       </LinearGradient>
 
       {/* Segment Tabs */}
-      <View style={styles.segmentRow}>
+      <View style={[styles.segmentRow, { backgroundColor: colors.bg.secondary, borderBottomColor: colors.border.subtle }]}>
         {SEGMENT_LABELS.map(s => (
           <TouchableOpacity
             key={s.key}
@@ -110,7 +111,7 @@ export default function GemDetailScreen() {
             style={[styles.segmentTab, activeSegment === s.key && { borderBottomColor: theme.accent, borderBottomWidth: 2 }]}
             onPress={() => setActiveSegment(s.key)}
           >
-            <Text style={[styles.segmentText, activeSegment === s.key && { color: theme.accent }]}>
+            <Text style={[styles.segmentText, { color: activeSegment === s.key ? theme.accent : colors.text.tertiary }]}>
               {s.label}
             </Text>
           </TouchableOpacity>
@@ -150,11 +151,11 @@ export default function GemDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
-  loading: { flex: 1, backgroundColor: Colors.bg.primary, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  errorText: { color: Colors.text.secondary, fontSize: 16 },
+  screen: { flex: 1 },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  errorText: { fontSize: 16 },
   backBtn: { padding: 12 },
-  backBtnText: { color: Colors.bar.fill, fontSize: 14 },
+  backBtnText: { fontSize: 14 },
   hero: { paddingBottom: 20 },
   backBtnHero: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
   backBtnHeroText: { color: 'rgba(255,255,255,0.7)', fontSize: 15 },
@@ -166,9 +167,9 @@ const styles = StyleSheet.create({
   gemName: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
   gemAmt: { fontSize: 18, fontWeight: '700' },
   gemFreq: { fontSize: 13, fontWeight: '400', color: 'rgba(255,255,255,0.5)' },
-  segmentRow: { flexDirection: 'row', backgroundColor: Colors.bg.secondary, borderBottomWidth: 1, borderBottomColor: Colors.border.subtle },
+  segmentRow: { flexDirection: 'row', borderBottomWidth: 1 },
   segmentTab: { flex: 1, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  segmentText: { color: Colors.text.tertiary, fontSize: 12, fontWeight: '600' },
+  segmentText: { fontSize: 12, fontWeight: '600' },
   content: { flex: 1 },
   contentInner: { padding: 20, paddingBottom: 40 },
 });
