@@ -588,9 +588,19 @@ export default function HouseDashboard() {
             activeOpacity={1}
             onPress={() => { if (!editMode) setShowHouseInfo(false); }}
           >
-            <View style={[dynamicStyles.modalBox, { maxHeight: '70%' }]} onStartShouldSetResponder={() => true}>
+            <View style={[dynamicStyles.modalBox, { maxHeight: '80%' }]} onStartShouldSetResponder={() => true}>
               {infoHouse && (
                 <>
+                  {/* House Index Badge */}
+                  <View style={styles.houseIndexBadge}>
+                    <LinearGradient 
+                      colors={[THEMES[editMode ? editTheme : infoHouse.theme_index].gradientStart, THEMES[editMode ? editTheme : infoHouse.theme_index].gradientEnd]} 
+                      style={styles.houseIndexGrad}
+                    >
+                      <Text style={styles.houseIndexText}>House #{String(infoHouse.id).padStart(2, '0')}</Text>
+                    </LinearGradient>
+                  </View>
+                  
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Text style={dynamicStyles.modalTitle}>
                       {editMode ? 'Edit House' : 'House Info'}
@@ -639,6 +649,25 @@ export default function HouseDashboard() {
                           />
                           <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{editDescription.length}/150</Text>
                         </View>
+                        <View>
+                          <Text style={dynamicStyles.infoLabel}>Theme</Text>
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
+                            <View style={{ flexDirection: 'row', gap: 8 }}>
+                              {THEMES.map(t => (
+                                <TouchableOpacity
+                                  key={t.id}
+                                  testID={`edit-theme-${t.id}`}
+                                  onPress={() => setEditTheme(t.id)}
+                                  style={[styles.themeChip, editTheme === t.id && styles.themeChipSelected]}
+                                >
+                                  <LinearGradient colors={[t.gradientStart, t.gradientEnd]} style={styles.themeChipGrad}>
+                                    <Text style={styles.themeChipText}>{t.name}</Text>
+                                  </LinearGradient>
+                                </TouchableOpacity>
+                              ))}
+                            </View>
+                          </ScrollView>
+                        </View>
                       </View>
                     ) : (
                       <View style={dynamicStyles.infoModalContent}>
@@ -669,6 +698,7 @@ export default function HouseDashboard() {
                         onPress={() => {
                           setEditName(infoHouse.name);
                           setEditDescription(infoHouse.description || '');
+                          setEditTheme(infoHouse.theme_index);
                           setEditMode(false);
                         }}
                       >
@@ -676,7 +706,7 @@ export default function HouseDashboard() {
                       </TouchableOpacity>
                       <TouchableOpacity
                         testID="save-house-btn"
-                        style={[styles.confirmBtn, { backgroundColor: THEMES[infoHouse.theme_index].accent }]}
+                        style={[styles.confirmBtn, { backgroundColor: THEMES[editTheme].accent }]}
                         onPress={handleSaveHouseEdit}
                         disabled={saving}
                       >
