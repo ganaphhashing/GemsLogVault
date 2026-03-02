@@ -364,13 +364,18 @@ export default function HouseDashboard() {
                     <Text style={styles.houseTabNum}>#{String(h.id).padStart(2, '0')}</Text>
                     <TouchableOpacity
                       testID={`house-info-${h.id}`}
-                      style={dynamicStyles.infoIconBtn}
+                      style={[dynamicStyles.infoIconBtn, styles.infoIconFixed]}
                       onPress={() => openHouseInfo(h)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
                       <Text style={dynamicStyles.infoIconText}>i</Text>
                     </TouchableOpacity>
                   </View>
-                  <Text style={[dynamicStyles.houseTabName, isSelected && { color: theme.accent }]} numberOfLines={1}>
+                  <Text 
+                    style={[dynamicStyles.houseTabName, isSelected && { color: theme.accent }]} 
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
                     {h.name}
                   </Text>
                 </LinearGradient>
