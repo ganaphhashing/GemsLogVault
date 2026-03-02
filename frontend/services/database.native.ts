@@ -130,9 +130,9 @@ export async function createHouse(name: string, theme_index: number, description
   return { id: nextId, name, description, theme_index, created_at: now };
 }
 
-export async function updateHouse(id: number, name: string, theme_index: number): Promise<void> {
+export async function updateHouse(id: number, name: string, theme_index: number, description: string = ''): Promise<void> {
   const db = await getDB();
-  await db.runAsync('UPDATE houses SET name = ?, theme_index = ? WHERE id = ?', [name, theme_index, id]);
+  await db.runAsync('UPDATE houses SET name = ?, theme_index = ?, description = ? WHERE id = ?', [name, theme_index, description, id]);
   await signDB();
 }
 
