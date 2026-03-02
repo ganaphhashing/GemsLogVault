@@ -582,9 +582,8 @@ export default function HouseDashboard() {
 
       {/* House Info Modal */}
       <Modal visible={showHouseInfo} transparent animationType="fade">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-          <View style={dynamicStyles.modalBg}>
-            <View style={[dynamicStyles.modalBox, { maxHeight: 600 }]} onStartShouldSetResponder={() => true}>
+        <View style={{ flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: colors.bg.tertiary, borderRadius: 20, padding: 24, width: '100%', maxWidth: 500, maxHeight: '90%' }} onStartShouldSetResponder={() => true}>
               {infoHouse && (
                 <>
                   {/* House Index Badge */}
