@@ -583,7 +583,7 @@ export default function HouseDashboard() {
       {/* House Info Modal */}
       <Modal visible={showHouseInfo} transparent animationType="fade">
         <View style={{ flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-          <View style={{ backgroundColor: colors.bg.tertiary, borderRadius: 20, padding: 24, width: '100%', maxWidth: 500, maxHeight: '90%' }} onStartShouldSetResponder={() => true}>
+          <View style={{ backgroundColor: colors.bg.tertiary, borderRadius: 20, padding: 20, width: '100%', maxWidth: 500 }} onStartShouldSetResponder={() => true}>
               {infoHouse && (
                 <>
                   {/* House Index Badge */}
@@ -596,7 +596,7 @@ export default function HouseDashboard() {
                     </LinearGradient>
                   </View>
                   
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                     <Text style={dynamicStyles.modalTitle}>
                       {editMode ? 'Edit House' : 'House Info'}
                     </Text>
@@ -609,13 +609,8 @@ export default function HouseDashboard() {
                     </TouchableOpacity>
                   </View>
 
-                  <ScrollView 
-                    style={{ flex: 1 }} 
-                    showsVerticalScrollIndicator={true}
-                    contentContainerStyle={{ paddingBottom: 8 }}
-                  >
                     {editMode ? (
-                      <View style={dynamicStyles.infoModalContent}>
+                      <View style={{ gap: 12 }}>
                         <View>
                           <Text style={dynamicStyles.infoLabel}>Name</Text>
                           <TextInput
@@ -633,7 +628,7 @@ export default function HouseDashboard() {
                           <Text style={dynamicStyles.infoLabel}>Description</Text>
                           <TextInput
                             testID="edit-house-description-input"
-                            style={[dynamicStyles.input, { minHeight: 60, textAlignVertical: 'top' }]}
+                            style={[dynamicStyles.input, { minHeight: 50, textAlignVertical: 'top' }]}
                             value={editDescription}
                             onChangeText={setEditDescription}
                             placeholder="Description (optional)"
@@ -644,9 +639,50 @@ export default function HouseDashboard() {
                           />
                           <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{editDescription.length}/150</Text>
                         </View>
+                        <View>
+                          <Text style={dynamicStyles.infoLabel}>Theme</Text>
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
+                            <View style={{ flexDirection: 'row', gap: 8 }}>
+                              {THEMES.map(t => (
+                                <TouchableOpacity
+                                  key={t.id}
+                                  testID={`edit-theme-${t.id}`}
+                                  onPress={() => setEditTheme(t.id)}
+                                  style={[styles.themeChip, editTheme === t.id && styles.themeChipSelected]}
+                                >
+                                  <LinearGradient colors={[t.gradientStart, t.gradientEnd]} style={styles.themeChipGrad}>
+                                    <Text style={styles.themeChipText}>{t.name}</Text>
+                                  </LinearGradient>
+                                </TouchableOpacity>
+                              ))}
+                            </View>
+                          </ScrollView>
+                        </View>
+                        <View style={styles.modalBtns}>
+                          <TouchableOpacity
+                            testID="cancel-edit-btn"
+                            style={dynamicStyles.cancelBtn}
+                            onPress={() => {
+                              setEditName(infoHouse.name);
+                              setEditDescription(infoHouse.description || '');
+                              setEditTheme(infoHouse.theme_index);
+                              setEditMode(false);
+                            }}
+                          >
+                            <Text style={dynamicStyles.cancelBtnText}>Cancel</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            testID="save-house-btn"
+                            style={[styles.confirmBtn, { backgroundColor: THEMES[editTheme].accent }]}
+                            onPress={handleSaveHouseEdit}
+                            disabled={saving}
+                          >
+                            {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.confirmBtnText}>Save</Text>}
+                          </TouchableOpacity>
+                        </View>
                       </View>
                     ) : (
-                      <View style={dynamicStyles.infoModalContent}>
+                      <View style={{ gap: 12 }}>
                         <View>
                           <Text style={dynamicStyles.infoLabel}>Name</Text>
                           <Text style={dynamicStyles.infoValue}>{infoHouse.name}</Text>
@@ -661,66 +697,15 @@ export default function HouseDashboard() {
                           <Text style={dynamicStyles.infoLabel}>Theme</Text>
                           <Text style={dynamicStyles.infoValue}>{THEMES[infoHouse.theme_index]?.name ?? 'Unknown'}</Text>
                         </View>
+                        <TouchableOpacity
+                          testID="edit-house-btn"
+                          style={dynamicStyles.editBtn}
+                          onPress={() => setEditMode(true)}
+                        >
+                          <Text style={dynamicStyles.editBtnText}>Edit House</Text>
+                        </TouchableOpacity>
                       </View>
                     )}
-                  </ScrollView>
-
-                  {/* Theme Selection - OUTSIDE ScrollView to always be visible */}
-                  {editMode && (
-                    <View style={{ marginBottom: 8 }}>
-                      <Text style={dynamicStyles.infoLabel}>Theme</Text>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
-                        <View style={{ flexDirection: 'row', gap: 8 }}>
-                          {THEMES.map(t => (
-                            <TouchableOpacity
-                              key={t.id}
-                              testID={`edit-theme-${t.id}`}
-                              onPress={() => setEditTheme(t.id)}
-                              style={[styles.themeChip, editTheme === t.id && styles.themeChipSelected]}
-                            >
-                              <LinearGradient colors={[t.gradientStart, t.gradientEnd]} style={styles.themeChipGrad}>
-                                <Text style={styles.themeChipText}>{t.name}</Text>
-                              </LinearGradient>
-                            </TouchableOpacity>
-                          ))}
-                        </View>
-                      </ScrollView>
-                    </View>
-                  )}
-
-                  {/* Sticky buttons at bottom */}
-                  {editMode ? (
-                    <View style={styles.modalBtns}>
-                      <TouchableOpacity
-                        testID="cancel-edit-btn"
-                        style={dynamicStyles.cancelBtn}
-                        onPress={() => {
-                          setEditName(infoHouse.name);
-                          setEditDescription(infoHouse.description || '');
-                          setEditTheme(infoHouse.theme_index);
-                          setEditMode(false);
-                        }}
-                      >
-                        <Text style={dynamicStyles.cancelBtnText}>Cancel</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        testID="save-house-btn"
-                        style={[styles.confirmBtn, { backgroundColor: THEMES[editTheme].accent }]}
-                        onPress={handleSaveHouseEdit}
-                        disabled={saving}
-                      >
-                        {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.confirmBtnText}>Save</Text>}
-                      </TouchableOpacity>
-                    </View>
-                  ) : (
-                    <TouchableOpacity
-                      testID="edit-house-btn"
-                      style={dynamicStyles.editBtn}
-                      onPress={() => setEditMode(true)}
-                    >
-                      <Text style={dynamicStyles.editBtnText}>Edit House</Text>
-                    </TouchableOpacity>
-                  )}
                 </>
               )}
             </View>
