@@ -80,17 +80,20 @@ export default function GemDetailScreen() {
           <Text style={styles.backBtnHeroText}>‹ Back</Text>
         </TouchableOpacity>
         <View style={styles.heroContent}>
-          <View style={styles.heroTop}>
-            <Text style={[styles.gemIdx, { color: theme.accent }]}>
-              #{String(gem.gem_index).padStart(2, '0')}
+          {/* Gem Index Badge - Prominent Display */}
+          <View style={styles.gemIndexBadge}>
+            <Text style={[styles.gemIndexBadgeText, { color: theme.accent }]}>
+              Gem #{String(gem.gem_index).padStart(2, '0')}
             </Text>
+          </View>
+          <View style={styles.heroTop}>
             <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[gem.status] + '30', borderColor: STATUS_COLORS[gem.status] }]}>
               <Text style={[styles.statusText, { color: STATUS_COLORS[gem.status] }]}>
                 {gem.status.toUpperCase()}
               </Text>
             </View>
           </View>
-          <Text style={[styles.gemName, { color: theme.textLight }]}>{gem.name}</Text>
+          <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={2} ellipsizeMode="tail">{gem.name}</Text>
           <Text style={[styles.gemAmt, { color: theme.accent }]}>
             ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             <Text style={styles.gemFreq}>
@@ -160,8 +163,16 @@ const styles = StyleSheet.create({
   backBtnHero: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
   backBtnHeroText: { color: 'rgba(255,255,255,0.7)', fontSize: 15 },
   heroContent: { paddingHorizontal: 20, gap: 6 },
-  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  gemIdx: { fontSize: 13, fontWeight: '800', letterSpacing: 1 },
+  gemIndexBadge: { 
+    alignSelf: 'flex-start', 
+    backgroundColor: 'rgba(0,0,0,0.3)', 
+    paddingVertical: 6, 
+    paddingHorizontal: 14, 
+    borderRadius: 10,
+    marginBottom: 4,
+  },
+  gemIndexBadgeText: { fontSize: 15, fontWeight: '800', letterSpacing: 0.5 },
+  heroTop: { flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center' },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1 },
   statusText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   gemName: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
