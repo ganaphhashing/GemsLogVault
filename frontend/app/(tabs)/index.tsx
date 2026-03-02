@@ -729,6 +729,7 @@ const styles = StyleSheet.create({
   gemCard: { minHeight: 110 },
   gemCardInner: { padding: 16, gap: 6 },
   gemCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  gemIndexContainer: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 50 },
   gemIndex: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, borderWidth: 1 },
   statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
