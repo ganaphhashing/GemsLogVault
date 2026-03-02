@@ -588,7 +588,7 @@ export default function HouseDashboard() {
             activeOpacity={1}
             onPress={() => { if (!editMode) setShowHouseInfo(false); }}
           >
-            <View style={[dynamicStyles.modalBox, { maxHeight: '80%' }]} onStartShouldSetResponder={() => true}>
+            <View style={[dynamicStyles.modalBox, { maxHeight: '85%' }]} onStartShouldSetResponder={() => true}>
               {infoHouse && (
                 <>
                   {/* House Index Badge */}
@@ -615,10 +615,9 @@ export default function HouseDashboard() {
                   </View>
 
                   <ScrollView 
-                    style={{ flex: 1, maxHeight: 250 }} 
+                    style={{ flex: 1 }} 
                     showsVerticalScrollIndicator={true}
                     contentContainerStyle={{ paddingBottom: 8 }}
-                    nestedScrollEnabled={true}
                   >
                     {editMode ? (
                       <View style={dynamicStyles.infoModalContent}>
@@ -650,6 +649,37 @@ export default function HouseDashboard() {
                           />
                           <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{editDescription.length}/150</Text>
                         </View>
+                        <View>
+                          <Text style={dynamicStyles.infoLabel}>Theme</Text>
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                            {THEMES.slice(0, 8).map(t => (
+                              <TouchableOpacity
+                                key={t.id}
+                                testID={`edit-theme-${t.id}`}
+                                onPress={() => setEditTheme(t.id)}
+                                style={[styles.themeChipCompact, editTheme === t.id && styles.themeChipSelected]}
+                              >
+                                <LinearGradient colors={[t.gradientStart, t.gradientEnd]} style={styles.themeChipGradCompact}>
+                                  <Text style={styles.themeChipTextCompact}>{t.name}</Text>
+                                </LinearGradient>
+                              </TouchableOpacity>
+                            ))}
+                          </View>
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                            {THEMES.slice(8).map(t => (
+                              <TouchableOpacity
+                                key={t.id}
+                                testID={`edit-theme-${t.id}`}
+                                onPress={() => setEditTheme(t.id)}
+                                style={[styles.themeChipCompact, editTheme === t.id && styles.themeChipSelected]}
+                              >
+                                <LinearGradient colors={[t.gradientStart, t.gradientEnd]} style={styles.themeChipGradCompact}>
+                                  <Text style={styles.themeChipTextCompact}>{t.name}</Text>
+                                </LinearGradient>
+                              </TouchableOpacity>
+                            ))}
+                          </View>
+                        </View>
                       </View>
                     ) : (
                       <View style={dynamicStyles.infoModalContent}>
@@ -670,29 +700,6 @@ export default function HouseDashboard() {
                       </View>
                     )}
                   </ScrollView>
-
-                  {/* Theme Selection - shown only in edit mode, outside ScrollView for visibility */}
-                  {editMode && (
-                    <View style={{ marginTop: 8 }}>
-                      <Text style={dynamicStyles.infoLabel}>Theme</Text>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
-                        <View style={{ flexDirection: 'row', gap: 8 }}>
-                          {THEMES.map(t => (
-                            <TouchableOpacity
-                              key={t.id}
-                              testID={`edit-theme-${t.id}`}
-                              onPress={() => setEditTheme(t.id)}
-                              style={[styles.themeChip, editTheme === t.id && styles.themeChipSelected]}
-                            >
-                              <LinearGradient colors={[t.gradientStart, t.gradientEnd]} style={styles.themeChipGrad}>
-                                <Text style={styles.themeChipText}>{t.name}</Text>
-                              </LinearGradient>
-                            </TouchableOpacity>
-                          ))}
-                        </View>
-                      </ScrollView>
-                    </View>
-                  )}
 
                   {/* Sticky buttons at bottom */}
                   {editMode ? (
