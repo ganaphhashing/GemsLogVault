@@ -18,8 +18,8 @@ interface AppActions {
   refreshHouses: () => Promise<void>;
   refreshGems: (houseId: number) => Promise<void>;
   setSelectedHouse: (id: number) => void;
-  createHouseAction: (name: string, theme: number) => Promise<House | null>;
-  updateHouseAction: (id: number, name: string, theme: number) => Promise<void>;
+  createHouseAction: (name: string, theme: number, description?: string) => Promise<House | null>;
+  updateHouseAction: (id: number, name: string, theme: number, description?: string) => Promise<void>;
   deleteHouseAction: (id: number) => Promise<{ success: boolean; message: string }>;
   purchaseBars: (amount: 100 | 200) => Promise<{ success: boolean; message: string }>;
 }
