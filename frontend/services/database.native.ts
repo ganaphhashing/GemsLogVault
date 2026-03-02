@@ -444,8 +444,8 @@ export async function importAllData(data: any): Promise<void> {
   }
   // Restore houses
   for (const row of (data.houses || [])) {
-    await db.runAsync('INSERT INTO houses (id, name, theme_index, created_at) VALUES (?, ?, ?, ?)',
-      [row.id, row.name, row.theme_index, row.created_at]);
+    await db.runAsync('INSERT INTO houses (id, name, theme_index, description, created_at) VALUES (?, ?, ?, ?, ?)',
+      [row.id, row.name, row.theme_index, row.description || '', row.created_at]);
   }
   // Restore gems
   for (const row of (data.gems || [])) {
