@@ -290,8 +290,8 @@ export default function HouseDashboard() {
     emptyGems: { alignItems: 'center', paddingTop: 60, gap: 8 },
     emptyGemEmoji: { fontSize: 40 },
     emptyGemText: { color: colors.text.secondary, fontSize: 14 },
-    modalBg: { flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'flex-end' },
-    modalBox: { backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 14 },
+    modalBg: { flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'center', alignItems: 'center', padding: 20 },
+    modalBox: { backgroundColor: colors.bg.tertiary, borderRadius: 20, padding: 24, gap: 14, width: '100%', maxWidth: 500 },
     modalTitle: { color: colors.text.primary, fontSize: 18, fontWeight: '800' },
     input: {
       backgroundColor: colors.bg.card, borderRadius: 12,
