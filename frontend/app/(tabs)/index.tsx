@@ -583,12 +583,8 @@ export default function HouseDashboard() {
       {/* House Info Modal */}
       <Modal visible={showHouseInfo} transparent animationType="fade">
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-          <TouchableOpacity
-            style={dynamicStyles.modalBg}
-            activeOpacity={1}
-            onPress={() => { if (!editMode) setShowHouseInfo(false); }}
-          >
-            <View style={[dynamicStyles.modalBox, { maxHeight: '85%' }]} onStartShouldSetResponder={() => true}>
+          <View style={dynamicStyles.modalBg}>
+            <View style={[dynamicStyles.modalBox, { maxHeight: 600 }]} onStartShouldSetResponder={() => true}>
               {infoHouse && (
                 <>
                   {/* House Index Badge */}
