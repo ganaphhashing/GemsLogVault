@@ -36,14 +36,14 @@ export async function exportAllHousesPDF(): Promise<{ success: boolean; message:
       const execRows = await Promise.all(gems.map(async g => {
         const logs = await getLogsForGem(g.id);
         const total = logs.reduce((s, l) => s + l.amount, 0);
-        return `<tr><td>${g.name}</td><td>${logs.length}</td><td>₹${total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td></tr>`;
+        return `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>${logs.length}</td><td>₹${total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td></tr>`;
       }));
 
       const finRows = await Promise.all(gems.map(async g => {
         const logs = await getLogsForGem(g.id);
         const logged = logs.reduce((s, l) => s + l.amount, 0);
         const lifetime = logged + g.legacy_balance;
-        return `<tr><td>${g.name}</td><td>₹${logged.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td><td>₹${g.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td><td>₹${lifetime.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td></tr>`;
+        return `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>₹${logged.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td><td>₹${g.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td><td>₹${lifetime.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td></tr>`;
       }));
 
       const actRows = (await Promise.all(gems.map(async g => {
