@@ -59,6 +59,7 @@ export async function exportAllHousesPDF(): Promise<{ success: boolean; message:
             House #${String(house.id).padStart(2, '0')} — ${house.name}
             <span class="badge">${gems.length} gem(s)</span>
           </div>
+          ${house.description ? `<div class="house-desc">${house.description}</div>` : ''}
           <h3>Intent</h3>
           <table><tr><th>Gem Name</th><th>Amount</th><th>Frequency</th><th>Start Date</th></tr>${intentRows}</table>
           <h3>Execution</h3>
