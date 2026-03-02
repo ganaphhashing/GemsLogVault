@@ -36,9 +36,9 @@ export async function createHouse(name: string, theme_index: number, description
   _houses.push(h);
   return h;
 }
-export async function updateHouse(id: number, name: string, theme_index: number): Promise<void> {
+export async function updateHouse(id: number, name: string, theme_index: number, description: string = ''): Promise<void> {
   const h = _houses.find(h => h.id === id);
-  if (h) { h.name = name; h.theme_index = theme_index; }
+  if (h) { h.name = name; h.theme_index = theme_index; h.description = description; }
 }
 export async function deleteHouse(id: number): Promise<{ success: boolean; message: string }> {
   const gems = _gems.filter(g => g.house_id === id);
