@@ -1,12 +1,15 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useColorScheme } from 'react-native';
 import { AppProvider } from '../store/AppContext';
 
 export default function RootLayout() {
+  const scheme = useColorScheme();
+  const bgColor = scheme === 'light' ? '#F4F4F5' : '#050505';
   return (
     <AppProvider>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#050505' } }}>
+      <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: bgColor } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="gem/[gemId]" />
