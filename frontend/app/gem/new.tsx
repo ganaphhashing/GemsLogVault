@@ -174,7 +174,7 @@ export default function NewGemScreen() {
               onChangeText={setDescription}
               maxLength={150}
               multiline
-              numberOfLines={2}
+              numberOfLines={4}
             />
             <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{description.length}/150</Text>
           </View>
