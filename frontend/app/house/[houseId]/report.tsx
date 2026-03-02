@@ -150,8 +150,11 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
         </TouchableOpacity>
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle}>House #{String(houseIdNum).padStart(2, '0')} Report</Text>
+            <Text style={styles.headerTitle}>House #{String(houseIdNum).padStart(2, '0')}{house?.name ? ` · ${house.name}` : ''}</Text>
             <Text style={styles.headerSub}>{gems.length} active gems · Drafts excluded</Text>
+            {house?.description && (
+              <Text style={styles.headerDesc}>{house.description}</Text>
+            )}
           </View>
           <TouchableOpacity
             testID="export-pdf-btn"
