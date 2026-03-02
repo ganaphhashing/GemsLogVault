@@ -615,9 +615,10 @@ export default function HouseDashboard() {
                   </View>
 
                   <ScrollView 
-                    style={{ flexGrow: 0 }} 
+                    style={{ flex: 1, maxHeight: 350 }} 
                     showsVerticalScrollIndicator={true}
-                    contentContainerStyle={{ paddingBottom: 8 }}
+                    contentContainerStyle={{ paddingBottom: 16 }}
+                    nestedScrollEnabled={true}
                   >
                     {editMode ? (
                       <View style={dynamicStyles.infoModalContent}>
