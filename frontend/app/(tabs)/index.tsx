@@ -239,6 +239,15 @@ export default function HouseDashboard() {
 
   const selectedHouse = houses.find(h => h.id === selectedHouseId);
 
+  // Calculate next available house ID (smallest available index)
+  const getNextHouseId = useCallback(() => {
+    const ids = houses.map(h => h.id);
+    for (let i = 1; i <= 15; i++) {
+      if (!ids.includes(i)) return i;
+    }
+    return houses.length + 1;
+  }, [houses]);
+
   // Dynamic styles based on theme
   const dynamicStyles = StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.bg.primary },
