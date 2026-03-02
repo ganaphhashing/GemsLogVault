@@ -347,7 +347,13 @@ export default function HouseDashboard() {
       </View>
 
       {/* House Tabs */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.houseTabs} contentContainerStyle={styles.houseTabsContent}>
+      <ScrollView 
+        horizontal 
+        showsHorizontalScrollIndicator={true} 
+        style={styles.houseTabs} 
+        contentContainerStyle={styles.houseTabsContent}
+        indicatorStyle="white"
+      >
         {houses.map(h => {
           const theme = THEMES[h.theme_index] ?? THEMES[0];
           const isSelected = h.id === selectedHouseId;
