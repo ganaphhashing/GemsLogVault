@@ -6,9 +6,10 @@ import {
 import { exportBackup, importBackup } from '../../services/backup';
 import { getHouses, getGems, getLastLogDates } from '../../services/database';
 import { isGemOverdue } from '../../utils/overdueUtils';
-import { Colors } from '../../constants/Colors';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 export default function SettingsScreen() {
+  const colors = useThemeColors();
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [overdueCount, setOverdueCount] = useState<number | null>(null);
@@ -59,38 +60,38 @@ export default function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Settings</Text>
+        <Text style={[styles.title, { color: colors.text.primary }]}>Settings</Text>
 
         {/* Eagle's View */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Eagle's View</Text>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoKey}>Total Overdue Actions</Text>
+        <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Eagle's View</Text>
+          <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
+            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>Total Overdue Actions</Text>
             <Text style={[
               styles.infoVal,
-              overdueCount !== null && overdueCount > 0 ? { color: Colors.status.error } : null,
+              { color: overdueCount !== null && overdueCount > 0 ? colors.status.error : colors.text.primary },
             ]}>
               {overdueCount === null ? '…' : overdueCount}
             </Text>
           </View>
-          <Text style={styles.sectionDesc}>
+          <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
             Active gems that have missed their scheduled logging cycle across all houses.
           </Text>
         </View>
 
         {/* Backup Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Local Backup</Text>
-          <Text style={styles.sectionDesc}>
+        <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Local Backup</Text>
+          <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
             Your data is encrypted with your device fingerprint (AES-256). Backups are tied to this device only.
             The 72-hour freshness rule ensures only recent backups can be restored.
           </Text>
 
           <TouchableOpacity
             testID="export-backup-btn"
-            style={styles.actionBtn}
+            style={[styles.actionBtn, { backgroundColor: colors.bar.fill }]}
             onPress={handleExport}
             disabled={exporting}
           >
@@ -104,22 +105,22 @@ export default function SettingsScreen() {
 
           <TouchableOpacity
             testID="import-backup-btn"
-            style={styles.importBtn}
+            style={[styles.importBtn, { backgroundColor: colors.bg.card, borderColor: colors.bar.fill }]}
             onPress={handleImport}
             disabled={importing}
           >
-            {importing ? <ActivityIndicator color={Colors.bar.fill} /> : (
+            {importing ? <ActivityIndicator color={colors.bar.fill} /> : (
               <View>
-                <Text style={styles.importBtnTitle}>Import .glv Backup</Text>
-                <Text style={styles.importBtnSub}>Restore from a backup file (≤ 72h old)</Text>
+                <Text style={[styles.importBtnTitle, { color: colors.bar.fill }]}>Import .glv Backup</Text>
+                <Text style={[styles.importBtnSub, { color: colors.text.tertiary }]}>Restore from a backup file (≤ 72h old)</Text>
               </View>
             )}
           </TouchableOpacity>
         </View>
 
         {/* Security Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Security & Privacy</Text>
+        <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Security & Privacy</Text>
           {[
             ['Storage', 'SQLite — Local only'],
             ['Encryption', 'AES-256 (Device Fingerprint)'],
@@ -128,31 +129,31 @@ export default function SettingsScreen() {
             ['Cloud Sync', 'None — Zero cloud'],
             ['Analytics', 'None — Zero telemetry'],
           ].map(([k, v]) => (
-            <View key={k} style={styles.infoRow}>
-              <Text style={styles.infoKey}>{k}</Text>
-              <Text style={styles.infoVal}>{v}</Text>
+            <View key={k} style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
+              <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{k}</Text>
+              <Text style={[styles.infoVal, { color: colors.text.primary }]}>{v}</Text>
             </View>
           ))}
         </View>
 
         {/* App Info */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>About</Text>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoKey}>App</Text>
-            <Text style={styles.infoVal}>GemsLogVault</Text>
+        <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>About</Text>
+          <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
+            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>App</Text>
+            <Text style={[styles.infoVal, { color: colors.text.primary }]}>GemsLogVault</Text>
           </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoKey}>Version</Text>
-            <Text style={styles.infoVal}>1.0.0</Text>
+          <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
+            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>Version</Text>
+            <Text style={[styles.infoVal, { color: colors.text.primary }]}>1.0.0</Text>
           </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoKey}>Houses</Text>
-            <Text style={styles.infoVal}>Up to 15</Text>
+          <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
+            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>Houses</Text>
+            <Text style={[styles.infoVal, { color: colors.text.primary }]}>Up to 15</Text>
           </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoKey}>Gems/House</Text>
-            <Text style={styles.infoVal}>Up to 50</Text>
+          <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
+            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>Gems/House</Text>
+            <Text style={[styles.infoVal, { color: colors.text.primary }]}>Up to 50</Text>
           </View>
         </View>
       </ScrollView>
@@ -161,30 +162,30 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
+  screen: { flex: 1 },
   scroll: { padding: 20, gap: 20, paddingBottom: 40 },
-  title: { color: Colors.text.primary, fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
+  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
   section: {
-    backgroundColor: Colors.bg.tertiary, borderRadius: 16, padding: 20,
-    borderWidth: 1, borderColor: Colors.border.subtle, gap: 12,
+    borderRadius: 16, padding: 20,
+    borderWidth: 1, gap: 12,
   },
-  sectionTitle: { color: Colors.text.secondary, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600' },
-  sectionDesc: { color: Colors.text.tertiary, fontSize: 13, lineHeight: 19 },
+  sectionTitle: { fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600' },
+  sectionDesc: { fontSize: 13, lineHeight: 19 },
   actionBtn: {
-    backgroundColor: Colors.bar.fill, borderRadius: 12, padding: 16,
+    borderRadius: 12, padding: 16,
   },
   actionBtnTitle: { color: '#000', fontWeight: '700', fontSize: 15 },
   actionBtnSub: { color: 'rgba(0,0,0,0.6)', fontSize: 12, marginTop: 2 },
   importBtn: {
-    backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 16,
-    borderWidth: 1.5, borderColor: Colors.bar.fill,
+    borderRadius: 12, padding: 16,
+    borderWidth: 1.5,
   },
-  importBtnTitle: { color: Colors.bar.fill, fontWeight: '700', fontSize: 15 },
-  importBtnSub: { color: Colors.text.tertiary, fontSize: 12, marginTop: 2 },
+  importBtnTitle: { fontWeight: '700', fontSize: 15 },
+  importBtnSub: { fontSize: 12, marginTop: 2 },
   infoRow: {
     flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8,
-    borderBottomWidth: 1, borderBottomColor: Colors.border.subtle,
+    borderBottomWidth: 1,
   },
-  infoKey: { color: Colors.text.secondary, fontSize: 13 },
-  infoVal: { color: Colors.text.primary, fontSize: 13, fontWeight: '600' },
+  infoKey: { fontSize: 13 },
+  infoVal: { fontSize: 13, fontWeight: '600' },
 });
