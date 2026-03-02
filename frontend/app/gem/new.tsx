@@ -317,8 +317,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 14,
     fontSize: 15, borderWidth: 1,
   },
-  textArea: { height: 80, textAlignVertical: 'top' },
-  textAreaSmall: { height: 60, textAlignVertical: 'top' },
+  textArea: { minHeight: 80, textAlignVertical: 'top' },
+  textAreaSmall: { minHeight: 90, textAlignVertical: 'top' },
   charCounter: { fontSize: 11, textAlign: 'right', marginTop: 2 },
   freqRow: { flexDirection: 'row', gap: 10 },
   freqBtn: {
