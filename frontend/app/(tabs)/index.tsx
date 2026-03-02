@@ -725,7 +725,7 @@ export default function HouseDashboard() {
               )}
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SafeAreaView>
   );
