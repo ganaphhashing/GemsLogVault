@@ -49,7 +49,7 @@ export async function exportAllHousesPDF(): Promise<{ success: boolean; message:
       const actRows = (await Promise.all(gems.map(async g => {
         const audits = await getAudit(g.id);
         return audits.slice(0, 3).map(a =>
-          `<tr><td>${g.name}</td><td>${a.action}</td><td>${a.details}</td><td>${new Date(a.timestamp).toLocaleDateString('en-IN')}</td></tr>`
+          `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>${a.action}</td><td>${a.details}</td><td>${new Date(a.timestamp).toLocaleDateString('en-IN')}</td></tr>`
         ).join('');
       }))).join('');
 

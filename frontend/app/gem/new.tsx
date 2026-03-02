@@ -80,14 +80,12 @@ export default function NewGemScreen() {
   const availableThemeIndex = isEdit && existingGem ? (existingGem.house_id % THEMES.length) : (houseIdNum % THEMES.length);
   const theme = THEMES[availableThemeIndex] ?? THEMES[0];
 
-  // Handle amount change with cap
+  // Handle amount change with silent cap at 1 Billion
   const handleAmountChange = (text: string) => {
-    // Remove non-numeric characters except decimal point
     const cleaned = text.replace(/[^0-9.]/g, '');
     const num = parseFloat(cleaned) || 0;
     if (num > MAX_AMOUNT) {
       setAmount(String(MAX_AMOUNT));
-      Alert.alert('Amount Limit', `Maximum amount is ₹${MAX_AMOUNT.toLocaleString('en-IN')} (1 Billion).`);
     } else {
       setAmount(cleaned);
     }
