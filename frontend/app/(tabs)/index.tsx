@@ -734,8 +734,8 @@ export default function HouseDashboard() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16 },
-  houseTabs: { maxHeight: 90 },
-  houseTabsContent: { paddingHorizontal: 16, paddingBottom: 8, gap: 10, alignItems: 'center' },
+  houseTabs: { maxHeight: 100 },
+  houseTabsContent: { paddingHorizontal: 16, paddingBottom: 12, gap: 10, alignItems: 'center' },
   houseTab: { borderRadius: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: 'transparent', width: 100 },
   houseTabGrad: { paddingVertical: 10, paddingHorizontal: 12 },
   houseTabHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 24 },
@@ -773,4 +773,7 @@ const styles = StyleSheet.create({
   confirmBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
   confirmBtnText: { color: '#000', fontWeight: '700', fontSize: 15 },
   charCounter: { fontSize: 11, textAlign: 'right', marginTop: 4 },
+  houseIndexBadge: { alignSelf: 'flex-start', borderRadius: 10, overflow: 'hidden', marginBottom: 8 },
+  houseIndexGrad: { paddingVertical: 6, paddingHorizontal: 14 },
+  houseIndexText: { color: '#fff', fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
 });
