@@ -142,6 +142,7 @@ export default function HouseDashboard() {
   const [editMode, setEditMode] = useState(false);
   const [editName, setEditName] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editTheme, setEditTheme] = useState(0);
   const [saving, setSaving] = useState(false);
   
   const [exportingAll, setExportingAll] = useState(false);
