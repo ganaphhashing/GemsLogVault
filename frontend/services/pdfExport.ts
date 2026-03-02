@@ -83,7 +83,11 @@ export async function exportAllHousesPDF(): Promise<{ success: boolean; message:
   .house-section { margin-bottom: 40px; page-break-inside: avoid; }
   .house-header {
     color: white; padding: 12px 16px; border-radius: 8px; font-size: 16px;
-    font-weight: bold; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
+    font-weight: bold; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .house-desc {
+    color: #555; font-size: 12px; font-style: italic; margin: 0 0 12px; padding: 10px 14px;
+    background: #f8f8f8; border-left: 3px solid #888; border-radius: 4px;
   }
   .badge { background: rgba(255,255,255,0.2); padding: 3px 10px; border-radius: 12px; font-size: 12px; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11px; }
