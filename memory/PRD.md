@@ -133,6 +133,13 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
   - Info/Edit modals: Wrapped in `<ScrollView>` for long content; sticky buttons at bottom.
   - House Tab `(i)` icon: Fixed position with `flexShrink: 0` regardless of name length.
   - House tabs fixed width (`width: 100`) to prevent expansion with long names.
+- **UI & Logic Enhancements (Dec 2025)**:
+  - House Tab horizontal scroll bar visible when tabs exceed screen width.
+  - House Index Badge (#01, #02) visible in New House and Edit House modals.
+  - Theme Selection re-enabled in Edit House drawer (horizontal scrolling picker).
+  - House Report (on-screen and PDF) includes House Description in header section.
+  - Multi-House PDF Export includes house descriptions with styled blockquote.
+  - Note: Theme selection in Edit modal may be cut off in web preview but works on native.
 
 ---
 
