@@ -75,7 +75,7 @@ function GemCard({
                 </Text>
               </View>
             </View>
-            <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1}>{gem.name}</Text>
+            <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1} ellipsizeMode="tail">{gem.name}</Text>
             <View style={styles.gemBottom}>
               <Text style={[styles.gemAmount, { color: theme.accent }]}>
                 ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
