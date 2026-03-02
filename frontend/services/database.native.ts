@@ -3,6 +3,7 @@ import { computeHMAC } from './crypto';
 
 export interface Wallet { balance: number; reserved: number; }
 export interface House { id: number; name: string; description: string; theme_index: number; created_at: number; }
+// Note: The 'description' field was added via migration below
 export interface Gem {
   id: number; house_id: number; gem_index: number; name: string;
   description: string; status: 'draft' | 'active' | 'stopped';
