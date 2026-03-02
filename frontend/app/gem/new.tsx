@@ -9,12 +9,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../../store/AppContext';
 import { getGem, createDraftGem, editGem, Gem } from '../../services/database';
 import { THEMES } from '../../constants/Themes';
-import { Colors } from '../../constants/Colors';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 const FREQS = ['daily', 'weekly', 'monthly'] as const;
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function NewGemScreen() {
+  const colors = useThemeColors();
   const { houseId, gemId } = useLocalSearchParams<{ houseId: string; gemId: string }>();
   const router = useRouter();
   const { wallet, refreshWallet, refreshGems } = useApp();
@@ -92,7 +93,7 @@ export default function NewGemScreen() {
   const barCost = isEdit ? 'Edit costs 1 Bar' : 'Creating reserves 1 Bar';
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         {/* Header */}
         <LinearGradient colors={[theme.gradientStart, theme.gradientEnd]} style={styles.header}>
@@ -108,42 +109,42 @@ export default function NewGemScreen() {
         <ScrollView style={styles.form} contentContainerStyle={styles.formInner} keyboardShouldPersistTaps="handled">
           {/* Bar warning */}
           {wallet.balance === 0 && !isEdit && (
-            <View style={styles.warningBanner} testID="no-bars-warning">
-              <Text style={styles.warningText}>⚠ No Bars available. Go to Wallet to purchase.</Text>
+            <View style={[styles.warningBanner, { borderColor: colors.status.error }]} testID="no-bars-warning">
+              <Text style={[styles.warningText, { color: colors.status.error }]}>⚠ No Bars available. Go to Wallet to purchase.</Text>
             </View>
           )}
 
           <View style={styles.field}>
-            <Text style={styles.label}>Gem Name *</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Gem Name *</Text>
             <TextInput
               testID="gem-name-input"
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
               placeholder="e.g. Monthly Rent"
-              placeholderTextColor={Colors.text.tertiary}
+              placeholderTextColor={colors.text.tertiary}
               value={name}
               onChangeText={setName}
             />
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>Description</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Description</Text>
             <TextInput
               testID="gem-desc-input"
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
               placeholder="Brief description"
-              placeholderTextColor={Colors.text.tertiary}
+              placeholderTextColor={colors.text.tertiary}
               value={description}
               onChangeText={setDescription}
             />
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>Amount (₹)</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Amount (₹)</Text>
             <TextInput
               testID="gem-amount-input"
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
               placeholder="0.00"
-              placeholderTextColor={Colors.text.tertiary}
+              placeholderTextColor={colors.text.tertiary}
               value={amount}
               onChangeText={setAmount}
               keyboardType="numeric"
@@ -151,16 +152,16 @@ export default function NewGemScreen() {
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>Frequency</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Frequency</Text>
             <View style={styles.freqRow}>
               {FREQS.map(f => (
                 <TouchableOpacity
                   key={f}
                   testID={`freq-${f}`}
-                  style={[styles.freqBtn, frequency === f && { backgroundColor: theme.accent }]}
+                  style={[styles.freqBtn, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }, frequency === f && { backgroundColor: theme.accent }]}
                   onPress={() => setFrequency(f)}
                 >
-                  <Text style={[styles.freqText, frequency === f && { color: '#000' }]}>
+                  <Text style={[styles.freqText, { color: colors.text.secondary }, frequency === f && { color: '#000' }]}>
                     {f.charAt(0).toUpperCase() + f.slice(1)}
                   </Text>
                 </TouchableOpacity>
@@ -168,10 +169,10 @@ export default function NewGemScreen() {
             </View>
             <TouchableOpacity
               testID="freq-select_days"
-              style={[styles.freqBtnWide, frequency === 'select_days' && { backgroundColor: theme.accent }]}
+              style={[styles.freqBtnWide, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }, frequency === 'select_days' && { backgroundColor: theme.accent }]}
               onPress={() => setFrequency('select_days')}
             >
-              <Text style={[styles.freqText, frequency === 'select_days' && { color: '#000' }]}>
+              <Text style={[styles.freqText, { color: colors.text.secondary }, frequency === 'select_days' && { color: '#000' }]}>
                 Select Days
               </Text>
             </TouchableOpacity>
@@ -180,46 +181,46 @@ export default function NewGemScreen() {
           {/* Weekday picker (visible only for Select Days) */}
           {frequency === 'select_days' && (
             <View style={styles.field}>
-              <Text style={styles.label}>Scheduled Days</Text>
+              <Text style={[styles.label, { color: colors.text.secondary }]}>Scheduled Days</Text>
               <View style={styles.dayRow}>
                 {DAY_LABELS.map((label, idx) => (
                   <TouchableOpacity
                     key={idx}
                     testID={`day-${label}`}
-                    style={[styles.dayBtn, selectedDays.includes(idx) && { backgroundColor: theme.accent }]}
+                    style={[styles.dayBtn, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }, selectedDays.includes(idx) && { backgroundColor: theme.accent }]}
                     onPress={() => toggleDay(idx)}
                   >
-                    <Text style={[styles.dayText, selectedDays.includes(idx) && { color: '#000' }]}>
+                    <Text style={[styles.dayText, { color: colors.text.secondary }, selectedDays.includes(idx) && { color: '#000' }]}>
                       {label}
                     </Text>
                   </TouchableOpacity>
                 ))}
               </View>
               {selectedDays.length === 0 && (
-                <Text style={styles.dayHint}>Tap days above to set your logging schedule.</Text>
+                <Text style={[styles.dayHint, { color: colors.text.tertiary }]}>Tap days above to set your logging schedule.</Text>
               )}
             </View>
           )}
 
           <View style={styles.field}>
-            <Text style={styles.label}>Start Date</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Start Date</Text>
             <TextInput
               testID="gem-startdate-input"
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
               placeholder="YYYY-MM-DD"
-              placeholderTextColor={Colors.text.tertiary}
+              placeholderTextColor={colors.text.tertiary}
               value={startDate}
               onChangeText={setStartDate}
             />
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>Notes</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Notes</Text>
             <TextInput
               testID="gem-notes-input"
-              style={[styles.input, styles.textArea]}
+              style={[styles.input, styles.textArea, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
               placeholder="Any additional notes..."
-              placeholderTextColor={Colors.text.tertiary}
+              placeholderTextColor={colors.text.tertiary}
               value={notes}
               onChangeText={setNotes}
               multiline
@@ -246,7 +247,7 @@ export default function NewGemScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
+  screen: { flex: 1 },
   header: { paddingHorizontal: 20, paddingVertical: 16, gap: 4 },
   cancelBtn: { alignSelf: 'flex-start' },
   cancelText: { color: 'rgba(255,255,255,0.6)', fontSize: 14 },
@@ -255,34 +256,34 @@ const styles = StyleSheet.create({
   barCostText: { fontSize: 12, fontWeight: '600' },
   form: { flex: 1 },
   formInner: { padding: 20, gap: 16, paddingBottom: 40 },
-  warningBanner: { backgroundColor: 'rgba(239,68,68,0.15)', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: Colors.status.error },
-  warningText: { color: Colors.status.error, fontSize: 13 },
+  warningBanner: { backgroundColor: 'rgba(239,68,68,0.15)', borderRadius: 10, padding: 12, borderWidth: 1 },
+  warningText: { fontSize: 13 },
   field: { gap: 6 },
-  label: { color: Colors.text.secondary, fontSize: 13, fontWeight: '600' },
+  label: { fontSize: 13, fontWeight: '600' },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12,
-    paddingHorizontal: 16, paddingVertical: 14, color: '#fff',
-    fontSize: 15, borderWidth: 1, borderColor: Colors.border.base,
+    borderRadius: 12,
+    paddingHorizontal: 16, paddingVertical: 14,
+    fontSize: 15, borderWidth: 1,
   },
   textArea: { height: 80, textAlignVertical: 'top' },
   freqRow: { flexDirection: 'row', gap: 10 },
   freqBtn: {
     flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: Colors.border.subtle,
+    borderWidth: 1,
   },
   freqBtnWide: {
     paddingVertical: 12, borderRadius: 10, alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: Colors.border.subtle,
+    borderWidth: 1,
     marginTop: 8,
   },
-  freqText: { color: Colors.text.secondary, fontSize: 13, fontWeight: '600' },
+  freqText: { fontSize: 13, fontWeight: '600' },
   dayRow: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
   dayBtn: {
     flex: 1, minWidth: 40, paddingVertical: 10, borderRadius: 8, alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: Colors.border.subtle,
+    borderWidth: 1,
   },
-  dayText: { color: Colors.text.secondary, fontSize: 11, fontWeight: '700' },
-  dayHint: { color: Colors.text.tertiary, fontSize: 11, marginTop: 4 },
+  dayText: { fontSize: 11, fontWeight: '700' },
+  dayHint: { fontSize: 11, marginTop: 4 },
   saveBtn: { borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   saveBtnText: { color: '#000', fontWeight: '800', fontSize: 15 },
 });
