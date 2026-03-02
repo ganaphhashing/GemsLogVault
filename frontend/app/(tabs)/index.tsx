@@ -11,28 +11,29 @@ import { format } from 'date-fns';
 import { useApp } from '../../store/AppContext';
 import GradientCard from '../../components/ui/GradientCard';
 import BarMeter from '../../components/ui/BarMeter';
+import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
-import { Colors } from '../../constants/Colors';
-import { Gem, getGems, upsertGemLog, getTodayLoggedGems, getLastLogDates } from '../../services/database';
+import { useThemeColors } from '../../hooks/useThemeColors';
+import { Gem, House, getGems, upsertGemLog, getTodayLoggedGems, getLastLogDates } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
 
-const STATUS_COLORS: Record<string, string> = {
-  active: Colors.status.active,
-  stopped: Colors.status.stopped,
-  draft: Colors.status.draft,
-};
-
 function GemCard({
-  gem, themeIndex, onPress, isLoggedToday, onQuickLog, isOverdue,
+  gem, themeIndex, onPress, isLoggedToday, onQuickLog, isOverdue, colors,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   isLoggedToday: boolean; onQuickLog: (id: number) => void;
-  isOverdue: boolean;
+  isOverdue: boolean; colors: ReturnType<typeof useThemeColors>;
 }) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const scale = useRef(new Animated.Value(1)).current;
   const [logging, setLogging] = useState(false);
+
+  const STATUS_COLORS: Record<string, string> = {
+    active: colors.status.active,
+    stopped: colors.status.stopped,
+    draft: colors.status.draft,
+  };
 
   const handleQuickLog = async (e: any) => {
     e.stopPropagation?.();
@@ -63,7 +64,7 @@ function GemCard({
                   #{String(gem.gem_index).padStart(2, '0')}
                 </Text>
                 {isOverdue && (
-                  <View style={styles.overdueBadge}>
+                  <View style={[styles.overdueBadge, { backgroundColor: colors.status.error }]}>
                     <Text style={styles.overdueBadgeText}>!</Text>
                   </View>
                 )}
@@ -90,7 +91,7 @@ function GemCard({
                   style={[
                     styles.quickLogBtn,
                     isLoggedToday
-                      ? { backgroundColor: Colors.status.active + '25', borderColor: Colors.status.active }
+                      ? { backgroundColor: colors.status.active + '25', borderColor: colors.status.active }
                       : { backgroundColor: theme.accent + '20', borderColor: theme.accent },
                   ]}
                   onPress={handleQuickLog}
@@ -99,7 +100,7 @@ function GemCard({
                   {logging ? (
                     <ActivityIndicator size="small" color={theme.accent} />
                   ) : (
-                    <Text style={[styles.quickLogText, { color: isLoggedToday ? Colors.status.active : theme.accent }]}>
+                    <Text style={[styles.quickLogText, { color: isLoggedToday ? colors.status.active : theme.accent }]}>
                       {isLoggedToday ? '✓ Today' : '⚡ Log'}
                     </Text>
                   )}
@@ -107,7 +108,9 @@ function GemCard({
               )}
             </View>
             {gem.legacy_balance > 0 && (
-              <Text style={styles.legacyBadge}>Legacy ₹{gem.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
+              <Text style={[styles.legacyBadge, { color: colors.text.tertiary }]}>
+                Legacy ₹{gem.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              </Text>
             )}
           </View>
         </GradientCard>
@@ -118,16 +121,29 @@ function GemCard({
 
 export default function HouseDashboard() {
   const router = useRouter();
+  const colors = useThemeColors();
   const { wallet, houses, gems, selectedHouseId, dbIntegrity, loading,
-    setSelectedHouse, createHouseAction, deleteHouseAction, refreshGems } = useApp();
+    setSelectedHouse, createHouseAction, updateHouseAction, deleteHouseAction, refreshGems, refreshHouses } = useApp();
   const [localGems, setLocalGems] = useState<Gem[]>([]);
   const [todayLogged, setTodayLogged] = useState<Set<number>>(new Set());
   const [lastLogDates, setLastLogDates] = useState<Record<number, string | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
+  
+  // New House Modal
   const [showAddHouse, setShowAddHouse] = useState(false);
   const [houseName, setHouseName] = useState('');
+  const [houseDescription, setHouseDescription] = useState('');
   const [houseTheme, setHouseTheme] = useState(0);
   const [creating, setCreating] = useState(false);
+  
+  // House Info Modal
+  const [showHouseInfo, setShowHouseInfo] = useState(false);
+  const [infoHouse, setInfoHouse] = useState<House | null>(null);
+  const [editMode, setEditMode] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [saving, setSaving] = useState(false);
+  
   const [exportingAll, setExportingAll] = useState(false);
 
   const loadHouseData = useCallback(async (houseId: number) => {
@@ -181,9 +197,9 @@ export default function HouseDashboard() {
     if (!houseName.trim()) return;
     setCreating(true);
     try {
-      const h = await createHouseAction(houseName.trim(), houseTheme);
+      const h = await createHouseAction(houseName.trim(), houseTheme, houseDescription.trim());
       if (!h) { Alert.alert('Error', 'Maximum 15 houses reached.'); }
-      else { setShowAddHouse(false); setHouseName(''); setHouseTheme(0); }
+      else { setShowAddHouse(false); setHouseName(''); setHouseDescription(''); setHouseTheme(0); }
     } finally { setCreating(false); }
   };
 
@@ -198,25 +214,116 @@ export default function HouseDashboard() {
     ]);
   };
 
+  const openHouseInfo = (house: House) => {
+    setInfoHouse(house);
+    setEditName(house.name);
+    setEditDescription(house.description || '');
+    setEditMode(false);
+    setShowHouseInfo(true);
+  };
+
+  const handleSaveHouseEdit = async () => {
+    if (!infoHouse || !editName.trim()) return;
+    setSaving(true);
+    try {
+      await updateHouseAction(infoHouse.id, editName.trim(), infoHouse.theme_index, editDescription.trim());
+      await refreshHouses();
+      setInfoHouse({ ...infoHouse, name: editName.trim(), description: editDescription.trim() });
+      setEditMode(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const selectedHouse = houses.find(h => h.id === selectedHouseId);
+
+  // Dynamic styles based on theme
+  const dynamicStyles = StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg.primary },
+    loadingContainer: { flex: 1, backgroundColor: colors.bg.primary, alignItems: 'center', justifyContent: 'center', gap: 12 },
+    loadingText: { color: colors.text.secondary, fontSize: 14 },
+    appTitle: { color: colors.text.primary, fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+    integrityWarning: { color: colors.status.warning, fontSize: 11, marginTop: 2 },
+    houseTabName: { color: colors.text.primary, fontSize: 13, fontWeight: '700', marginTop: 2, maxWidth: 80 },
+    addHouseTab: {
+      width: 64, height: 64, borderRadius: 12, backgroundColor: colors.bg.card,
+      borderWidth: 1, borderColor: colors.border.subtle, alignItems: 'center', justifyContent: 'center',
+      borderStyle: 'dashed',
+    },
+    addHouseText: { color: colors.text.secondary, fontSize: 22, lineHeight: 26 },
+    addHouseLabel: { color: colors.text.tertiary, fontSize: 10, fontWeight: '600' },
+    houseBar: {
+      flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+      paddingHorizontal: 20, paddingVertical: 8,
+      borderBottomWidth: 1, borderBottomColor: colors.border.subtle,
+    },
+    houseBarTitle: { color: colors.text.primary, fontSize: 14, fontWeight: '700' },
+    houseBarCount: { color: colors.text.tertiary, fontSize: 12, fontWeight: '400' },
+    houseBarBtn: { paddingVertical: 5, paddingHorizontal: 12, borderRadius: 8, backgroundColor: colors.bg.card },
+    houseBarBtnText: { color: colors.text.secondary, fontSize: 12, fontWeight: '600' },
+    houseBarBtnDanger: { paddingVertical: 5, paddingHorizontal: 12, borderRadius: 8, backgroundColor: colors.status.error + '18' },
+    houseBarBtnDangerText: { color: colors.status.error, fontSize: 12, fontWeight: '600' },
+    searchRow: {
+      flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 8, marginBottom: 4,
+      backgroundColor: colors.bg.card, borderRadius: 12,
+      borderWidth: 1, borderColor: colors.border.subtle,
+      paddingHorizontal: 12,
+    },
+    searchInput: { flex: 1, paddingVertical: 10, color: colors.text.primary, fontSize: 14 },
+    searchCount: { color: colors.text.tertiary, fontSize: 12, paddingLeft: 8 },
+    emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 40 },
+    emptyTitle: { color: colors.text.primary, fontSize: 20, fontWeight: '700' },
+    emptyText: { color: colors.text.secondary, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+    emptyBtn: { marginTop: 12, backgroundColor: colors.bar.fill, paddingVertical: 14, paddingHorizontal: 32, borderRadius: 12 },
+    emptyBtnText: { color: '#000', fontWeight: '700', fontSize: 15 },
+    emptyGems: { alignItems: 'center', paddingTop: 60, gap: 8 },
+    emptyGemEmoji: { fontSize: 40 },
+    emptyGemText: { color: colors.text.secondary, fontSize: 14 },
+    modalBg: { flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'flex-end' },
+    modalBox: { backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 14 },
+    modalTitle: { color: colors.text.primary, fontSize: 18, fontWeight: '800' },
+    input: {
+      backgroundColor: colors.bg.card, borderRadius: 12,
+      paddingHorizontal: 16, paddingVertical: 14, color: colors.text.primary,
+      fontSize: 16, borderWidth: 1, borderColor: colors.border.base,
+    },
+    themeLabel: { color: colors.text.secondary, fontSize: 13, fontWeight: '600' },
+    cancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: colors.bg.card, alignItems: 'center' },
+    cancelBtnText: { color: colors.text.secondary, fontWeight: '600', fontSize: 15 },
+    exportAllBtn: {
+      width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+      backgroundColor: colors.bg.card,
+    },
+    infoIconBtn: {
+      width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+      backgroundColor: colors.bg.card, borderWidth: 1, borderColor: colors.border.subtle,
+    },
+    infoIconText: { color: colors.text.secondary, fontSize: 12, fontWeight: '600' },
+    infoModalContent: { gap: 16 },
+    infoLabel: { color: colors.text.tertiary, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 },
+    infoValue: { color: colors.text.primary, fontSize: 16, fontWeight: '500', marginTop: 4 },
+    infoDescription: { color: colors.text.secondary, fontSize: 14, lineHeight: 20, marginTop: 4 },
+    editBtn: { paddingVertical: 12, borderRadius: 10, backgroundColor: colors.bg.card, alignItems: 'center' },
+    editBtnText: { color: colors.text.primary, fontWeight: '600', fontSize: 14 },
+  });
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={Colors.bar.fill} />
-        <Text style={styles.loadingText}>Opening Vault...</Text>
+      <View style={dynamicStyles.loadingContainer}>
+        <ActivityIndicator size="large" color={colors.bar.fill} />
+        <Text style={dynamicStyles.loadingText}>Opening Vault...</Text>
       </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={dynamicStyles.screen}>
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.appTitle}>GemsLogVault</Text>
+          <Text style={dynamicStyles.appTitle}>GemsLogVault</Text>
           {!dbIntegrity && (
-            <Text style={styles.integrityWarning}>⚠ Integrity Warning</Text>
+            <Text style={dynamicStyles.integrityWarning}>⚠ Integrity Warning</Text>
           )}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -225,10 +332,10 @@ export default function HouseDashboard() {
               testID="export-all-btn"
               onPress={handleExportAll}
               disabled={exportingAll}
-              style={styles.exportAllBtn}
+              style={dynamicStyles.exportAllBtn}
             >
               {exportingAll
-                ? <ActivityIndicator size="small" color={Colors.bar.fill} />
+                ? <ActivityIndicator size="small" color={colors.bar.fill} />
                 : <Text style={styles.exportAllText}>📤</Text>
               }
             </TouchableOpacity>
@@ -243,53 +350,63 @@ export default function HouseDashboard() {
           const theme = THEMES[h.theme_index] ?? THEMES[0];
           const isSelected = h.id === selectedHouseId;
           return (
-            <TouchableOpacity
-              key={h.id}
-              testID={`house-tab-${h.id}`}
-              onPress={() => handleSelectHouse(h.id)}
-              style={[styles.houseTab, isSelected && { borderColor: theme.accent }]}
-            >
-              <LinearGradient
-                colors={isSelected ? [theme.gradientStart, theme.gradientEnd] : ['#1a1a1a', '#111']}
-                style={styles.houseTabGrad}
+            <View key={h.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <TouchableOpacity
+                testID={`house-tab-${h.id}`}
+                onPress={() => handleSelectHouse(h.id)}
+                style={[styles.houseTab, isSelected && { borderColor: theme.accent }]}
               >
-                <Text style={styles.houseTabNum}>#{String(h.id).padStart(2, '0')}</Text>
-                <Text style={[styles.houseTabName, isSelected && { color: theme.accent }]} numberOfLines={1}>
-                  {h.name}
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
+                <LinearGradient
+                  colors={isSelected ? [theme.gradientStart, theme.gradientEnd] : [colors.bg.card, colors.bg.secondary]}
+                  style={styles.houseTabGrad}
+                >
+                  <View style={styles.houseTabHeader}>
+                    <Text style={styles.houseTabNum}>#{String(h.id).padStart(2, '0')}</Text>
+                    <TouchableOpacity
+                      testID={`house-info-${h.id}`}
+                      style={dynamicStyles.infoIconBtn}
+                      onPress={() => openHouseInfo(h)}
+                    >
+                      <Text style={dynamicStyles.infoIconText}>i</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={[dynamicStyles.houseTabName, isSelected && { color: theme.accent }]} numberOfLines={1}>
+                    {h.name}
+                  </Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
           );
         })}
         {houses.length < 15 && (
           <TouchableOpacity
             testID="add-house-btn"
-            style={styles.addHouseTab}
+            style={dynamicStyles.addHouseTab}
             onPress={() => setShowAddHouse(true)}
           >
-            <Text style={styles.addHouseText}>+</Text>
-            <Text style={styles.addHouseLabel}>New</Text>
+            <Text style={dynamicStyles.addHouseText}>+</Text>
+            <Text style={dynamicStyles.addHouseLabel}>New</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
 
       {/* House Actions Bar */}
       {selectedHouse && (
-        <View style={styles.houseBar}>
-          <Text style={styles.houseBarTitle}>
+        <View style={dynamicStyles.houseBar}>
+          <Text style={dynamicStyles.houseBarTitle}>
             {selectedHouse.name}
-            <Text style={styles.houseBarCount}> · {localGems.length}/50 gems</Text>
+            <Text style={dynamicStyles.houseBarCount}> · {localGems.length}/50 gems</Text>
           </Text>
           <View style={styles.houseBarActions}>
             <TouchableOpacity
               testID="view-house-report-btn"
               onPress={() => router.push(`/house/${selectedHouseId}/report`)}
-              style={styles.houseBarBtn}
+              style={dynamicStyles.houseBarBtn}
             >
-              <Text style={styles.houseBarBtnText}>Report</Text>
+              <Text style={dynamicStyles.houseBarBtnText}>Report</Text>
             </TouchableOpacity>
-            <TouchableOpacity testID="delete-house-btn" onPress={handleDeleteHouse} style={styles.houseBarBtnDanger}>
-              <Text style={styles.houseBarBtnDangerText}>Delete</Text>
+            <TouchableOpacity testID="delete-house-btn" onPress={handleDeleteHouse} style={dynamicStyles.houseBarBtnDanger}>
+              <Text style={dynamicStyles.houseBarBtnDangerText}>Delete</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -297,30 +414,30 @@ export default function HouseDashboard() {
 
       {/* Search Bar */}
       {selectedHouseId && (
-        <View style={styles.searchRow}>
+        <View style={dynamicStyles.searchRow}>
           <TextInput
             testID="gem-search-input"
-            style={styles.searchInput}
+            style={dynamicStyles.searchInput}
             placeholder="Search gems..."
-            placeholderTextColor={Colors.text.tertiary}
+            placeholderTextColor={colors.text.tertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}
             clearButtonMode="while-editing"
           />
           {searchQuery.length > 0 && (
-            <Text style={styles.searchCount}>{filteredGems.length}</Text>
+            <Text style={dynamicStyles.searchCount}>{filteredGems.length}</Text>
           )}
         </View>
       )}
 
-      {/* Gem List */}
+      {/* Gem List or Empty State */}
       {!selectedHouseId ? (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyEmoji}>🏚</Text>
-          <Text style={styles.emptyTitle}>No Houses Yet</Text>
-          <Text style={styles.emptyText}>Add your first House to get started.</Text>
-          <TouchableOpacity testID="add-first-house-btn" style={styles.emptyBtn} onPress={() => setShowAddHouse(true)}>
-            <Text style={styles.emptyBtnText}>Create House</Text>
+        <View style={dynamicStyles.emptyState}>
+          <EmptyHouseIcon size={100} color={colors.text.muted} />
+          <Text style={dynamicStyles.emptyTitle}>Your vault is empty</Text>
+          <Text style={dynamicStyles.emptyText}>Secure your first House to begin logging.</Text>
+          <TouchableOpacity testID="add-first-house-btn" style={dynamicStyles.emptyBtn} onPress={() => setShowAddHouse(true)}>
+            <Text style={dynamicStyles.emptyBtnText}>Create House</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -330,9 +447,9 @@ export default function HouseDashboard() {
           keyExtractor={g => String(g.id)}
           contentContainerStyle={styles.gemList}
           ListEmptyComponent={
-            <View style={styles.emptyGems}>
-              <Text style={styles.emptyGemEmoji}>{searchQuery ? '🔍' : '💎'}</Text>
-              <Text style={styles.emptyGemText}>
+            <View style={dynamicStyles.emptyGems}>
+              <Text style={dynamicStyles.emptyGemEmoji}>{searchQuery ? '🔍' : '💎'}</Text>
+              <Text style={dynamicStyles.emptyGemText}>
                 {searchQuery ? `No gems match "${searchQuery}"` : 'No Gems in this House yet.'}
               </Text>
             </View>
@@ -345,6 +462,7 @@ export default function HouseDashboard() {
               isLoggedToday={todayLogged.has(item.id)}
               onQuickLog={handleQuickLog}
               isOverdue={isGemOverdue(item, lastLogDates[item.id] ?? null)}
+              colors={colors}
             />
           )}
         />
@@ -367,19 +485,29 @@ export default function HouseDashboard() {
       {/* Add House Modal */}
       <Modal visible={showAddHouse} transparent animationType="slide">
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-          <View style={styles.modalBg}>
-            <View style={styles.modalBox}>
-              <Text style={styles.modalTitle}>New House</Text>
+          <View style={dynamicStyles.modalBg}>
+            <View style={dynamicStyles.modalBox}>
+              <Text style={dynamicStyles.modalTitle}>New House</Text>
               <TextInput
                 testID="house-name-input"
-                style={styles.input}
+                style={dynamicStyles.input}
                 placeholder="House Name"
-                placeholderTextColor={Colors.text.tertiary}
+                placeholderTextColor={colors.text.tertiary}
                 value={houseName}
                 onChangeText={setHouseName}
                 autoFocus
               />
-              <Text style={styles.themeLabel}>Choose Theme</Text>
+              <TextInput
+                testID="house-description-input"
+                style={[dynamicStyles.input, { minHeight: 80, textAlignVertical: 'top' }]}
+                placeholder="Description (optional)"
+                placeholderTextColor={colors.text.tertiary}
+                value={houseDescription}
+                onChangeText={setHouseDescription}
+                multiline
+                numberOfLines={3}
+              />
+              <Text style={dynamicStyles.themeLabel}>Choose Theme</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {THEMES.map(t => (
@@ -397,8 +525,8 @@ export default function HouseDashboard() {
                 </View>
               </ScrollView>
               <View style={styles.modalBtns}>
-                <TouchableOpacity testID="cancel-house-btn" style={styles.cancelBtn} onPress={() => setShowAddHouse(false)}>
-                  <Text style={styles.cancelBtnText}>Cancel</Text>
+                <TouchableOpacity testID="cancel-house-btn" style={dynamicStyles.cancelBtn} onPress={() => setShowAddHouse(false)}>
+                  <Text style={dynamicStyles.cancelBtnText}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   testID="create-house-btn"
@@ -413,54 +541,123 @@ export default function HouseDashboard() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      {/* House Info Modal */}
+      <Modal visible={showHouseInfo} transparent animationType="fade">
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <TouchableOpacity
+            style={dynamicStyles.modalBg}
+            activeOpacity={1}
+            onPress={() => { if (!editMode) setShowHouseInfo(false); }}
+          >
+            <View style={[dynamicStyles.modalBox, { maxHeight: '60%' }]} onStartShouldSetResponder={() => true}>
+              {infoHouse && (
+                <>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={dynamicStyles.modalTitle}>
+                      {editMode ? 'Edit House' : 'House Info'}
+                    </Text>
+                    <TouchableOpacity
+                      testID="close-house-info-btn"
+                      onPress={() => setShowHouseInfo(false)}
+                      style={{ padding: 4 }}
+                    >
+                      <Text style={{ color: colors.text.tertiary, fontSize: 20 }}>×</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {editMode ? (
+                    <View style={dynamicStyles.infoModalContent}>
+                      <View>
+                        <Text style={dynamicStyles.infoLabel}>Name</Text>
+                        <TextInput
+                          testID="edit-house-name-input"
+                          style={dynamicStyles.input}
+                          value={editName}
+                          onChangeText={setEditName}
+                          placeholder="House Name"
+                          placeholderTextColor={colors.text.tertiary}
+                        />
+                      </View>
+                      <View>
+                        <Text style={dynamicStyles.infoLabel}>Description</Text>
+                        <TextInput
+                          testID="edit-house-description-input"
+                          style={[dynamicStyles.input, { minHeight: 80, textAlignVertical: 'top' }]}
+                          value={editDescription}
+                          onChangeText={setEditDescription}
+                          placeholder="Description (optional)"
+                          placeholderTextColor={colors.text.tertiary}
+                          multiline
+                          numberOfLines={3}
+                        />
+                      </View>
+                      <View style={styles.modalBtns}>
+                        <TouchableOpacity
+                          testID="cancel-edit-btn"
+                          style={dynamicStyles.cancelBtn}
+                          onPress={() => {
+                            setEditName(infoHouse.name);
+                            setEditDescription(infoHouse.description || '');
+                            setEditMode(false);
+                          }}
+                        >
+                          <Text style={dynamicStyles.cancelBtnText}>Cancel</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          testID="save-house-btn"
+                          style={[styles.confirmBtn, { backgroundColor: THEMES[infoHouse.theme_index].accent }]}
+                          onPress={handleSaveHouseEdit}
+                          disabled={saving}
+                        >
+                          {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.confirmBtnText}>Save</Text>}
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ) : (
+                    <View style={dynamicStyles.infoModalContent}>
+                      <View>
+                        <Text style={dynamicStyles.infoLabel}>Name</Text>
+                        <Text style={dynamicStyles.infoValue}>{infoHouse.name}</Text>
+                      </View>
+                      <View>
+                        <Text style={dynamicStyles.infoLabel}>Description</Text>
+                        <Text style={dynamicStyles.infoDescription}>
+                          {infoHouse.description || 'No description provided.'}
+                        </Text>
+                      </View>
+                      <View>
+                        <Text style={dynamicStyles.infoLabel}>Theme</Text>
+                        <Text style={dynamicStyles.infoValue}>{THEMES[infoHouse.theme_index]?.name ?? 'Unknown'}</Text>
+                      </View>
+                      <TouchableOpacity
+                        testID="edit-house-btn"
+                        style={dynamicStyles.editBtn}
+                        onPress={() => setEditMode(true)}
+                      >
+                        <Text style={dynamicStyles.editBtnText}>Edit House</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </>
+              )}
+            </View>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
-  loadingContainer: { flex: 1, backgroundColor: Colors.bg.primary, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingText: { color: Colors.text.secondary, fontSize: 14 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16 },
-  appTitle: { color: Colors.text.primary, fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
-  integrityWarning: { color: Colors.status.warning, fontSize: 11, marginTop: 2 },
-  houseTabs: { maxHeight: 84 },
+  houseTabs: { maxHeight: 90 },
   houseTabsContent: { paddingHorizontal: 16, paddingBottom: 8, gap: 10, alignItems: 'center' },
-  houseTab: { borderRadius: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: 'transparent', minWidth: 90 },
+  houseTab: { borderRadius: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: 'transparent', minWidth: 100 },
   houseTabGrad: { paddingVertical: 10, paddingHorizontal: 12 },
+  houseTabHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   houseTabNum: { color: 'rgba(255,255,255,0.4)', fontSize: 10, fontWeight: '700' },
-  houseTabName: { color: Colors.text.primary, fontSize: 13, fontWeight: '700', marginTop: 2, maxWidth: 80 },
-  addHouseTab: {
-    width: 64, height: 64, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1, borderColor: Colors.border.subtle, alignItems: 'center', justifyContent: 'center',
-    borderStyle: 'dashed',
-  },
-  addHouseText: { color: Colors.text.secondary, fontSize: 22, lineHeight: 26 },
-  addHouseLabel: { color: Colors.text.tertiary, fontSize: 10, fontWeight: '600' },
-  houseBar: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 20, paddingVertical: 8,
-    borderBottomWidth: 1, borderBottomColor: Colors.border.subtle,
-  },
-  houseBarTitle: { color: Colors.text.primary, fontSize: 14, fontWeight: '700' },
-  houseBarCount: { color: Colors.text.tertiary, fontSize: 12, fontWeight: '400' },
   houseBarActions: { flexDirection: 'row', gap: 8 },
-  houseBarBtn: { paddingVertical: 5, paddingHorizontal: 12, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.08)' },
-  houseBarBtnText: { color: Colors.text.secondary, fontSize: 12, fontWeight: '600' },
-  houseBarBtnDanger: { paddingVertical: 5, paddingHorizontal: 12, borderRadius: 8, backgroundColor: 'rgba(239,68,68,0.12)' },
-  houseBarBtnDangerText: { color: Colors.status.error, fontSize: 12, fontWeight: '600' },
-  searchRow: {
-    flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 8, marginBottom: 4,
-    backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12,
-    borderWidth: 1, borderColor: Colors.border.subtle,
-    paddingHorizontal: 12,
-  },
-  searchInput: {
-    flex: 1, paddingVertical: 10, color: Colors.text.primary, fontSize: 14,
-  },
-  searchCount: {
-    color: Colors.text.tertiary, fontSize: 12, paddingLeft: 8,
-  },
   gemList: { padding: 16, gap: 12, paddingBottom: 100 },
   gemCard: { minHeight: 110 },
   gemCardInner: { padding: 16, gap: 6 },
@@ -468,57 +665,27 @@ const styles = StyleSheet.create({
   gemIndex: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, borderWidth: 1 },
   statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  overdueBadge: {
-    backgroundColor: Colors.status.error,
-    width: 16, height: 16, borderRadius: 8,
-    alignItems: 'center', justifyContent: 'center',
-  },
+  overdueBadge: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   overdueBadgeText: { color: '#fff', fontSize: 9, fontWeight: '900', lineHeight: 16 },
-  exportAllBtn: {
-    width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-  },
   exportAllText: { fontSize: 18 },
   gemName: { fontSize: 17, fontWeight: '700', letterSpacing: -0.3 },
   gemBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   gemAmount: { fontSize: 15, fontWeight: '700' },
   gemFreq: { fontSize: 12, fontWeight: '400', color: 'rgba(255,255,255,0.5)' },
-  quickLogBtn: {
-    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, borderWidth: 1, minWidth: 72, alignItems: 'center',
-  },
+  quickLogBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, borderWidth: 1, minWidth: 72, alignItems: 'center' },
   quickLogText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
-  legacyBadge: { color: 'rgba(255,255,255,0.4)', fontSize: 11, marginTop: 2 },
-  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 40 },
-  emptyEmoji: { fontSize: 48 },
-  emptyTitle: { color: Colors.text.primary, fontSize: 20, fontWeight: '700' },
-  emptyText: { color: Colors.text.secondary, fontSize: 14, textAlign: 'center' },
-  emptyBtn: { marginTop: 12, backgroundColor: Colors.bar.fill, paddingVertical: 14, paddingHorizontal: 32, borderRadius: 12 },
-  emptyBtnText: { color: '#000', fontWeight: '700', fontSize: 15 },
-  emptyGems: { alignItems: 'center', paddingTop: 60, gap: 8 },
-  emptyGemEmoji: { fontSize: 40 },
-  emptyGemText: { color: Colors.text.secondary, fontSize: 14 },
+  legacyBadge: { fontSize: 11, marginTop: 2 },
   fab: {
     position: 'absolute', right: 20, bottom: 20,
     paddingVertical: 14, paddingHorizontal: 20, borderRadius: 30,
     shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8, elevation: 8,
   },
   fabText: { color: '#000', fontWeight: '800', fontSize: 14 },
-  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
-  modalBox: { backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 14 },
-  modalTitle: { color: Colors.text.primary, fontSize: 18, fontWeight: '800' },
-  input: {
-    backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12,
-    paddingHorizontal: 16, paddingVertical: 14, color: '#fff',
-    fontSize: 16, borderWidth: 1, borderColor: Colors.border.base,
-  },
-  themeLabel: { color: Colors.text.secondary, fontSize: 13, fontWeight: '600' },
   themeChip: { borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent' },
   themeChipSelected: { borderColor: '#fff' },
   themeChipGrad: { paddingVertical: 8, paddingHorizontal: 14 },
   themeChipText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   modalBtns: { flexDirection: 'row', gap: 10 },
-  cancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center' },
-  cancelBtnText: { color: Colors.text.secondary, fontWeight: '600', fontSize: 15 },
   confirmBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
   confirmBtnText: { color: '#000', fontWeight: '700', fontSize: 15 },
 });
