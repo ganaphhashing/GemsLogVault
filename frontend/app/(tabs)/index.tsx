@@ -502,6 +502,12 @@ export default function HouseDashboard() {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={dynamicStyles.modalBg}>
             <View style={dynamicStyles.modalBox}>
+              {/* House Index Badge */}
+              <View style={styles.houseIndexBadge}>
+                <LinearGradient colors={[THEMES[houseTheme].gradientStart, THEMES[houseTheme].gradientEnd]} style={styles.houseIndexGrad}>
+                  <Text style={styles.houseIndexText}>House #{String(getNextHouseId()).padStart(2, '0')}</Text>
+                </LinearGradient>
+              </View>
               <Text style={dynamicStyles.modalTitle}>New House</Text>
               <View>
                 <TextInput
