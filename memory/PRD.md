@@ -132,7 +132,7 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 ## Database Schema
 
 - **wallet**: id, balance, reserved
-- **houses**: id (1-15), name, theme_index, created_at
+- **houses**: id (1-15), name, **description**, theme_index, created_at
 - **gems**: id, house_id, gem_index (1-50), name, description, status (draft/active/stopped), amount, frequency (daily/weekly/monthly/**select_days**), **frequency_details**, start_date, notes, legacy_balance, committed_at, created_at, updated_at
 - **gem_logs**: id, gem_id, log_date, amount, notes, created_at
 - **audit_log**: id, gem_id, action, details, timestamp
@@ -141,10 +141,8 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 ---
 
 ## Backlog / Future Tasks (P2)
-- Frequency: expand to "Select Days" (specific weekdays)
 - Notification system for overdue gems
 - Data export to CSV
 - Passcode/biometric lock screen
-- Dark/light theme toggle
 - Widget for overdue count on home screen
 - Year-over-year analytics comparison
