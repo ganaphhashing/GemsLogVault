@@ -141,6 +141,15 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
   - Multi-House PDF Export includes house descriptions with styled blockquote.
   - Note: Theme selection in Edit modal may be cut off in web preview but works on native.
 
+### Phase 5 — Gem Flow Constraints & UI Fixes (Completed — Mar 2026)
+- **Gem Index Badge**: Read-only "Gem #01" badge displayed on New Gem, Edit Gem, and Gem Detail screens.
+- **Gem Name maxLength=30**: Enforced via `maxLength={30}` with live "0/30" counter (subtle tertiary color).
+- **Gem Description**: `maxLength={150}` with "0/150" counter. `multiline={true}`, `numberOfLines={4}`, `minHeight: 90` — supports Enter key and proper line wrapping.
+- **Gem Notes**: `maxLength={200}` with "0/200" counter.
+- **Amount Cap (₹1 Billion)**: Silently clamps input at 1,000,000,000 — no alert popup. Label shows "Max ₹1,00,00,00,000".
+- **GemCard Truncation**: `numberOfLines={1}` + `ellipsizeMode="tail"` — 30-char max names render on one line without layout issues.
+- **PDF Activity Table**: Fixed — now shows `#01 GemName` prefix format (same as Intent, Execution, Financials tables). All 4 tables now consistently include Gem Index.
+
 ---
 
 ## Database Schema
