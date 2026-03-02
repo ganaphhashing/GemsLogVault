@@ -1,43 +1,45 @@
 import { Tabs } from 'expo-router';
 import { View, Text, StyleSheet } from 'react-native';
-import { Colors } from '../../constants/Colors';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
-function TabIcon({ emoji, label, focused }: { emoji: string; label: string; focused: boolean }) {
+function TabIcon({ emoji, label, focused, colors }: { emoji: string; label: string; focused: boolean; colors: ReturnType<typeof useThemeColors> }) {
   return (
     <View style={styles.tabIcon}>
       <Text style={styles.tabEmoji}>{emoji}</Text>
-      <Text style={[styles.tabLabel, focused && { color: Colors.bar.fill }]}>{label}</Text>
+      <Text style={[styles.tabLabel, { color: focused ? colors.bar.fill : colors.text.tertiary }]}>{label}</Text>
     </View>
   );
 }
 
 export default function TabsLayout() {
+  const colors = useThemeColors();
+  
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: styles.tabBar,
-        tabBarActiveTintColor: Colors.bar.fill,
-        tabBarInactiveTintColor: Colors.text.tertiary,
+        tabBarStyle: [styles.tabBar, { backgroundColor: colors.bg.secondary, borderTopColor: colors.border.subtle }],
+        tabBarActiveTintColor: colors.bar.fill,
+        tabBarInactiveTintColor: colors.text.tertiary,
         tabBarShowLabel: false,
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" label="Houses" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" label="Houses" focused={focused} colors={colors} />,
         }}
       />
       <Tabs.Screen
         name="wallet"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="💎" label="Wallet" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon emoji="💎" label="Wallet" focused={focused} colors={colors} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="⚙️" label="Settings" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon emoji="⚙️" label="Settings" focused={focused} colors={colors} />,
         }}
       />
     </Tabs>
@@ -46,13 +48,11 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: '#0A0A0A',
-    borderTopColor: 'rgba(255,255,255,0.08)',
     borderTopWidth: 1,
     height: 70,
     paddingBottom: 10,
   },
   tabIcon: { alignItems: 'center', gap: 2, paddingTop: 4 },
   tabEmoji: { fontSize: 20 },
-  tabLabel: { fontSize: 10, color: Colors.text.tertiary, fontWeight: '600' },
+  tabLabel: { fontSize: 10, fontWeight: '600' },
 });
