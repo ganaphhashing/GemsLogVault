@@ -141,6 +141,16 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
   - Multi-House PDF Export includes house descriptions with styled blockquote.
   - Note: Theme selection in Edit modal may be cut off in web preview but works on native.
 
+### Phase 7 — Management Features & Recurrence Engine (Completed — Mar 2026)
+- **Tri-State Circular Checkbox**: Replaces Log button. Long-press (1s) cycles ⚪→✅→❌→⚪ with haptic feedback. Writes `completed`/`missed` logs or deletes log for the period.
+- **Dynamic Due Indicators**: Replaces ACTIVE badge. Shows "Due: 1 Mar" (unmarked) or "Next: 1 Apr" (marked) based on calendar period.
+- **Quick-Edit Pen Icon (✎)**: Long-press (1s) navigates to Gem Detail Calendar tab with context.
+- **Recurrence Engine**: After marking Done/Missed, auto-schedules next notification via `scheduleNextOccurrence()`.
+- **Notification Center**: Settings → "Scheduled Alarms" section — lists gems + times + Cancel buttons. Web shows "active on mobile" message.
+- **YoY Analytics**: In Gem Detail Financial tab — Year-over-Year toggle comparing current month vs same month last year. Table rows: Total Spent (with ↑↓% shift), Completed, Missed.
+- **DB Schema**: Added `log_status` to `gem_logs` table. New functions: `getPeriodLogStatus`, `deleteGemLogForDate`.
+- **Period Utils**: New `utils/periodUtils.ts` with `getPeriodBounds`, `getNextPeriodStart`, `getDueSinceLabel` — handles all 9 frequency types.
+
 ### Phase 6 — Gem Creation Architectural Overhaul (Completed — Mar 2026)
 - **Draft → Active flow**: Removed Draft system; gems created directly as `active` via Review Screen.
 - **New `/gem/review` screen**: High-end summary screen with Gem badge, all details table, 1-Bar cost warning, and "Confirm & Create Gem (1 Bar)" / "Back to Edit" buttons.

@@ -1,165 +1,243 @@
-<analysis>
+<analysis>**original_problem_statement**:
+The user's high-level goal is to build a high-end, local-first domestic ledger app called GemsLogVault, focusing on data sovereignty and privacy using Expo SQLite.
 
-**original_problem_statement**:
-The user's overall goal is to build a high-end, local-first domestic ledger app called GemsLogVault, focusing on data sovereignty and privacy using Expo SQLite.
-
-The current request (from message #190) is to implement a set of UI/UX corrections:
-1.  **Light Theme Support**: The app should automatically detect the device's system theme (Light/Dark) and adjust accordingly. Jewel-tone gradients must remain vibrant and readable on light backgrounds.
-2.  **Improved Empty State**: On the main dashboard, replace the current broken house image with a minimalist line-sketch and add the hint text: Your vault is empty. Secure your first House to begin logging.
-3.  **House Metadata & Interactive Info**:
-    - Add a  column to the  table.
-    - Update the 'New House' form to include a 'Description' text field.
-    - Add an  info icon to each House Card, which on tap, opens a modal to display the House Name and Description.
-    - This modal must include an 'Edit' button to allow updating the House Name or Description.
-    - All changes must respect the existing 'Smallest Available Index' logic for ID creation.
+The most recent request was to implement a suite of high-level management features and a recurrence engine:
+1.  **Gem Card Multi-State Checkbox**: Replace the Log button with a circular checkbox that cycles through three states (Empty, Done, Missed) on a 1-second long-press with haptic feedback.
+2.  **Dynamic Due Indicators**: Replace the static Active label on Gem Cards with dynamic text indicating Due Since: [Date] or Next Due: [Date].
+3.  **Quick-Edit Pen Icon**: Add a pen icon to the Gem Card that, on a long-press, opens the Gem's Calendar/Log view.
+4.  **Recurrence & Notification Engine**: Implement logic to auto-schedule the next notification when a Gem is marked. Add a Scheduled Alarms section in the Settings screen to view and cancel pending alerts.
+5.  **Year-Over-Year (YoY) Analytics**: Add a YoY comparison toggle/table in the Gem Detail screen to compare spending and completion rates against the previous year.
 
 **User's preferred language**: English
 
 **what currently exists?**
-GemsLogVault is a fully functional, local-first Expo mobile application built with React Native and TypeScript. It uses  for all on-device data storage, with separate implementations for native and web (, ).
-
-All previously requested features are complete and have been tested, including:
-- Core House and Gem CRUD with Smallest Available Index logic.
-- A Bar economy system for in-app actions.
-- HMAC-signed database and local encrypted backups.
-- Advanced features like a frequency-aware overdue badge, monthly financial comparisons, bulk log entry, multi-house PDF export, and a settings screen counter.
-- Full support for Daily, Weekly, Monthly, and Select Days logging frequencies.
-
-The agent has just begun working on the latest UI/UX enhancements requested by the user.
+GemsLogVault is a feature-rich, local-first Expo mobile app using . The architecture has been significantly updated to support advanced scheduling and state management. All core CRUD for Houses and Gems is complete. The app now includes a Review step for Gem creation that deducts Bars (an in-app currency), a detailed Gem creation form with date/time pickers and a frequency engine, and a foundational alarm service. The latest set of management features (tri-state checkbox, due indicators, etc.) has just been implemented.
 
 **Last working item**:
-- Last item agent was working: The agent started implementing the new UI/UX features. It was in the middle of Batch 1 of its plan, which involved setting up the foundation for Light/Dark theme support and updating the database schema for House descriptions.
-- Status: IN PROGRESS
-- Agent Testing Done: N
+- Last item agent was working: Fixing a bug discovered by the testing agent where the long-press action on the new tri-state checkbox also triggered the card's  navigation event on the web. The agent implemented a fix using a  guard to prevent the navigation from firing during a long press.
+- Status: USER VERIFICATION PENDING
+- Agent Testing Done: Y (The testing agent found the bug; the subsequent fix has not been re-tested).
 - Which testing method agent to use? both
 - User Testing Done: N
 
 **All Pending/In progress Issue list**:
-There are no pending bugs. The current work is purely feature development.
+-   Issue 1: Tri-state checkbox  navigation conflict (P0)
+    -   Detail: On the web, long-pressing the checkbox to cycle its state also navigates to the Gem detail screen.
+    -   Status: IN PROGRESS (A fix was implemented but has not been verified by the testing agent or user).
+
+  Issues Detail:
+  - Issue 1: Tri-state checkbox  navigation conflict
+     - Attempted fixes: The agent added a  flag () that is set to  during the  of the checkbox. The  handler of the parent  now checks this flag and aborts navigation if it's .
+     - Next debug checklist:
+        1.  Rerun the testing agent, specifically asking it to validate that long-pressing the checkbox on the dashboard () no longer navigates to the Gem detail screen, while a normal short press still does.
+        2.  Verify haptic feedback still works on native.
+     - Why fix this issue and what will be achieved with the fix? This is a critical UX bug that makes the primary interaction on the dashboard (marking a Gem) unusable on the web preview. Fixing it will restore the intended functionality.
+     - Status: IN PROGRESS
+     - Is recurring issue? N
+     - Should Test frontend/backend/both after fix? frontend
+     - Blocked on other issue: None
 
 **In progress Task List**:
-- Task 1: Implement UI/UX Corrections (P0)
-  - Detail: Fulfill the three main requirements from the user's latest message (#190): Light Theme, Improved Empty State, and House Metadata.
-  - Status: IN PROGRESS
+- Task 1: High-Level Management Features & Recurrence Engine (P0)
+  - Detail: This is the parent task for the bug above. It includes the tri-state checkbox, due date indicators, pen icon, YoY analytics, and the scheduled alarms list.
+  - Status: USER VERIFICATION PENDING
 
  Task Detail:
-  - Task 1: UI/UX Corrections
-     - **Sub-Task 1: Light Theme Support**
-         - Where to resume: The file  has been created. The agent was about to modify  to define light and dark theme color palettes. The next step is to apply the  hook throughout all components and screens to dynamically set styles based on the device's color scheme.
-         - Status: IN PROGRESS
-     - **Sub-Task 2: House Metadata & Interactive Info**
-         - Where to resume: The agent had planned to add a  column to the  table in both  and . This change has not been executed yet. The next steps are to run the  migration, then update the New House creation flow, and finally build the info icon and the view/edit modal for House cards on the dashboard.
-         - Status: IN PROGRESS
-     - **Sub-Task 3: Improved Empty State**
-         - Where to resume: This task has not been started. It involves modifying  to conditionally render a new image and text when the list of houses is empty.
-         - Status: NOT STARTED
+  - Task 1: High-Level Management Features & Recurrence Engine
+     - Where to resume: The code for all features has been implemented. The immediate next step is to run the testing agent again to verify the  bug fix and perform a full regression test on all newly added features. Once tests pass, the agent should summarize the work for the user.
+     - What will be achieved with this? This will complete a major user request, transforming the app from a simple ledger to a proactive financial management tool with recurring tasks and notifications.
+     - Status: USER VERIFICATION PENDING
+     - Should Test frontend/backend/both after fix? both
+     - Blocked on something: The  bug fix needs to be verified first.
 
 **Upcoming and Future Tasks**
-There are no other upcoming or future tasks defined beyond the current UI/UX enhancements.
+There are no new upcoming or future tasks defined by the user.
 
 **Completed work in this session**
-- **Advanced Features (Phase 3) Implementation**:
-  - Frequency-Aware Overdue Badge on Gem Cards (, ).
-  - Monthly Comparison Widget in gem analytics ().
-  - Bulk Date Log Entry in the calendar view ().
-  - 'Export All' button for multi-house PDF generation (, ).
-  - Total Overdue Actions counter in Settings ().
-- **'Select Days' Frequency Feature**:
-  - Added a  column to the  table.
-  - Implemented a day-picker UI in the New Gem screen ().
-  - Updated all relevant logic (overdue checks, PDF reports, bulk logging) to handle the new frequency type.
-- **Critical Bug Fixes**:
-  - **Crash Fix:** Resolved a blank screen/loading crash in the Gem detail/creation views.
-  - **Logic Fix:** Corrected overdue calculation for gems with 'Select Days' frequency that had never been logged.
-  - **UI Fix:** Formatted the 'Select Days' frequency display on Gem Cards to be user-friendly instead of raw data.
+- **Gem Flow Constraints & UI Fixes**:
+  - Implemented character limits (30/150/200) and value caps (1 Billion) for Gem fields.
+  - Added Gem Index badges () to all relevant screens and the PDF report.
+- **Architectural Overhaul: 'Draft' to 'Review' Flow**:
+  - Removed the Draft concept, migrating existing drafts to active.
+  - Implemented a new  screen to confirm Gem creation and deduct Bars.
+  - Created a completely new Gem creation form () with granular date/time pickers, an advanced frequency engine (daily, weekly, custom, etc.), and an alarm toggle.
+  - Updated the database schema ( table) to support the new frequency and alarm fields.
+  - Created a foundational  for scheduling native notifications.
+- **High-Level Management Features**:
+  - Implemented the tri-state (Empty/Done/Missed) checkbox on Gem cards with a long-press interaction and haptic feedback.
+  - Added dynamic Due Since / Next Due indicators to Gem cards.
+  - Added a Quick-Edit pen icon to Gem cards to deep-link into the log calendar view.
+  - Created a Scheduled Alarms section in the Settings screen to list and cancel pending notifications.
+  - Implemented a Year-over-Year (YoY) comparison table in the  component.
+  - Updated the database ( table) to support the new log statuses (, ).
 
 **Earlier issues found/mentioned but not fixed**
-None.
+   - Issue 1: Minor visual artifact on pen icon.
+     - Debug checklist: In , investigate the  component for the pen icon. The agent noted a % symbol was appearing on the web preview. This is likely a minor styling or font issue.
+     - Why to solve this issue and what will be achieved with this? Cosmetic fix to improve UI polish.
+     - Should Test frontend/backend/both after fix: frontend
+     - Is recurring issue? N
 
 **Known issue recurrence from previous fork**
-None.
+  - None.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Frontend**: React Native, Expo (SDK 50+), TypeScript, Expo Router.
+- **Frontend**: React Native, Expo (SDK 51), TypeScript, Expo Router.
 - **Database**:  for local on-device storage.
-- **Architecture**: **Strictly Local-First**. All business logic and data reside on the client.
-- **Platform Specificity**: Uses  and  files for platform-specific database implementations.
-- **State Management**: React Context ().
-- **Styling**:  and dynamic themeing using  (planned).
+- **State Management**: React Context (), , .
+- **Scheduling/Notifications**:  for scheduling,  for custom sounds (foundational),  for tactile feedback.
+- **Date/Time**:  for native pickers,  for calculations.
+- **Architecture**: Local-First, client-side logic. Business logic for date periods is in .
 
 **key DB schema**
-- **houses**: uid=0(root) gid=0(root) groups=0(root) INTEGER PRIMARY KEY,  TEXT,  INTEGER,  TEXT (being added)
-- **gems**: uid=0(root) gid=0(root) groups=0(root) INTEGER PRIMARY KEY,  INTEGER,  TEXT,  TEXT,  REAL,  TEXT,  TEXT,  TEXT,  TEXT
-- **gem_logs**: uid=0(root) gid=0(root) groups=0(root) INTEGER PRIMARY KEY,  INTEGER, Mon Mar  2 08:02:25 UTC 2026 TEXT,  REAL,  INTEGER,  TEXT
-- **audit_logs**: uid=0(root) gid=0(root) groups=0(root) INTEGER PRIMARY KEY,  INTEGER,  TEXT,  TEXT,  TEXT
-- **app_metadata**:  TEXT PRIMARY KEY,  TEXT
+- **houses**: uid=0(root) gid=0(root) groups=0(root), , , 
+- **gems**: uid=0(root) gid=0(root) groups=0(root), , , , , , , , , , , , , 
+- **gem_logs**: uid=0(root) gid=0(root) groups=0(root), , Tue Mar  3 11:11:35 UTC 2026, , , ,  (TEXT: 'completed' | 'missed')
 
 **changes in tech stack**
-No changes to the core tech stack. A  hook from Expo is being introduced for theming.
+- Added , , , .
+- Upgraded 
+  Usage: expo [command] [options]
+
+  Options:
+  
+    -V, --version                     output the version number
+    --non-interactive                 Fail, if an interactive prompt would be required to continue.
+    -h, --help                        output usage information
+  
+  Commands:
+
+    init [name]                       Create a new Expo project
+    start [path]                      Start a local dev server for the app
+    start:web [path]                  Start a Webpack dev server for the web app
+    export [path]                     Export the static files of the app for hosting it on a web server
+    install [packages...]             Install a module or other package to a project
+    run:android [path]                Run the Android app binary locally
+    run:ios [path]                    Run the iOS app binary locally
+    send [path]                       Share the project's URL to an email address
+
+    login                             Login to an Expo account
+    logout                            Logout of an Expo account
+    register                          Sign up for a new Expo account
+    whoami                            Return the currently authenticated account
+
+    client:install:ios                Install Expo Go for iOS on the simulator
+    client:install:android            Install Expo Go for Android on a connected device or emulator
+
+    config [path]                     Show the project config
+    doctor [path]                     Diagnose issues with the project
+    upgrade [sdk-version]             Upgrade the project packages and config for the given SDK version
+
+    customize:web [path]              Eject the default web files for customization
+    prebuild [path]                   Create native iOS and Android project files before building natively.
+                                      Learn more: https://docs.expo.dev/workflow/customizing/
+
+    build:web [path]                  Build the web app for production
+
+    credentials:manager [path]        Superseded by eas credentials in eas-cli
+
+    url [path]                        Log a URL for opening the project in Expo Go
+    url:ipa [path]                    Log the download URL for the standalone iOS binary
+    url:apk [path]                    Log the download URL for the standalone Android binary
+
+    webhooks [path]                   List all webhooks for a project
+    webhooks:add [path]               Add a webhook to a project
+    webhooks:remove [path]            Delete a webhook
+    webhooks:update [path]            Update an existing webhook
+
+    build:ios [path]                  Superseded by eas build in eas-cli
+    build:android [path]              Superseded by eas build in eas-cli
+    build:status [path]               Superseded by eas build:list in eas-cli
+    eject [path]                      Superseded by expo prebuild
+    fetch:ios:certs [path]            Superseded by eas credentials in eas-cli
+    fetch:android:keystore [path]     Superseded by eas credentials in eas-cli
+    fetch:android:hashes [path]       Superseded by eas credentials in eas-cli
+    fetch:android:upload-cert [path]  Superseded by eas credentials in eas-cli
+    publish [path]                    Superseded by eas update in eas-cli
+    publish:set [path]                Superseded by eas update:republish in eas-cli
+    publish:rollback [path]           Superseded by eas update:republish in eas-cli
+    publish:history [path]            Superseded by eas update:list in eas-cli
+    publish:details [path]            Superseded by eas update:view in eas-cli
+    push:android:upload [path]        Superseded by eas credentials in eas-cli
+    push:android:show [path]          Superseded by eas credentials in eas-cli
+    push:android:clear [path]         Superseded by eas credentials in eas-cli
+    upload:android [path]             Superseded by eas submit in eas-cli
+    upload:ios [path]                 Superseded by eas submit in eas-cli
+    client:ios [path]                 Superseded by Expo Dev Clients
+
+[11:11:36]   Run a command with --help for more info 💡
+[11:11:36]     $ expo start --help
+[11:11:36] to SDK 51.
 
 **All files of reference**
-- **Currently being modified**:
-  - 
-  - 
-  - 
-  - 
-- **Will require modification soon**:
-  -  (Empty State, House Info Icon)
-  -  (or similar, for info icon)
-  - All components/screens that use hardcoded colors will need to be updated to use the  hook.
-  - A new component for the New House and Edit House modal/form will be needed.
+- **Heavily Modified/Created**:
+  - : Rebuilt to include the new GemCard with tri-state checkbox, due dates, and pen icon logic.
+  - : Completely rewritten as the new Gem creation form.
+  - : New file for the Gem confirmation step.
+  - : Updated to include the Scheduled Alarms section.
+  -  & : Major updates to schema and new functions for log status and period checking.
+  - : New service for scheduling notifications.
+  - : New utility for calculating date periods.
+  - : Updated with the YoY comparison view.
+  - : New file defining frequency constants.
 
 **Areas that need refactoring**:
-The  file is unused and can be ignored.
+- None.
 
 **key api endpoints**
-None. The application is 100% local.
+- None. The application is 100% local.
 
 **Critical Info for New Agent**
-1.  **Local-First Architecture**: DO NOT attempt to use or modify the  file. All logic and data are on the client.
-2.  **Dual Database Files**: You are in the middle of a schema change. The  command must be applied to BOTH  and  inside the migration logic.
-3.  **Task is In-Flight**: You are picking up in the middle of an implementation. The immediate next steps are to finish defining the light/dark color palettes in  and execute the database schema change for the  table. Then, proceed with applying the theme and building out the House metadata UI.
+1.  **Local-First Architecture**: All logic and data are client-side in Expo. The  directory is unused.
+2.  **Last Action Was a Bug Fix**: The agent just implemented a  guard in  to fix a web-only bug where a long-press on the new tri-state checkbox also triggered navigation. This fix MUST be verified.
+3.  **Verify New Features**: A large set of management features (tri-state checkbox, due dates, pen icon, scheduled alarms list, YoY stats) was just implemented. A full regression test is needed after confirming the bug fix.
+4.  **Native vs. Web**: The primary target is native mobile. Some features, like notifications (), are native-only. The web preview is for layout and basic logic testing.
 
-**documents created in this job**
--  (updated after last feature completion)
+**documents and test reports created in this job**
+-  (updated multiple times)
+- 
+- 
+- 
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  : **(PRIMARY PENDING TASK)** User requests UI/UX corrections: Light Theme, Improved Empty State, and House Metadata (description, info icon, edit modal).
-2.  : Agent uses  tool after completing the 'Select Days' feature.
-3.  : Agent reports that all 12/12 tests passed after fixing the bugs.
-4.  : Agent confirms both bugs (GemCard display, overdue logic) are fixed and prepares for re-testing.
-5.  : The testing agent reports 2 bugs found after the 'Select Days' implementation.
-6.  : Agent confirms the app loads and prepares to run the testing agent.
-7.  : Agent announces all code changes for 'Select Days' are complete and prepares to take a screenshot.
-8.  : User approves the agent's finding and requests the implementation of the 'Select Days' frequency, providing specific instructions.
-9.  : Agent presents an audit finding: the 'Select Days' frequency logic is missing and needs to be implemented.
-10. : User provides a checklist that re-iterates previously completed tasks, prompting the agent to perform a verification audit.
+1.  : Agent confirms metro hot-reloaded and proceeds to finish.
+2.  : Agent applies the  guard to the outer .
+3.  : Testing agent reports 12/13 tests passed, identifying the long-press navigation bug.
+4.  : Agent provides a screenshot of the new GemCard on the dashboard, noting the new UI elements are working and a minor visual artifact on the pen icon.
+5.  : Agent restarts Metro bundler to clear cache.
+6.  : Agent rewrites a mangled  file.
+7.  : User provides final UX/architectural decisions for the management features (confirming long-press, calendar period logic, pen icon behavior, YoY visual, and settings screen placement).
+8.  : Agent proposes a detailed plan to implement the high-level management features, asking for clarification on several UX points.
+9.  : **(CURRENT PARENT TASK)** User requests the implementation of high-level management features: multi-state checkbox, dynamic due dates, quick-edit pen icon, recurrence/notification engine, and YoY analytics.
+10. : Agent successfully finishes the previous task (architectural overhaul for the 'Review' flow and new Gem form), with all tests passing.
 
 **Project Health Check:**
 - **Broken**: None.
-- **Mocked**: The Purchase Bars feature is a simulation of an in-app purchase and does not involve real money.
+- **Mocked**: The Purchase Bars feature is a simulation.
 
 **3rd Party Integrations**
-- : Database storage.
-- : Hashing.
-- : Device ID for security.
--  & : Data visualization.
--  & : PDF generation and sharing.
-No integrations use the Emergent LLM Key or require user-provided API keys.
+- : For database.
+- : For hashing.
+- : For device info.
+-  & : For charts.
+-  & : For PDF export.
+- : For audio playback foundation.
+- : For local notifications.
+- : For tactile feedback.
+- : For native date/time UI.
+- : For date logic.
 
 **Testing status**
 - Testing agent used after significant changes: YES
 - Troubleshoot agent used after agent stuck in loop: NO
 - Test files created: []
-- Known regressions: []
+- Known regressions: A bug was found in the last test run (long-press triggers navigation on web). A fix has been applied but needs to be re-tested.
 
 **Credentials to test flow:**
 None required.
 
 **What agent forgot to execute**
-The agent has not forgotten anything. The job was forked mid-execution of the user's latest request. The next agent must resume the in-progress implementation.
-
-</analysis>
+- The agent noted a cosmetic bug where a % symbol appeared next to the pen icon on the web preview but did not implement a fix before finishing the session. This is a low-priority visual artifact.</analysis>

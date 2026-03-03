@@ -33,11 +33,14 @@ function GemCard({
   const scale = useRef(new Animated.Value(1)).current;
   const checkTimer = useRef<ReturnType<typeof setTimeout>>();
   const penTimer = useRef<ReturnType<typeof setTimeout>>();
+  const longPressJustFired = useRef(false);
 
   // Tri-state checkbox: long-press (1s) to advance state
   const handleCheckPressIn = (e: any) => {
     e.stopPropagation?.();
     checkTimer.current = setTimeout(() => {
+      longPressJustFired.current = true;
+      setTimeout(() => { longPressJustFired.current = false; }, 300);
       if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       Animated.sequence([
         Animated.spring(scale, { toValue: 1.05, useNativeDriver: true, speed: 60 }),
@@ -105,7 +108,7 @@ function GemCard({
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <TouchableOpacity testID={`gem-card-${gem.id}`} onPress={onPress} activeOpacity={0.85}>
+      <TouchableOpacity testID={`gem-card-${gem.id}`} onPress={() => { if (!longPressJustFired.current) onPress(); }} activeOpacity={0.85}>
         <GradientCard themeIndex={themeIndex} style={styles.gemCard}>
           <View style={styles.gemCardInner}>
             {/* Top row: index + due indicator */}
