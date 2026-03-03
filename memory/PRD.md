@@ -141,6 +141,16 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
   - Multi-House PDF Export includes house descriptions with styled blockquote.
   - Note: Theme selection in Edit modal may be cut off in web preview but works on native.
 
+### Phase 6 — Gem Creation Architectural Overhaul (Completed — Mar 2026)
+- **Draft → Active flow**: Removed Draft system; gems created directly as `active` via Review Screen.
+- **New `/gem/review` screen**: High-end summary screen with Gem badge, all details table, 1-Bar cost warning, and "Confirm & Create Gem (1 Bar)" / "Back to Edit" buttons.
+- **Start Date + Time**: Custom inline mini-calendar picker + HH:MM ▲/▼ selector. Auto Day of Week label.
+- **Advanced Frequency Engine**: On/Off toggle + 9 chips (Day/Week/Fortnight/Month/Quarter/Half-Year/Year/2 Years/Custom N Days 1–365).
+- **Alarm System**: On/Off toggle + 10-sound dropdown. Web Audio API for preview on web; expo-notifications for native scheduling.
+- **DB Schema**: Added `start_time`, `is_frequency_on`, `frequency_type`, `custom_interval_days`, `is_alarm_on`, `alarm_sound_index`. Safe migration. All drafts migrated to active.
+- **New Files**: `constants/FrequencyTypes.ts`, `services/alarmService.ts`, `app/gem/review.tsx`.
+- **Colors.ts**: Added `accent` to DarkColors/LightColors (Emerald jewel tone).
+
 ### Phase 5 — Gem Flow Constraints & UI Fixes (Completed — Mar 2026)
 - **Gem Index Badge**: Read-only "Gem #01" badge displayed on New Gem, Edit Gem, and Gem Detail screens.
 - **Gem Name maxLength=30**: Enforced via `maxLength={30}` with live "0/30" counter (subtle tertiary color).

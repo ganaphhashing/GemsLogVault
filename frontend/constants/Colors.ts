@@ -11,6 +11,7 @@ export const DarkColors = {
   },
   text: { primary: '#FAFAFA', secondary: '#A1A1AA', tertiary: '#52525B', muted: '#3F3F46' },
   border: { subtle: 'rgba(255,255,255,0.07)', base: 'rgba(255,255,255,0.12)', focused: 'rgba(255,255,255,0.25)' },
+  accent: '#34D399',
   status: _status, bar: _bar,
 };
 
@@ -21,6 +22,7 @@ export const LightColors = {
   },
   text: { primary: '#18181B', secondary: '#52525B', tertiary: '#A1A1AA', muted: '#D4D4D8' },
   border: { subtle: 'rgba(0,0,0,0.08)', base: 'rgba(0,0,0,0.15)', focused: 'rgba(0,0,0,0.30)' },
+  accent: '#059669',
   status: _status, bar: _bar,
 };
 
