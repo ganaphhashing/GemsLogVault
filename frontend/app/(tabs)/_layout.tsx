@@ -1,24 +1,49 @@
 import { Tabs } from 'expo-router';
 import { View, Text, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
-function TabIcon({ emoji, label, focused, colors }: { emoji: string; label: string; focused: boolean; colors: ReturnType<typeof useThemeColors> }) {
+type FeatherIconName = React.ComponentProps<typeof Feather>['name'];
+
+function TabIcon({ icon, label, focused, colors }: {
+  icon: FeatherIconName;
+  label: string;
+  focused: boolean;
+  colors: ReturnType<typeof useThemeColors>;
+}) {
+  const iconColor = focused ? colors.bar.fill : colors.text.tertiary;
   return (
     <View style={styles.tabIcon}>
-      <Text style={styles.tabEmoji}>{emoji}</Text>
-      <Text style={[styles.tabLabel, { color: focused ? colors.bar.fill : colors.text.tertiary }]}>{label}</Text>
+      <Feather name={icon} size={22} color={iconColor} />
+      <Text
+        style={[styles.tabLabel, { color: iconColor }]}
+        numberOfLines={1}
+        ellipsizeMode="clip"
+      >
+        {label}
+      </Text>
     </View>
   );
 }
 
 export default function TabsLayout() {
   const colors = useThemeColors();
-  
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: [styles.tabBar, { backgroundColor: colors.bg.secondary, borderTopColor: colors.border.subtle }],
+        tabBarStyle: [
+          styles.tabBar,
+          {
+            backgroundColor: colors.bg.secondary,
+            borderTopColor: colors.border.subtle,
+            height: 56 + insets.bottom,
+            paddingBottom: insets.bottom,
+          },
+        ],
         tabBarActiveTintColor: colors.bar.fill,
         tabBarInactiveTintColor: colors.text.tertiary,
         tabBarShowLabel: false,
@@ -27,19 +52,19 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" label="Houses" focused={focused} colors={colors} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="home" label="Houses" focused={focused} colors={colors} />,
         }}
       />
       <Tabs.Screen
         name="wallet"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="💎" label="Wallet" focused={focused} colors={colors} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="credit-card" label="Wallet" focused={focused} colors={colors} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="⚙️" label="Settings" focused={focused} colors={colors} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="settings" label="Settings" focused={focused} colors={colors} />,
         }}
       />
     </Tabs>
@@ -49,10 +74,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   tabBar: {
     borderTopWidth: 1,
-    height: 70,
-    paddingBottom: 10,
   },
-  tabIcon: { alignItems: 'center', gap: 2, paddingTop: 4 },
-  tabEmoji: { fontSize: 20 },
-  tabLabel: { fontSize: 10, fontWeight: '600' },
+  tabIcon: { alignItems: 'center', gap: 3, paddingTop: 6 },
+  tabLabel: { fontSize: 10, fontWeight: '600', letterSpacing: 0.2 },
 });

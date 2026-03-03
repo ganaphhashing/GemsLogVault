@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay } from 'date-fns';
 import { Colors } from '../../constants/Colors';
-import { getLogsForRange, getAudit, upsertGemLog, AuditEntry, GemLog } from '../../services/database';
+import { getLogsForRange, getAudit, upsertGemLog, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
 import { formatTimestamp12h } from '../../utils/periodUtils';
 
 interface Props {
@@ -69,9 +69,13 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
 
   const saveLog = async () => {
     if (!selectedDate) return;
-    const amount = parseFloat(modalAmount) || 0;
-    const status = modalStatus ?? 'completed';
-    await upsertGemLog(gemId, selectedDate, amount, modalNotes, status);
+    if (modalStatus === null) {
+      // Clear: delete the log entry so the day becomes Unmarked
+      await deleteGemLogForDate(gemId, selectedDate);
+    } else {
+      const amount = parseFloat(modalAmount) || 0; // supports negatives for credits/refunds
+      await upsertGemLog(gemId, selectedDate, amount, modalNotes, modalStatus);
+    }
     setModalVisible(false);
     loadData();
   };
@@ -248,40 +252,40 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
             <View style={styles.modalBox}>
               <Text style={styles.modalTitle}>{selectedDate}</Text>
 
-              {/* Tri-State Status Selector */}
+              {/* Tri-State Status Selector — high contrast fill */}
               <Text style={styles.statusLabel}>Status</Text>
               <View style={styles.statusRow} testID="log-status-row">
-                <TouchableOpacity
-                  testID="status-clear-btn"
-                  style={[styles.statusBtn, modalStatus === null && styles.statusBtnActive, modalStatus === null && { borderColor: '#888' }]}
-                  onPress={() => setModalStatus(null)}
-                >
-                  <Text style={[styles.statusBtnText, { color: modalStatus === null ? '#fff' : '#888' }]}>Clear</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  testID="status-done-btn"
-                  style={[styles.statusBtn, modalStatus === 'completed' && styles.statusBtnActive, { borderColor: '#22C55E' }, modalStatus === 'completed' && { backgroundColor: '#22C55E20' }]}
-                  onPress={() => setModalStatus('completed')}
-                >
-                  <Text style={[styles.statusBtnText, { color: '#22C55E' }]}>Done</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  testID="status-missed-btn"
-                  style={[styles.statusBtn, modalStatus === 'missed' && styles.statusBtnActive, { borderColor: '#EF4444' }, modalStatus === 'missed' && { backgroundColor: '#EF444420' }]}
-                  onPress={() => setModalStatus('missed')}
-                >
-                  <Text style={[styles.statusBtnText, { color: '#EF4444' }]}>Missed</Text>
-                </TouchableOpacity>
+                {([
+                  { key: null,        label: 'Clear',  color: '#888',    bg: '#3F3F46' },
+                  { key: 'completed', label: 'Done',   color: '#22C55E', bg: '#22C55E' },
+                  { key: 'missed',    label: 'Missed', color: '#EF4444', bg: '#EF4444' },
+                ] as const).map(({ key, label, color, bg }) => {
+                  const isSelected = modalStatus === key;
+                  return (
+                    <TouchableOpacity
+                      key={String(key)}
+                      testID={`status-${key === null ? 'clear' : key === 'completed' ? 'done' : 'missed'}-btn`}
+                      style={[
+                        styles.statusBtn,
+                        { borderColor: isSelected ? bg : color + '60' },
+                        isSelected && { backgroundColor: bg },
+                      ]}
+                      onPress={() => setModalStatus(key as LogStatus)}
+                    >
+                      <Text style={[styles.statusBtnText, { color: isSelected ? '#fff' : color }]}>{label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
 
               <TextInput
                 testID="log-amount-input"
                 style={styles.input}
-                placeholder="Amount (₹)"
+                placeholder="Amount ₹ (negative for refunds)"
                 placeholderTextColor="#666"
                 value={modalAmount}
                 onChangeText={setModalAmount}
-                keyboardType="numeric"
+                keyboardType="numbers-and-punctuation"
               />
               <TextInput
                 testID="log-notes-input"

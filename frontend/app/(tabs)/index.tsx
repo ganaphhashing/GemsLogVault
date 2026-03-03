@@ -35,7 +35,7 @@ const SORT_OPTIONS: { key: SortField; label: string }[] = [
 ];
 
 function GemCard({
-  gem, themeIndex, onPress, periodStatus, onCycle, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown,
+  gem, themeIndex, onPress, periodStatus, onCycle, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   periodStatus: 'completed' | 'missed' | null;
@@ -45,10 +45,12 @@ function GemCard({
   onPin: (gem: Gem) => void;
   onMoveUp: (gem: Gem) => void;
   onMoveDown: (gem: Gem) => void;
+  onPenPress: (gemId: number) => void;
 }) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const scale = useRef(new Animated.Value(1)).current;
   const checkTimer = useRef<ReturnType<typeof setTimeout>>();
+  const penTimer = useRef<ReturnType<typeof setTimeout>>();
   const longPressJustFired = useRef(false);
 
   // Tri-state checkbox: long-press (1s) to advance state
@@ -68,6 +70,19 @@ function GemCard({
     e.stopPropagation?.();
     if (checkTimer.current) clearTimeout(checkTimer.current);
     setTimeout(() => { longPressJustFired.current = false; }, 100);
+  };
+
+  // Pen icon: long-press (1s) → open today's Log Entry modal
+  const handlePenPressIn = (e: any) => {
+    e.stopPropagation?.();
+    penTimer.current = setTimeout(() => {
+      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      onPenPress(gem.id);
+    }, 1000);
+  };
+  const handlePenPressOut = (e: any) => {
+    e.stopPropagation?.();
+    if (penTimer.current) clearTimeout(penTimer.current);
   };
 
   // Due indicator text
@@ -154,13 +169,25 @@ function GemCard({
             {/* Gem name */}
             <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1} ellipsizeMode="tail">{gem.name}</Text>
 
-            {/* Bottom row: amount + frequency + checkbox */}
+            {/* Bottom row: amount + pen + checkbox */}
             <View style={styles.gemBottom}>
               <View style={styles.priceRow}>
                 <Text style={[styles.gemAmount, { color: theme.accent }]}>
                   ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
                   <Text style={styles.gemFreq}>{gem.is_frequency_on ? ` / ${freqLabel}` : ` · ${freqLabel}`}</Text>
                 </Text>
+                {/* Pen icon: 1s hold → today's Log Entry modal */}
+                {gem.status === 'active' && (
+                  <TouchableOpacity
+                    testID={`pen-icon-${gem.id}`}
+                    onPressIn={handlePenPressIn}
+                    onPressOut={handlePenPressOut}
+                    hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                    style={styles.penBtn}
+                  >
+                    <Feather name="edit-2" size={14} color={theme.accent + 'BB'} />
+                  </TouchableOpacity>
+                )}
               </View>
 
               {/* Tri-state checkbox — ALL active gems */}
@@ -377,25 +404,28 @@ export default function HouseDashboard() {
 
   // ── Quick-Log (house-bar pencil) ─────────────────────────────────────────
 
-  const handlePenBarPressIn = () => {
-    penBarTimer.current = setTimeout(() => {
-      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      const activeGems = sortedGems.filter(g => g.status === 'active');
-      const first = activeGems[0] ?? null;
-      setQlGemId(first?.id ?? null);
-      setQlAmount(first ? String(first.amount) : '');
-      setQlNotes('');
-      setQlStatus(null);
-      setShowQuickLog(true);
-    }, 1000);
-  };
-  const handlePenBarPressOut = () => { if (penBarTimer.current) clearTimeout(penBarTimer.current); };
+  // ── Quick-Log (gem-card pencil → opens for specific gem) ────────────────
+
+  const handlePenPress = useCallback((gemId: number) => {
+    const gem = localGems.find(g => g.id === gemId);
+    if (!gem) return;
+    setQlGemId(gemId);
+    setQlAmount(String(gem.amount));
+    setQlNotes('');
+    setQlStatus(null);
+    setShowQuickLog(true);
+  }, [localGems]);
 
   const handleQuickLogSave = async () => {
     if (!qlGemId) return;
     const today = format(new Date(), 'yyyy-MM-dd');
-    const amount = parseFloat(qlAmount) || 0;
-    await upsertGemLog(qlGemId, today, amount, qlNotes, qlStatus ?? 'completed');
+    if (qlStatus === null) {
+      // Clear selected → delete any existing log entry for today
+      await deleteGemLogForDate(qlGemId, today);
+    } else {
+      const amount = parseFloat(qlAmount) || 0;
+      await upsertGemLog(qlGemId, today, amount, qlNotes, qlStatus);
+    }
     setShowQuickLog(false);
     if (selectedHouseId) loadHouseData(selectedHouseId);
   };
@@ -633,16 +663,6 @@ export default function HouseDashboard() {
               {selectedHouse.name}
               <Text style={dynamicStyles.houseBarCount}> · {localGems.length}/50</Text>
             </Text>
-            {/* Pencil: 1s hold opens Quick-Log modal */}
-            <TouchableOpacity
-              testID="house-pen-btn"
-              onPressIn={handlePenBarPressIn}
-              onPressOut={handlePenBarPressOut}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={{ padding: 4 }}
-            >
-              <Feather name="edit-2" size={14} color={colors.text.tertiary} />
-            </TouchableOpacity>
           </View>
           <View style={styles.houseBarActions}>
             {/* Sort button */}
@@ -733,6 +753,7 @@ export default function HouseDashboard() {
               onPin={handlePin}
               onMoveUp={handleMoveUp}
               onMoveDown={handleMoveDown}
+              onPenPress={handlePenPress}
             />
           )}
         />
@@ -785,50 +806,45 @@ export default function HouseDashboard() {
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' }}>
             <View testID="quick-log-modal" style={{ backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 12 }}>
               <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700' }}>
-                Quick Log — Today ({format(new Date(), 'MMM d, yyyy')})
+                Log Entry — Today ({format(new Date(), 'MMM d, yyyy')})
               </Text>
-              {/* Gem selector */}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {sortedGems.filter(g => g.status === 'active').map(g => (
-                    <TouchableOpacity
-                      key={g.id}
-                      testID={`ql-gem-${g.id}`}
-                      onPress={() => { setQlGemId(g.id); setQlAmount(String(g.amount)); }}
-                      style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5,
-                        borderColor: qlGemId === g.id ? THEMES[selectedHouse?.theme_index ?? 0].accent : 'rgba(255,255,255,0.2)',
-                        backgroundColor: qlGemId === g.id ? THEMES[selectedHouse?.theme_index ?? 0].accent + '20' : 'transparent' }}
-                    >
-                      <Text style={{ color: qlGemId === g.id ? THEMES[selectedHouse?.theme_index ?? 0].accent : colors.text.secondary, fontSize: 13, fontWeight: '600' }}>{g.name}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </ScrollView>
+              {qlGemId && (() => {
+                const g = localGems.find(x => x.id === qlGemId);
+                return g ? (
+                  <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
+                    Gem: <Text style={{ color: THEMES[selectedHouse?.theme_index ?? 0].accent, fontWeight: '700' }}>{g.name}</Text>
+                  </Text>
+                ) : null;
+              })()}
               {/* Status toggle */}
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                {[null, 'completed', 'missed'].map(s => (
-                  <TouchableOpacity
-                    key={String(s)}
-                    testID={`ql-status-${s}`}
-                    onPress={() => setQlStatus(s as any)}
-                    style={{ flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1.5,
-                      borderColor: qlStatus === s ? (s === 'completed' ? '#22C55E' : s === 'missed' ? '#EF4444' : '#888') : 'rgba(255,255,255,0.15)',
-                      backgroundColor: qlStatus === s ? (s === 'completed' ? '#22C55E20' : s === 'missed' ? '#EF444420' : 'rgba(255,255,255,0.06)') : 'transparent' }}
-                  >
-                    <Text style={{ color: s === 'completed' ? '#22C55E' : s === 'missed' ? '#EF4444' : '#aaa', fontSize: 12, fontWeight: '700' }}>
-                      {s === null ? 'Clear' : s === 'completed' ? 'Done' : 'Missed'}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                {([null, 'completed', 'missed'] as const).map(s => {
+                  const isSelected = qlStatus === s;
+                  const color = s === 'completed' ? '#22C55E' : s === 'missed' ? '#EF4444' : '#888';
+                  return (
+                    <TouchableOpacity
+                      key={String(s)}
+                      testID={`ql-status-${s}`}
+                      onPress={() => setQlStatus(s)}
+                      style={{ flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: 'center', borderWidth: isSelected ? 2 : 1,
+                        borderColor: color,
+                        backgroundColor: isSelected ? color : 'transparent' }}
+                    >
+                      <Text style={{ color: isSelected ? '#fff' : color, fontSize: 12, fontWeight: '800' }}>
+                        {s === null ? 'Clear' : s === 'completed' ? 'Done' : 'Missed'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
               <TextInput
                 testID="ql-amount-input"
                 style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
-                placeholder="Amount (₹)"
+                placeholder="Amount ₹ (negative for refunds)"
                 placeholderTextColor="#666"
                 value={qlAmount}
                 onChangeText={setQlAmount}
-                keyboardType="numeric"
+                keyboardType="numbers-and-punctuation"
               />
               <TextInput
                 testID="ql-notes-input"
@@ -1085,7 +1101,7 @@ const styles = StyleSheet.create({
   gemFreq: { fontSize: 12, fontWeight: '400', color: 'rgba(255,255,255,0.5)' },
   penBtn: { padding: 2 },
   checkboxRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  checkLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.3 },
+  checkLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
   pinBtn: { padding: 4, borderRadius: 8 },
   reorderBtn: { padding: 4, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.08)' },
   triCheckbox: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, justifyContent: 'center', alignItems: 'center' },
