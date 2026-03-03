@@ -222,11 +222,29 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
           {new Date().toLocaleString('en-IN', { month: 'long' })} {new Date().getFullYear()} vs{' '}
           {new Date().toLocaleString('en-IN', { month: 'long' })} {new Date().getFullYear() - 1}
         </Text>
-        {[
-          { label: 'Total Spent', thisVal: `₹${yoyThis.total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, lastVal: `₹${yoyLast.total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, diff: yoyLast.total > 0 ? ((yoyThis.total - yoyLast.total) / yoyLast.total * 100) : null },
-          { label: 'Completed', thisVal: `${yoyThis.completed}`, lastVal: `${yoyLast.completed}`, diff: yoyLast.completed > 0 ? ((yoyThis.completed - yoyLast.completed) / yoyLast.completed * 100) : null },
-          { label: 'Missed', thisVal: `${yoyThis.missed}`, lastVal: `${yoyLast.missed}`, diff: null },
-        ].map(row => (
+        {(() => {
+          const hasLastYearData = yoyLast.total > 0 || yoyLast.completed > 0 || yoyLast.missed > 0;
+          return [
+            {
+              label: 'Total Spent',
+              thisVal: `₹${yoyThis.total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+              lastVal: hasLastYearData ? `₹${yoyLast.total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : 'N/A',
+              diff: hasLastYearData && yoyLast.total > 0 ? ((yoyThis.total - yoyLast.total) / yoyLast.total * 100) : null,
+            },
+            {
+              label: 'Completed',
+              thisVal: `${yoyThis.completed}`,
+              lastVal: hasLastYearData ? `${yoyLast.completed}` : 'N/A',
+              diff: hasLastYearData && yoyLast.completed > 0 ? ((yoyThis.completed - yoyLast.completed) / yoyLast.completed * 100) : null,
+            },
+            {
+              label: 'Missed',
+              thisVal: `${yoyThis.missed}`,
+              lastVal: hasLastYearData ? `${yoyLast.missed}` : 'N/A',
+              diff: null,
+            },
+          ];
+        })().map(row => (
           <View key={row.label} style={styles.yoyRow}>
             <Text style={styles.yoyLabel}>{row.label}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

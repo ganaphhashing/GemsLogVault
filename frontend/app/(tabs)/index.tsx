@@ -4,6 +4,7 @@ import {
   TextInput, KeyboardAvoidingView, Platform, ActivityIndicator,
   Alert, StyleSheet, SafeAreaView, Animated
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -39,8 +40,7 @@ function GemCard({
   const handleCheckPressIn = (e: any) => {
     e.stopPropagation?.();
     checkTimer.current = setTimeout(() => {
-      longPressJustFired.current = true;
-      setTimeout(() => { longPressJustFired.current = false; }, 300);
+      longPressJustFired.current = true; // Set flag so outer card onPress is blocked
       if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       Animated.sequence([
         Animated.spring(scale, { toValue: 1.05, useNativeDriver: true, speed: 60 }),
@@ -52,6 +52,9 @@ function GemCard({
   const handleCheckPressOut = (e: any) => {
     e.stopPropagation?.();
     if (checkTimer.current) clearTimeout(checkTimer.current);
+    // Reset flag shortly after pressOut — click event (web) fires before this timeout,
+    // so the outer card onPress is still blocked for that click, then cleared for next interaction.
+    setTimeout(() => { longPressJustFired.current = false; }, 100);
   };
 
   // Pen icon: long-press (1s) opens calendar log tab
@@ -145,7 +148,7 @@ function GemCard({
                     hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
                     style={styles.penBtn}
                   >
-                    <Text style={[styles.penText, { color: theme.accent + 'BB' }]}>✎</Text>
+                    <Feather name="edit-2" size={14} color={theme.accent + 'BB'} />
                   </TouchableOpacity>
                 )}
               </View>
@@ -827,7 +830,6 @@ const styles = StyleSheet.create({
   gemAmount: { fontSize: 15, fontWeight: '700' },
   gemFreq: { fontSize: 12, fontWeight: '400', color: 'rgba(255,255,255,0.5)' },
   penBtn: { padding: 2 },
-  penText: { fontSize: 15, lineHeight: 18 },
   triCheckbox: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, justifyContent: 'center', alignItems: 'center' },
   triCheckSymbol: { color: '#fff', fontSize: 14, fontWeight: '800', lineHeight: 16 },
   legacyBadge: { fontSize: 11, marginTop: 2 },
