@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import HoldButton from '../ui/HoldButton';
 import { Colors } from '../../constants/Colors';
 import { Gem } from '../../services/database';
-import { commitDraftGem, cancelDraftGem, stopGem, renewGem, deleteGem } from '../../services/database';
+import { stopGem, renewGem, deleteGem } from '../../services/database';
 import { useApp } from '../../store/AppContext';
 
 interface Props {
@@ -29,31 +29,13 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
     } finally { setBusy(false); }
   }, [onRefresh, refreshWallet, refreshGems, gem.house_id]);
 
-  const handleCommit = () => run(async () => {
-    await commitDraftGem(gem.id);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  });
-
-  const handleCancelDraft = () =>
-    Alert.alert('Cancel Draft', 'Release this draft? The reserved Bar will be returned.', [
-      { text: 'Keep', style: 'cancel' },
-      { text: 'Cancel Draft', style: 'destructive', onPress: async () => {
-        setBusy(true);
-        try {
-          await cancelDraftGem(gem.id);
-          await refreshWallet();
-          await refreshGems(gem.house_id);
-        } finally { setBusy(false); }
-        router.back();
-      }},
-    ]);
-
+  const handleCommit = () => {};
+  const handleCancelDraft = () => {};
   const handleStop = () => run(() => stopGem(gem.id));
-  const handleRenew = async () => {
+  const handleRenew = () => run(async () => {
     const result = await renewGem(gem.id);
     if (!result.success) Alert.alert('Not Enough Bars', result.error);
-    else onRefresh();
-  };
+  });
   const handleDelete = () =>
     Alert.alert('Delete Gem', 'This action is irreversible. All logs will be lost.', [
       { text: 'Cancel', style: 'cancel' },
@@ -72,21 +54,6 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
 
   return (
     <View style={styles.container} testID="gem-action-header">
-      {gem.status === 'draft' && (
-        <View style={styles.row}>
-          <TouchableOpacity
-            testID="commit-gem-btn"
-            style={[styles.primaryBtn, { backgroundColor: themeAccent }]}
-            onPress={handleCommit}
-          >
-            <Text style={styles.primaryBtnText}>Commit Gem</Text>
-          </TouchableOpacity>
-          <TouchableOpacity testID="cancel-draft-btn" style={styles.ghostBtn} onPress={handleCancelDraft}>
-            <Text style={[styles.ghostBtnText, { color: Colors.status.error }]}>Cancel Draft</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
       {gem.status === 'active' && (
         <View style={styles.row}>
           <TouchableOpacity

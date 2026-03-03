@@ -8,8 +8,13 @@ export interface Gem {
   description: string; status: 'draft' | 'active' | 'stopped';
   amount: number; frequency: 'daily' | 'weekly' | 'monthly' | 'select_days';
   frequency_details: string;
-  start_date: string; notes: string; legacy_balance: number;
+  start_date: string; start_time: string; notes: string; legacy_balance: number;
   committed_at: number | null; created_at: number; updated_at: number;
+  is_frequency_on: number;
+  frequency_type: string;
+  custom_interval_days: number;
+  is_alarm_on: number;
+  alarm_sound_index: number;
 }
 export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; created_at: number; }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
@@ -27,18 +32,18 @@ export async function getDB(): Promise<any> { return {}; }
 export async function getWallet(): Promise<Wallet> { return { ..._wallet }; }
 export async function updateWallet(balance: number, reserved: number): Promise<void> { _wallet = { balance, reserved }; }
 export async function getHouses(): Promise<House[]> { return [..._houses]; }
-export async function createHouse(name: string, theme_index: number): Promise<House | null> {
+export async function createHouse(name: string, theme_index: number, description: string = ''): Promise<House | null> {
   if (_houses.length >= 15) return null;
   const ids = _houses.map(h => h.id);
   let nextId = 1;
   for (let i = 1; i <= 15; i++) { if (!ids.includes(i)) { nextId = i; break; } }
-  const h: House = { id: nextId, name, theme_index, created_at: Date.now() };
+  const h: House = { id: nextId, name, description, theme_index, created_at: Date.now() };
   _houses.push(h);
   return h;
 }
-export async function updateHouse(id: number, name: string, theme_index: number): Promise<void> {
+export async function updateHouse(id: number, name: string, theme_index: number, description: string = ''): Promise<void> {
   const h = _houses.find(h => h.id === id);
-  if (h) { h.name = name; h.theme_index = theme_index; }
+  if (h) { h.name = name; h.theme_index = theme_index; h.description = description; }
 }
 export async function deleteHouse(id: number): Promise<{ success: boolean; message: string }> {
   const gems = _gems.filter(g => g.house_id === id);
@@ -56,12 +61,42 @@ export async function getSmallestGemIndex(house_id: number): Promise<number> {
   for (let i = 1; i <= 50; i++) { if (!indices.includes(i)) return i; }
   return -1;
 }
+export async function createActiveGem(
+  house_id: number, gemIndex: number, name: string, description: string,
+  amount: number, startDate: string, startTime: string,
+  isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
+  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string
+): Promise<{ gem: Gem | null; error?: string }> {
+  const gemIdx = await getSmallestGemIndex(house_id);
+  const finalIndex = gemIndex > 0 ? gemIndex : gemIdx;
+  if (finalIndex === -1) return { gem: null, error: 'House is full.' };
+  if (_wallet.balance < 1) return { gem: null, error: 'Not enough Bars.' };
+  const legacyFreq: any = frequencyType === 'day' ? 'daily' : frequencyType === 'week' ? 'weekly' : 'monthly';
+  _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
+  const gem: Gem = {
+    id: _nextGemId++, house_id, gem_index: finalIndex, name, description,
+    status: 'active', amount, frequency: legacyFreq, frequency_details: frequencyDetails,
+    start_date: startDate, start_time: startTime, notes, legacy_balance: 0,
+    committed_at: Date.now(), created_at: Date.now(), updated_at: Date.now(),
+    is_frequency_on: isFrequencyOn, frequency_type: frequencyType,
+    custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
+  };
+  _gems.push(gem);
+  _audit.push({ id: _nextAuditId++, gem_id: gem.id, action: 'created', details: `Created Active: ${name}`, timestamp: Date.now() });
+  return { gem };
+}
 export async function createDraftGem(house_id: number, name: string, description: string, amount: number, frequency: 'daily'|'weekly'|'monthly'|'select_days', frequency_details: string, start_date: string, notes: string): Promise<{ gem: Gem | null; error?: string }> {
   const gemIndex = await getSmallestGemIndex(house_id);
   if (gemIndex === -1) return { gem: null, error: 'House is full.' };
   if (_wallet.balance < 1) return { gem: null, error: 'Not enough Bars.' };
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved + 1 };
-  const gem: Gem = { id: _nextGemId++, house_id, gem_index: gemIndex, name, description, status: 'draft', amount, frequency, frequency_details, start_date, notes, legacy_balance: 0, committed_at: null, created_at: Date.now(), updated_at: Date.now() };
+  const gem: Gem = {
+    id: _nextGemId++, house_id, gem_index: gemIndex, name, description,
+    status: 'draft', amount, frequency, frequency_details, start_date,
+    start_time: '09:00', notes, legacy_balance: 0, committed_at: null,
+    created_at: Date.now(), updated_at: Date.now(),
+    is_frequency_on: 1, frequency_type: 'month', custom_interval_days: 14, is_alarm_on: 0, alarm_sound_index: 1,
+  };
   _gems.push(gem);
   return { gem };
 }
@@ -69,16 +104,28 @@ export async function commitDraftGem(id: number): Promise<void> {
   const g = _gems.find(g => g.id === id);
   if (g) { g.status = 'active'; g.committed_at = Date.now(); g.updated_at = Date.now(); }
   _wallet = { balance: _wallet.balance, reserved: Math.max(0, _wallet.reserved - 1) };
-  _audit.push({ id: _nextAuditId++, gem_id: id, action: 'committed', details: 'Draft committed to Active', timestamp: Date.now() });
 }
 export async function cancelDraftGem(id: number): Promise<void> {
   _wallet = { balance: _wallet.balance + 1, reserved: Math.max(0, _wallet.reserved - 1) };
   _gems = _gems.filter(g => g.id !== id);
 }
-export async function editGem(id: number, name: string, description: string, amount: number, frequency: 'daily'|'weekly'|'monthly'|'select_days', frequency_details: string, start_date: string, notes: string): Promise<{ success: boolean; error?: string }> {
+export async function editGem(
+  id: number, name: string, description: string,
+  amount: number, startDate: string, startTime: string,
+  isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
+  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string
+): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
   const g = _gems.find(g => g.id === id);
-  if (g) { Object.assign(g, { name, description, amount, frequency, frequency_details, start_date, notes, updated_at: Date.now() }); }
+  const legacyFreq: any = frequencyType === 'day' ? 'daily' : frequencyType === 'week' ? 'weekly' : 'monthly';
+  if (g) {
+    Object.assign(g, {
+      name, description, amount, frequency: legacyFreq, frequency_details: frequencyDetails,
+      start_date: startDate, start_time: startTime, notes, updated_at: Date.now(),
+      is_frequency_on: isFrequencyOn, frequency_type: frequencyType,
+      custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
+    });
+  }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
   _audit.push({ id: _nextAuditId++, gem_id: id, action: 'edited', details: `Name: ${name}, Amount: ₹${amount}`, timestamp: Date.now() });
   return { success: true };
@@ -86,14 +133,12 @@ export async function editGem(id: number, name: string, description: string, amo
 export async function stopGem(id: number): Promise<void> {
   const g = _gems.find(g => g.id === id);
   if (g) { g.status = 'stopped'; g.updated_at = Date.now(); }
-  _audit.push({ id: _nextAuditId++, gem_id: id, action: 'stopped', details: 'Gem stopped', timestamp: Date.now() });
 }
 export async function renewGem(id: number): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
   const g = _gems.find(g => g.id === id);
   if (g) { g.status = 'active'; g.updated_at = Date.now(); }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
-  _audit.push({ id: _nextAuditId++, gem_id: id, action: 'renewed', details: 'Gem renewed to Active', timestamp: Date.now() });
   return { success: true };
 }
 export async function deleteGem(id: number): Promise<void> {
@@ -152,4 +197,8 @@ export async function importAllData(data: any): Promise<void> {
   _gems = data.gems ?? [];
   _logs = data.gem_logs ?? [];
   _audit = data.audit_log ?? [];
+}
+export async function getSmallestHouseIndex(existing: number[]): Promise<number> {
+  for (let i = 1; i <= 15; i++) { if (!existing.includes(i)) return i; }
+  return -1;
 }

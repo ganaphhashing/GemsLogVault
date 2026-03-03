@@ -1,343 +1,649 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  KeyboardAvoidingView, Platform, StyleSheet, SafeAreaView,
-  ActivityIndicator, Alert
+  StyleSheet, Platform, Alert,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { getGem, getSmallestGemIndex } from '../../services/database';
 import { useApp } from '../../store/AppContext';
-import { getGem, getGems, createDraftGem, editGem, Gem } from '../../services/database';
-import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import type { FrequencyType } from '../../constants/FrequencyTypes';
+import { FREQ_OPTIONS, ALARM_SOUNDS } from '../../constants/FrequencyTypes';
+import { previewAlarmSound } from '../../services/alarmService';
 
-const FREQS = ['daily', 'weekly', 'monthly'] as const;
-const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MAX_AMOUNT = 1000000000; // 1 Billion cap
+const MAX_AMOUNT = 1_000_000_000;
+const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+// ── Mini Calendar ─────────────────────────────────────────────────────────────
+function MiniCalendar({
+  value, onChange, colors,
+}: { value: string; onChange: (d: string) => void; colors: any }) {
+  const [viewDate, setViewDate] = useState(() => {
+    const d = value ? new Date(value + 'T12:00:00') : new Date();
+    return { year: d.getFullYear(), month: d.getMonth() };
+  });
+
+  const firstDay = new Date(viewDate.year, viewDate.month, 1).getDay();
+  const daysInMonth = new Date(viewDate.year, viewDate.month + 1, 0).getDate();
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < firstDay; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  const prevMonth = () => {
+    setViewDate(v => v.month === 0 ? { year: v.year - 1, month: 11 } : { year: v.year, month: v.month - 1 });
+  };
+  const nextMonth = () => {
+    setViewDate(v => v.month === 11 ? { year: v.year + 1, month: 0 } : { year: v.year, month: v.month + 1 });
+  };
+
+  const selectedDay = value ? new Date(value + 'T12:00:00').getDate() : -1;
+  const selectedMonth = value ? new Date(value + 'T12:00:00').getMonth() : -1;
+  const selectedYear = value ? new Date(value + 'T12:00:00').getFullYear() : -1;
+  const isSelectedVisible = selectedYear === viewDate.year && selectedMonth === viewDate.month;
+
+  const selectDay = (day: number) => {
+    const m = String(viewDate.month + 1).padStart(2, '0');
+    const d = String(day).padStart(2, '0');
+    onChange(`${viewDate.year}-${m}-${d}`);
+  };
+
+  return (
+    <View style={[styles.calendarBox, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
+      <View style={styles.calendarHeader}>
+        <TouchableOpacity onPress={prevMonth} style={styles.calNavBtn} testID="cal-prev-btn">
+          <Text style={[styles.calNavText, { color: colors.text.primary }]}>‹</Text>
+        </TouchableOpacity>
+        <Text style={[styles.calMonthLabel, { color: colors.text.primary }]}>
+          {MONTHS[viewDate.month]} {viewDate.year}
+        </Text>
+        <TouchableOpacity onPress={nextMonth} style={styles.calNavBtn} testID="cal-next-btn">
+          <Text style={[styles.calNavText, { color: colors.text.primary }]}>›</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.calDayHeader}>
+        {DAYS_SHORT.map(d => (
+          <Text key={d} style={[styles.calDayLabel, { color: colors.text.tertiary }]}>{d}</Text>
+        ))}
+      </View>
+      <View style={styles.calGrid}>
+        {cells.map((day, idx) => {
+          const isSelected = isSelectedVisible && day === selectedDay;
+          return (
+            <TouchableOpacity
+              key={idx}
+              style={[styles.calCell, isSelected && { backgroundColor: colors.accent }]}
+              onPress={() => day && selectDay(day)}
+              disabled={!day}
+              testID={day ? `cal-day-${day}` : undefined}
+            >
+              <Text style={[
+                styles.calCellText,
+                { color: day ? (isSelected ? '#fff' : colors.text.primary) : 'transparent' },
+              ]}>
+                {day ?? ' '}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+// ── Time Selector ─────────────────────────────────────────────────────────────
+function TimeSelector({
+  value, onChange, colors,
+}: { value: string; onChange: (t: string) => void; colors: any }) {
+  const [h, m] = value.split(':').map(Number);
+  const adjust = (type: 'h' | 'm', delta: number) => {
+    const newH = type === 'h' ? ((h + delta + 24) % 24) : h;
+    const newM = type === 'm' ? ((m + delta + 60) % 60) : m;
+    onChange(`${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}`);
+  };
+
+  return (
+    <View style={styles.timeRow}>
+      {/* Hours */}
+      <View style={[styles.timePicker, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
+        <TouchableOpacity onPress={() => adjust('h', 1)} style={styles.timeBtn} testID="time-h-up">
+          <Text style={[styles.timeBtnText, { color: colors.accent }]}>▲</Text>
+        </TouchableOpacity>
+        <Text style={[styles.timeValue, { color: colors.text.primary }]}>{String(h).padStart(2, '0')}</Text>
+        <TouchableOpacity onPress={() => adjust('h', -1)} style={styles.timeBtn} testID="time-h-down">
+          <Text style={[styles.timeBtnText, { color: colors.accent }]}>▼</Text>
+        </TouchableOpacity>
+      </View>
+      <Text style={[styles.timeColon, { color: colors.text.primary }]}>:</Text>
+      {/* Minutes */}
+      <View style={[styles.timePicker, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
+        <TouchableOpacity onPress={() => adjust('m', 5)} style={styles.timeBtn} testID="time-m-up">
+          <Text style={[styles.timeBtnText, { color: colors.accent }]}>▲</Text>
+        </TouchableOpacity>
+        <Text style={[styles.timeValue, { color: colors.text.primary }]}>{String(m).padStart(2, '0')}</Text>
+        <TouchableOpacity onPress={() => adjust('m', -5)} style={styles.timeBtn} testID="time-m-down">
+          <Text style={[styles.timeBtnText, { color: colors.accent }]}>▼</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+// ── Main Screen ───────────────────────────────────────────────────────────────
 export default function NewGemScreen() {
-  const colors = useThemeColors();
-  const { houseId, gemId } = useLocalSearchParams<{ houseId: string; gemId: string }>();
   const router = useRouter();
-  const { wallet, refreshWallet, refreshGems } = useApp();
+  const params = useLocalSearchParams<{ houseId?: string; gemId?: string }>();
+  const { wallet, refreshWallet, refreshGems, setPendingGemData } = useApp();
+  const colors = useThemeColors();
 
-  const isEdit = !!gemId;
-  const [existingGem, setExistingGem] = useState<Gem | null>(null);
-  const [nextGemIndex, setNextGemIndex] = useState<number>(1);
+  const houseId = Number(params.houseId ?? 0);
+  const gemId = params.gemId ? Number(params.gemId) : null;
+  const isEdit = gemId !== null;
 
+  const [nextGemIndex, setNextGemIndex] = useState(1);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
-  const [frequency, setFrequency] = useState<'daily' | 'weekly' | 'monthly' | 'select_days'>('monthly');
-  const [selectedDays, setSelectedDays] = useState<number[]>([]);
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const houseIdNum = Number(houseId);
-
-  const toggleDay = (idx: number) => {
-    setSelectedDays(prev =>
-      prev.includes(idx) ? prev.filter(d => d !== idx) : [...prev, idx].sort((a, b) => a - b)
-    );
-  };
-
-  // Calculate next available gem index (smallest available 1-50)
-  const calculateNextGemIndex = useCallback(async (hId: number) => {
-    const gems = await getGems(hId);
-    const usedIndexes = gems.map(g => g.gem_index);
-    for (let i = 1; i <= 50; i++) {
-      if (!usedIndexes.includes(i)) {
-        setNextGemIndex(i);
-        return;
-      }
-    }
-    setNextGemIndex(gems.length + 1);
-  }, []);
+  const [startDate, setStartDate] = useState(todayStr);
+  const [startTime, setStartTime] = useState('09:00');
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [isFrequencyOn, setIsFrequencyOn] = useState(true);
+  const [frequencyType, setFrequencyType] = useState<FrequencyType>('month');
+  const [customInterval, setCustomInterval] = useState('14');
+  const [isAlarmOn, setIsAlarmOn] = useState(false);
+  const [alarmSoundIndex, setAlarmSoundIndex] = useState(1);
+  const [showSoundPicker, setShowSoundPicker] = useState(false);
+  const [barHint, setBarHint] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (isEdit && gemId) {
-      getGem(Number(gemId)).then(g => {
+    const init = async () => {
+      if (isEdit && gemId) {
+        const g = await getGem(gemId);
         if (g) {
-          setExistingGem(g);
+          setNextGemIndex(g.gem_index);
           setName(g.name);
           setDescription(g.description);
           setAmount(String(g.amount));
-          setFrequency(g.frequency);
-          if (g.frequency === 'select_days' && g.frequency_details) {
-            setSelectedDays(g.frequency_details.split(',').map(Number).filter(d => !isNaN(d)));
-          }
-          setStartDate(g.start_date || new Date().toISOString().split('T')[0]);
           setNotes(g.notes);
-          setNextGemIndex(g.gem_index);
+          setStartDate(g.start_date || todayStr());
+          setStartTime(g.start_time || '09:00');
+          setIsFrequencyOn(g.is_frequency_on !== 0);
+          setFrequencyType((g.frequency_type as FrequencyType) || 'month');
+          setCustomInterval(String(g.custom_interval_days || 14));
+          setIsAlarmOn(g.is_alarm_on !== 0);
+          setAlarmSoundIndex(g.alarm_sound_index || 1);
         }
-      });
-    } else if (houseIdNum) {
-      calculateNextGemIndex(houseIdNum);
-    }
-  }, [isEdit, gemId, houseIdNum, calculateNextGemIndex]);
+      } else {
+        const idx = await getSmallestGemIndex(houseId);
+        setNextGemIndex(idx);
+      }
+    };
+    init();
+  }, [isEdit, gemId, houseId]);
 
-  const availableThemeIndex = isEdit && existingGem ? (existingGem.house_id % THEMES.length) : (houseIdNum % THEMES.length);
-  const theme = THEMES[availableThemeIndex] ?? THEMES[0];
+  const dayOfWeek = DAYS_SHORT[new Date(startDate + 'T12:00:00').getDay()];
+  const formattedDate = (() => {
+    const d = new Date(startDate + 'T12:00:00');
+    return `${DAYS_SHORT[d.getDay()]}, ${MONTHS[d.getMonth()].slice(0,3)} ${d.getDate()}, ${d.getFullYear()}`;
+  })();
 
-  // Handle amount change with silent cap at 1 Billion
   const handleAmountChange = (text: string) => {
     const cleaned = text.replace(/[^0-9.]/g, '');
     const num = parseFloat(cleaned) || 0;
-    if (num > MAX_AMOUNT) {
-      setAmount(String(MAX_AMOUNT));
-    } else {
-      setAmount(cleaned);
+    setAmount(num > MAX_AMOUNT ? String(MAX_AMOUNT) : cleaned);
+  };
+
+  const handleProceedToReview = () => {
+    if (!isEdit && wallet.balance < 1) {
+      setBarHint(true);
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      return;
     }
+    if (!name.trim()) {
+      Alert.alert('Required', 'Gem name is required.');
+      return;
+    }
+    const amountNum = parseFloat(amount) || 0;
+    const intervalNum = Math.max(1, Math.min(365, parseInt(customInterval) || 14));
+
+    setPendingGemData({
+      houseId,
+      gemIndex: nextGemIndex,
+      isEdit,
+      gemId: gemId ?? undefined,
+      name: name.trim(),
+      description,
+      amount: amountNum,
+      startDate,
+      startTime,
+      isFrequencyOn,
+      frequencyType,
+      frequencyDetails: '',
+      customIntervalDays: intervalNum,
+      isAlarmOn,
+      alarmSoundIndex,
+      notes,
+    });
+    router.push('/gem/review');
   };
 
-  const handleSave = async () => {
-    if (!name.trim()) { Alert.alert('Required', 'Gem name is required.'); return; }
-    const amountNum = Math.min(parseFloat(amount) || 0, MAX_AMOUNT);
-
-    setSaving(true);
-    try {
-      if (isEdit && gemId) {
-        const freqDetails = frequency === 'select_days' ? selectedDays.join(',') : '';
-        const result = await editGem(Number(gemId), name.trim(), description, amountNum, frequency, freqDetails, startDate, notes);
-        if (!result.success) { Alert.alert('Not Enough Bars', result.error); return; }
-        if (existingGem) await refreshGems(existingGem.house_id);
-        await refreshWallet();
-        router.back();
-      } else {
-        if (wallet.balance < 1) {
-          Alert.alert('No Bars', 'You need at least 1 Bar to create a Gem. Purchase more in the Wallet tab.');
-          return;
-        }
-        const freqDetails = frequency === 'select_days' ? selectedDays.join(',') : '';
-        const result = await createDraftGem(houseIdNum, name.trim(), description, amountNum, frequency, freqDetails, startDate, notes);
-        if (!result.gem) { Alert.alert('Error', result.error || 'Failed to create gem.'); return; }
-        await refreshGems(houseIdNum);
-        await refreshWallet();
-        router.back();
-      }
-    } finally { setSaving(false); }
-  };
-
-  const barCost = isEdit ? 'Edit costs 1 Bar' : 'Creating reserves 1 Bar';
+  const canProceed = isEdit || wallet.balance >= 1;
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        {/* Header */}
-        <LinearGradient colors={[theme.gradientStart, theme.gradientEnd]} style={styles.header}>
-          <TouchableOpacity testID="gem-form-cancel" onPress={() => router.back()} style={styles.cancelBtn}>
-            <Text style={styles.cancelText}>Cancel</Text>
-          </TouchableOpacity>
-          {/* Gem Index Badge */}
-          <View style={styles.gemIndexBadge}>
-            <Text style={[styles.gemIndexText, { color: theme.accent }]}>
+    <View style={[styles.container, { backgroundColor: colors.bg.base }]}>
+      {/* Header */}
+      <View style={[styles.header, { borderBottomColor: colors.border.base }]}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.cancelBtn} testID="gem-form-cancel-btn">
+          <Text style={[styles.cancelText, { color: colors.text.tertiary }]}>Cancel</Text>
+        </TouchableOpacity>
+        <View style={styles.headerCenter}>
+          <View style={[styles.gemBadge, { backgroundColor: colors.accent + '20', borderColor: colors.accent + '50' }]}>
+            <Text style={[styles.gemBadgeText, { color: colors.accent }]}>
               Gem #{String(nextGemIndex).padStart(2, '0')}
             </Text>
           </View>
-          <Text style={styles.headerTitle}>{isEdit ? 'Edit Gem' : 'New Gem Draft'}</Text>
-          <View style={styles.barCostBadge}>
-            <Text style={[styles.barCostText, { color: theme.accent }]}>{barCost}</Text>
+          <Text style={[styles.headerTitle, { color: colors.text.primary }]}>
+            {isEdit ? 'Edit Gem' : 'Create New Gem'}
+          </Text>
+        </View>
+        <View style={{ width: 60 }} />
+      </View>
+
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+
+        {/* Bar hint */}
+        {barHint && !isEdit && (
+          <View style={[styles.hintBox, { backgroundColor: '#FF6B4A20', borderColor: '#FF6B4A50' }]}>
+            <Text style={[styles.hintText, { color: '#FF6B4A' }]}>
+              Insufficient Bars. Purchase Bars in the Wallet to proceed.
+            </Text>
           </View>
-        </LinearGradient>
+        )}
 
-        <ScrollView style={styles.form} contentContainerStyle={styles.formInner} keyboardShouldPersistTaps="handled">
-          {/* Bar warning */}
-          {wallet.balance === 0 && !isEdit && (
-            <View style={[styles.warningBanner, { borderColor: colors.status.error }]} testID="no-bars-warning">
-              <Text style={[styles.warningText, { color: colors.status.error }]}>⚠ No Bars available. Go to Wallet to purchase.</Text>
-            </View>
-          )}
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Gem Name *</Text>
-            <TextInput
-              testID="gem-name-input"
-              style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="e.g. Monthly Rent"
-              placeholderTextColor={colors.text.tertiary}
-              value={name}
-              onChangeText={setName}
-              maxLength={30}
-            />
-            <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{name.length}/30</Text>
+        {/* Gem Name */}
+        <View style={styles.fieldGroup}>
+          <View style={styles.labelRow}>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Gem Name</Text>
+            <Text style={[styles.counter, { color: name.length >= 25 ? colors.accent : colors.text.tertiary }]}>
+              {name.length}/30
+            </Text>
           </View>
+          <TextInput
+            testID="gem-name-input"
+            style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+            placeholder="e.g. Monthly Rent"
+            placeholderTextColor={colors.text.tertiary}
+            value={name}
+            onChangeText={setName}
+            maxLength={30}
+            numberOfLines={1}
+          />
+        </View>
 
-          <View style={styles.field}>
+        {/* Description */}
+        <View style={styles.fieldGroup}>
+          <View style={styles.labelRow}>
             <Text style={[styles.label, { color: colors.text.secondary }]}>Description</Text>
-            <TextInput
-              testID="gem-desc-input"
-              style={[styles.input, styles.textAreaSmall, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="Brief description"
-              placeholderTextColor={colors.text.tertiary}
-              value={description}
-              onChangeText={setDescription}
-              maxLength={150}
-              multiline
-              numberOfLines={4}
-            />
-            <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{description.length}/150</Text>
+            <Text style={[styles.counter, { color: description.length >= 130 ? colors.accent : colors.text.tertiary }]}>
+              {description.length}/150
+            </Text>
           </View>
+          <TextInput
+            testID="gem-desc-input"
+            style={[styles.input, styles.textAreaSmall, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+            placeholder="Brief description"
+            placeholderTextColor={colors.text.tertiary}
+            value={description}
+            onChangeText={setDescription}
+            maxLength={150}
+            multiline
+            numberOfLines={4}
+          />
+        </View>
 
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Amount (₹) — Max ₹1,00,00,00,000</Text>
-            <TextInput
-              testID="gem-amount-input"
-              style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="0.00"
-              placeholderTextColor={colors.text.tertiary}
-              value={amount}
-              onChangeText={handleAmountChange}
-              keyboardType="numeric"
-            />
+        {/* Amount */}
+        <View style={styles.fieldGroup}>
+          <View style={styles.labelRow}>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Amount (₹)</Text>
+            <Text style={[styles.counter, { color: colors.text.tertiary }]}>Max ₹1,00,00,00,000</Text>
           </View>
+          <TextInput
+            testID="gem-amount-input"
+            style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+            placeholder="0.00"
+            placeholderTextColor={colors.text.tertiary}
+            value={amount}
+            onChangeText={handleAmountChange}
+            keyboardType="numeric"
+          />
+        </View>
 
-          <View style={styles.field}>
+        {/* Start Date */}
+        <View style={styles.fieldGroup}>
+          <Text style={[styles.label, { color: colors.text.secondary }]}>Start Date</Text>
+          <TouchableOpacity
+            testID="gem-date-toggle-btn"
+            style={[styles.dateBtn, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}
+            onPress={() => setShowCalendar(v => !v)}
+          >
+            <Text style={[styles.dateBtnText, { color: colors.text.primary }]}>{formattedDate}</Text>
+            <Text style={[styles.dateBtnChevron, { color: colors.accent }]}>{showCalendar ? '▲' : '▼'}</Text>
+          </TouchableOpacity>
+          {showCalendar && (
+            <MiniCalendar value={startDate} onChange={(d) => { setStartDate(d); setShowCalendar(false); }} colors={colors} />
+          )}
+          <View style={[styles.dowRow, { backgroundColor: colors.accent + '15', borderRadius: 8 }]}>
+            <Text style={[styles.dowLabel, { color: colors.text.tertiary }]}>Day of Week</Text>
+            <Text style={[styles.dowValue, { color: colors.accent }]}>{dayOfWeek}</Text>
+          </View>
+        </View>
+
+        {/* Start Time */}
+        <View style={styles.fieldGroup}>
+          <Text style={[styles.label, { color: colors.text.secondary }]}>Start Time</Text>
+          <TimeSelector value={startTime} onChange={setStartTime} colors={colors} />
+          <Text style={[styles.helper, { color: colors.text.tertiary }]}>
+            Baseline time for all future alarms and recurrences
+          </Text>
+        </View>
+
+        {/* Frequency */}
+        <View style={styles.fieldGroup}>
+          <View style={styles.labelRow}>
             <Text style={[styles.label, { color: colors.text.secondary }]}>Frequency</Text>
-            <View style={styles.freqRow}>
-              {FREQS.map(f => (
-                <TouchableOpacity
-                  key={f}
-                  testID={`freq-${f}`}
-                  style={[styles.freqBtn, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }, frequency === f && { backgroundColor: theme.accent }]}
-                  onPress={() => setFrequency(f)}
-                >
-                  <Text style={[styles.freqText, { color: colors.text.secondary }, frequency === f && { color: '#000' }]}>
-                    {f.charAt(0).toUpperCase() + f.slice(1)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
             <TouchableOpacity
-              testID="freq-select_days"
-              style={[styles.freqBtnWide, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }, frequency === 'select_days' && { backgroundColor: theme.accent }]}
-              onPress={() => setFrequency('select_days')}
+              testID="freq-toggle-btn"
+              style={[styles.toggle, { backgroundColor: isFrequencyOn ? colors.accent : colors.border.base }]}
+              onPress={() => setIsFrequencyOn(v => !v)}
             >
-              <Text style={[styles.freqText, { color: colors.text.secondary }, frequency === 'select_days' && { color: '#000' }]}>
-                Select Days
-              </Text>
+              <View style={[styles.toggleThumb, { transform: [{ translateX: isFrequencyOn ? 18 : 2 }] }]} />
             </TouchableOpacity>
           </View>
-
-          {/* Weekday picker (visible only for Select Days) */}
-          {frequency === 'select_days' && (
-            <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.text.secondary }]}>Scheduled Days</Text>
-              <View style={styles.dayRow}>
-                {DAY_LABELS.map((label, idx) => (
+          {isFrequencyOn && (
+            <>
+              <View style={styles.freqGrid}>
+                {FREQ_OPTIONS.filter(f => f.key !== 'custom').map(opt => (
                   <TouchableOpacity
-                    key={idx}
-                    testID={`day-${label}`}
-                    style={[styles.dayBtn, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }, selectedDays.includes(idx) && { backgroundColor: theme.accent }]}
-                    onPress={() => toggleDay(idx)}
+                    key={opt.key}
+                    testID={`freq-opt-${opt.key}`}
+                    style={[
+                      styles.freqChip,
+                      {
+                        backgroundColor: frequencyType === opt.key ? colors.accent : colors.bg.card,
+                        borderColor: frequencyType === opt.key ? colors.accent : colors.border.base,
+                      },
+                    ]}
+                    onPress={() => setFrequencyType(opt.key)}
                   >
-                    <Text style={[styles.dayText, { color: colors.text.secondary }, selectedDays.includes(idx) && { color: '#000' }]}>
-                      {label}
+                    <Text style={[styles.freqChipText, { color: frequencyType === opt.key ? '#fff' : colors.text.secondary }]}>
+                      {opt.label}
+                    </Text>
+                    <Text style={[styles.freqChipSub, { color: frequencyType === opt.key ? '#ffffff99' : colors.text.tertiary }]}>
+                      {opt.description}
                     </Text>
                   </TouchableOpacity>
                 ))}
+                {/* Custom chip */}
+                <TouchableOpacity
+                  testID="freq-opt-custom"
+                  style={[
+                    styles.freqChip,
+                    {
+                      backgroundColor: frequencyType === 'custom' ? colors.accent : colors.bg.card,
+                      borderColor: frequencyType === 'custom' ? colors.accent : colors.border.base,
+                    },
+                  ]}
+                  onPress={() => setFrequencyType('custom')}
+                >
+                  <Text style={[styles.freqChipText, { color: frequencyType === 'custom' ? '#fff' : colors.text.secondary }]}>
+                    Custom
+                  </Text>
+                  <Text style={[styles.freqChipSub, { color: frequencyType === 'custom' ? '#ffffff99' : colors.text.tertiary }]}>
+                    Every N Days
+                  </Text>
+                </TouchableOpacity>
               </View>
-              {selectedDays.length === 0 && (
-                <Text style={[styles.dayHint, { color: colors.text.tertiary }]}>Tap days above to set your logging schedule.</Text>
+              {frequencyType === 'custom' && (
+                <View style={styles.customIntervalRow}>
+                  <Text style={[styles.label, { color: colors.text.secondary }]}>Every</Text>
+                  <TextInput
+                    testID="custom-interval-input"
+                    style={[styles.intervalInput, { backgroundColor: colors.bg.card, borderColor: colors.accent, color: colors.text.primary }]}
+                    value={customInterval}
+                    onChangeText={t => {
+                      const n = parseInt(t.replace(/[^0-9]/g, '')) || 1;
+                      setCustomInterval(String(Math.max(1, Math.min(365, n))));
+                    }}
+                    keyboardType="numeric"
+                    maxLength={3}
+                  />
+                  <Text style={[styles.label, { color: colors.text.secondary }]}>Days (1–365)</Text>
+                </View>
               )}
-            </View>
+            </>
           )}
+        </View>
 
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Start Date</Text>
-            <TextInput
-              testID="gem-startdate-input"
-              style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={colors.text.tertiary}
-              value={startDate}
-              onChangeText={setStartDate}
-            />
+        {/* Alarm */}
+        <View style={styles.fieldGroup}>
+          <View style={styles.labelRow}>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Alarm</Text>
+            <TouchableOpacity
+              testID="alarm-toggle-btn"
+              style={[styles.toggle, { backgroundColor: isAlarmOn ? colors.accent : colors.border.base }]}
+              onPress={() => setIsAlarmOn(v => !v)}
+            >
+              <View style={[styles.toggleThumb, { transform: [{ translateX: isAlarmOn ? 18 : 2 }] }]} />
+            </TouchableOpacity>
           </View>
+          {isAlarmOn && (
+            <>
+              {Platform.OS === 'web' && (
+                <View style={[styles.webNote, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '40' }]}>
+                  <Text style={[styles.webNoteText, { color: colors.text.secondary }]}>
+                    Native alarm scheduling is not supported on web preview. Alarms will be scheduled on your device.
+                  </Text>
+                </View>
+              )}
+              <TouchableOpacity
+                testID="sound-picker-btn"
+                style={[styles.soundBtn, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}
+                onPress={() => setShowSoundPicker(v => !v)}
+              >
+                <Text style={[styles.soundBtnText, { color: colors.text.primary }]}>
+                  {ALARM_SOUNDS.find(s => s.id === alarmSoundIndex)?.name ?? `Sound ${alarmSoundIndex}`}
+                </Text>
+                <Text style={[styles.soundChevron, { color: colors.accent }]}>{showSoundPicker ? '▲' : '▼'}</Text>
+              </TouchableOpacity>
+              {showSoundPicker && (
+                <View style={[styles.soundList, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
+                  {ALARM_SOUNDS.map(s => (
+                    <TouchableOpacity
+                      key={s.id}
+                      testID={`sound-opt-${s.id}`}
+                      style={[
+                        styles.soundOption,
+                        { borderBottomColor: colors.border.base },
+                        alarmSoundIndex === s.id && { backgroundColor: colors.accent + '20' },
+                      ]}
+                      onPress={async () => {
+                        setAlarmSoundIndex(s.id);
+                        setShowSoundPicker(false);
+                        await previewAlarmSound(s.id);
+                      }}
+                    >
+                      <Text style={[styles.soundOptionText, { color: alarmSoundIndex === s.id ? colors.accent : colors.text.primary }]}>
+                        {s.name}
+                      </Text>
+                      {alarmSoundIndex === s.id && (
+                        <Text style={{ color: colors.accent, fontSize: 12 }}>✓</Text>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </>
+          )}
+        </View>
 
-          <View style={styles.field}>
+        {/* Notes */}
+        <View style={styles.fieldGroup}>
+          <View style={styles.labelRow}>
             <Text style={[styles.label, { color: colors.text.secondary }]}>Notes</Text>
-            <TextInput
-              testID="gem-notes-input"
-              style={[styles.input, styles.textArea, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="Any additional notes..."
-              placeholderTextColor={colors.text.tertiary}
-              value={notes}
-              onChangeText={setNotes}
-              maxLength={200}
-              multiline
-              numberOfLines={3}
-            />
-            <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{notes.length}/200</Text>
+            <Text style={[styles.counter, { color: notes.length >= 180 ? colors.accent : colors.text.tertiary }]}>
+              {notes.length}/200
+            </Text>
           </View>
+          <TextInput
+            testID="gem-notes-input"
+            style={[styles.input, styles.textArea, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+            placeholder="Optional notes..."
+            placeholderTextColor={colors.text.tertiary}
+            value={notes}
+            onChangeText={setNotes}
+            maxLength={200}
+            multiline
+            numberOfLines={3}
+          />
+        </View>
 
-          <TouchableOpacity
-            testID="save-gem-btn"
-            style={[styles.saveBtn, { backgroundColor: theme.accent }]}
-            onPress={handleSave}
-            disabled={saving || (wallet.balance < 1 && !isEdit)}
-          >
-            {saving ? <ActivityIndicator color="#000" /> : (
-              <Text style={styles.saveBtnText}>
-                {isEdit ? 'Save Changes (1 Bar)' : 'Create Draft (1 Bar)'}
-              </Text>
-            )}
-          </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        {/* Proceed Button */}
+        <TouchableOpacity
+          testID="proceed-review-btn"
+          style={[
+            styles.proceedBtn,
+            {
+              backgroundColor: canProceed ? colors.accent : colors.border.base,
+              opacity: canProceed ? 1 : 0.6,
+            },
+          ]}
+          onPress={handleProceedToReview}
+          disabled={loading}
+        >
+          <Text style={[styles.proceedBtnText, { color: canProceed ? '#fff' : colors.text.tertiary }]}>
+            {isEdit ? 'Proceed to Review →' : 'Review Gem →'}
+          </Text>
+        </TouchableOpacity>
+
+        {!isEdit && wallet.balance < 1 && (
+          <Text style={[styles.barWarning, { color: colors.text.tertiary }]}>
+            You need at least 1 Bar to create a gem.
+          </Text>
+        )}
+
+        <View style={{ height: 40 }} />
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingVertical: 16, gap: 4 },
-  cancelBtn: { alignSelf: 'flex-start' },
-  cancelText: { color: 'rgba(255,255,255,0.6)', fontSize: 14 },
-  gemIndexBadge: { 
-    alignSelf: 'flex-start', 
-    backgroundColor: 'rgba(0,0,0,0.3)', 
-    paddingVertical: 4, 
-    paddingHorizontal: 12, 
-    borderRadius: 8,
-    marginTop: 4,
+  container: { flex: 1 },
+  header: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 16, paddingVertical: 14, paddingTop: Platform.OS === 'ios' ? 54 : 20,
+    borderBottomWidth: 1,
   },
-  gemIndexText: { fontSize: 14, fontWeight: '800', letterSpacing: 0.5 },
-  headerTitle: { color: '#fff', fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
-  barCostBadge: {},
-  barCostText: { fontSize: 12, fontWeight: '600' },
-  form: { flex: 1 },
-  formInner: { padding: 20, gap: 16, paddingBottom: 40 },
-  warningBanner: { backgroundColor: 'rgba(239,68,68,0.15)', borderRadius: 10, padding: 12, borderWidth: 1 },
-  warningText: { fontSize: 13 },
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600' },
+  cancelBtn: { width: 60 },
+  cancelText: { fontSize: 15 },
+  headerCenter: { alignItems: 'center', gap: 4 },
+  headerTitle: { fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
+  gemBadge: {
+    paddingHorizontal: 10, paddingVertical: 3, borderRadius: 20, borderWidth: 1,
+  },
+  gemBadgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  scroll: { flex: 1 },
+  content: { padding: 16, gap: 4 },
+  hintBox: { borderRadius: 10, borderWidth: 1, padding: 12, marginBottom: 8 },
+  hintText: { fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  fieldGroup: { marginBottom: 20 },
+  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  label: { fontSize: 13, fontWeight: '600', letterSpacing: 0.3 },
+  counter: { fontSize: 11, fontWeight: '500' },
   input: {
-    borderRadius: 12,
-    paddingHorizontal: 16, paddingVertical: 14,
-    fontSize: 15, borderWidth: 1,
+    borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10,
+    fontSize: 15, fontWeight: '500',
   },
-  textArea: { minHeight: 80, textAlignVertical: 'top' },
   textAreaSmall: { minHeight: 90, textAlignVertical: 'top' },
-  charCounter: { fontSize: 11, textAlign: 'right', marginTop: 2 },
-  freqRow: { flexDirection: 'row', gap: 10 },
-  freqBtn: {
-    flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
-    borderWidth: 1,
+  textArea: { minHeight: 80, textAlignVertical: 'top' },
+  helper: { fontSize: 11, marginTop: 5 },
+  // Calendar
+  dateBtn: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10,
   },
-  freqBtnWide: {
-    paddingVertical: 12, borderRadius: 10, alignItems: 'center',
-    borderWidth: 1,
-    marginTop: 8,
+  dateBtnText: { fontSize: 15, fontWeight: '500' },
+  dateBtnChevron: { fontSize: 12 },
+  calendarBox: { borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 8 },
+  calendarHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  calNavBtn: { padding: 6 },
+  calNavText: { fontSize: 22, fontWeight: '700', lineHeight: 24 },
+  calMonthLabel: { fontSize: 14, fontWeight: '700' },
+  calDayHeader: { flexDirection: 'row', marginBottom: 4 },
+  calDayLabel: { flex: 1, textAlign: 'center', fontSize: 10, fontWeight: '600' },
+  calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  calCell: { width: '14.28%', aspectRatio: 1, justifyContent: 'center', alignItems: 'center', borderRadius: 100 },
+  calCellText: { fontSize: 12, fontWeight: '500' },
+  dowRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, padding: 8, paddingHorizontal: 12 },
+  dowLabel: { fontSize: 12, fontWeight: '500' },
+  dowValue: { fontSize: 13, fontWeight: '700' },
+  // Time
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  timePicker: {
+    flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 10,
+    paddingHorizontal: 4, paddingVertical: 4, gap: 6,
   },
-  freqText: { fontSize: 13, fontWeight: '600' },
-  dayRow: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
-  dayBtn: {
-    flex: 1, minWidth: 40, paddingVertical: 10, borderRadius: 8, alignItems: 'center',
-    borderWidth: 1,
+  timeBtn: { padding: 6 },
+  timeBtnText: { fontSize: 12, fontWeight: '700' },
+  timeValue: { fontSize: 22, fontWeight: '700', width: 38, textAlign: 'center' },
+  timeColon: { fontSize: 22, fontWeight: '700' },
+  // Frequency
+  toggle: {
+    width: 40, height: 22, borderRadius: 11, justifyContent: 'center',
+    paddingHorizontal: 0,
   },
-  dayText: { fontSize: 11, fontWeight: '700' },
-  dayHint: { fontSize: 11, marginTop: 4 },
-  saveBtn: { borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
-  saveBtnText: { color: '#000', fontWeight: '800', fontSize: 15 },
+  toggleThumb: {
+    width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.2, shadowRadius: 2,
+  },
+  freqGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  freqChip: {
+    paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, borderWidth: 1,
+    minWidth: '22%', alignItems: 'center',
+  },
+  freqChipText: { fontSize: 12, fontWeight: '700' },
+  freqChipSub: { fontSize: 9, marginTop: 1 },
+  customIntervalRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+  intervalInput: {
+    borderWidth: 1.5, borderRadius: 8, width: 64, paddingHorizontal: 10, paddingVertical: 7,
+    fontSize: 16, fontWeight: '700', textAlign: 'center',
+  },
+  // Alarm
+  webNote: { borderRadius: 8, borderWidth: 1, padding: 10, marginBottom: 8 },
+  webNoteText: { fontSize: 12, lineHeight: 16 },
+  soundBtn: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10,
+  },
+  soundBtnText: { fontSize: 14, fontWeight: '500' },
+  soundChevron: { fontSize: 12 },
+  soundList: { borderWidth: 1, borderRadius: 10, marginTop: 4, overflow: 'hidden' },
+  soundOption: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingHorizontal: 14, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  soundOptionText: { fontSize: 13, fontWeight: '500' },
+  // Submit
+  proceedBtn: {
+    borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 8,
+  },
+  proceedBtnText: { fontSize: 16, fontWeight: '800', letterSpacing: 0.5 },
+  barWarning: { fontSize: 12, textAlign: 'center', marginTop: 8 },
 });

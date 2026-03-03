@@ -14,6 +14,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="gem/[gemId]" />
         <Stack.Screen name="gem/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="gem/review" options={{ presentation: 'modal' }} />
         <Stack.Screen name="house/[houseId]/report" />
       </Stack>
     </AppProvider>

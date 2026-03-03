@@ -9,8 +9,13 @@ export interface Gem {
   description: string; status: 'draft' | 'active' | 'stopped';
   amount: number; frequency: 'daily' | 'weekly' | 'monthly' | 'select_days';
   frequency_details: string;
-  start_date: string; notes: string; legacy_balance: number;
+  start_date: string; start_time: string; notes: string; legacy_balance: number;
   committed_at: number | null; created_at: number; updated_at: number;
+  is_frequency_on: number;
+  frequency_type: string;
+  custom_interval_days: number;
+  is_alarm_on: number;
+  alarm_sound_index: number;
 }
 export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; created_at: number; }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
@@ -86,6 +91,15 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try {
     await db.execAsync(`ALTER TABLE houses ADD COLUMN description TEXT NOT NULL DEFAULT ''`);
   } catch { /* Column already exists — safe to ignore */ }
+  // Schema migration: advanced gem fields
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN start_time TEXT NOT NULL DEFAULT '09:00'`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN is_frequency_on INTEGER NOT NULL DEFAULT 1`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN frequency_type TEXT NOT NULL DEFAULT 'month'`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN custom_interval_days INTEGER NOT NULL DEFAULT 14`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN is_alarm_on INTEGER NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN alarm_sound_index INTEGER NOT NULL DEFAULT 1`); } catch {}
+  // One-time migration: move all draft gems to active (clean system)
+  try { await db.execAsync(`UPDATE gems SET status='active', committed_at=COALESCE(committed_at, created_at) WHERE status='draft'`); } catch {}
 }
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
@@ -172,6 +186,33 @@ export async function getSmallestGemIndex(house_id: number): Promise<number> {
   return -1;
 }
 
+export async function createActiveGem(
+  house_id: number, gemIndex: number, name: string, description: string,
+  amount: number, startDate: string, startTime: string,
+  isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
+  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string
+): Promise<{ gem: Gem | null; error?: string }> {
+  const db = await getDB();
+  const wallet = await getWallet();
+  if (wallet.balance < 1) return { gem: null, error: 'Not enough Bars. Purchase more in Wallet.' };
+  const legacyFreq = frequencyType === 'day' ? 'daily' : frequencyType === 'week' ? 'weekly' : 'monthly';
+  await updateWallet(wallet.balance - 1, wallet.reserved);
+  const now = Date.now();
+  const result = await db.runAsync(
+    `INSERT INTO gems (house_id, gem_index, name, description, status, amount,
+     frequency, frequency_details, start_date, start_time, notes, legacy_balance, committed_at, created_at, updated_at,
+     is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index)
+     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [house_id, gemIndex, name, description, amount, legacyFreq, frequencyDetails,
+     startDate, startTime, notes, now, now, now,
+     isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex]
+  );
+  const gem = await getGem(result.lastInsertRowId);
+  await addAudit(result.lastInsertRowId, 'created', `Created Active: ${name} | Freq: ${frequencyType} | Alarm: ${isAlarmOn ? 'on' : 'off'}`);
+  await signDB();
+  return { gem };
+}
+
 export async function createDraftGem(
   house_id: number, name: string, description: string,
   amount: number, frequency: 'daily' | 'weekly' | 'monthly' | 'select_days',
@@ -222,19 +263,23 @@ export async function cancelDraftGem(id: number): Promise<void> {
 
 export async function editGem(
   id: number, name: string, description: string,
-  amount: number, frequency: 'daily' | 'weekly' | 'monthly' | 'select_days',
-  frequency_details: string, start_date: string, notes: string
+  amount: number, startDate: string, startTime: string,
+  isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
+  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string
 ): Promise<{ success: boolean; error?: string }> {
   const wallet = await getWallet();
   if (wallet.balance < 1) return { success: false, error: 'Not enough Bars to edit.' };
+  const legacyFreq = frequencyType === 'day' ? 'daily' : frequencyType === 'week' ? 'weekly' : 'monthly';
   const db = await getDB();
   const now = Date.now();
   await db.runAsync(
-    `UPDATE gems SET name=?, description=?, amount=?, frequency=?, frequency_details=?, start_date=?, notes=?, updated_at=? WHERE id=?`,
-    [name, description, amount, frequency, frequency_details, start_date, notes, now, id]
+    `UPDATE gems SET name=?, description=?, amount=?, frequency=?, frequency_details=?, start_date=?, start_time=?,
+     is_frequency_on=?, frequency_type=?, custom_interval_days=?, is_alarm_on=?, alarm_sound_index=?, notes=?, updated_at=? WHERE id=?`,
+    [name, description, amount, legacyFreq, frequencyDetails, startDate, startTime,
+     isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex, notes, now, id]
   );
   await updateWallet(wallet.balance - 1, wallet.reserved);
-  await addAudit(id, 'edited', `Name: ${name}, Amount: ₹${amount}`);
+  await addAudit(id, 'edited', `Name: ${name}, Amount: ₹${amount}, Freq: ${frequencyType}`);
   await signDB();
   return { success: true };
 }
@@ -450,11 +495,15 @@ export async function importAllData(data: any): Promise<void> {
   // Restore gems
   for (const row of (data.gems || [])) {
     await db.runAsync(
-      `INSERT INTO gems (id, house_id, gem_index, name, description, status, amount, frequency, frequency_details, start_date, notes, legacy_balance, committed_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO gems (id, house_id, gem_index, name, description, status, amount, frequency, frequency_details,
+       start_date, start_time, notes, legacy_balance, committed_at, created_at, updated_at,
+       is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [row.id, row.house_id, row.gem_index, row.name, row.description, row.status,
-       row.amount, row.frequency, row.frequency_details || '', row.start_date, row.notes, row.legacy_balance,
-       row.committed_at, row.created_at, row.updated_at]
+       row.amount, row.frequency, row.frequency_details || '', row.start_date, row.start_time || '09:00',
+       row.notes, row.legacy_balance, row.committed_at, row.created_at, row.updated_at,
+       row.is_frequency_on ?? 1, row.frequency_type || 'month', row.custom_interval_days ?? 14,
+       row.is_alarm_on ?? 0, row.alarm_sound_index ?? 1]
     );
   }
   // Restore logs

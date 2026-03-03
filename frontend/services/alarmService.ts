@@ -1,0 +1,129 @@
+import { Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import * as Notifications from 'expo-notifications';
+import { ALARM_SOUNDS } from '../constants/FrequencyTypes';
+import { freqDescription } from '../constants/FrequencyTypes';
+import type { FrequencyType } from '../constants/FrequencyTypes';
+
+// ── Sound Playback ─────────────────────────────────────────────────────────────
+
+function playWebTone(freq: number, duration: number, startOffset = 0): void {
+  try {
+    const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = freq;
+    osc.type = 'sine';
+    const start = ctx.currentTime + startOffset;
+    gain.gain.setValueAtTime(0.0, start);
+    gain.gain.linearRampToValueAtTime(0.3, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + duration / 1000);
+    osc.start(start);
+    osc.stop(start + duration / 1000 + 0.05);
+  } catch { /* AudioContext not available */ }
+}
+
+export async function previewAlarmSound(soundIndex: number): Promise<void> {
+  const sound = ALARM_SOUNDS.find(s => s.id === soundIndex);
+  if (!sound) return;
+
+  if (Platform.OS === 'web') {
+    if (sound.type === 'single') {
+      playWebTone(sound.freq, 200);
+    } else {
+      playWebTone(sound.freq, 150, 0);
+      playWebTone(sound.freq, 150, 0.2);
+    }
+  } else {
+    // Native: use haptics as tactile substitute
+    const style = sound.type === 'single'
+      ? Haptics.ImpactFeedbackStyle.Medium
+      : Haptics.ImpactFeedbackStyle.Heavy;
+    await Haptics.impactAsync(style);
+    if (sound.type === 'double') {
+      await new Promise(r => setTimeout(r, 150));
+      await Haptics.impactAsync(style);
+    }
+  }
+}
+
+export function getAlarmSoundName(soundIndex: number): string {
+  return ALARM_SOUNDS.find(s => s.id === soundIndex)?.name ?? `Sound ${soundIndex}`;
+}
+
+// ── Notification Scheduling ────────────────────────────────────────────────────
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
+export async function requestNotificationPermission(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  const { status } = await Notifications.requestPermissionsAsync();
+  return status === 'granted';
+}
+
+export async function scheduleGemAlarm(params: {
+  gemId: number;
+  gemName: string;
+  startDate: string;
+  startTime: string;
+  frequencyType: FrequencyType;
+  customIntervalDays: number;
+  soundIndex: number;
+}): Promise<string | null> {
+  if (Platform.OS === 'web') return null;
+
+  const { gemId, gemName, startDate, startTime, frequencyType, customIntervalDays, soundIndex } = params;
+  const hasPermission = await requestNotificationPermission();
+  if (!hasPermission) return null;
+
+  // Cancel any existing alarm for this gem first
+  await cancelGemAlarm(gemId);
+
+  const [year, month, day] = startDate.split('-').map(Number);
+  const [hours, minutes] = startTime.split(':').map(Number);
+  const triggerDate = new Date(year, month - 1, day, hours, minutes, 0);
+
+  if (triggerDate.getTime() <= Date.now()) return null;
+
+  const freqLabel = freqDescription(frequencyType, customIntervalDays);
+  const soundName = getAlarmSoundName(soundIndex);
+
+  try {
+    const id = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `Gem Reminder: ${gemName}`,
+        body: `Scheduled: ${freqLabel} — Sound: ${soundName}`,
+        data: { gemId },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: triggerDate,
+      },
+    });
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+export async function cancelGemAlarm(gemId: number): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    for (const n of scheduled) {
+      if (n.content.data?.gemId === gemId) {
+        await Notifications.cancelScheduledNotificationAsync(n.identifier);
+      }
+    }
+  } catch { /* silent */ }
+}

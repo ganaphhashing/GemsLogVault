@@ -1,0 +1,254 @@
+import React, { useState } from 'react';
+import {
+  View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { createActiveGem, editGem } from '../../services/database';
+import { useApp } from '../../store/AppContext';
+import { useThemeColors } from '../../hooks/useThemeColors';
+import { freqDescription, ALARM_SOUNDS } from '../../constants/FrequencyTypes';
+import { scheduleGemAlarm, cancelGemAlarm } from '../../services/alarmService';
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+function formatDate(dateStr: string): string {
+  const d = new Date(dateStr + 'T12:00:00');
+  return `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
+function formatAmount(amt: number): string {
+  return `₹${amt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+export default function ReviewScreen() {
+  const router = useRouter();
+  const { pendingGemData, setPendingGemData, refreshWallet, refreshGems, wallet } = useApp();
+  const colors = useThemeColors();
+  const [busy, setBusy] = useState(false);
+
+  if (!pendingGemData) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.bg.base, justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: colors.text.tertiary }}>No pending gem data. Please go back.</Text>
+        <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 16 }}>
+          <Text style={{ color: colors.accent }}>← Go Back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const {
+    houseId, gemIndex, isEdit, gemId, name, description, amount,
+    startDate, startTime, isFrequencyOn, frequencyType, frequencyDetails,
+    customIntervalDays, isAlarmOn, alarmSoundIndex, notes,
+  } = pendingGemData;
+
+  const freqLabel = isFrequencyOn ? freqDescription(frequencyType, customIntervalDays) : 'Frequency Off';
+  const soundName = ALARM_SOUNDS.find(s => s.id === alarmSoundIndex)?.name ?? `Sound ${alarmSoundIndex}`;
+  const alarmLabel = isAlarmOn ? soundName : 'Alarm Off';
+
+  const handleConfirm = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+      let newGemId: number | null = null;
+
+      if (isEdit && gemId) {
+        const result = await editGem(
+          gemId, name, description, amount, startDate, startTime,
+          isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
+          customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes
+        );
+        if (!result.success) {
+          if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          alert(result.error || 'Failed to save gem.');
+          setBusy(false);
+          return;
+        }
+        newGemId = gemId;
+      } else {
+        const result = await createActiveGem(
+          houseId, gemIndex, name, description, amount, startDate, startTime,
+          isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
+          customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes
+        );
+        if (!result.gem) {
+          if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          alert(result.error || 'Failed to create gem.');
+          setBusy(false);
+          return;
+        }
+        newGemId = result.gem.id;
+      }
+
+      // Schedule alarm if enabled
+      if (isAlarmOn && newGemId) {
+        await scheduleGemAlarm({
+          gemId: newGemId,
+          gemName: name,
+          startDate,
+          startTime,
+          frequencyType,
+          customIntervalDays,
+          soundIndex: alarmSoundIndex,
+        });
+      } else if (!isAlarmOn && newGemId) {
+        await cancelGemAlarm(newGemId);
+      }
+
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await refreshWallet();
+      await refreshGems(houseId);
+      setPendingGemData(null);
+
+      if (isEdit) {
+        router.back();
+        router.back();
+      } else {
+        router.dismissAll();
+      }
+    } catch (e: any) {
+      alert(e?.message || 'An error occurred.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.bg.base }]}>
+      {/* Header */}
+      <View style={[styles.header, { borderBottomColor: colors.border.base }]}>
+        <TouchableOpacity onPress={() => router.back()} testID="review-back-btn" style={styles.backBtn}>
+          <Text style={[styles.backText, { color: colors.accent }]}>← Back to Edit</Text>
+        </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: colors.text.primary }]}>Review Gem</Text>
+        <View style={{ width: 100 }} />
+      </View>
+
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        {/* Gem ID Badge */}
+        <View style={styles.badgeRow}>
+          <View style={[styles.gemBadge, { backgroundColor: colors.accent + '20', borderColor: colors.accent + '50' }]}>
+            <Text style={[styles.gemBadgeText, { color: colors.accent }]}>
+              Gem #{String(gemIndex).padStart(2, '0')}
+            </Text>
+          </View>
+          <View style={[styles.actionBadge, { backgroundColor: isEdit ? '#2196F320' : '#4CAF5020', borderColor: isEdit ? '#2196F350' : '#4CAF5050' }]}>
+            <Text style={[styles.actionBadgeText, { color: isEdit ? '#2196F3' : '#4CAF50' }]}>
+              {isEdit ? 'EDITING — 1 BAR' : 'NEW GEM — 1 BAR'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Gem Name */}
+        <Text style={[styles.gemName, { color: colors.text.primary }]}>{name}</Text>
+        {description ? (
+          <Text style={[styles.gemDesc, { color: colors.text.secondary }]}>{description}</Text>
+        ) : null}
+
+        {/* Details Grid */}
+        <View style={[styles.detailCard, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
+          <ReviewRow label="Amount" value={formatAmount(amount)} colors={colors} />
+          <ReviewRow label="Start Date" value={formatDate(startDate)} colors={colors} />
+          <ReviewRow label="Start Time" value={startTime} colors={colors} />
+          <ReviewRow label="Frequency" value={freqLabel} colors={colors} highlight={isFrequencyOn} />
+          <ReviewRow label="Alarm" value={alarmLabel} colors={colors} highlight={isAlarmOn} last />
+        </View>
+
+        {/* Notes */}
+        {notes ? (
+          <View style={[styles.notesCard, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
+            <Text style={[styles.notesLabel, { color: colors.text.tertiary }]}>Notes</Text>
+            <Text style={[styles.notesText, { color: colors.text.secondary }]}>{notes}</Text>
+          </View>
+        ) : null}
+
+        {/* Cost warning */}
+        <View style={[styles.costBox, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '40' }]}>
+          <Text style={[styles.costBoxText, { color: colors.text.secondary }]}>
+            This action will deduct <Text style={{ color: colors.accent, fontWeight: '800' }}>1 Bar</Text> from your wallet.
+            Current balance: <Text style={{ color: colors.accent, fontWeight: '700' }}>{wallet.balance} Bars</Text>
+          </Text>
+        </View>
+
+        {/* Action Buttons */}
+        <TouchableOpacity
+          testID="confirm-create-gem-btn"
+          style={[styles.confirmBtn, { backgroundColor: colors.accent, opacity: busy ? 0.7 : 1 }]}
+          onPress={handleConfirm}
+          disabled={busy}
+        >
+          <Text style={styles.confirmBtnText}>
+            {busy ? 'Processing...' : isEdit ? `Confirm & Save Gem (1 Bar)` : `Confirm & Create Gem (1 Bar)`}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          testID="review-back-edit-btn"
+          style={[styles.backEditBtn, { borderColor: colors.border.base }]}
+          onPress={() => router.back()}
+          disabled={busy}
+        >
+          <Text style={[styles.backEditBtnText, { color: colors.text.secondary }]}>← Back to Edit</Text>
+        </TouchableOpacity>
+
+        <View style={{ height: 40 }} />
+      </ScrollView>
+    </View>
+  );
+}
+
+function ReviewRow({ label, value, colors, highlight = false, last = false }: {
+  label: string; value: string; colors: any; highlight?: boolean; last?: boolean;
+}) {
+  return (
+    <View style={[styles.reviewRow, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border.base }]}>
+      <Text style={[styles.reviewLabel, { color: colors.text.tertiary }]}>{label}</Text>
+      <Text style={[styles.reviewValue, { color: highlight ? colors.accent : colors.text.primary }]}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 16, paddingVertical: 14, paddingTop: Platform.OS === 'ios' ? 54 : 20,
+    borderBottomWidth: 1,
+  },
+  backBtn: {},
+  backText: { fontSize: 14, fontWeight: '600' },
+  headerTitle: { fontSize: 17, fontWeight: '700' },
+  scroll: { flex: 1 },
+  content: { padding: 20, gap: 12 },
+  badgeRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  gemBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1 },
+  gemBadgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  actionBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1 },
+  actionBadgeText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  gemName: { fontSize: 22, fontWeight: '800', letterSpacing: 0.3, marginTop: 4 },
+  gemDesc: { fontSize: 14, lineHeight: 20, marginBottom: 4 },
+  detailCard: {
+    borderRadius: 14, borderWidth: 1, overflow: 'hidden',
+  },
+  reviewRow: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingHorizontal: 16, paddingVertical: 13,
+  },
+  reviewLabel: { fontSize: 13, fontWeight: '500' },
+  reviewValue: { fontSize: 14, fontWeight: '700', maxWidth: '60%', textAlign: 'right' },
+  notesCard: { borderRadius: 14, borderWidth: 1, padding: 14 },
+  notesLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4, letterSpacing: 0.5 },
+  notesText: { fontSize: 14, lineHeight: 20 },
+  costBox: { borderRadius: 10, borderWidth: 1, padding: 12 },
+  costBoxText: { fontSize: 13, lineHeight: 18 },
+  confirmBtn: { borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
+  confirmBtnText: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 0.5 },
+  backEditBtn: {
+    borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1,
+  },
+  backEditBtnText: { fontSize: 15, fontWeight: '600' },
+});

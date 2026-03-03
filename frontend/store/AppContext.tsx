@@ -3,6 +3,26 @@ import {
   getWallet, updateWallet, getHouses, createHouse, updateHouse, deleteHouse,
   getGems, performFIFOPurge, verifyDB, Wallet, House, Gem
 } from '../services/database';
+import type { FrequencyType } from '../constants/FrequencyTypes';
+
+export interface PendingGemData {
+  houseId: number;
+  gemIndex: number;
+  isEdit: boolean;
+  gemId?: number;
+  name: string;
+  description: string;
+  amount: number;
+  startDate: string;
+  startTime: string;
+  isFrequencyOn: boolean;
+  frequencyType: FrequencyType;
+  frequencyDetails: string;
+  customIntervalDays: number;
+  isAlarmOn: boolean;
+  alarmSoundIndex: number;
+  notes: string;
+}
 
 interface AppState {
   wallet: Wallet;
@@ -11,6 +31,7 @@ interface AppState {
   selectedHouseId: number | null;
   dbIntegrity: boolean;
   loading: boolean;
+  pendingGemData: PendingGemData | null;
 }
 
 interface AppActions {
@@ -22,6 +43,7 @@ interface AppActions {
   updateHouseAction: (id: number, name: string, theme: number, description?: string) => Promise<void>;
   deleteHouseAction: (id: number) => Promise<{ success: boolean; message: string }>;
   purchaseBars: (amount: 100 | 200) => Promise<{ success: boolean; message: string }>;
+  setPendingGemData: (data: PendingGemData | null) => void;
 }
 
 const AppContext = createContext<(AppState & AppActions) | null>(null);
@@ -33,6 +55,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [selectedHouseId, setSelectedHouseId] = useState<number | null>(null);
   const [dbIntegrity, setDbIntegrity] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [pendingGemData, setPendingGemData] = useState<PendingGemData | null>(null);
 
   const refreshWallet = useCallback(async () => {
     const w = await getWallet();
@@ -113,9 +136,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      wallet, houses, gems, selectedHouseId, dbIntegrity, loading,
+      wallet, houses, gems, selectedHouseId, dbIntegrity, loading, pendingGemData,
       refreshWallet, refreshHouses, refreshGems, setSelectedHouse,
       createHouseAction, updateHouseAction, deleteHouseAction, purchaseBars,
+      setPendingGemData,
     }}>
       {children}
     </AppContext.Provider>
