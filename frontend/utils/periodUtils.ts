@@ -15,14 +15,11 @@ export function format12hTime(timeStr?: string): string {
   return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
-/** "Mar 3, 2026, 10:30 PM" — includes year only when different from current year */
+/** "Mar 3, 2026, 10:30 PM" — always includes year */
 export function formatDateWith12h(dateStr: string, timeStr?: string): string {
   if (!dateStr) return '—';
   const d = new Date(dateStr + 'T00:00:00');
-  const isThisYear = d.getFullYear() === new Date().getFullYear();
-  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-  if (!isThisYear) opts.year = 'numeric';
-  const dateLabel = d.toLocaleDateString('en-IN', opts);
+  const dateLabel = d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
   if (!timeStr) return dateLabel;
   return `${dateLabel}, ${format12hTime(timeStr)}`;
 }

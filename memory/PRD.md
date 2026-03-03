@@ -141,7 +141,45 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
   - Multi-House PDF Export includes house descriptions with styled blockquote.
   - Note: Theme selection in Edit modal may be cut off in web preview but works on native.
 
-### Phase 7 — Management Features & Recurrence Engine (Completed & Verified — Mar 2026)
+### Phase 8 — Dashboard Sorting, Edit Mode, Audit Trail & Calendar Parity (Completed & Verified — Mar 2026)
+
+**DB Schema** (safe `ALTER TABLE` migrations, no data loss):
+- `gems.is_pinned INTEGER DEFAULT 0` — persists pin state
+- `gems.sort_order INTEGER DEFAULT 0` — persists custom drag order
+- `gems.edit_count INTEGER DEFAULT 0` — auto-increments on every `editGem()` call
+
+**Dashboard Sorting & Organisation:**
+- **Sort Button** (`sort-btn`) in house bar → opens modal with 8 options: Newest, Name, Gem #, Amount, Frequency, Status, Due Date, Custom Order
+- **Asc/Desc toggle** — direction arrow (↑/↓) shown on sort button
+- **Pinned gems always stay at top** regardless of active sort
+- **Edit Mode** (`gem-edit-mode-btn`) — activates ↑/↓ reorder arrows on each card; custom order saved to `sort_order` column
+- **Pin toggle** (bookmark icon, visible only in Edit Mode) — `updateGemPin()` persists immediately
+
+**Gem Card Refinements:**
+- **Checkbox Labels**: "Done" (green), "Missed" (red), "Mark Status" (gray) next to circular checkbox
+- **Checkbox on ALL gems** — including one-time (is_frequency_on=0)
+- **One-Time gem label**: "Due: Mar 3, 2026, 9:00 AM" (replaces "No Freq")
+- **12-hour time on ALL due dates**: "Due: Mar 1, 2026, 9:00 AM", "Next: Apr 1, 2026, 9:00 AM"
+- **House-Bar Pencil** (`house-pen-btn`, 1s hold) → Quick-Log Modal for today: gem chip picker + status (Done/Missed/Clear) + amount + notes → saves via `upsertGemLog()`
+
+**Gem Detail — Intent & Audit Trail:**
+- **Alarm row**: Sound name · Enabled/Off (e.g. "Single Beep – Low · Off")
+- Removed "Activated" row
+- **Last Edited**: formatted timestamp12h
+- **Edit Count**: integer, starts at 0
+- **Description/Notes** text now uses `Colors.text.primary` for full contrast
+
+**Calendar Entry Parity:**
+- **Status dots** on calendar days: green = completed, red = missed (with matching border)
+- **Tri-state status selector** in log modal: Clear / Done / Missed buttons (each with their colour)
+- Status persists to `log_status` column on `gem_logs`
+
+**PDF Export:**
+- All audit trail timestamps now formatted as "Mar 3, 2026, 10:30 PM" via `formatPdfDateTime()`
+
+**New Utilities:**
+- `periodUtils.ts` exports: `format12hTime`, `formatDateWith12h`, `formatTimestamp12h`
+- `getPeriodBounds()` handles `is_frequency_on=0` → returns `{ start: start_date, end: start_date }`
 - **Tri-State Circular Checkbox**: Replaces Log button. Long-press (1s) cycles ⚪→✅→❌→⚪ with haptic feedback. Writes `completed`/`missed` logs or deletes log for the period.
 - **Navigation Guard (Fixed)**: `longPressJustFired` useRef flag prevents outer card `onPress` from firing when long-press on checkbox fires. Resets 100ms after `pressOut` — handles all timing scenarios. Verified: all 3 cycle transitions stay at /(tabs) on web.
 - **Dynamic Due Indicators**: Replaces ACTIVE badge. Shows "Due: 1 Mar" (unmarked) or "Next: 1 Apr" (marked) based on calendar period.
