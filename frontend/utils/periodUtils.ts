@@ -3,11 +3,53 @@ import type { Gem } from '../services/database';
 
 function fmt(d: Date): string { return format(d, 'yyyy-MM-dd'); }
 
+// ── 12-hour time helpers ──────────────────────────────────────────────────────
+
+export function format12hTime(timeStr?: string): string {
+  if (!timeStr) return '';
+  const parts = timeStr.split(':');
+  const h = parseInt(parts[0] ?? '0', 10);
+  const m = parseInt(parts[1] ?? '0', 10);
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 || 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
+/** "Mar 3, 2026, 10:30 PM" — includes year only when different from current year */
+export function formatDateWith12h(dateStr: string, timeStr?: string): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr + 'T00:00:00');
+  const isThisYear = d.getFullYear() === new Date().getFullYear();
+  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
+  if (!isThisYear) opts.year = 'numeric';
+  const dateLabel = d.toLocaleDateString('en-IN', opts);
+  if (!timeStr) return dateLabel;
+  return `${dateLabel}, ${format12hTime(timeStr)}`;
+}
+
+/** Format a JS timestamp (ms) as "Mar 3, 2026, 10:30 PM" */
+export function formatTimestamp12h(ts: number): string {
+  const d = new Date(ts);
+  const dateLabel = d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
+  const h = d.getHours();
+  const m = d.getMinutes();
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 || 12;
+  return `${dateLabel}, ${hour12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
 /**
  * Returns the start and end dates of the current frequency period for a gem.
+ * For one-time gems (is_frequency_on=0), returns start_date as both bounds.
  * Based on "calendar period" rule (e.g. Mar 1–31 for monthly, Mon–Sun for weekly).
  */
 export function getPeriodBounds(gem: Gem, now?: Date): { start: string; end: string } {
+  // One-time gems: period is just the start_date
+  if (!gem.is_frequency_on) {
+    const date = gem.start_date || fmt(now ?? new Date());
+    return { start: date, end: date };
+  }
+
   const today = now ?? new Date();
   today.setHours(0, 0, 0, 0);
 

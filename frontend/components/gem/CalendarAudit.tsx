@@ -6,6 +6,7 @@ import {
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay } from 'date-fns';
 import { Colors } from '../../constants/Colors';
 import { getLogsForRange, getAudit, upsertGemLog, AuditEntry, GemLog } from '../../services/database';
+import { formatTimestamp12h } from '../../utils/periodUtils';
 
 interface Props {
   gemId: number;
@@ -14,6 +15,8 @@ interface Props {
   gemFrequencyDetails?: string;
   defaultAmount?: number;
 }
+
+type LogStatus = 'completed' | 'missed' | null;
 
 function padStart(n: number) { return String(n).padStart(2, '0'); }
 
@@ -26,6 +29,7 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
   const [modalVisible, setModalVisible] = useState(false);
   const [modalAmount, setModalAmount] = useState('');
   const [modalNotes, setModalNotes] = useState('');
+  const [modalStatus, setModalStatus] = useState<LogStatus>(null);
   const [showBulkFill, setShowBulkFill] = useState(false);
   const [bulkStartDate, setBulkStartDate] = useState('');
   const [bulkEndDate, setBulkEndDate] = useState('');
@@ -45,24 +49,29 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const logMap: Record<string, number> = {};
-  for (const l of logs) logMap[l.log_date] = l.amount;
+  const logMap: Record<string, { amount: number; status: string }> = {};
+  for (const l of logs) logMap[l.log_date] = { amount: l.amount, status: l.log_status ?? 'completed' };
 
   const days = eachDayOfInterval({ start: startOfMonth(currentMonth), end: endOfMonth(currentMonth) });
-  const firstDow = getDay(days[0]); // 0=Sun
+  const firstDow = getDay(days[0]);
 
   const openDay = (date: string) => {
     const existing = logs.find(l => l.log_date === date);
     setSelectedDate(date);
-    setModalAmount(existing ? String(existing.amount) : '');
+    setModalAmount(existing ? String(existing.amount) : (defaultAmount ? String(defaultAmount) : ''));
     setModalNotes(existing?.notes ?? '');
+    setModalStatus((existing?.log_status as LogStatus) ?? null);
     setModalVisible(true);
   };
+
+  // Expose openDay for external use (pencil button from dashboard)
+  (CalendarAudit as any)._openDay = openDay;
 
   const saveLog = async () => {
     if (!selectedDate) return;
     const amount = parseFloat(modalAmount) || 0;
-    await upsertGemLog(gemId, selectedDate, amount, modalNotes);
+    const status = modalStatus ?? 'completed';
+    await upsertGemLog(gemId, selectedDate, amount, modalNotes, status);
     setModalVisible(false);
     loadData();
   };
@@ -89,10 +98,9 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
         : null;
       for (const day of days) {
         const dateStr = format(day, 'yyyy-MM-dd');
-        // For select_days, skip days not in schedule
         if (scheduledDayNums && !scheduledDayNums.includes(day.getDay())) continue;
         if (!loggedDates.has(dateStr)) {
-          await upsertGemLog(gemId, dateStr, amount, 'Bulk fill');
+          await upsertGemLog(gemId, dateStr, amount, 'Bulk fill', 'completed');
           filled++;
         }
       }
@@ -106,8 +114,12 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
 
   const prevMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
   const nextMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
-
   const isToday = (d: Date) => format(d, 'yyyy-MM-dd') === format(today, 'yyyy-MM-dd');
+
+  const STATUS_COLOR: Record<string, string> = {
+    completed: '#22C55E',
+    missed: '#EF4444',
+  };
 
   return (
     <View style={styles.container} testID="calendar-audit">
@@ -150,8 +162,8 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
         ))}
         {days.map(d => {
           const dateStr = format(d, 'yyyy-MM-dd');
-          const hasLog = logMap[dateStr] !== undefined;
-          const amt = logMap[dateStr];
+          const entry = logMap[dateStr];
+          const statusColor = entry ? STATUS_COLOR[entry.status] : undefined;
           return (
             <TouchableOpacity
               key={dateStr}
@@ -159,21 +171,32 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
               style={[
                 styles.dayCell,
                 isToday(d) && styles.todayCell,
-                hasLog && { borderColor: accent, borderWidth: 1.5 },
+                entry && { borderColor: statusColor, borderWidth: 1.5 },
               ]}
               onPress={() => openDay(dateStr)}
             >
               <Text style={[styles.dayNum, isToday(d) && { color: accent }]}>
                 {d.getDate()}
               </Text>
-              {hasLog && (
-                <Text style={[styles.dayAmt, { color: accent }]} numberOfLines={1}>
-                  ₹{amt >= 1000 ? `${(amt / 1000).toFixed(1)}k` : amt}
+              {entry && (
+                <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+              )}
+              {entry && entry.amount > 0 && (
+                <Text style={[styles.dayAmt, { color: statusColor ?? accent }]} numberOfLines={1}>
+                  ₹{entry.amount >= 1000 ? `${(entry.amount / 1000).toFixed(1)}k` : entry.amount}
                 </Text>
               )}
             </TouchableOpacity>
           );
         })}
+      </View>
+
+      {/* Legend */}
+      <View style={styles.legendRow}>
+        <View style={[styles.legendDot, { backgroundColor: '#22C55E' }]} />
+        <Text style={styles.legendText}>Done</Text>
+        <View style={[styles.legendDot, { backgroundColor: '#EF4444', marginLeft: 12 }]} />
+        <Text style={styles.legendText}>Missed</Text>
       </View>
 
       {/* Audit Log */}
@@ -189,7 +212,7 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
               <Text style={styles.auditDetails}>{entry.details}</Text>
             </View>
             <Text style={styles.auditTime}>
-              {new Date(entry.timestamp).toLocaleDateString('en-IN')}
+              {formatTimestamp12h(entry.timestamp)}
             </Text>
           </View>
         ))
@@ -202,45 +225,15 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
             <View style={styles.modalBox}>
               <Text style={styles.modalTitle}>Bulk Fill</Text>
               <Text style={styles.bulkDesc}>Fill all unlogged days in range with the specified amount.</Text>
-              <TextInput
-                testID="bulk-start-input"
-                style={styles.input}
-                placeholder="Start Date (YYYY-MM-DD)"
-                placeholderTextColor={Colors.text.tertiary}
-                value={bulkStartDate}
-                onChangeText={setBulkStartDate}
-              />
-              <TextInput
-                testID="bulk-end-input"
-                style={styles.input}
-                placeholder="End Date (YYYY-MM-DD)"
-                placeholderTextColor={Colors.text.tertiary}
-                value={bulkEndDate}
-                onChangeText={setBulkEndDate}
-              />
-              <TextInput
-                testID="bulk-amount-input"
-                style={styles.input}
-                placeholder="Amount per day (₹)"
-                placeholderTextColor={Colors.text.tertiary}
-                value={bulkAmount}
-                onChangeText={setBulkAmount}
-                keyboardType="numeric"
-              />
+              <TextInput testID="bulk-start-input" style={styles.input} placeholder="Start Date (YYYY-MM-DD)" placeholderTextColor="#666" value={bulkStartDate} onChangeText={setBulkStartDate} />
+              <TextInput testID="bulk-end-input" style={styles.input} placeholder="End Date (YYYY-MM-DD)" placeholderTextColor="#666" value={bulkEndDate} onChangeText={setBulkEndDate} />
+              <TextInput testID="bulk-amount-input" style={styles.input} placeholder="Amount per day (₹)" placeholderTextColor="#666" value={bulkAmount} onChangeText={setBulkAmount} keyboardType="numeric" />
               <View style={styles.modalBtns}>
                 <TouchableOpacity testID="cancel-bulk-btn" style={styles.cancelBtn} onPress={() => setShowBulkFill(false)}>
                   <Text style={styles.cancelBtnText}>Cancel</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
-                  testID="confirm-bulk-btn"
-                  style={[styles.saveBtn, { backgroundColor: accent }]}
-                  onPress={handleBulkFill}
-                  disabled={bulkFilling}
-                >
-                  {bulkFilling
-                    ? <ActivityIndicator color="#000" />
-                    : <Text style={styles.saveBtnText}>Fill</Text>
-                  }
+                <TouchableOpacity testID="confirm-bulk-btn" style={[styles.saveBtn, { backgroundColor: accent }]} onPress={handleBulkFill} disabled={bulkFilling}>
+                  {bulkFilling ? <ActivityIndicator color="#000" /> : <Text style={styles.saveBtnText}>Fill</Text>}
                 </TouchableOpacity>
               </View>
             </View>
@@ -248,17 +241,44 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Log Modal */}
+      {/* Log Modal with Tri-State Status */}
       <Modal visible={modalVisible} transparent animationType="slide">
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={styles.modalBg}>
             <View style={styles.modalBox}>
               <Text style={styles.modalTitle}>{selectedDate}</Text>
+
+              {/* Tri-State Status Selector */}
+              <Text style={styles.statusLabel}>Status</Text>
+              <View style={styles.statusRow} testID="log-status-row">
+                <TouchableOpacity
+                  testID="status-clear-btn"
+                  style={[styles.statusBtn, modalStatus === null && styles.statusBtnActive, modalStatus === null && { borderColor: '#888' }]}
+                  onPress={() => setModalStatus(null)}
+                >
+                  <Text style={[styles.statusBtnText, { color: modalStatus === null ? '#fff' : '#888' }]}>Clear</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID="status-done-btn"
+                  style={[styles.statusBtn, modalStatus === 'completed' && styles.statusBtnActive, { borderColor: '#22C55E' }, modalStatus === 'completed' && { backgroundColor: '#22C55E20' }]}
+                  onPress={() => setModalStatus('completed')}
+                >
+                  <Text style={[styles.statusBtnText, { color: '#22C55E' }]}>Done</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID="status-missed-btn"
+                  style={[styles.statusBtn, modalStatus === 'missed' && styles.statusBtnActive, { borderColor: '#EF4444' }, modalStatus === 'missed' && { backgroundColor: '#EF444420' }]}
+                  onPress={() => setModalStatus('missed')}
+                >
+                  <Text style={[styles.statusBtnText, { color: '#EF4444' }]}>Missed</Text>
+                </TouchableOpacity>
+              </View>
+
               <TextInput
                 testID="log-amount-input"
                 style={styles.input}
                 placeholder="Amount (₹)"
-                placeholderTextColor={Colors.text.tertiary}
+                placeholderTextColor="#666"
                 value={modalAmount}
                 onChangeText={setModalAmount}
                 keyboardType="numeric"
@@ -267,7 +287,7 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
                 testID="log-notes-input"
                 style={styles.input}
                 placeholder="Notes (optional)"
-                placeholderTextColor={Colors.text.tertiary}
+                placeholderTextColor="#666"
                 value={modalNotes}
                 onChangeText={setModalNotes}
               />
@@ -302,7 +322,11 @@ const styles = StyleSheet.create({
   },
   todayCell: { backgroundColor: 'rgba(255,255,255,0.08)' },
   dayNum: { color: Colors.text.secondary, fontSize: 12, fontWeight: '500' },
-  dayAmt: { fontSize: 8, fontWeight: '700', marginTop: 1 },
+  statusDot: { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
+  dayAmt: { fontSize: 7, fontWeight: '700', marginTop: 1 },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendText: { color: Colors.text.tertiary, fontSize: 11 },
   auditTitle: { color: Colors.text.secondary, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, marginTop: 8 },
   emptyText: { color: Colors.text.tertiary, fontSize: 13 },
   auditRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Colors.border.subtle },
@@ -314,6 +338,11 @@ const styles = StyleSheet.create({
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
   modalBox: { backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 12 },
   modalTitle: { color: Colors.text.primary, fontSize: 16, fontWeight: '700' },
+  statusLabel: { color: Colors.text.secondary, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8 },
+  statusRow: { flexDirection: 'row', gap: 8 },
+  statusBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1.5, borderColor: '#444' },
+  statusBtnActive: { borderWidth: 2 },
+  statusBtnText: { fontSize: 13, fontWeight: '700' },
   input: {
     backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10,
     paddingHorizontal: 14, paddingVertical: 12, color: '#fff',
@@ -324,9 +353,7 @@ const styles = StyleSheet.create({
   cancelBtnText: { color: Colors.text.secondary, fontWeight: '600' },
   saveBtn: { flex: 1, borderRadius: 10, paddingVertical: 13, alignItems: 'center' },
   saveBtnText: { color: '#000', fontWeight: '700' },
-  bulkBtn: {
-    borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5,
-  },
+  bulkBtn: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
   bulkBtnText: { fontSize: 11, fontWeight: '700' },
   bulkDesc: { color: Colors.text.tertiary, fontSize: 12, lineHeight: 17, marginBottom: 4 },
 });

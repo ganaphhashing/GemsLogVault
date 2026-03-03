@@ -12,6 +12,16 @@ function formatGemFreq(g: { frequency: string; frequency_details?: string }): st
   return g.frequency.charAt(0).toUpperCase() + g.frequency.slice(1);
 }
 
+function formatPdfDateTime(tsOrStr: number | string): string {
+  const d = typeof tsOrStr === 'number' ? new Date(tsOrStr) : new Date(String(tsOrStr));
+  if (isNaN(d.getTime())) return String(tsOrStr);
+  const dateLabel = d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
+  const h = d.getHours(); const m = d.getMinutes();
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 || 12;
+  return `${dateLabel}, ${hour12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
 export async function exportAllHousesPDF(): Promise<{ success: boolean; message: string }> {
   try {
     const fp = await getDeviceFingerprint();
@@ -49,7 +59,7 @@ export async function exportAllHousesPDF(): Promise<{ success: boolean; message:
       const actRows = (await Promise.all(gems.map(async g => {
         const audits = await getAudit(g.id);
         return audits.slice(0, 3).map(a =>
-          `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>${a.action}</td><td>${a.details}</td><td>${new Date(a.timestamp).toLocaleDateString('en-IN')}</td></tr>`
+          `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>${a.action}</td><td>${a.details}</td><td>${formatPdfDateTime(a.timestamp)}</td></tr>`
         ).join('');
       }))).join('');
 

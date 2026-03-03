@@ -15,6 +15,9 @@ export interface Gem {
   custom_interval_days: number;
   is_alarm_on: number;
   alarm_sound_index: number;
+  is_pinned: number;
+  sort_order: number;
+  edit_count: number;
 }
 export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; log_status: string; created_at: number; }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
@@ -80,6 +83,7 @@ export async function createActiveGem(
     committed_at: Date.now(), created_at: Date.now(), updated_at: Date.now(),
     is_frequency_on: isFrequencyOn, frequency_type: frequencyType,
     custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
+    is_pinned: 0, sort_order: 0, edit_count: 0,
   };
   _gems.push(gem);
   _audit.push({ id: _nextAuditId++, gem_id: gem.id, action: 'created', details: `Created Active: ${name}`, timestamp: Date.now() });
@@ -96,6 +100,7 @@ export async function createDraftGem(house_id: number, name: string, description
     start_time: '09:00', notes, legacy_balance: 0, committed_at: null,
     created_at: Date.now(), updated_at: Date.now(),
     is_frequency_on: 1, frequency_type: 'month', custom_interval_days: 14, is_alarm_on: 0, alarm_sound_index: 1,
+    is_pinned: 0, sort_order: 0, edit_count: 0,
   };
   _gems.push(gem);
   return { gem };
@@ -124,11 +129,22 @@ export async function editGem(
       start_date: startDate, start_time: startTime, notes, updated_at: Date.now(),
       is_frequency_on: isFrequencyOn, frequency_type: frequencyType,
       custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
+      edit_count: (g.edit_count ?? 0) + 1,
     });
   }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
   _audit.push({ id: _nextAuditId++, gem_id: id, action: 'edited', details: `Name: ${name}, Amount: ₹${amount}`, timestamp: Date.now() });
   return { success: true };
+}
+export async function updateGemPin(id: number, isPinned: number): Promise<void> {
+  const g = _gems.find(g => g.id === id);
+  if (g) { g.is_pinned = isPinned; g.updated_at = Date.now(); }
+}
+export async function updateGemSortOrders(updates: { id: number; sortOrder: number }[]): Promise<void> {
+  for (const { id, sortOrder } of updates) {
+    const g = _gems.find(g => g.id === id);
+    if (g) g.sort_order = sortOrder;
+  }
 }
 export async function stopGem(id: number): Promise<void> {
   const g = _gems.find(g => g.id === id);

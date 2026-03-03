@@ -16,6 +16,9 @@ export interface Gem {
   custom_interval_days: number;
   is_alarm_on: number;
   alarm_sound_index: number;
+  is_pinned: number;
+  sort_order: number;
+  edit_count: number;
 }
 export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; log_status: string; created_at: number; }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
@@ -102,6 +105,10 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try { await db.execAsync(`UPDATE gems SET status='active', committed_at=COALESCE(committed_at, created_at) WHERE status='draft'`); } catch {}
   // Schema migration: log_status for tri-state checkbox
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN log_status TEXT NOT NULL DEFAULT 'completed'`); } catch {}
+  // Schema migration: pinning, sort order, edit tracking
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN edit_count INTEGER NOT NULL DEFAULT 0`); } catch {}
 }
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
@@ -276,7 +283,8 @@ export async function editGem(
   const now = Date.now();
   await db.runAsync(
     `UPDATE gems SET name=?, description=?, amount=?, frequency=?, frequency_details=?, start_date=?, start_time=?,
-     is_frequency_on=?, frequency_type=?, custom_interval_days=?, is_alarm_on=?, alarm_sound_index=?, notes=?, updated_at=? WHERE id=?`,
+     is_frequency_on=?, frequency_type=?, custom_interval_days=?, is_alarm_on=?, alarm_sound_index=?, notes=?, updated_at=?,
+     edit_count = edit_count + 1 WHERE id=?`,
     [name, description, amount, legacyFreq, frequencyDetails, startDate, startTime,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex, notes, now, id]
   );
@@ -284,6 +292,20 @@ export async function editGem(
   await addAudit(id, 'edited', `Name: ${name}, Amount: ₹${amount}, Freq: ${frequencyType}`);
   await signDB();
   return { success: true };
+}
+
+export async function updateGemPin(id: number, isPinned: number): Promise<void> {
+  const db = await getDB();
+  await db.runAsync(`UPDATE gems SET is_pinned = ?, updated_at = ? WHERE id = ?`, [isPinned, Date.now(), id]);
+  await signDB();
+}
+
+export async function updateGemSortOrders(updates: { id: number; sortOrder: number }[]): Promise<void> {
+  const db = await getDB();
+  for (const { id, sortOrder } of updates) {
+    await db.runAsync(`UPDATE gems SET sort_order = ? WHERE id = ?`, [sortOrder, id]);
+  }
+  await signDB();
 }
 
 export async function stopGem(id: number): Promise<void> {

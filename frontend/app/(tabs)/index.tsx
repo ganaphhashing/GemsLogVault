@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList, ScrollView, Modal,
   TextInput, KeyboardAvoidingView, Platform, ActivityIndicator,
@@ -15,32 +15,47 @@ import BarMeter from '../../components/ui/BarMeter';
 import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates } from '../../services/database';
+import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
-import { getPeriodBounds, getNextPeriodStart, getDueSinceLabel, getNextDueLabel } from '../../utils/periodUtils';
+import { getPeriodBounds, getNextPeriodStart, formatDateWith12h } from '../../utils/periodUtils';
 import { scheduleNextOccurrence } from '../../services/alarmService';
 
+type SortField = 'name' | 'index' | 'amount' | 'newest' | 'frequency' | 'status' | 'due' | 'custom';
+
+const SORT_OPTIONS: { key: SortField; label: string }[] = [
+  { key: 'newest', label: 'Newest First' },
+  { key: 'name', label: 'Name' },
+  { key: 'index', label: 'Gem #' },
+  { key: 'amount', label: 'Amount' },
+  { key: 'frequency', label: 'Frequency' },
+  { key: 'status', label: 'Status (Done/Missed/Pending)' },
+  { key: 'due', label: 'Upcoming Due Date' },
+  { key: 'custom', label: 'Custom Order' },
+];
+
 function GemCard({
-  gem, themeIndex, onPress, periodStatus, onCycle, isOverdue, colors, router,
+  gem, themeIndex, onPress, periodStatus, onCycle, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   periodStatus: 'completed' | 'missed' | null;
   onCycle: (gem: Gem) => void;
   isOverdue: boolean; colors: ReturnType<typeof useThemeColors>;
-  router: ReturnType<typeof useRouter>;
+  inEditMode: boolean;
+  onPin: (gem: Gem) => void;
+  onMoveUp: (gem: Gem) => void;
+  onMoveDown: (gem: Gem) => void;
 }) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const scale = useRef(new Animated.Value(1)).current;
   const checkTimer = useRef<ReturnType<typeof setTimeout>>();
-  const penTimer = useRef<ReturnType<typeof setTimeout>>();
   const longPressJustFired = useRef(false);
 
   // Tri-state checkbox: long-press (1s) to advance state
   const handleCheckPressIn = (e: any) => {
     e.stopPropagation?.();
     checkTimer.current = setTimeout(() => {
-      longPressJustFired.current = true; // Set flag so outer card onPress is blocked
+      longPressJustFired.current = true;
       if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       Animated.sequence([
         Animated.spring(scale, { toValue: 1.05, useNativeDriver: true, speed: 60 }),
@@ -52,33 +67,22 @@ function GemCard({
   const handleCheckPressOut = (e: any) => {
     e.stopPropagation?.();
     if (checkTimer.current) clearTimeout(checkTimer.current);
-    // Reset flag shortly after pressOut — click event (web) fires before this timeout,
-    // so the outer card onPress is still blocked for that click, then cleared for next interaction.
     setTimeout(() => { longPressJustFired.current = false; }, 100);
-  };
-
-  // Pen icon: long-press (1s) opens calendar log tab
-  const handlePenPressIn = (e: any) => {
-    e.stopPropagation?.();
-    penTimer.current = setTimeout(() => {
-      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      router.push(`/gem/${gem.id}?tab=log`);
-    }, 1000);
-  };
-  const handlePenPressOut = (e: any) => {
-    e.stopPropagation?.();
-    if (penTimer.current) clearTimeout(penTimer.current);
   };
 
   // Due indicator text
   const period = getPeriodBounds(gem);
   const dueLabel = (() => {
     if (gem.status !== 'active') return gem.status.toUpperCase();
-    if (!gem.is_frequency_on) return 'No Freq';
-    if (periodStatus === 'completed' || periodStatus === 'missed') {
-      return `Next: ${getNextDueLabel(getNextPeriodStart(gem))}`;
+    if (!gem.is_frequency_on) {
+      if (periodStatus === 'completed') return 'Done';
+      if (periodStatus === 'missed') return 'Missed';
+      return `Due: ${formatDateWith12h(gem.start_date, gem.start_time)}`;
     }
-    return `Due: ${getDueSinceLabel(period.start)}`;
+    if (periodStatus === 'completed' || periodStatus === 'missed') {
+      return `Next: ${formatDateWith12h(getNextPeriodStart(gem), gem.start_time)}`;
+    }
+    return `Due: ${formatDateWith12h(period.start, gem.start_time)}`;
   })();
 
   const dueColor = (() => {
@@ -93,9 +97,12 @@ function GemCard({
   const checkBg = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'transparent';
   const checkBorder = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'rgba(255,255,255,0.35)';
   const checkSymbol = periodStatus === 'completed' ? '✓' : periodStatus === 'missed' ? '✕' : '';
+  const checkLabel = periodStatus === 'completed' ? 'Done' : periodStatus === 'missed' ? 'Missed' : 'Mark Status';
+  const checkLabelColor = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'rgba(255,255,255,0.4)';
 
   // Frequency display
   const freqLabel = (() => {
+    if (!gem.is_frequency_on) return 'One Time';
     if (gem.frequency_type) {
       const ftMap: Record<string, string> = {
         day: 'daily', week: 'weekly', fortnight: 'fortnightly', month: 'monthly',
@@ -126,44 +133,50 @@ function GemCard({
                   </View>
                 )}
               </View>
-              <Text style={[styles.dueLabel, { color: dueColor }]}>{dueLabel}</Text>
+              {inEditMode ? (
+                /* Edit mode: show pin + reorder buttons */
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <TouchableOpacity testID={`pin-btn-${gem.id}`} onPress={() => onPin(gem)} style={styles.pinBtn}>
+                    <Feather name="bookmark" size={14} color={gem.is_pinned ? theme.accent : 'rgba(255,255,255,0.35)'} />
+                  </TouchableOpacity>
+                  <TouchableOpacity testID={`move-up-${gem.id}`} onPress={() => onMoveUp(gem)} style={styles.reorderBtn}>
+                    <Feather name="chevron-up" size={14} color="rgba(255,255,255,0.6)" />
+                  </TouchableOpacity>
+                  <TouchableOpacity testID={`move-down-${gem.id}`} onPress={() => onMoveDown(gem)} style={styles.reorderBtn}>
+                    <Feather name="chevron-down" size={14} color="rgba(255,255,255,0.6)" />
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <Text style={[styles.dueLabel, { color: dueColor }]}>{dueLabel}</Text>
+              )}
             </View>
 
             {/* Gem name */}
             <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1} ellipsizeMode="tail">{gem.name}</Text>
 
-            {/* Bottom row: amount + pen icon + checkbox */}
+            {/* Bottom row: amount + frequency + checkbox */}
             <View style={styles.gemBottom}>
               <View style={styles.priceRow}>
                 <Text style={[styles.gemAmount, { color: theme.accent }]}>
                   ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
-                  <Text style={styles.gemFreq}> / {freqLabel}</Text>
+                  <Text style={styles.gemFreq}>{gem.is_frequency_on ? ` / ${freqLabel}` : ` · ${freqLabel}`}</Text>
                 </Text>
-                {/* Pen icon: long-press 1s to open log/calendar */}
-                {gem.status === 'active' && (
-                  <TouchableOpacity
-                    testID={`pen-icon-${gem.id}`}
-                    onPressIn={handlePenPressIn}
-                    onPressOut={handlePenPressOut}
-                    hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                    style={styles.penBtn}
-                  >
-                    <Feather name="edit-2" size={14} color={theme.accent + 'BB'} />
-                  </TouchableOpacity>
-                )}
               </View>
 
-              {/* Tri-state checkbox */}
-              {gem.status === 'active' && gem.is_frequency_on !== 0 && (
-                <TouchableOpacity
-                  testID={`checkbox-${gem.id}`}
-                  onPressIn={handleCheckPressIn}
-                  onPressOut={handleCheckPressOut}
-                  style={[styles.triCheckbox, { backgroundColor: checkBg, borderColor: checkBorder }]}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Text style={styles.triCheckSymbol}>{checkSymbol}</Text>
-                </TouchableOpacity>
+              {/* Tri-state checkbox — ALL active gems */}
+              {gem.status === 'active' && (
+                <View style={styles.checkboxRow}>
+                  <Text style={[styles.checkLabel, { color: checkLabelColor }]}>{checkLabel}</Text>
+                  <TouchableOpacity
+                    testID={`checkbox-${gem.id}`}
+                    onPressIn={handleCheckPressIn}
+                    onPressOut={handleCheckPressOut}
+                    style={[styles.triCheckbox, { backgroundColor: checkBg, borderColor: checkBorder }]}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Text style={styles.triCheckSymbol}>{checkSymbol}</Text>
+                  </TouchableOpacity>
+                </View>
               )}
             </View>
 
@@ -207,15 +220,29 @@ export default function HouseDashboard() {
   
   const [exportingAll, setExportingAll] = useState(false);
 
+  // Sort & Edit Mode
+  const [gemEditMode, setGemEditMode] = useState(false);
+  const [sortField, setSortField] = useState<SortField>('newest');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [showSortModal, setShowSortModal] = useState(false);
+
+  // Quick-Log (house bar pencil — 1s hold)
+  const penBarTimer = useRef<ReturnType<typeof setTimeout>>();
+  const [showQuickLog, setShowQuickLog] = useState(false);
+  const [qlGemId, setQlGemId] = useState<number | null>(null);
+  const [qlAmount, setQlAmount] = useState('');
+  const [qlNotes, setQlNotes] = useState('');
+  const [qlStatus, setQlStatus] = useState<'completed' | 'missed' | null>(null);
+
   const loadHouseData = useCallback(async (houseId: number) => {
     const g = await getGems(houseId);
     setLocalGems(g);
     const activeGems = g.filter(gem => gem.status === 'active');
-    // Load period statuses in parallel
+    // Load period statuses for ALL gems (including one-time)
     const statusEntries = await Promise.all(
       activeGems.map(async (gem) => {
-        if (!gem.is_frequency_on) return [gem.id, null] as const;
         const period = getPeriodBounds(gem);
+        if (!period.start) return [gem.id, null] as const;
         const status = await getPeriodLogStatus(gem.id, period.start, period.end);
         return [gem.id, status] as const;
       })
@@ -272,15 +299,113 @@ export default function HouseDashboard() {
     }
   };
 
+  // ── Sort logic ────────────────────────────────────────────────────────────
+
+  const sortedGems = useMemo(() => {
+    const base = searchQuery.trim()
+      ? localGems.filter(g => g.name.toLowerCase().includes(searchQuery.toLowerCase()))
+      : localGems;
+
+    let sorted = [...base];
+    sorted.sort((a, b) => {
+      let diff = 0;
+      switch (sortField) {
+        case 'name': diff = a.name.localeCompare(b.name); break;
+        case 'index': diff = a.gem_index - b.gem_index; break;
+        case 'amount': diff = a.amount - b.amount; break;
+        case 'newest': diff = (a.committed_at ?? a.created_at) - (b.committed_at ?? b.created_at); break;
+        case 'frequency': {
+          const fa = a.frequency_type || a.frequency;
+          const fb = b.frequency_type || b.frequency;
+          diff = fa.localeCompare(fb); break;
+        }
+        case 'status': {
+          const SO: Record<string, number> = { completed: 0, missed: 1 };
+          const sa = periodStatuses[a.id] ?? null;
+          const sb = periodStatuses[b.id] ?? null;
+          diff = (SO[sa as string] ?? 2) - (SO[sb as string] ?? 2); break;
+        }
+        case 'due': {
+          const da = a.is_frequency_on ? getNextPeriodStart(a) : a.start_date;
+          const db = b.is_frequency_on ? getNextPeriodStart(b) : b.start_date;
+          diff = da.localeCompare(db); break;
+        }
+        case 'custom': diff = (a.sort_order ?? 0) - (b.sort_order ?? 0); break;
+        default: diff = (a.committed_at ?? a.created_at) - (b.committed_at ?? b.created_at);
+      }
+      return sortDir === 'asc' ? diff : -diff;
+    });
+    // Pinned gems always first
+    const pinned = sorted.filter(g => g.is_pinned);
+    const unpinned = sorted.filter(g => !g.is_pinned);
+    return [...pinned, ...unpinned];
+  }, [localGems, searchQuery, sortField, sortDir, periodStatuses]);
+
+  // ── Pin / Reorder callbacks ───────────────────────────────────────────────
+
+  const handlePin = useCallback(async (gem: Gem) => {
+    const newVal = gem.is_pinned ? 0 : 1;
+    await updateGemPin(gem.id, newVal);
+    setLocalGems(prev => prev.map(g => g.id === gem.id ? { ...g, is_pinned: newVal } : g));
+  }, []);
+
+  const handleMoveUp = useCallback(async (gem: Gem) => {
+    setLocalGems(prev => {
+      const idx = prev.findIndex(g => g.id === gem.id);
+      if (idx <= 0) return prev;
+      const next = [...prev];
+      [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+      const updates = next.map((g, i) => ({ id: g.id, sortOrder: i }));
+      updateGemSortOrders(updates);
+      return next.map((g, i) => ({ ...g, sort_order: i }));
+    });
+    if (sortField !== 'custom') { setSortField('custom'); setSortDir('asc'); }
+  }, [sortField]);
+
+  const handleMoveDown = useCallback(async (gem: Gem) => {
+    setLocalGems(prev => {
+      const idx = prev.findIndex(g => g.id === gem.id);
+      if (idx < 0 || idx >= prev.length - 1) return prev;
+      const next = [...prev];
+      [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+      const updates = next.map((g, i) => ({ id: g.id, sortOrder: i }));
+      updateGemSortOrders(updates);
+      return next.map((g, i) => ({ ...g, sort_order: i }));
+    });
+    if (sortField !== 'custom') { setSortField('custom'); setSortDir('asc'); }
+  }, [sortField]);
+
+  // ── Quick-Log (house-bar pencil) ─────────────────────────────────────────
+
+  const handlePenBarPressIn = () => {
+    penBarTimer.current = setTimeout(() => {
+      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const activeGems = sortedGems.filter(g => g.status === 'active');
+      const first = activeGems[0] ?? null;
+      setQlGemId(first?.id ?? null);
+      setQlAmount(first ? String(first.amount) : '');
+      setQlNotes('');
+      setQlStatus(null);
+      setShowQuickLog(true);
+    }, 1000);
+  };
+  const handlePenBarPressOut = () => { if (penBarTimer.current) clearTimeout(penBarTimer.current); };
+
+  const handleQuickLogSave = async () => {
+    if (!qlGemId) return;
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const amount = parseFloat(qlAmount) || 0;
+    await upsertGemLog(qlGemId, today, amount, qlNotes, qlStatus ?? 'completed');
+    setShowQuickLog(false);
+    if (selectedHouseId) loadHouseData(selectedHouseId);
+  };
+
   const handleSelectHouse = useCallback((id: number) => {
     setSelectedHouse(id);
     loadHouseData(id);
     setSearchQuery('');
+    setGemEditMode(false);
   }, [setSelectedHouse, loadHouseData]);
-
-  const filteredGems = searchQuery.trim()
-    ? localGems.filter(g => g.name.toLowerCase().includes(searchQuery.toLowerCase()))
-    : localGems;
 
   const handleAddHouse = async () => {
     if (!houseName.trim()) return;
@@ -503,13 +628,42 @@ export default function HouseDashboard() {
       {/* House Actions Bar */}
       {selectedHouse && (
         <View style={dynamicStyles.houseBar}>
-          <View style={{ flex: 1, marginRight: 12 }}>
+          <View style={{ flex: 1, marginRight: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={dynamicStyles.houseBarTitle} numberOfLines={1} ellipsizeMode="tail">
               {selectedHouse.name}
-              <Text style={dynamicStyles.houseBarCount}> · {localGems.length}/50 gems</Text>
+              <Text style={dynamicStyles.houseBarCount}> · {localGems.length}/50</Text>
             </Text>
+            {/* Pencil: 1s hold opens Quick-Log modal */}
+            <TouchableOpacity
+              testID="house-pen-btn"
+              onPressIn={handlePenBarPressIn}
+              onPressOut={handlePenBarPressOut}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={{ padding: 4 }}
+            >
+              <Feather name="edit-2" size={14} color={colors.text.tertiary} />
+            </TouchableOpacity>
           </View>
           <View style={styles.houseBarActions}>
+            {/* Sort button */}
+            <TouchableOpacity
+              testID="sort-btn"
+              onPress={() => setShowSortModal(true)}
+              style={[dynamicStyles.houseBarBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
+            >
+              <Feather name="sliders" size={12} color={colors.text.secondary} />
+              <Text style={dynamicStyles.houseBarBtnText}>{sortDir === 'asc' ? '↑' : '↓'}</Text>
+            </TouchableOpacity>
+            {/* Edit mode toggle */}
+            <TouchableOpacity
+              testID="gem-edit-mode-btn"
+              onPress={() => setGemEditMode(v => !v)}
+              style={[dynamicStyles.houseBarBtn, gemEditMode && { backgroundColor: THEMES[selectedHouse.theme_index ?? 0].accent + '30' }]}
+            >
+              <Text style={[dynamicStyles.houseBarBtnText, gemEditMode && { color: THEMES[selectedHouse.theme_index ?? 0].accent }]}>
+                {gemEditMode ? 'Done' : 'Edit'}
+              </Text>
+            </TouchableOpacity>
             <TouchableOpacity
               testID="view-house-report-btn"
               onPress={() => router.push(`/house/${selectedHouseId}/report`)}
@@ -537,7 +691,7 @@ export default function HouseDashboard() {
             clearButtonMode="while-editing"
           />
           {searchQuery.length > 0 && (
-            <Text style={dynamicStyles.searchCount}>{filteredGems.length}</Text>
+            <Text style={dynamicStyles.searchCount}>{sortedGems.length}</Text>
           )}
         </View>
       )}
@@ -555,7 +709,7 @@ export default function HouseDashboard() {
       ) : (
         <FlatList
           testID="gem-list"
-          data={filteredGems}
+          data={sortedGems}
           keyExtractor={g => String(g.id)}
           contentContainerStyle={styles.gemList}
           ListEmptyComponent={
@@ -575,7 +729,10 @@ export default function HouseDashboard() {
               onCycle={handleCheckboxCycle}
               isOverdue={isGemOverdue(item, lastLogDates[item.id] ?? null)}
               colors={colors}
-              router={router}
+              inEditMode={gemEditMode}
+              onPin={handlePin}
+              onMoveUp={handleMoveUp}
+              onMoveDown={handleMoveDown}
             />
           )}
         />
@@ -595,7 +752,104 @@ export default function HouseDashboard() {
         </TouchableOpacity>
       )}
 
-      {/* Add House Modal */}
+      {/* Sort Modal */}
+      <Modal visible={showSortModal} transparent animationType="slide">
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
+          <View testID="sort-modal" style={{ backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 6 }}>
+            <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>Sort Gems</Text>
+            {SORT_OPTIONS.map(opt => (
+              <TouchableOpacity
+                key={opt.key}
+                testID={`sort-option-${opt.key}`}
+                onPress={() => {
+                  if (sortField === opt.key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+                  else { setSortField(opt.key); setSortDir('asc'); }
+                  setShowSortModal(false);
+                }}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10, backgroundColor: sortField === opt.key ? 'rgba(255,255,255,0.08)' : 'transparent' }}
+              >
+                <Text style={{ color: sortField === opt.key ? colors.bar.fill : colors.text.secondary, fontSize: 14, fontWeight: sortField === opt.key ? '700' : '400' }}>{opt.label}</Text>
+                {sortField === opt.key && <Text style={{ color: colors.bar.fill, fontSize: 14 }}>{sortDir === 'asc' ? '↑' : '↓'}</Text>}
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity testID="close-sort-modal" onPress={() => setShowSortModal(false)} style={{ marginTop: 8, paddingVertical: 13, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center' }}>
+              <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Quick-Log Modal (house bar pencil) */}
+      <Modal visible={showQuickLog} transparent animationType="slide">
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' }}>
+            <View testID="quick-log-modal" style={{ backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 12 }}>
+              <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700' }}>
+                Quick Log — Today ({format(new Date(), 'MMM d, yyyy')})
+              </Text>
+              {/* Gem selector */}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {sortedGems.filter(g => g.status === 'active').map(g => (
+                    <TouchableOpacity
+                      key={g.id}
+                      testID={`ql-gem-${g.id}`}
+                      onPress={() => { setQlGemId(g.id); setQlAmount(String(g.amount)); }}
+                      style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5,
+                        borderColor: qlGemId === g.id ? THEMES[selectedHouse?.theme_index ?? 0].accent : 'rgba(255,255,255,0.2)',
+                        backgroundColor: qlGemId === g.id ? THEMES[selectedHouse?.theme_index ?? 0].accent + '20' : 'transparent' }}
+                    >
+                      <Text style={{ color: qlGemId === g.id ? THEMES[selectedHouse?.theme_index ?? 0].accent : colors.text.secondary, fontSize: 13, fontWeight: '600' }}>{g.name}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
+              {/* Status toggle */}
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {[null, 'completed', 'missed'].map(s => (
+                  <TouchableOpacity
+                    key={String(s)}
+                    testID={`ql-status-${s}`}
+                    onPress={() => setQlStatus(s as any)}
+                    style={{ flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1.5,
+                      borderColor: qlStatus === s ? (s === 'completed' ? '#22C55E' : s === 'missed' ? '#EF4444' : '#888') : 'rgba(255,255,255,0.15)',
+                      backgroundColor: qlStatus === s ? (s === 'completed' ? '#22C55E20' : s === 'missed' ? '#EF444420' : 'rgba(255,255,255,0.06)') : 'transparent' }}
+                  >
+                    <Text style={{ color: s === 'completed' ? '#22C55E' : s === 'missed' ? '#EF4444' : '#aaa', fontSize: 12, fontWeight: '700' }}>
+                      {s === null ? 'Clear' : s === 'completed' ? 'Done' : 'Missed'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <TextInput
+                testID="ql-amount-input"
+                style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                placeholder="Amount (₹)"
+                placeholderTextColor="#666"
+                value={qlAmount}
+                onChangeText={setQlAmount}
+                keyboardType="numeric"
+              />
+              <TextInput
+                testID="ql-notes-input"
+                style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                placeholder="Notes (optional)"
+                placeholderTextColor="#666"
+                value={qlNotes}
+                onChangeText={setQlNotes}
+              />
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <TouchableOpacity testID="ql-cancel-btn" onPress={() => setShowQuickLog(false)} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.07)' }}>
+                  <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity testID="ql-save-btn" onPress={handleQuickLogSave} disabled={!qlGemId} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: qlGemId ? THEMES[selectedHouse?.theme_index ?? 0].accent : 'rgba(255,255,255,0.1)' }}>
+                  <Text style={{ color: '#000', fontWeight: '700' }}>Save Log</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
       <Modal visible={showAddHouse} transparent animationType="slide">
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={dynamicStyles.modalBg}>
@@ -830,6 +1084,10 @@ const styles = StyleSheet.create({
   gemAmount: { fontSize: 15, fontWeight: '700' },
   gemFreq: { fontSize: 12, fontWeight: '400', color: 'rgba(255,255,255,0.5)' },
   penBtn: { padding: 2 },
+  checkboxRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  checkLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.3 },
+  pinBtn: { padding: 4, borderRadius: 8 },
+  reorderBtn: { padding: 4, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.08)' },
   triCheckbox: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, justifyContent: 'center', alignItems: 'center' },
   triCheckSymbol: { color: '#fff', fontSize: 14, fontWeight: '800', lineHeight: 16 },
   legacyBadge: { fontSize: 11, marginTop: 2 },
