@@ -14,99 +14,153 @@ import BarMeter from '../../components/ui/BarMeter';
 import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem, House, getGems, upsertGemLog, getTodayLoggedGems, getLastLogDates } from '../../services/database';
+import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
+import { getPeriodBounds, getNextPeriodStart, getDueSinceLabel, getNextDueLabel } from '../../utils/periodUtils';
+import { scheduleNextOccurrence } from '../../services/alarmService';
 
 function GemCard({
-  gem, themeIndex, onPress, isLoggedToday, onQuickLog, isOverdue, colors,
+  gem, themeIndex, onPress, periodStatus, onCycle, isOverdue, colors, router,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
-  isLoggedToday: boolean; onQuickLog: (id: number) => void;
+  periodStatus: 'completed' | 'missed' | null;
+  onCycle: (gem: Gem) => void;
   isOverdue: boolean; colors: ReturnType<typeof useThemeColors>;
+  router: ReturnType<typeof useRouter>;
 }) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const scale = useRef(new Animated.Value(1)).current;
-  const [logging, setLogging] = useState(false);
+  const checkTimer = useRef<ReturnType<typeof setTimeout>>();
+  const penTimer = useRef<ReturnType<typeof setTimeout>>();
 
-  const STATUS_COLORS: Record<string, string> = {
-    active: colors.status.active,
-    stopped: colors.status.stopped,
-    draft: colors.status.draft,
-  };
-
-  const handleQuickLog = async (e: any) => {
+  // Tri-state checkbox: long-press (1s) to advance state
+  const handleCheckPressIn = (e: any) => {
     e.stopPropagation?.();
-    if (isLoggedToday || logging) return;
-    setLogging(true);
-    try {
-      const today = format(new Date(), 'yyyy-MM-dd');
-      await upsertGemLog(gem.id, today, gem.amount, 'Quick log');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    checkTimer.current = setTimeout(() => {
+      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       Animated.sequence([
-        Animated.spring(scale, { toValue: 1.04, useNativeDriver: true, speed: 50 }),
-        Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 30 }),
+        Animated.spring(scale, { toValue: 1.05, useNativeDriver: true, speed: 60 }),
+        Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 40 }),
       ]).start();
-      onQuickLog(gem.id);
-    } finally {
-      setLogging(false);
-    }
+      onCycle(gem);
+    }, 1000);
   };
+  const handleCheckPressOut = (e: any) => {
+    e.stopPropagation?.();
+    if (checkTimer.current) clearTimeout(checkTimer.current);
+  };
+
+  // Pen icon: long-press (1s) opens calendar log tab
+  const handlePenPressIn = (e: any) => {
+    e.stopPropagation?.();
+    penTimer.current = setTimeout(() => {
+      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      router.push(`/gem/${gem.id}?tab=log`);
+    }, 1000);
+  };
+  const handlePenPressOut = (e: any) => {
+    e.stopPropagation?.();
+    if (penTimer.current) clearTimeout(penTimer.current);
+  };
+
+  // Due indicator text
+  const period = getPeriodBounds(gem);
+  const dueLabel = (() => {
+    if (gem.status !== 'active') return gem.status.toUpperCase();
+    if (!gem.is_frequency_on) return 'No Freq';
+    if (periodStatus === 'completed' || periodStatus === 'missed') {
+      return `Next: ${getNextDueLabel(getNextPeriodStart(gem))}`;
+    }
+    return `Due: ${getDueSinceLabel(period.start)}`;
+  })();
+
+  const dueColor = (() => {
+    if (gem.status !== 'active') return colors.status.stopped;
+    if (periodStatus === 'completed') return colors.status.active;
+    if (periodStatus === 'missed') return colors.status.error;
+    if (isOverdue) return colors.status.error;
+    return colors.text.tertiary;
+  })();
+
+  // Checkbox visual
+  const checkBg = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'transparent';
+  const checkBorder = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'rgba(255,255,255,0.35)';
+  const checkSymbol = periodStatus === 'completed' ? '✓' : periodStatus === 'missed' ? '✕' : '';
+
+  // Frequency display
+  const freqLabel = (() => {
+    if (gem.frequency_type) {
+      const ftMap: Record<string, string> = {
+        day: 'daily', week: 'weekly', fortnight: 'fortnightly', month: 'monthly',
+        quarter: 'quarterly', 'half-year': 'bi-annual', year: 'yearly',
+        'two-years': '2-yearly', custom: `${gem.custom_interval_days ?? 14}d`,
+      };
+      return ftMap[gem.frequency_type] ?? gem.frequency_type;
+    }
+    return gem.frequency === 'select_days' && gem.frequency_details
+      ? gem.frequency_details.split(',').map((d: string) => ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][Number(d)]).filter(Boolean).join(', ')
+      : gem.frequency;
+  })();
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
       <TouchableOpacity testID={`gem-card-${gem.id}`} onPress={onPress} activeOpacity={0.85}>
         <GradientCard themeIndex={themeIndex} style={styles.gemCard}>
           <View style={styles.gemCardInner}>
+            {/* Top row: index + due indicator */}
             <View style={styles.gemCardTop}>
               <View style={styles.gemIndexContainer}>
                 <Text style={[styles.gemIndex, { color: theme.accent }]}>
                   #{String(gem.gem_index).padStart(2, '0')}
                 </Text>
-                {isOverdue && (
+                {isOverdue && periodStatus === null && (
                   <View style={[styles.overdueBadge, { backgroundColor: colors.status.error }]}>
                     <Text style={styles.overdueBadgeText}>!</Text>
                   </View>
                 )}
               </View>
-              <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[gem.status] + '30', borderColor: STATUS_COLORS[gem.status] }]}>
-                <Text style={[styles.statusText, { color: STATUS_COLORS[gem.status] }]}>
-                  {gem.status.toUpperCase()}
-                </Text>
-              </View>
+              <Text style={[styles.dueLabel, { color: dueColor }]}>{dueLabel}</Text>
             </View>
+
+            {/* Gem name */}
             <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1} ellipsizeMode="tail">{gem.name}</Text>
+
+            {/* Bottom row: amount + pen icon + checkbox */}
             <View style={styles.gemBottom}>
-              <Text style={[styles.gemAmount, { color: theme.accent }]}>
-                ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
-                <Text style={styles.gemFreq}>
-                  {gem.frequency === 'select_days' && gem.frequency_details
-                    ? ` / ${gem.frequency_details.split(',').map((d: string) => ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][Number(d)]).filter(Boolean).join(', ')}`
-                    : ` / ${gem.frequency}`}
+              <View style={styles.priceRow}>
+                <Text style={[styles.gemAmount, { color: theme.accent }]}>
+                  ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
+                  <Text style={styles.gemFreq}> / {freqLabel}</Text>
                 </Text>
-              </Text>
-              {gem.status === 'active' && (
+                {/* Pen icon: long-press 1s to open log/calendar */}
+                {gem.status === 'active' && (
+                  <TouchableOpacity
+                    testID={`pen-icon-${gem.id}`}
+                    onPressIn={handlePenPressIn}
+                    onPressOut={handlePenPressOut}
+                    hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                    style={styles.penBtn}
+                  >
+                    <Text style={[styles.penText, { color: theme.accent + 'BB' }]}>✎</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Tri-state checkbox */}
+              {gem.status === 'active' && gem.is_frequency_on !== 0 && (
                 <TouchableOpacity
-                  testID={`quick-log-${gem.id}`}
-                  style={[
-                    styles.quickLogBtn,
-                    isLoggedToday
-                      ? { backgroundColor: colors.status.active + '25', borderColor: colors.status.active }
-                      : { backgroundColor: theme.accent + '20', borderColor: theme.accent },
-                  ]}
-                  onPress={handleQuickLog}
-                  disabled={isLoggedToday || logging}
+                  testID={`checkbox-${gem.id}`}
+                  onPressIn={handleCheckPressIn}
+                  onPressOut={handleCheckPressOut}
+                  style={[styles.triCheckbox, { backgroundColor: checkBg, borderColor: checkBorder }]}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  {logging ? (
-                    <ActivityIndicator size="small" color={theme.accent} />
-                  ) : (
-                    <Text style={[styles.quickLogText, { color: isLoggedToday ? colors.status.active : theme.accent }]}>
-                      {isLoggedToday ? '✓ Today' : '⚡ Log'}
-                    </Text>
-                  )}
+                  <Text style={styles.triCheckSymbol}>{checkSymbol}</Text>
                 </TouchableOpacity>
               )}
             </View>
+
             {gem.legacy_balance > 0 && (
               <Text style={[styles.legacyBadge, { color: colors.text.tertiary }]}>
                 Legacy ₹{gem.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -125,7 +179,7 @@ export default function HouseDashboard() {
   const { wallet, houses, gems, selectedHouseId, dbIntegrity, loading,
     setSelectedHouse, createHouseAction, updateHouseAction, deleteHouseAction, refreshGems, refreshHouses } = useApp();
   const [localGems, setLocalGems] = useState<Gem[]>([]);
-  const [todayLogged, setTodayLogged] = useState<Set<number>>(new Set());
+  const [periodStatuses, setPeriodStatuses] = useState<Record<number, 'completed' | 'missed' | null>>({});
   const [lastLogDates, setLastLogDates] = useState<Record<number, string | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -150,9 +204,20 @@ export default function HouseDashboard() {
   const loadHouseData = useCallback(async (houseId: number) => {
     const g = await getGems(houseId);
     setLocalGems(g);
-    const logged = await getTodayLoggedGems(houseId);
-    setTodayLogged(logged);
-    const activeIds = g.filter(gem => gem.status === 'active').map(gem => gem.id);
+    const activeGems = g.filter(gem => gem.status === 'active');
+    // Load period statuses in parallel
+    const statusEntries = await Promise.all(
+      activeGems.map(async (gem) => {
+        if (!gem.is_frequency_on) return [gem.id, null] as const;
+        const period = getPeriodBounds(gem);
+        const status = await getPeriodLogStatus(gem.id, period.start, period.end);
+        return [gem.id, status] as const;
+      })
+    );
+    const statuses: Record<number, 'completed' | 'missed' | null> = {};
+    for (const [id, s] of statusEntries) statuses[id] = s;
+    setPeriodStatuses(statuses);
+    const activeIds = activeGems.map(gem => gem.id);
     const dates = await getLastLogDates(activeIds);
     setLastLogDates(dates);
   }, []);
@@ -162,15 +227,32 @@ export default function HouseDashboard() {
       loadHouseData(selectedHouseId);
     } else {
       setLocalGems([]);
-      setTodayLogged(new Set());
+      setPeriodStatuses({});
     }
   }, [selectedHouseId, gems]);
 
-  const handleQuickLog = useCallback((gemId: number) => {
-    setTodayLogged(prev => new Set([...prev, gemId]));
-    const today = new Date().toISOString().split('T')[0];
-    setLastLogDates(prev => ({ ...prev, [gemId]: today }));
-  }, []);
+  const handleCheckboxCycle = useCallback(async (gem: Gem) => {
+    const current = periodStatuses[gem.id] ?? null;
+    const next: 'completed' | 'missed' | null =
+      current === null ? 'completed' : current === 'completed' ? 'missed' : null;
+
+    // Optimistic UI update
+    setPeriodStatuses(prev => ({ ...prev, [gem.id]: next }));
+    const period = getPeriodBounds(gem);
+
+    if (next === 'completed') {
+      await upsertGemLog(gem.id, period.start, gem.amount, 'Marked done', 'completed');
+      const today = new Date().toISOString().split('T')[0];
+      setLastLogDates(prev => ({ ...prev, [gem.id]: today }));
+      if (gem.is_alarm_on) scheduleNextOccurrence(gem);
+    } else if (next === 'missed') {
+      await upsertGemLog(gem.id, period.start, 0, 'Marked missed', 'missed');
+      if (gem.is_alarm_on) scheduleNextOccurrence(gem);
+    } else {
+      // Clear → delete the log for this period
+      await deleteGemLogForDate(gem.id, period.start);
+    }
+  }, [periodStatuses]);
 
   const handleExportAll = async () => {
     setExportingAll(true);
@@ -483,10 +565,11 @@ export default function HouseDashboard() {
               gem={item}
               themeIndex={selectedHouse?.theme_index ?? 0}
               onPress={() => router.push(`/gem/${item.id}`)}
-              isLoggedToday={todayLogged.has(item.id)}
-              onQuickLog={handleQuickLog}
+              periodStatus={periodStatuses[item.id] ?? null}
+              onCycle={handleCheckboxCycle}
               isOverdue={isGemOverdue(item, lastLogDates[item.id] ?? null)}
               colors={colors}
+              router={router}
             />
           )}
         />
@@ -731,17 +814,19 @@ const styles = StyleSheet.create({
   gemCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   gemIndexContainer: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 50 },
   gemIndex: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-  statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, borderWidth: 1 },
-  statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  dueLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
   overdueBadge: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   overdueBadgeText: { color: '#fff', fontSize: 9, fontWeight: '900', lineHeight: 16 },
   exportAllText: { fontSize: 18 },
   gemName: { fontSize: 17, fontWeight: '700', letterSpacing: -0.3 },
-  gemBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  gemBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 6 },
   gemAmount: { fontSize: 15, fontWeight: '700' },
   gemFreq: { fontSize: 12, fontWeight: '400', color: 'rgba(255,255,255,0.5)' },
-  quickLogBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, borderWidth: 1, minWidth: 72, alignItems: 'center' },
-  quickLogText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
+  penBtn: { padding: 2 },
+  penText: { fontSize: 15, lineHeight: 18 },
+  triCheckbox: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, justifyContent: 'center', alignItems: 'center' },
+  triCheckSymbol: { color: '#fff', fontSize: 14, fontWeight: '800', lineHeight: 16 },
   legacyBadge: { fontSize: 11, marginTop: 2 },
   fab: {
     position: 'absolute', right: 20, bottom: 20,

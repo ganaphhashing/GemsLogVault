@@ -17,7 +17,7 @@ export interface Gem {
   is_alarm_on: number;
   alarm_sound_index: number;
 }
-export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; created_at: number; }
+export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; log_status: string; created_at: number; }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
 let _db: SQLite.SQLiteDatabase | null = null;
@@ -100,6 +100,8 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN alarm_sound_index INTEGER NOT NULL DEFAULT 1`); } catch {}
   // One-time migration: move all draft gems to active (clean system)
   try { await db.execAsync(`UPDATE gems SET status='active', committed_at=COALESCE(committed_at, created_at) WHERE status='draft'`); } catch {}
+  // Schema migration: log_status for tri-state checkbox
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN log_status TEXT NOT NULL DEFAULT 'completed'`); } catch {}
 }
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
@@ -339,20 +341,36 @@ export async function getLogsForRange(gem_id: number, startDate: string, endDate
   );
 }
 
-export async function upsertGemLog(gem_id: number, log_date: string, amount: number, notes: string): Promise<void> {
+export async function upsertGemLog(gem_id: number, log_date: string, amount: number, notes: string, log_status = 'completed'): Promise<void> {
   const db = await getDB();
   const existing = await db.getFirstAsync<{ id: number }>(
     'SELECT id FROM gem_logs WHERE gem_id = ? AND log_date = ?', [gem_id, log_date]
   );
   const now = Date.now();
   if (existing) {
-    await db.runAsync('UPDATE gem_logs SET amount = ?, notes = ? WHERE id = ?', [amount, notes, existing.id]);
+    await db.runAsync('UPDATE gem_logs SET amount = ?, notes = ?, log_status = ? WHERE id = ?', [amount, notes, log_status, existing.id]);
   } else {
     await db.runAsync(
-      'INSERT INTO gem_logs (gem_id, log_date, amount, notes, created_at) VALUES (?, ?, ?, ?, ?)',
-      [gem_id, log_date, amount, notes, now]
+      'INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [gem_id, log_date, amount, notes, log_status, now]
     );
   }
+  await signDB();
+}
+
+export async function getPeriodLogStatus(gem_id: number, startDate: string, endDate: string): Promise<'completed' | 'missed' | null> {
+  const db = await getDB();
+  const row = await db.getFirstAsync<{ log_status: string }>(
+    'SELECT log_status FROM gem_logs WHERE gem_id = ? AND log_date >= ? AND log_date <= ? ORDER BY created_at DESC LIMIT 1',
+    [gem_id, startDate, endDate]
+  );
+  if (!row) return null;
+  return row.log_status === 'missed' ? 'missed' : 'completed';
+}
+
+export async function deleteGemLogForDate(gem_id: number, log_date: string): Promise<void> {
+  const db = await getDB();
+  await db.runAsync('DELETE FROM gem_logs WHERE gem_id = ? AND log_date = ?', [gem_id, log_date]);
   await signDB();
 }
 

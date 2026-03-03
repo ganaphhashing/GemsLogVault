@@ -16,7 +16,7 @@ export interface Gem {
   is_alarm_on: number;
   alarm_sound_index: number;
 }
-export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; created_at: number; }
+export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; log_status: string; created_at: number; }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
 let _wallet: Wallet = { balance: 50, reserved: 0 };
@@ -159,10 +159,18 @@ export async function getLogsForGem(gem_id: number): Promise<GemLog[]> { return 
 export async function getLogsForRange(gem_id: number, startDate: string, endDate: string): Promise<GemLog[]> {
   return _logs.filter(l => l.gem_id === gem_id && l.log_date >= startDate && l.log_date <= endDate);
 }
-export async function upsertGemLog(gem_id: number, log_date: string, amount: number, notes: string): Promise<void> {
+export async function upsertGemLog(gem_id: number, log_date: string, amount: number, notes: string, log_status = 'completed'): Promise<void> {
   const existing = _logs.find(l => l.gem_id === gem_id && l.log_date === log_date);
-  if (existing) { existing.amount = amount; existing.notes = notes; }
-  else _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, created_at: Date.now() });
+  if (existing) { existing.amount = amount; existing.notes = notes; existing.log_status = log_status; }
+  else _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, created_at: Date.now() });
+}
+export async function getPeriodLogStatus(gem_id: number, startDate: string, endDate: string): Promise<'completed' | 'missed' | null> {
+  const rows = _logs.filter(l => l.gem_id === gem_id && l.log_date >= startDate && l.log_date <= endDate);
+  if (rows.length === 0) return null;
+  return rows[rows.length - 1].log_status === 'missed' ? 'missed' : 'completed';
+}
+export async function deleteGemLogForDate(gem_id: number, log_date: string): Promise<void> {
+  _logs = _logs.filter(l => !(l.gem_id === gem_id && l.log_date === log_date));
 }
 export async function deleteGemLog(id: number): Promise<void> { _logs = _logs.filter(l => l.id !== id); }
 export async function getLastLogDates(gem_ids: number[]): Promise<Record<number, string | null>> {

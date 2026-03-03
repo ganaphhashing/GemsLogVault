@@ -1,9 +1,10 @@
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
-import { ALARM_SOUNDS } from '../constants/FrequencyTypes';
-import { freqDescription } from '../constants/FrequencyTypes';
+import { ALARM_SOUNDS, freqDescription } from '../constants/FrequencyTypes';
 import type { FrequencyType } from '../constants/FrequencyTypes';
+import { getNextPeriodStart } from '../utils/periodUtils';
+import type { Gem } from '../services/database';
 
 // ── Sound Playback ─────────────────────────────────────────────────────────────
 
@@ -126,4 +127,22 @@ export async function cancelGemAlarm(gemId: number): Promise<void> {
       }
     }
   } catch { /* silent */ }
+}
+
+/**
+ * Schedules the NEXT occurrence after user marks a gem as done/missed.
+ * Called automatically by the recurrence engine.
+ */
+export async function scheduleNextOccurrence(gem: Gem): Promise<void> {
+  if (Platform.OS === 'web' || !gem.is_alarm_on) return;
+  const nextDate = getNextPeriodStart(gem);
+  await scheduleGemAlarm({
+    gemId: gem.id,
+    gemName: gem.name,
+    startDate: nextDate,
+    startTime: gem.start_time || '09:00',
+    frequencyType: (gem.frequency_type as FrequencyType) || 'month',
+    customIntervalDays: gem.custom_interval_days || 14,
+    soundIndex: gem.alarm_sound_index || 1,
+  });
 }

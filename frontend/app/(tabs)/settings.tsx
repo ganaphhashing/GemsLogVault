@@ -1,13 +1,99 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, Alert, StyleSheet, SafeAreaView,
-  ScrollView, ActivityIndicator
+  ScrollView, ActivityIndicator, Platform,
 } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { exportBackup, importBackup } from '../../services/backup';
 import { getHouses, getGems, getLastLogDates } from '../../services/database';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
+// ── Scheduled Alarms Section ──────────────────────────────────────────────────
+interface ScheduledAlarm { id: string; gemName: string; scheduledAt: string; }
+
+function ScheduledAlarmsSection({ colors }: { colors: any }) {
+  const [alarms, setAlarms] = useState<ScheduledAlarm[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadAlarms = async () => {
+    setLoading(true);
+    if (Platform.OS === 'web') { setLoading(false); return; }
+    try {
+      const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+      setAlarms(scheduled.map(n => {
+        const trigger = n.trigger as any;
+        const dateVal = trigger?.date ?? trigger?.value ?? 0;
+        const dateMs = dateVal instanceof Date ? dateVal.getTime() : typeof dateVal === 'number' ? dateVal * 1000 : 0;
+        return {
+          id: n.identifier,
+          gemName: (n.content.title ?? '').replace('Gem Reminder: ', '') || 'Unknown Gem',
+          scheduledAt: dateMs > 0
+            ? new Date(dateMs).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+            : 'Scheduled',
+        };
+      }));
+    } catch { setAlarms([]); }
+    setLoading(false);
+  };
+
+  useEffect(() => { loadAlarms(); }, []);
+
+  const cancelAlarm = (id: string) => {
+    Alert.alert('Cancel Alarm', `Cancel this gem alarm?`, [
+      { text: 'Keep', style: 'cancel' },
+      { text: 'Cancel Alarm', style: 'destructive', onPress: async () => {
+        await Notifications.cancelScheduledNotificationAsync(id);
+        setAlarms(prev => prev.filter(a => a.id !== id));
+      }},
+    ]);
+  };
+
+  return (
+    <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
+      <View style={styles.sectionHeaderRow}>
+        <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Scheduled Alarms</Text>
+        {Platform.OS !== 'web' && (
+          <TouchableOpacity onPress={loadAlarms} testID="refresh-alarms-btn">
+            <Text style={[styles.refreshText, { color: colors.accent }]}>Refresh</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {Platform.OS === 'web' ? (
+        <View style={[styles.webNote, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '40' }]}>
+          <Text style={[styles.sectionDesc, { color: colors.text.secondary }]}>
+            Alarm scheduling is active on mobile devices. Open GemsLogVault on your iOS/Android device to view and manage scheduled gem notifications.
+          </Text>
+        </View>
+      ) : loading ? (
+        <ActivityIndicator size="small" color={colors.accent} style={{ marginVertical: 12 }} />
+      ) : alarms.length === 0 ? (
+        <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
+          No alarms scheduled. Enable alarms on your gems to receive notifications.
+        </Text>
+      ) : (
+        alarms.map(alarm => (
+          <View key={alarm.id} style={[styles.alarmRow, { borderColor: colors.border.base }]}>
+            <View style={styles.alarmInfo}>
+              <Text style={[styles.alarmGemName, { color: colors.text.primary }]}>{alarm.gemName}</Text>
+              <Text style={[styles.alarmTime, { color: colors.text.tertiary }]}>{alarm.scheduledAt}</Text>
+            </View>
+            <TouchableOpacity
+              testID={`cancel-alarm-${alarm.id}`}
+              style={[styles.cancelAlarmBtn, { borderColor: colors.status.error }]}
+              onPress={() => cancelAlarm(alarm.id)}
+            >
+              <Text style={[styles.cancelAlarmText, { color: colors.status.error }]}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        ))
+      )}
+    </View>
+  );
+}
+
+// ── Main Settings Screen ───────────────────────────────────────────────────────
 export default function SettingsScreen() {
   const colors = useThemeColors();
   const [exporting, setExporting] = useState(false);
@@ -18,15 +104,16 @@ export default function SettingsScreen() {
     const loadOverdue = async () => {
       try {
         const houses = await getHouses();
-        let total = 0;
-        for (const h of houses) {
-          const gems = await getGems(h.id);
-          const activeGems = gems.filter(g => g.status === 'active');
-          if (activeGems.length === 0) continue;
-          const lastDates = await getLastLogDates(activeGems.map(g => g.id));
-          total += activeGems.filter(g => isGemOverdue(g, lastDates[g.id] ?? null)).length;
+        let count = 0;
+        for (const house of houses) {
+          const gems = await getGems(house.id);
+          const ids = gems.filter(g => g.status === 'active').map(g => g.id);
+          const dates = await getLastLogDates(ids);
+          for (const gem of gems) {
+            if (gem.status === 'active' && isGemOverdue(gem, dates[gem.id] ?? null)) count++;
+          }
         }
-        setOverdueCount(total);
+        setOverdueCount(count);
       } catch { setOverdueCount(0); }
     };
     loadOverdue();
@@ -36,14 +123,14 @@ export default function SettingsScreen() {
     setExporting(true);
     try {
       const result = await exportBackup();
-      Alert.alert(result.success ? '✓ Backup Created' : 'Export Failed', result.message);
+      Alert.alert(result.success ? '✓ Exported' : 'Export Failed', result.message);
     } finally { setExporting(false); }
   };
 
-  const handleImport = async () => {
+  const handleImport = () => {
     Alert.alert(
-      'Import Backup',
-      'This will REPLACE all current data. Only backups made within 72 hours can be restored. Continue?',
+      'Restore Backup',
+      'This will REPLACE all current data. This action cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -81,6 +168,9 @@ export default function SettingsScreen() {
           </Text>
         </View>
 
+        {/* Scheduled Alarms */}
+        <ScheduledAlarmsSection colors={colors} />
+
         {/* Backup Section */}
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
           <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Local Backup</Text>
@@ -88,7 +178,6 @@ export default function SettingsScreen() {
             Your data is encrypted with your device fingerprint (AES-256). Backups are tied to this device only.
             The 72-hour freshness rule ensures only recent backups can be restored.
           </Text>
-
           <TouchableOpacity
             testID="export-backup-btn"
             style={[styles.actionBtn, { backgroundColor: colors.bar.fill }]}
@@ -102,7 +191,6 @@ export default function SettingsScreen() {
               </View>
             )}
           </TouchableOpacity>
-
           <TouchableOpacity
             testID="import-backup-btn"
             style={[styles.importBtn, { backgroundColor: colors.bg.card, borderColor: colors.bar.fill }]}
@@ -139,22 +227,17 @@ export default function SettingsScreen() {
         {/* App Info */}
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
           <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>About</Text>
-          <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
-            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>App</Text>
-            <Text style={[styles.infoVal, { color: colors.text.primary }]}>GemsLogVault</Text>
-          </View>
-          <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
-            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>Version</Text>
-            <Text style={[styles.infoVal, { color: colors.text.primary }]}>1.0.0</Text>
-          </View>
-          <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
-            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>Houses</Text>
-            <Text style={[styles.infoVal, { color: colors.text.primary }]}>Up to 15</Text>
-          </View>
-          <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
-            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>Gems/House</Text>
-            <Text style={[styles.infoVal, { color: colors.text.primary }]}>Up to 50</Text>
-          </View>
+          {[
+            ['App', 'GemsLogVault'],
+            ['Version', '1.0.0'],
+            ['Houses', 'Up to 15'],
+            ['Gems/House', 'Up to 50'],
+          ].map(([k, v]) => (
+            <View key={k} style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
+              <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{k}</Text>
+              <Text style={[styles.infoVal, { color: colors.text.primary }]}>{v}</Text>
+            </View>
+          ))}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -165,27 +248,28 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { padding: 20, gap: 20, paddingBottom: 40 },
   title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
-  section: {
-    borderRadius: 16, padding: 20,
-    borderWidth: 1, gap: 12,
-  },
+  section: { borderRadius: 16, padding: 20, borderWidth: 1, gap: 12 },
+  sectionHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600' },
   sectionDesc: { fontSize: 13, lineHeight: 19 },
-  actionBtn: {
-    borderRadius: 12, padding: 16,
+  refreshText: { fontSize: 12, fontWeight: '600' },
+  webNote: { borderRadius: 8, borderWidth: 1, padding: 12 },
+  alarmRow: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  alarmInfo: { flex: 1, gap: 2 },
+  alarmGemName: { fontSize: 14, fontWeight: '600' },
+  alarmTime: { fontSize: 12 },
+  cancelAlarmBtn: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 5 },
+  cancelAlarmText: { fontSize: 12, fontWeight: '600' },
+  actionBtn: { borderRadius: 12, padding: 16 },
   actionBtnTitle: { color: '#000', fontWeight: '700', fontSize: 15 },
   actionBtnSub: { color: 'rgba(0,0,0,0.6)', fontSize: 12, marginTop: 2 },
-  importBtn: {
-    borderRadius: 12, padding: 16,
-    borderWidth: 1.5,
-  },
+  importBtn: { borderRadius: 12, padding: 16, borderWidth: 1.5 },
   importBtnTitle: { fontWeight: '700', fontSize: 15 },
   importBtnSub: { fontSize: 12, marginTop: 2 },
-  infoRow: {
-    flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8,
-    borderBottomWidth: 1,
-  },
+  infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1 },
   infoKey: { fontSize: 13 },
   infoVal: { fontSize: 13, fontWeight: '600' },
 });

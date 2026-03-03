@@ -100,6 +100,34 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
     loadComparison();
   }, [gemId]);
 
+  const [yoyToggle, setYoyToggle] = useState(false);
+  const [yoyThis, setYoyThis] = useState({ total: 0, completed: 0, missed: 0 });
+  const [yoyLast, setYoyLast] = useState({ total: 0, completed: 0, missed: 0 });
+
+  // YoY loader: current month vs same month last year
+  useEffect(() => {
+    const loadYoY = async () => {
+      const today = new Date();
+      const month = today.getMonth();
+      const year = today.getFullYear();
+
+      const loadMonthStats = async (yr: number) => {
+        const mStart = format(new Date(yr, month, 1), 'yyyy-MM-dd');
+        const mEnd = format(endOfMonth(new Date(yr, month, 1)), 'yyyy-MM-dd');
+        const mLogs = await getLogsForRange(gemId, mStart, mEnd);
+        return {
+          total: mLogs.reduce((s, l) => s + l.amount, 0),
+          completed: mLogs.filter((l: any) => (l.log_status ?? 'completed') === 'completed').length,
+          missed: mLogs.filter((l: any) => (l.log_status ?? '') === 'missed').length,
+        };
+      };
+
+      const [thisData, lastData] = await Promise.all([loadMonthStats(year), loadMonthStats(year - 1)]);
+      setYoyThis(thisData);
+      setYoyLast(lastData);
+    };
+    loadYoY();
+  }, [gemId]);
   const total = logs.reduce((s, l) => s + l.amount, 0);
   const logCount = logs.length;
   const avg = logCount > 0 ? total / logCount : 0;
@@ -174,6 +202,43 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
             <Text style={styles.comparisonLabel}>Last Month</Text>
           </View>
         </View>
+      </View>
+
+      {/* Year-over-Year Comparison */}
+      <View style={[styles.comparisonCard, { borderWidth: 1, borderColor: accent + '40' }]}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={styles.chartLabel}>Year-over-Year</Text>
+          <TouchableOpacity
+            testID="yoy-toggle-btn"
+            style={[styles.yoyToggle, { backgroundColor: yoyToggle ? accent : 'rgba(255,255,255,0.1)' }]}
+            onPress={() => setYoyToggle(v => !v)}
+          >
+            <Text style={[styles.yoyToggleText, { color: yoyToggle ? '#fff' : accent }]}>
+              {yoyToggle ? `${new Date().getFullYear() - 1}` : `${new Date().getFullYear()}`} View
+            </Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={[styles.yoySubtitle, { color: 'rgba(255,255,255,0.4)' }]}>
+          {new Date().toLocaleString('en-IN', { month: 'long' })} {new Date().getFullYear()} vs{' '}
+          {new Date().toLocaleString('en-IN', { month: 'long' })} {new Date().getFullYear() - 1}
+        </Text>
+        {[
+          { label: 'Total Spent', thisVal: `₹${yoyThis.total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, lastVal: `₹${yoyLast.total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, diff: yoyLast.total > 0 ? ((yoyThis.total - yoyLast.total) / yoyLast.total * 100) : null },
+          { label: 'Completed', thisVal: `${yoyThis.completed}`, lastVal: `${yoyLast.completed}`, diff: yoyLast.completed > 0 ? ((yoyThis.completed - yoyLast.completed) / yoyLast.completed * 100) : null },
+          { label: 'Missed', thisVal: `${yoyThis.missed}`, lastVal: `${yoyLast.missed}`, diff: null },
+        ].map(row => (
+          <View key={row.label} style={styles.yoyRow}>
+            <Text style={styles.yoyLabel}>{row.label}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[styles.yoyValue, { color: accent }]}>{yoyToggle ? row.lastVal : row.thisVal}</Text>
+              {row.diff !== null && (
+                <Text style={[styles.yoyDiff, { color: row.diff >= 0 ? '#EF4444' : '#10B981' }]}>
+                  {row.diff >= 0 ? '↑' : '↓'} {Math.abs(Math.round(row.diff))}%
+                </Text>
+              )}
+            </View>
+          </View>
+        ))}
       </View>
 
       {/* Range Tabs */}
@@ -293,6 +358,13 @@ const styles = StyleSheet.create({
   arrowIcon: { fontSize: 24, fontWeight: '700', lineHeight: 28 },
   arrowNeutral: { fontSize: 20, color: Colors.text.tertiary },
   pctText: { fontSize: 12, fontWeight: '700', marginTop: 2 },
+  yoyToggle: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  yoyToggleText: { fontSize: 12, fontWeight: '700' },
+  yoySubtitle: { fontSize: 11, color: Colors.text.tertiary, marginBottom: 4 },
+  yoyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.1)' },
+  yoyLabel: { fontSize: 13, color: Colors.text.secondary },
+  yoyValue: { fontSize: 14, fontWeight: '700' },
+  yoyDiff: { fontSize: 11, fontWeight: '700' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
   modalBox: { backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 12 },
   modalTitle: { color: Colors.text.primary, fontSize: 17, fontWeight: '700', marginBottom: 4 },

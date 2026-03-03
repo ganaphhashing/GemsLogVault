@@ -26,10 +26,11 @@ const SEGMENT_LABELS: { key: Segment; label: string }[] = [
 export default function GemDetailScreen() {
   const colors = useThemeColors();
   const { gemId } = useLocalSearchParams<{ gemId: string }>();
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
   const router = useRouter();
   const [gem, setGem] = useState<Gem | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeSegment, setActiveSegment] = useState<Segment>('action');
+  const [activeSegment, setActiveSegment] = useState<Segment>((tab as Segment) ?? 'action');
 
   const STATUS_COLORS: Record<string, string> = {
     active: colors.status.active,
