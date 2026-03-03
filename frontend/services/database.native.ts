@@ -109,6 +109,11 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN edit_count INTEGER NOT NULL DEFAULT 0`); } catch {}
+  // Release reserved bars left over from the old Draft system
+  // (Drafts were replaced by the Review flow — no draft gems should exist)
+  await db.runAsync(
+    `UPDATE wallet SET reserved = 0 WHERE reserved > 0 AND (SELECT COUNT(*) FROM gems WHERE status = 'draft') = 0`
+  );
 }
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
