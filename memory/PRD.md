@@ -141,13 +141,14 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
   - Multi-House PDF Export includes house descriptions with styled blockquote.
   - Note: Theme selection in Edit modal may be cut off in web preview but works on native.
 
-### Phase 7 — Management Features & Recurrence Engine (Completed — Mar 2026)
+### Phase 7 — Management Features & Recurrence Engine (Completed & Verified — Mar 2026)
 - **Tri-State Circular Checkbox**: Replaces Log button. Long-press (1s) cycles ⚪→✅→❌→⚪ with haptic feedback. Writes `completed`/`missed` logs or deletes log for the period.
+- **Navigation Guard (Fixed)**: `longPressJustFired` useRef flag prevents outer card `onPress` from firing when long-press on checkbox fires. Resets 100ms after `pressOut` — handles all timing scenarios. Verified: all 3 cycle transitions stay at /(tabs) on web.
 - **Dynamic Due Indicators**: Replaces ACTIVE badge. Shows "Due: 1 Mar" (unmarked) or "Next: 1 Apr" (marked) based on calendar period.
-- **Quick-Edit Pen Icon (✎)**: Long-press (1s) navigates to Gem Detail Calendar tab with context.
+- **Quick-Edit Pen Icon**: Feather `edit-2` vector icon (replaces broken `✎` text). Long-press (1s) navigates to Gem Detail Calendar tab. No visual artifacts.
 - **Recurrence Engine**: After marking Done/Missed, auto-schedules next notification via `scheduleNextOccurrence()`.
 - **Notification Center**: Settings → "Scheduled Alarms" section — lists gems + times + Cancel buttons. Web shows "active on mobile" message.
-- **YoY Analytics**: In Gem Detail Financial tab — Year-over-Year toggle comparing current month vs same month last year. Table rows: Total Spent (with ↑↓% shift), Completed, Missed.
+- **YoY Analytics**: In Gem Detail Financial tab — Year-over-Year toggle comparing current month vs same month last year. Table rows: Total Spent (with ↑↓% shift), Completed, Missed. New gems show **N/A** for last-year column when no prior data exists.
 - **DB Schema**: Added `log_status` to `gem_logs` table. New functions: `getPeriodLogStatus`, `deleteGemLogForDate`.
 - **Period Utils**: New `utils/periodUtils.ts` with `getPeriodBounds`, `getNextPeriodStart`, `getDueSinceLabel` — handles all 9 frequency types.
 
