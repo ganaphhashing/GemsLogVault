@@ -222,9 +222,21 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 ---
 
+### Phase 9 — UI/UX Corrections & Logic Fixes (Completed — Mar 2026)
+- **Bottom Navigation Bar**: Replaced emoji icons with Feather vector icons (home, credit-card, settings). Applied `useSafeAreaInsets` for dynamic bottom padding (`height = 56 + insets.bottom`). Labels ('Houses', 'Wallet', 'Settings') use `numberOfLines={1}` to prevent wrapping. No more overlap with system gesture area.
+- **Pencil Icon Placement**: Feather `edit-2` icon confirmed on Gem Card (in priceRow after amount), NOT in house header. 1-second long-press opens today's quick-log modal for that specific gem.
+- **Quick-Log Clear Fix**: `handleQuickLogSave()` now calls `deleteGemLogForDate()` when `qlStatus===null` (Clear selected), returning the day to unmarked status. Previously buggy: was saving as 'completed'.
+- **Calendar Clear Logic**: `saveLog()` in CalendarAudit already calls `deleteGemLogForDate()` when `modalStatus===null`. Verified working.
+- **Status Button Contrast**: Both quick-log modal and calendar log modal show solid background fill for selected state: Done=green (#22C55E), Missed=red (#EF4444), Clear=dark grey (#3F3F46).
+- **Dashboard Label Bold**: checkLabel `fontWeight: '800'` confirmed for 'Done', 'Missed', and 'Mark Status' labels on Gem cards.
+- **Intent Tab Contrast**: Description/Notes text uses `Colors.text.primary` (#FAFAFA) — full legibility on dark backgrounds.
+- **Edit Count Logic**: Verified — only increments on structural Gem edits (via `editGem()`), NOT on logging via `upsertGemLog()` or `deleteGemLogForDate()`.
+
+---
+
 ## Backlog / Future Tasks (P2)
 - Notification system for overdue gems
 - Data export to CSV
-- Passcode/biometric lock screen
+- Passcode/biometric lock screen (removed from active plan, kept in backlog)
 - Widget for overdue count on home screen
 - Year-over-year analytics comparison
