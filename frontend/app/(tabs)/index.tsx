@@ -5,8 +5,7 @@ import {
   Alert, StyleSheet, SafeAreaView, Animated
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { useRouter, usePathname } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { format } from 'date-fns';
@@ -338,12 +337,11 @@ export default function HouseDashboard() {
     return () => clearInterval(interval);
   }, []);
 
-  // Reload sparkline and statuses whenever we return to this screen (e.g., from gem detail after logging)
-  useFocusEffect(
-    React.useCallback(() => {
-      if (selectedHouseId) loadHouseData(selectedHouseId);
-    }, [selectedHouseId, loadHouseData])
-  );
+  // Reload sparkline and statuses when pathname changes back to '/' (returning from gem detail)
+  const pathname = usePathname();
+  useEffect(() => {
+    if (selectedHouseId) loadHouseData(selectedHouseId);
+  }, [pathname, selectedHouseId, loadHouseData]);
 
   useEffect(() => {
     if (selectedHouseId) {
