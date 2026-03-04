@@ -22,6 +22,11 @@ export interface PendingGemData {
   isAlarmOn: boolean;
   alarmSoundIndex: number;
   notes: string;
+  // Phase 10 — quantity & penalty
+  quantity: number;
+  unitLabel: string;
+  penaltyAmount: number;
+  penaltyQuantity: number;
 }
 
 interface AppState {

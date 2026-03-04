@@ -147,6 +147,10 @@ export default function GemDetailScreen() {
             gemFrequency={gem.frequency}
             gemFrequencyDetails={gem.frequency_details}
             defaultAmount={gem.amount}
+            defaultQuantity={gem.quantity ?? 1}
+            defaultPenaltyAmount={gem.penalty_amount ?? 0}
+            defaultPenaltyQuantity={gem.penalty_quantity ?? 0}
+            unitLabel={gem.unit_label ?? ''}
           />
         )}
       </ScrollView>

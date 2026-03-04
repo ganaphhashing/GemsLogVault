@@ -15,11 +15,14 @@ import BarMeter from '../../components/ui/BarMeter';
 import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders } from '../../services/database';
+import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getRecentLogs } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h } from '../../utils/periodUtils';
 import { scheduleNextOccurrence } from '../../services/alarmService';
+import { roundCurrency, CALC_LIMIT_MSG, isOverLimit } from '../../utils/currency';
+import MiniTrendLine from '../../components/charts/MiniTrendLine';
+import { updateOverdueBadge } from '../../services/overdueNotification';
 
 type SortField = 'name' | 'index' | 'amount' | 'newest' | 'frequency' | 'status' | 'due' | 'custom';
 
@@ -35,7 +38,7 @@ const SORT_OPTIONS: { key: SortField; label: string }[] = [
 ];
 
 function GemCard({
-  gem, themeIndex, onPress, periodStatus, onCycle, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress,
+  gem, themeIndex, onPress, periodStatus, onCycle, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, timeNow,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   periodStatus: 'completed' | 'missed' | null;
@@ -46,6 +49,8 @@ function GemCard({
   onMoveUp: (gem: Gem) => void;
   onMoveDown: (gem: Gem) => void;
   onPenPress: (gemId: number) => void;
+  sparklineData?: number[];
+  timeNow?: number;
 }) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const scale = useRef(new Animated.Value(1)).current;
@@ -85,17 +90,42 @@ function GemCard({
     if (penTimer.current) clearTimeout(penTimer.current);
   };
 
-  // Due indicator text
+  // Due indicator text — with countdown if due today
   const period = getPeriodBounds(gem);
   const dueLabel = (() => {
     if (gem.status !== 'active') return gem.status.toUpperCase();
     if (!gem.is_frequency_on) {
       if (periodStatus === 'completed') return 'Done';
       if (periodStatus === 'missed') return 'Missed';
+      const dueDate = gem.start_date;
+      const today = format(new Date(), 'yyyy-MM-dd');
+      if (dueDate === today) {
+        const [hStr, mStr] = (gem.start_time || '00:00').split(':');
+        const dueMs = new Date().setHours(parseInt(hStr) || 0, parseInt(mStr) || 0, 0, 0);
+        const now = timeNow ?? Date.now();
+        const diff = dueMs - now;
+        if (diff > 0) {
+          const hrs = Math.floor(diff / 3600000);
+          const mins = Math.floor((diff % 3600000) / 60000);
+          return hrs > 0 ? `Due in ${hrs}h ${mins}m` : `Due in ${mins}m`;
+        }
+      }
       return `Due: ${formatDateWith12h(gem.start_date, gem.start_time)}`;
     }
     if (periodStatus === 'completed' || periodStatus === 'missed') {
       return `Next: ${formatDateWith12h(getNextPeriodStart(gem), gem.start_time)}`;
+    }
+    const periodStartToday = period.start === format(new Date(), 'yyyy-MM-dd');
+    if (periodStartToday) {
+      const [hStr, mStr] = (gem.start_time || '00:00').split(':');
+      const dueMs = new Date().setHours(parseInt(hStr) || 0, parseInt(mStr) || 0, 0, 0);
+      const now = timeNow ?? Date.now();
+      const diff = dueMs - now;
+      if (diff > 0) {
+        const hrs = Math.floor(diff / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        return hrs > 0 ? `Due in ${hrs}h ${mins}m` : `Due in ${mins}m`;
+      }
     }
     return `Due: ${formatDateWith12h(period.start, gem.start_time)}`;
   })();
@@ -173,7 +203,7 @@ function GemCard({
             <View style={styles.gemBottom}>
               <View style={styles.priceRow}>
                 <Text style={[styles.gemAmount, { color: theme.accent }]}>
-                  ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
+                  ₹{roundCurrency(gem.amount).toFixed(2)}
                   <Text style={styles.gemFreq}>{gem.is_frequency_on ? ` / ${freqLabel}` : ` · ${freqLabel}`}</Text>
                 </Text>
                 {/* Pen icon: 1s hold → today's Log Entry modal */}
@@ -189,6 +219,13 @@ function GemCard({
                   </TouchableOpacity>
                 )}
               </View>
+
+              {/* 90-day sparkline trend */}
+              {sparklineData && sparklineData.length >= 2 && (
+                <View style={styles.sparklineRow}>
+                  <MiniTrendLine data={sparklineData} accent={theme.accent} width={180} height={24} />
+                </View>
+              )}
 
               {/* Tri-state checkbox — ALL active gems */}
               {gem.status === 'active' && (
@@ -228,6 +265,8 @@ export default function HouseDashboard() {
   const [periodStatuses, setPeriodStatuses] = useState<Record<number, 'completed' | 'missed' | null>>({});
   const [lastLogDates, setLastLogDates] = useState<Record<number, string | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
+  const [sparklineData, setSparklineData] = useState<Record<number, number[]>>({});
+  const [timeNow, setTimeNow] = useState(Date.now());
   
   // New House Modal
   const [showAddHouse, setShowAddHouse] = useState(false);
@@ -280,6 +319,22 @@ export default function HouseDashboard() {
     const activeIds = activeGems.map(gem => gem.id);
     const dates = await getLastLogDates(activeIds);
     setLastLogDates(dates);
+    // Load sparkline data (last 90 logs per gem)
+    const sparkMap: Record<number, number[]> = {};
+    await Promise.all(activeGems.map(async (gem) => {
+      const logs = await getRecentLogs(gem.id, 90);
+      // Reverse so oldest first for the trend line
+      sparkMap[gem.id] = logs.reverse().map(l => l.amount ?? 0);
+    }));
+    setSparklineData(sparkMap);
+    // Update overdue badge/notification (best-effort)
+    updateOverdueBadge(activeGems, statuses);
+  }, []);
+
+  // Update timeNow every 60 seconds for countdown display
+  useEffect(() => {
+    const interval = setInterval(() => setTimeNow(Date.now()), 60_000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -301,12 +356,13 @@ export default function HouseDashboard() {
     const period = getPeriodBounds(gem);
 
     if (next === 'completed') {
-      await upsertGemLog(gem.id, period.start, gem.amount, 'Marked done', 'completed');
+      await upsertGemLog(gem.id, period.start, gem.amount, 'Marked done', 'completed', gem.quantity ?? 1);
       const today = new Date().toISOString().split('T')[0];
       setLastLogDates(prev => ({ ...prev, [gem.id]: today }));
       if (gem.is_alarm_on) scheduleNextOccurrence(gem);
     } else if (next === 'missed') {
-      await upsertGemLog(gem.id, period.start, 0, 'Marked missed', 'missed');
+      await upsertGemLog(gem.id, period.start, gem.penalty_amount ?? 0, 'Marked missed', 'missed',
+        0, gem.penalty_amount ?? 0, gem.penalty_quantity ?? 0);
       if (gem.is_alarm_on) scheduleNextOccurrence(gem);
     } else {
       // Clear → delete the log for this period
@@ -754,6 +810,8 @@ export default function HouseDashboard() {
               onMoveUp={handleMoveUp}
               onMoveDown={handleMoveDown}
               onPenPress={handlePenPress}
+              sparklineData={sparklineData[item.id]}
+              timeNow={timeNow}
             />
           )}
         />
@@ -1100,6 +1158,7 @@ const styles = StyleSheet.create({
   gemAmount: { fontSize: 15, fontWeight: '700' },
   gemFreq: { fontSize: 12, fontWeight: '400', color: 'rgba(255,255,255,0.5)' },
   penBtn: { padding: 2 },
+  sparklineRow: { marginTop: 4, marginBottom: 2, paddingLeft: 2 },
   checkboxRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   checkLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
   pinBtn: { padding: 4, borderRadius: 8 },

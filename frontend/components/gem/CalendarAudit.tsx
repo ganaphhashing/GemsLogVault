@@ -14,13 +14,20 @@ interface Props {
   gemFrequency?: string;
   gemFrequencyDetails?: string;
   defaultAmount?: number;
+  defaultQuantity?: number;
+  defaultPenaltyAmount?: number;
+  defaultPenaltyQuantity?: number;
+  unitLabel?: string;
 }
 
 type LogStatus = 'completed' | 'missed' | null;
 
 function padStart(n: number) { return String(n).padStart(2, '0'); }
 
-export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequencyDetails, defaultAmount }: Props) {
+export default function CalendarAudit({
+  gemId, accent, gemFrequency, gemFrequencyDetails, defaultAmount,
+  defaultQuantity = 1, defaultPenaltyAmount = 0, defaultPenaltyQuantity = 0, unitLabel = '',
+}: Props) {
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today);
   const [logs, setLogs] = useState<GemLog[]>([]);
@@ -28,6 +35,10 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalAmount, setModalAmount] = useState('');
+  const [modalQuantity, setModalQuantity] = useState('');
+  const [modalPenaltyAmount, setModalPenaltyAmount] = useState('');
+  const [modalPenaltyQuantity, setModalPenaltyQuantity] = useState('');
+  const [modalAdjustment, setModalAdjustment] = useState('0');
   const [modalNotes, setModalNotes] = useState('');
   const [modalStatus, setModalStatus] = useState<LogStatus>(null);
   const [showBulkFill, setShowBulkFill] = useState(false);
@@ -49,18 +60,30 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const logMap: Record<string, { amount: number; status: string }> = {};
-  for (const l of logs) logMap[l.log_date] = { amount: l.amount, status: l.log_status ?? 'completed' };
+  const logMap: Record<string, { amount: number; quantity: number; status: string }> = {};
+  for (const l of logs) logMap[l.log_date] = { amount: l.amount, quantity: l.quantity ?? 0, status: l.log_status ?? 'completed' };
 
   const days = eachDayOfInterval({ start: startOfMonth(currentMonth), end: endOfMonth(currentMonth) });
   const firstDow = getDay(days[0]);
 
   const openDay = (date: string) => {
     const existing = logs.find(l => l.log_date === date);
+    const existingStatus = existing?.log_status as LogStatus ?? null;
     setSelectedDate(date);
-    setModalAmount(existing ? String(existing.amount) : (defaultAmount ? String(defaultAmount) : ''));
+    setModalStatus(existingStatus);
+    setModalAdjustment(String(existing?.adjustment ?? 0));
     setModalNotes(existing?.notes ?? '');
-    setModalStatus((existing?.log_status as LogStatus) ?? null);
+    if (existingStatus === 'missed') {
+      setModalPenaltyAmount(String(existing?.penalty_amount ?? defaultPenaltyAmount));
+      setModalPenaltyQuantity(String(existing?.penalty_quantity ?? defaultPenaltyQuantity));
+      setModalAmount('');
+      setModalQuantity('');
+    } else {
+      setModalAmount(existing ? String(existing.amount) : (defaultAmount ? String(defaultAmount) : ''));
+      setModalQuantity(String(existing?.quantity ?? defaultQuantity));
+      setModalPenaltyAmount('');
+      setModalPenaltyQuantity('');
+    }
     setModalVisible(true);
   };
 
@@ -70,11 +93,17 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
   const saveLog = async () => {
     if (!selectedDate) return;
     if (modalStatus === null) {
-      // Clear: delete the log entry so the day becomes Unmarked
       await deleteGemLogForDate(gemId, selectedDate);
+    } else if (modalStatus === 'missed') {
+      const pAmt = parseFloat(modalPenaltyAmount) || 0;
+      const pQty = parseFloat(modalPenaltyQuantity) || 0;
+      const adj = parseFloat(modalAdjustment) || 0;
+      await upsertGemLog(gemId, selectedDate, pAmt, modalNotes, 'missed', 0, pAmt, pQty, adj);
     } else {
-      const amount = parseFloat(modalAmount) || 0; // supports negatives for credits/refunds
-      await upsertGemLog(gemId, selectedDate, amount, modalNotes, modalStatus);
+      const amount = parseFloat(modalAmount) || 0;
+      const qty = parseFloat(modalQuantity) || 0;
+      const adj = parseFloat(modalAdjustment) || 0;
+      await upsertGemLog(gemId, selectedDate, amount, modalNotes, modalStatus, qty, 0, 0, adj);
     }
     setModalVisible(false);
     loadData();
@@ -187,7 +216,8 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
               )}
               {entry && entry.amount > 0 && (
                 <Text style={[styles.dayAmt, { color: statusColor ?? accent }]} numberOfLines={1}>
-                  ₹{entry.amount >= 1000 ? `${(entry.amount / 1000).toFixed(1)}k` : entry.amount}
+                  ₹{entry.amount >= 1000 ? `${(entry.amount / 1000).toFixed(1)}k` : entry.amount.toFixed(2)}
+                  {entry.quantity > 0 ? ` · ${entry.quantity <= 99 ? entry.quantity.toFixed(1) : '99+'}${unitLabel ? unitLabel.slice(0, 2) : ''}` : ''}
                 </Text>
               )}
             </TouchableOpacity>
@@ -278,15 +308,70 @@ export default function CalendarAudit({ gemId, accent, gemFrequency, gemFrequenc
                 })}
               </View>
 
-              <TextInput
-                testID="log-amount-input"
-                style={styles.input}
-                placeholder="Amount ₹ (negative for refunds)"
-                placeholderTextColor="#666"
-                value={modalAmount}
-                onChangeText={setModalAmount}
-                keyboardType="numbers-and-punctuation"
-              />
+              {/* Dynamic fields based on status */}
+              {modalStatus === 'completed' && (
+                <>
+                  <Text style={styles.inputLabel}>Amount (₹)</Text>
+                  <TextInput
+                    testID="log-amount-input"
+                    style={styles.input}
+                    placeholder="Amount ₹ (negative for refunds)"
+                    placeholderTextColor="#666"
+                    value={modalAmount}
+                    onChangeText={setModalAmount}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                  <Text style={styles.inputLabel}>Quantity {unitLabel ? `(${unitLabel})` : ''}</Text>
+                  <TextInput
+                    testID="log-quantity-input"
+                    style={styles.input}
+                    placeholder="Quantity"
+                    placeholderTextColor="#666"
+                    value={modalQuantity}
+                    onChangeText={setModalQuantity}
+                    keyboardType="decimal-pad"
+                  />
+                </>
+              )}
+              {modalStatus === 'missed' && (
+                <>
+                  <Text style={[styles.inputLabel, { color: '#EF4444' }]}>Penalty Amount (₹)</Text>
+                  <TextInput
+                    testID="log-penalty-amount-input"
+                    style={[styles.input, { borderColor: '#EF444440' }]}
+                    placeholder="Penalty Amount ₹"
+                    placeholderTextColor="#666"
+                    value={modalPenaltyAmount}
+                    onChangeText={setModalPenaltyAmount}
+                    keyboardType="decimal-pad"
+                  />
+                  <Text style={[styles.inputLabel, { color: '#EF4444' }]}>Penalty Quantity {unitLabel ? `(${unitLabel})` : ''}</Text>
+                  <TextInput
+                    testID="log-penalty-quantity-input"
+                    style={[styles.input, { borderColor: '#EF444440' }]}
+                    placeholder="Penalty Qty"
+                    placeholderTextColor="#666"
+                    value={modalPenaltyQuantity}
+                    onChangeText={setModalPenaltyQuantity}
+                    keyboardType="decimal-pad"
+                  />
+                </>
+              )}
+              {/* Adjustment — always shown when a status is selected */}
+              {modalStatus !== null && (
+                <>
+                  <Text style={styles.inputLabel}>Adjustment (±)</Text>
+                  <TextInput
+                    testID="log-adjustment-input"
+                    style={styles.input}
+                    placeholder="+0.00 or -0.00"
+                    placeholderTextColor="#666"
+                    value={modalAdjustment}
+                    onChangeText={setModalAdjustment}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                </>
+              )}
               <TextInput
                 testID="log-notes-input"
                 style={styles.input}
@@ -352,6 +437,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 12, color: '#fff',
     fontSize: 15, borderWidth: 1, borderColor: Colors.border.base,
   },
+  inputLabel: { color: '#A1A1AA', fontSize: 11, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: -6 },
   modalBtns: { flexDirection: 'row', gap: 10, marginTop: 4 },
   cancelBtn: { flex: 1, borderRadius: 10, paddingVertical: 13, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
   cancelBtnText: { color: Colors.text.secondary, fontWeight: '600' },

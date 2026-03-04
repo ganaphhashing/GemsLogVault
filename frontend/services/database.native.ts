@@ -19,8 +19,21 @@ export interface Gem {
   is_pinned: number;
   sort_order: number;
   edit_count: number;
+  // Phase 10 — quantity & penalty
+  quantity: number;
+  unit_label: string;
+  penalty_amount: number;
+  penalty_quantity: number;
 }
-export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; log_status: string; created_at: number; }
+export interface GemLog {
+  id: number; gem_id: number; log_date: string; amount: number; notes: string;
+  log_status: string; created_at: number;
+  // Phase 10
+  quantity: number;
+  penalty_amount: number;
+  penalty_quantity: number;
+  adjustment: number;
+}
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
 let _db: SQLite.SQLiteDatabase | null = null;
@@ -110,10 +123,19 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN edit_count INTEGER NOT NULL DEFAULT 0`); } catch {}
   // Release reserved bars left over from the old Draft system
-  // (Drafts were replaced by the Review flow — no draft gems should exist)
   await db.runAsync(
     `UPDATE wallet SET reserved = 0 WHERE reserved > 0 AND (SELECT COUNT(*) FROM gems WHERE status = 'draft') = 0`
   );
+  // Phase 10 — quantity & penalty fields on gems
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN quantity REAL NOT NULL DEFAULT 1.0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN unit_label TEXT NOT NULL DEFAULT ''`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN penalty_amount REAL NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN penalty_quantity REAL NOT NULL DEFAULT 0`); } catch {}
+  // Phase 10 — extra log fields
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN quantity REAL NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN penalty_amount REAL NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN penalty_quantity REAL NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN adjustment REAL NOT NULL DEFAULT 0`); } catch {}
 }
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
@@ -204,7 +226,8 @@ export async function createActiveGem(
   house_id: number, gemIndex: number, name: string, description: string,
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
-  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string
+  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0
 ): Promise<{ gem: Gem | null; error?: string }> {
   const db = await getDB();
   const wallet = await getWallet();
@@ -215,11 +238,13 @@ export async function createActiveGem(
   const result = await db.runAsync(
     `INSERT INTO gems (house_id, gem_index, name, description, status, amount,
      frequency, frequency_details, start_date, start_time, notes, legacy_balance, committed_at, created_at, updated_at,
-     is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index)
-     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index,
+     quantity, unit_label, penalty_amount, penalty_quantity)
+     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [house_id, gemIndex, name, description, amount, legacyFreq, frequencyDetails,
      startDate, startTime, notes, now, now, now,
-     isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex]
+     isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex,
+     quantity, unitLabel, penaltyAmount, penaltyQuantity]
   );
   const gem = await getGem(result.lastInsertRowId);
   await addAudit(result.lastInsertRowId, 'created', `Created Active: ${name} | Freq: ${frequencyType} | Alarm: ${isAlarmOn ? 'on' : 'off'}`);
@@ -279,7 +304,8 @@ export async function editGem(
   id: number, name: string, description: string,
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
-  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string
+  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0
 ): Promise<{ success: boolean; error?: string }> {
   const wallet = await getWallet();
   if (wallet.balance < 1) return { success: false, error: 'Not enough Bars to edit.' };
@@ -289,12 +315,14 @@ export async function editGem(
   await db.runAsync(
     `UPDATE gems SET name=?, description=?, amount=?, frequency=?, frequency_details=?, start_date=?, start_time=?,
      is_frequency_on=?, frequency_type=?, custom_interval_days=?, is_alarm_on=?, alarm_sound_index=?, notes=?, updated_at=?,
+     quantity=?, unit_label=?, penalty_amount=?, penalty_quantity=?,
      edit_count = edit_count + 1 WHERE id=?`,
     [name, description, amount, legacyFreq, frequencyDetails, startDate, startTime,
-     isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex, notes, now, id]
+     isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex, notes, now,
+     quantity, unitLabel, penaltyAmount, penaltyQuantity, id]
   );
   await updateWallet(wallet.balance - 1, wallet.reserved);
-  await addAudit(id, 'edited', `Name: ${name}, Amount: ₹${amount}, Freq: ${frequencyType}`);
+  await addAudit(id, 'edited', `Name: ${name}, Amount: ₹${amount}, Qty: ${quantity}, Freq: ${frequencyType}`);
   await signDB();
   return { success: true };
 }
@@ -368,21 +396,34 @@ export async function getLogsForRange(gem_id: number, startDate: string, endDate
   );
 }
 
-export async function upsertGemLog(gem_id: number, log_date: string, amount: number, notes: string, log_status = 'completed'): Promise<void> {
+export async function upsertGemLog(
+  gem_id: number, log_date: string, amount: number, notes: string, log_status = 'completed',
+  quantity = 0, penalty_amount = 0, penalty_quantity = 0, adjustment = 0
+): Promise<void> {
   const db = await getDB();
   const existing = await db.getFirstAsync<{ id: number }>(
     'SELECT id FROM gem_logs WHERE gem_id = ? AND log_date = ?', [gem_id, log_date]
   );
   const now = Date.now();
   if (existing) {
-    await db.runAsync('UPDATE gem_logs SET amount = ?, notes = ?, log_status = ? WHERE id = ?', [amount, notes, log_status, existing.id]);
+    await db.runAsync(
+      'UPDATE gem_logs SET amount = ?, notes = ?, log_status = ?, quantity = ?, penalty_amount = ?, penalty_quantity = ?, adjustment = ? WHERE id = ?',
+      [amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, existing.id]
+    );
   } else {
     await db.runAsync(
-      'INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-      [gem_id, log_date, amount, notes, log_status, now]
+      'INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, now]
     );
   }
   await signDB();
+}
+
+export async function getRecentLogs(gem_id: number, limit = 90): Promise<GemLog[]> {
+  const db = await getDB();
+  return db.getAllAsync<GemLog>(
+    'SELECT * FROM gem_logs WHERE gem_id = ? ORDER BY log_date DESC LIMIT ?', [gem_id, limit]
+  );
 }
 
 export async function getPeriodLogStatus(gem_id: number, startDate: string, endDate: string): Promise<'completed' | 'missed' | null> {

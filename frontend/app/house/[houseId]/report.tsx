@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator, Alert, Platform } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import * as FileSystem from 'expo-file-system';
+import * as XLSX from 'xlsx';
 import { getHouses, getGems, getLogsForGem, getAudit, Gem, GemLog, AuditEntry, House } from '../../../services/database';
 import { getDeviceFingerprint } from '../../../services/crypto';
 import { THEMES } from '../../../constants/Themes';
 import { Colors } from '../../../constants/Colors';
+import { roundCurrency } from '../../../utils/currency';
 
 function SectionTitle({ title }: { title: string }) {
   return <Text style={styles.sectionTitle}>{title}</Text>;
@@ -79,9 +82,9 @@ export default function HouseReport() {
 
       const finRows = gems.map(g => {
         const logs = allLogs[g.id] || [];
-        const logged = logs.reduce((s, l) => s + l.amount, 0);
-        const lifetime = logged + g.legacy_balance;
-        return `<tr><td>${g.name}</td><td>₹${logged.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td><td>₹${g.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td><td>₹${lifetime.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td></tr>`;
+        const logged = roundCurrency(logs.reduce((s, l) => s + (l.amount ?? 0), 0));
+        const lifetime = roundCurrency(logged + g.legacy_balance);
+        return `<tr><td>${g.name}</td><td>₹${logged.toFixed(2)}</td><td>₹${g.legacy_balance.toFixed(2)}</td><td>₹${lifetime.toFixed(2)}</td></tr>`;
       }).join('');
 
       const actRows = gems.flatMap(g =>
@@ -138,6 +141,91 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
     }
   };
 
+  /** Build the flat log data array used for both CSV and Excel */
+  const buildLogRows = () => {
+    const rows: Record<string, string | number>[] = [];
+    for (const g of gems) {
+      const logs = allLogs[g.id] || [];
+      for (const l of logs) {
+        rows.push({
+          'House': house?.name || String(houseIdNum),
+          'Gem #': `#${String(g.gem_index).padStart(2, '0')}`,
+          'Gem Name': g.name,
+          'Date': l.log_date,
+          'Status': l.log_status,
+          'Amount (₹)': roundCurrency(l.amount),
+          'Quantity': roundCurrency(l.quantity ?? 0),
+          'Penalty Amount (₹)': roundCurrency(l.penalty_amount ?? 0),
+          'Penalty Quantity': roundCurrency(l.penalty_quantity ?? 0),
+          'Adjustment (₹)': roundCurrency(l.adjustment ?? 0),
+          'Effective (₹)': roundCurrency((l.amount ?? 0) + (l.adjustment ?? 0)),
+          'Notes': l.notes || '',
+        });
+      }
+    }
+    return rows;
+  };
+
+  const handleExportCSV = async () => {
+    setExporting(true);
+    try {
+      const rows = buildLogRows();
+      if (rows.length === 0) { Alert.alert('No Data', 'No log entries found.'); return; }
+      const headers = Object.keys(rows[0]);
+      const csvContent = [
+        headers.join(','),
+        ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))
+      ].join('\n');
+      const fname = `GemsLogVault_${house?.name || houseId}_${new Date().toISOString().slice(0, 10)}.csv`;
+      if (Platform.OS === 'web') {
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = fname; a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        const uri = FileSystem.documentDirectory + fname;
+        await FileSystem.writeAsStringAsync(uri, csvContent, { encoding: FileSystem.EncodingType.UTF8 });
+        const canShare = await Sharing.isAvailableAsync();
+        if (canShare) await Sharing.shareAsync(uri, { mimeType: 'text/csv', dialogTitle: 'Export CSV' });
+        else Alert.alert('Saved', `CSV saved to: ${uri}`);
+      }
+    } catch (e: any) {
+      Alert.alert('Export Failed', e.message || 'Could not generate CSV.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const rows = buildLogRows();
+      if (rows.length === 0) { Alert.alert('No Data', 'No log entries found.'); return; }
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Logs');
+      const wbout = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
+      const fname = `GemsLogVault_${house?.name || houseId}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      if (Platform.OS === 'web') {
+        const byteArr = Uint8Array.from(atob(wbout), c => c.charCodeAt(0));
+        const blob = new Blob([byteArr], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = fname; a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        const uri = FileSystem.documentDirectory + fname;
+        await FileSystem.writeAsStringAsync(uri, wbout, { encoding: FileSystem.EncodingType.Base64 });
+        const canShare = await Sharing.isAvailableAsync();
+        if (canShare) await Sharing.shareAsync(uri, { mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', dialogTitle: 'Export Excel' });
+        else Alert.alert('Saved', `Excel saved to: ${uri}`);
+      }
+    } catch (e: any) {
+      Alert.alert('Export Failed', e.message || 'Could not generate Excel file.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   if (loading) {
     return <View style={styles.loading}><ActivityIndicator size="large" color={theme.accent} /></View>;
   }
@@ -156,18 +244,36 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
               <Text style={styles.headerDesc}>{house.description}</Text>
             )}
           </View>
-          <TouchableOpacity
-            testID="export-pdf-btn"
-            style={[styles.pdfBtn, { backgroundColor: theme.accent }]}
-            onPress={handleExportPDF}
-            disabled={exporting}
-          >
-            {exporting ? (
-              <ActivityIndicator size="small" color="#000" />
-            ) : (
-              <Text style={styles.pdfBtnText}>📄 PDF</Text>
-            )}
-          </TouchableOpacity>
+          <View style={styles.exportBtns}>
+            <TouchableOpacity
+              testID="export-pdf-btn"
+              style={[styles.pdfBtn, { backgroundColor: theme.accent }]}
+              onPress={handleExportPDF}
+              disabled={exporting}
+            >
+              {exporting ? (
+                <ActivityIndicator size="small" color="#000" />
+              ) : (
+                <Text style={styles.pdfBtnText}>PDF</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="export-csv-btn"
+              style={[styles.pdfBtn, { backgroundColor: '#22C55E' }]}
+              onPress={handleExportCSV}
+              disabled={exporting}
+            >
+              <Text style={styles.pdfBtnText}>CSV</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="export-excel-btn"
+              style={[styles.pdfBtn, { backgroundColor: '#3B82F6' }]}
+              onPress={handleExportExcel}
+              disabled={exporting}
+            >
+              <Text style={styles.pdfBtnText}>Excel</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
 
@@ -181,7 +287,7 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
           ) : gems.map(g => (
             <TableRow key={g.id} cols={[
               `#${String(g.gem_index).padStart(2, '0')} ${g.name}`,
-              `₹${g.amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+              `₹${roundCurrency(g.amount).toFixed(2)}`,
               g.frequency === 'select_days' && g.frequency_details
                 ? g.frequency_details.split(',').map((d: string) => ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][Number(d)]).filter(Boolean).join(', ')
                 : g.frequency,
@@ -196,12 +302,12 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
           <TableRow cols={['Gem Name', 'Entries', 'Total (₹)']} header />
           {gems.map(g => {
             const logs = allLogs[g.id] || [];
-            const total = logs.reduce((s, l) => s + l.amount, 0);
+            const total = roundCurrency(logs.reduce((s, l) => s + (l.amount ?? 0), 0));
             return (
               <TableRow key={g.id} cols={[
                 g.name,
                 String(logs.length),
-                `₹${total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+                `₹${total.toFixed(2)}`,
               ]} />
             );
           })}
@@ -213,14 +319,14 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
           <TableRow cols={['Gem Name', 'Logged', 'Legacy', 'Lifetime']} header />
           {gems.map(g => {
             const logs = allLogs[g.id] || [];
-            const logged = logs.reduce((s, l) => s + l.amount, 0);
-            const lifetime = logged + g.legacy_balance;
+            const logged = roundCurrency(logs.reduce((s, l) => s + (l.amount ?? 0), 0));
+            const lifetime = roundCurrency(logged + g.legacy_balance);
             return (
               <TableRow key={g.id} cols={[
                 g.name,
-                `₹${logged.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
-                `₹${g.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
-                `₹${lifetime.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+                `₹${logged.toFixed(2)}`,
+                `₹${g.legacy_balance.toFixed(2)}`,
+                `₹${lifetime.toFixed(2)}`,
               ]} />
             );
           })}
@@ -256,8 +362,9 @@ const styles = StyleSheet.create({
   headerTitle: { color: Colors.text.primary, fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
   headerSub: { color: Colors.text.tertiary, fontSize: 13 },
   headerDesc: { color: Colors.text.secondary, fontSize: 13, fontStyle: 'italic', marginTop: 8, lineHeight: 18 },
-  pdfBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, alignItems: 'center', justifyContent: 'center', minWidth: 64 },
-  pdfBtnText: { color: '#000', fontWeight: '700', fontSize: 13 },
+  pdfBtn: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, alignItems: 'center', justifyContent: 'center', minWidth: 56 },
+  pdfBtnText: { color: '#000', fontWeight: '700', fontSize: 12 },
+  exportBtns: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   content: { padding: 16, gap: 12, paddingBottom: 40 },
   sectionTitle: { color: Colors.text.secondary, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600', marginTop: 8 },
   table: { backgroundColor: Colors.bg.tertiary, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: Colors.border.subtle },

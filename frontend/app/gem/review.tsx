@@ -43,6 +43,7 @@ export default function ReviewScreen() {
     houseId, gemIndex, isEdit, gemId, name, description, amount,
     startDate, startTime, isFrequencyOn, frequencyType, frequencyDetails,
     customIntervalDays, isAlarmOn, alarmSoundIndex, notes,
+    quantity = 1, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0,
   } = pendingGemData;
 
   const freqLabel = isFrequencyOn ? freqDescription(frequencyType, customIntervalDays) : 'Frequency Off';
@@ -61,7 +62,8 @@ export default function ReviewScreen() {
         const result = await editGem(
           gemId, name, description, amount, startDate, startTime,
           isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
-          customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes
+          customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
+          quantity, unitLabel, penaltyAmount, penaltyQuantity
         );
         if (!result.success) {
           if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -74,7 +76,8 @@ export default function ReviewScreen() {
         const result = await createActiveGem(
           houseId, gemIndex, name, description, amount, startDate, startTime,
           isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
-          customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes
+          customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
+          quantity, unitLabel, penaltyAmount, penaltyQuantity
         );
         if (!result.gem) {
           if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -151,7 +154,11 @@ export default function ReviewScreen() {
 
         {/* Details Grid */}
         <View style={[styles.detailCard, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
-          <ReviewRow label="Amount" value={formatAmount(amount)} colors={colors} />
+          <ReviewRow label="Amount" value={`₹${amount.toFixed(2)}`} colors={colors} />
+          {quantity > 0 && <ReviewRow label="Quantity" value={`${quantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />}
+          {(penaltyAmount > 0 || penaltyQuantity > 0) && (
+            <ReviewRow label="Missed Penalty" value={`₹${penaltyAmount.toFixed(2)} × ${penaltyQuantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />
+          )}
           <ReviewRow label="Start Date" value={formatDate(startDate)} colors={colors} />
           <ReviewRow label="Start Time" value={startTime} colors={colors} />
           <ReviewRow label="Frequency" value={freqLabel} colors={colors} highlight={isFrequencyOn} />

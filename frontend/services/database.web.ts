@@ -18,8 +18,19 @@ export interface Gem {
   is_pinned: number;
   sort_order: number;
   edit_count: number;
+  quantity: number;
+  unit_label: string;
+  penalty_amount: number;
+  penalty_quantity: number;
 }
-export interface GemLog { id: number; gem_id: number; log_date: string; amount: number; notes: string; log_status: string; created_at: number; }
+export interface GemLog {
+  id: number; gem_id: number; log_date: string; amount: number; notes: string;
+  log_status: string; created_at: number;
+  quantity: number;
+  penalty_amount: number;
+  penalty_quantity: number;
+  adjustment: number;
+}
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
 let _wallet: Wallet = { balance: 50, reserved: 0 };
@@ -68,7 +79,8 @@ export async function createActiveGem(
   house_id: number, gemIndex: number, name: string, description: string,
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
-  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string
+  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0
 ): Promise<{ gem: Gem | null; error?: string }> {
   const gemIdx = await getSmallestGemIndex(house_id);
   const finalIndex = gemIndex > 0 ? gemIndex : gemIdx;
@@ -84,6 +96,7 @@ export async function createActiveGem(
     is_frequency_on: isFrequencyOn, frequency_type: frequencyType,
     custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
     is_pinned: 0, sort_order: 0, edit_count: 0,
+    quantity, unit_label: unitLabel, penalty_amount: penaltyAmount, penalty_quantity: penaltyQuantity,
   };
   _gems.push(gem);
   _audit.push({ id: _nextAuditId++, gem_id: gem.id, action: 'created', details: `Created Active: ${name}`, timestamp: Date.now() });
@@ -118,7 +131,8 @@ export async function editGem(
   id: number, name: string, description: string,
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
-  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string
+  customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0
 ): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
   const g = _gems.find(g => g.id === id);
@@ -129,11 +143,12 @@ export async function editGem(
       start_date: startDate, start_time: startTime, notes, updated_at: Date.now(),
       is_frequency_on: isFrequencyOn, frequency_type: frequencyType,
       custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
+      quantity, unit_label: unitLabel, penalty_amount: penaltyAmount, penalty_quantity: penaltyQuantity,
       edit_count: (g.edit_count ?? 0) + 1,
     });
   }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
-  _audit.push({ id: _nextAuditId++, gem_id: id, action: 'edited', details: `Name: ${name}, Amount: ₹${amount}`, timestamp: Date.now() });
+  _audit.push({ id: _nextAuditId++, gem_id: id, action: 'edited', details: `Name: ${name}, Amount: ₹${amount}, Qty: ${quantity}`, timestamp: Date.now() });
   return { success: true };
 }
 export async function updateGemPin(id: number, isPinned: number): Promise<void> {
@@ -175,10 +190,19 @@ export async function getLogsForGem(gem_id: number): Promise<GemLog[]> { return 
 export async function getLogsForRange(gem_id: number, startDate: string, endDate: string): Promise<GemLog[]> {
   return _logs.filter(l => l.gem_id === gem_id && l.log_date >= startDate && l.log_date <= endDate);
 }
-export async function upsertGemLog(gem_id: number, log_date: string, amount: number, notes: string, log_status = 'completed'): Promise<void> {
+export async function upsertGemLog(
+  gem_id: number, log_date: string, amount: number, notes: string, log_status = 'completed',
+  quantity = 0, penalty_amount = 0, penalty_quantity = 0, adjustment = 0
+): Promise<void> {
   const existing = _logs.find(l => l.gem_id === gem_id && l.log_date === log_date);
-  if (existing) { existing.amount = amount; existing.notes = notes; existing.log_status = log_status; }
-  else _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, created_at: Date.now() });
+  if (existing) {
+    Object.assign(existing, { amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment });
+  } else {
+    _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, created_at: Date.now() });
+  }
+}
+export async function getRecentLogs(gem_id: number, limit = 90): Promise<GemLog[]> {
+  return _logs.filter(l => l.gem_id === gem_id).sort((a, b) => b.log_date.localeCompare(a.log_date)).slice(0, limit);
 }
 export async function getPeriodLogStatus(gem_id: number, startDate: string, endDate: string): Promise<'completed' | 'missed' | null> {
   const rows = _logs.filter(l => l.gem_id === gem_id && l.log_date >= startDate && l.log_date <= endDate);

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  StyleSheet, Platform, Alert,
+  StyleSheet, Platform, Alert, KeyboardAvoidingView,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -161,6 +161,11 @@ export default function NewGemScreen() {
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const [barHint, setBarHint] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Phase 10 — quantity & penalty
+  const [quantity, setQuantity] = useState('1');
+  const [unitLabel, setUnitLabel] = useState('');
+  const [penaltyAmount, setPenaltyAmount] = useState('0');
+  const [penaltyQuantity, setPenaltyQuantity] = useState('0');
 
   useEffect(() => {
     const init = async () => {
@@ -179,6 +184,10 @@ export default function NewGemScreen() {
           setCustomInterval(String(g.custom_interval_days || 14));
           setIsAlarmOn(g.is_alarm_on !== 0);
           setAlarmSoundIndex(g.alarm_sound_index || 1);
+          setQuantity(String(g.quantity ?? 1));
+          setUnitLabel(g.unit_label ?? '');
+          setPenaltyAmount(String(g.penalty_amount ?? 0));
+          setPenaltyQuantity(String(g.penalty_quantity ?? 0));
         }
       } else {
         const idx = await getSmallestGemIndex(houseId);
@@ -195,9 +204,22 @@ export default function NewGemScreen() {
   })();
 
   const handleAmountChange = (text: string) => {
-    const cleaned = text.replace(/[^0-9.]/g, '');
+    const cleaned = text.replace(/[^0-9.-]/g, '');
     const num = parseFloat(cleaned) || 0;
     setAmount(num > MAX_AMOUNT ? String(MAX_AMOUNT) : cleaned);
+    // Mutual dependency: if amount > 0 and qty is 0, default qty to 1
+    if (parseFloat(cleaned) > 0 && (parseFloat(quantity) === 0 || quantity === '')) {
+      setQuantity('1');
+    }
+  };
+
+  const handleQtyChange = (text: string) => {
+    const cleaned = text.replace(/[^0-9.]/g, '');
+    setQuantity(cleaned);
+    // Mutual dependency: if qty > 0 and amount is 0, default amount to 1
+    if (parseFloat(cleaned) > 0 && (parseFloat(amount) === 0 || amount === '')) {
+      setAmount('1');
+    }
   };
 
   const handleProceedToReview = () => {
@@ -211,6 +233,9 @@ export default function NewGemScreen() {
       return;
     }
     const amountNum = parseFloat(amount) || 0;
+    const qtyNum = parseFloat(quantity) || 0;
+    const penaltyAmtNum = parseFloat(penaltyAmount) || 0;
+    const penaltyQtyNum = parseFloat(penaltyQuantity) || 0;
     const intervalNum = Math.max(1, Math.min(365, parseInt(customInterval) || 14));
 
     setPendingGemData({
@@ -230,6 +255,10 @@ export default function NewGemScreen() {
       isAlarmOn,
       alarmSoundIndex,
       notes,
+      quantity: qtyNum,
+      unitLabel: unitLabel.trim(),
+      penaltyAmount: penaltyAmtNum,
+      penaltyQuantity: penaltyQtyNum,
     });
     router.push('/gem/review');
   };
@@ -256,6 +285,11 @@ export default function NewGemScreen() {
         <View style={{ width: 60 }} />
       </View>
 
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+      >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 
         {/* Bar hint */}
@@ -308,21 +342,82 @@ export default function NewGemScreen() {
           />
         </View>
 
-        {/* Amount */}
+        {/* Amount + Quantity row */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: colors.text.secondary }]}>Amount (₹)</Text>
-            <Text style={[styles.counter, { color: colors.text.tertiary }]}>Max ₹1,00,00,00,000</Text>
+            {parseFloat(amount) > 0 && parseFloat(quantity) > 0 && (
+              <Text style={[styles.counter, { color: colors.accent }]}>Price per unit</Text>
+            )}
           </View>
-          <TextInput
-            testID="gem-amount-input"
-            style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-            placeholder="0.00"
-            placeholderTextColor={colors.text.tertiary}
-            value={amount}
-            onChangeText={handleAmountChange}
-            keyboardType="numeric"
-          />
+          <View style={styles.amountQtyRow}>
+            <TextInput
+              testID="gem-amount-input"
+              style={[styles.input, styles.amountInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+              placeholder="0.00"
+              placeholderTextColor={colors.text.tertiary}
+              value={amount}
+              onChangeText={handleAmountChange}
+              keyboardType="decimal-pad"
+            />
+            <View style={styles.amountQtySep}>
+              <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>×</Text>
+            </View>
+            <TextInput
+              testID="gem-quantity-input"
+              style={[styles.input, styles.qtyInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+              placeholder="Qty"
+              placeholderTextColor={colors.text.tertiary}
+              value={quantity}
+              onChangeText={handleQtyChange}
+              keyboardType="decimal-pad"
+            />
+            <TextInput
+              testID="gem-unit-label-input"
+              style={[styles.input, styles.unitInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+              placeholder="Unit"
+              placeholderTextColor={colors.text.tertiary}
+              value={unitLabel}
+              onChangeText={setUnitLabel}
+              maxLength={10}
+            />
+          </View>
+        </View>
+
+        {/* Missed Penalty section */}
+        <View style={[styles.fieldGroup, { borderLeftWidth: 2, borderLeftColor: '#EF4444', paddingLeft: 10 }]}>
+          <View style={styles.labelRow}>
+            <Text style={[styles.label, { color: '#EF4444' }]}>Missed Penalty</Text>
+            {parseFloat(penaltyAmount) > 0 && parseFloat(penaltyQuantity) > 0 && (
+              <Text style={[styles.counter, { color: '#EF4444' }]}>Penalty per unit</Text>
+            )}
+          </View>
+          <View style={styles.amountQtyRow}>
+            <TextInput
+              testID="gem-penalty-amount-input"
+              style={[styles.input, styles.amountInput, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: colors.text.primary }]}
+              placeholder="₹0.00"
+              placeholderTextColor={colors.text.tertiary}
+              value={penaltyAmount}
+              onChangeText={t => setPenaltyAmount(t.replace(/[^0-9.]/g, ''))}
+              keyboardType="decimal-pad"
+            />
+            <View style={styles.amountQtySep}>
+              <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>×</Text>
+            </View>
+            <TextInput
+              testID="gem-penalty-quantity-input"
+              style={[styles.input, styles.qtyInput, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: colors.text.primary }]}
+              placeholder="Qty"
+              placeholderTextColor={colors.text.tertiary}
+              value={penaltyQuantity}
+              onChangeText={t => setPenaltyQuantity(t.replace(/[^0-9.]/g, ''))}
+              keyboardType="decimal-pad"
+            />
+            <View style={[styles.unitInput, { justifyContent: 'center', alignItems: 'center' }]}>
+              <Text style={[styles.counter, { color: colors.text.tertiary }]}>{unitLabel || '—'}</Text>
+            </View>
+          </View>
         </View>
 
         {/* Start Date */}
@@ -540,6 +635,7 @@ export default function NewGemScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -646,4 +742,11 @@ const styles = StyleSheet.create({
   },
   proceedBtnText: { fontSize: 16, fontWeight: '800', letterSpacing: 0.5 },
   barWarning: { fontSize: 12, textAlign: 'center', marginTop: 8 },
+  // Quantity & penalty row
+  amountQtyRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  amountInput: { flex: 3 },
+  qtyInput: { flex: 2 },
+  unitInput: { flex: 2 },
+  amountQtySep: { paddingHorizontal: 2 },
+  amountQtySepText: { fontSize: 14, fontWeight: '600' },
 });
