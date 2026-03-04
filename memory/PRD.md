@@ -222,7 +222,49 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 ---
 
-### Phase 9 — UI/UX Corrections & Logic Fixes (Completed — Mar 2026)
+### Phase 10 — Advanced Features & Financial Precision (Completed — Mar 2026)
+
+**P0 — Critical Fixes:**
+- **Floating-point Rounding**: Created `utils/currency.ts` with `roundCurrency(n)` (uses `Math.round((n+EPSILON)*100)/100`). Applied `.toFixed(2)` throughout — all currency values now display exactly 2 decimal places. 20.0998 → **20.10** ✅
+- **Calc Limit**: `CALC_LIMIT = 1e9` constant defined with `CALC_LIMIT_MSG` warning string.
+- **Keyboard Avoiding**: Wrapped `ScrollView` in `KeyboardAvoidingView` (behavior: 'padding' on iOS, 'height' on Android) in New Gem and Edit Gem screens.
+- **Intent Tab Contrast FINAL FIX**: Replaced static `Colors` (always DarkColors) with `useThemeColors()` hook in `OriginalIntent.tsx`. Text now uses `colors.text.primary` correctly on both light/dark themes. `fontWeight: '700'` for notes text.
+
+**P1 — Quantity & Penalty Fields (DB Schema):**
+- Added `quantity`, `unit_label`, `penalty_amount`, `penalty_quantity` to `gems` table (SQLite migration + web implementation).
+- Added `quantity`, `penalty_amount`, `penalty_quantity`, `adjustment` to `gem_logs` table.
+- New/Edit Gem form: Amount × Quantity row with unit label, + red-bordered Missed Penalty section.
+- Mutual dependency: Amount > 0 → Quantity auto-fills to 1; Quantity > 0 → Amount auto-fills to 1.
+- Review screen shows quantity/penalty in the confirmation card.
+
+**P1 — Calendar Modal Enhanced:**
+- Dynamic fields: 'Done' shows Amount + Quantity; 'Missed' shows Penalty Amount + Penalty Quantity.
+- Adjustment (±) field above Notes for daily offset corrections.
+- Calendar grid cells: show `₹XX.XX · Y.YYunit` format.
+
+**P2 — Dashboard Updates:**
+- **Countdown**: If gem is due today, card shows "Due in Xh Ym" instead of "Due: date/time". Updates every 60 seconds.
+- **Sparkline**: `MiniTrendLine` component (SVG dotted polyline) shows last 30 of 90 log data points on each gem card, colored with gem's accent. Refreshes via `useFocusEffect` when returning from gem detail.
+
+**P2 — CSV + Excel Export:**
+- House Report now has 3 buttons: PDF (accent), CSV (green), Excel (blue).
+- Both exports include full audit columns: Gem Name, Date, Status, Amount, Quantity, Penalty Amount, Penalty Quantity, Adjustment, Effective, Notes.
+- Web: Blob URL download. Native: FileSystem write + Sharing.
+
+**P3 — Overdue Notification (Widget equivalent):**
+- `overdueNotification.ts`: Sets app badge count (iOS) + fires system notification with overdue count.
+- Called automatically in `loadHouseData` each time house data is loaded.
+- Note: True home screen widget requires native bare workflow build (added to P3 backlog).
+
+---
+
+## Backlog / Future Tasks (P2)
+- True Home Screen Widget (requires Expo bare workflow or Expo SDK 53+)
+- Passcode/biometric lock screen (kept in backlog per user instruction)
+- CSV/Excel data import
+- Widget for overdue count on home screen
+- Year-over-year analytics comparison
+- Multi-currency support
 - **Bottom Navigation Bar**: Replaced emoji icons with Feather vector icons (home, credit-card, settings). Applied `useSafeAreaInsets` for dynamic bottom padding (`height = 56 + insets.bottom`). Labels ('Houses', 'Wallet', 'Settings') use `numberOfLines={1}` to prevent wrapping. No more overlap with system gesture area.
 - **Pencil Icon Placement**: Feather `edit-2` icon confirmed on Gem Card (in priceRow after amount), NOT in house header. 1-second long-press opens today's quick-log modal for that specific gem.
 - **Quick-Log Clear Fix**: `handleQuickLogSave()` now calls `deleteGemLogForDate()` when `qlStatus===null` (Clear selected), returning the day to unmarked status. Previously buggy: was saving as 'completed'.

@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { format } from 'date-fns';
@@ -336,6 +337,13 @@ export default function HouseDashboard() {
     const interval = setInterval(() => setTimeNow(Date.now()), 60_000);
     return () => clearInterval(interval);
   }, []);
+
+  // Reload sparkline and statuses whenever we return to this screen (e.g., from gem detail after logging)
+  useFocusEffect(
+    React.useCallback(() => {
+      if (selectedHouseId) loadHouseData(selectedHouseId);
+    }, [selectedHouseId, loadHouseData])
+  );
 
   useEffect(() => {
     if (selectedHouseId) {
