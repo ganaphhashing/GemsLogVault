@@ -293,9 +293,39 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 ---
 
+### Phase 10.2 — Final Structural & Financial Fixes (Completed — Mar 2026)
+
+**Multi-Currency & Locale Support:**
+- Added locale detection in `currency.ts` using device NativeModules (iOS AppleLocale, Android I18nManager).
+- `getCurrencySymbol()` function returns appropriate currency symbol (₹, $, €, £, etc.) based on device locale.
+- All hardcoded ₹ symbols replaced with dynamic `getCurrencySymbol()` calls across Dashboard, Forms, Calendar, Review screens.
+- Regional formatting via `toLocaleString()` with detected locale.
+
+**Numeric Validation & Negative Entries:**
+- `maskAmountInput()` function enforces max 2 decimal places and allows minus sign for refunds/credits.
+- Amount, Quantity, Penalty inputs use `keyboardType="numbers-and-punctuation"` for minus key access.
+- Live unit price display: "Price Per Unit: [symbol][amount/quantity]" shown when both amount and quantity are filled.
+- Penalty unit price display: Same format for penalty fields.
+
+**Review Screen Enhancements:**
+- Added "Trend Line: On/Off" row to the details grid before confirmation.
+- Dynamic currency symbol in all amount displays.
+- Complete parameter summary including all Phase 10 fields.
+
+**Calendar Navigation Bounds:**
+- Navigation restricted to ±1 month from current date to prevent performance lag.
+- Previous/Next buttons show disabled state (opacity 0.3) at boundaries.
+- Uses `canGoPrev`/`canGoNext` flags with `date-fns` `subMonths`/`addMonths`/`isBefore`/`isAfter`.
+
+**Dashboard Countdown:**
+- Gems due today show dynamic countdown: "Due in Xh Ym" format.
+- Real-time updates via `timeNow` state refreshed every minute.
+- Falls back to "Due: [date time]" for future dues.
+
+---
+
 ## Backlog / Future Tasks (P2)
 - True Home Screen Widget (requires Expo bare workflow or Expo SDK 53+)
 - Passcode/biometric lock screen (deferred per user instruction)
 - CSV/Excel data import
-- Multi-currency support
 - Advanced analytics: streak tracking, spending velocity

@@ -241,14 +241,14 @@ export default function NewGemScreen() {
   const unitPrice = (() => {
     const amt = parseFloat(amount) || 0;
     const qty = parseFloat(quantity) || 0;
-    if (qty === 0) return null;
+    if (qty === 0 || amt === 0) return null; // Only show when both are filled
     return roundCurrency(amt / qty);
   })();
 
   const penaltyUnitPrice = (() => {
     const amt = parseFloat(penaltyAmount) || 0;
     const qty = parseFloat(penaltyQuantity) || 0;
-    if (qty === 0) return null;
+    if (qty === 0 || amt === 0) return null; // Only show when both are filled
     return roundCurrency(amt / qty);
   })();
 
