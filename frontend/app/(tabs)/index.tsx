@@ -20,7 +20,7 @@ import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h } from '../../utils/periodUtils';
 import { scheduleNextOccurrence } from '../../services/alarmService';
-import { roundCurrency, CALC_LIMIT_MSG, isOverLimit } from '../../utils/currency';
+import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol } from '../../utils/currency';
 import MiniTrendLine from '../../components/charts/MiniTrendLine';
 import { updateOverdueBadge } from '../../services/overdueNotification';
 
@@ -203,7 +203,7 @@ function GemCard({
             <View style={styles.gemBottom}>
               <View style={styles.priceRow}>
                 <Text style={[styles.gemAmount, { color: theme.accent }]}>
-                  ₹{roundCurrency(gem.amount).toFixed(2)}
+                  {getCurrencySymbol()}{roundCurrency(gem.amount).toFixed(2)}
                   <Text style={styles.gemFreq}>{gem.is_frequency_on ? ` / ${freqLabel}` : ` · ${freqLabel}`}</Text>
                 </Text>
                 {/* Pen icon: 1s hold → today's Log Entry modal */}
@@ -246,7 +246,7 @@ function GemCard({
 
             {gem.legacy_balance > 0 && (
               <Text style={[styles.legacyBadge, { color: colors.text.tertiary }]}>
-                Legacy ₹{gem.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                Legacy {getCurrencySymbol()}{gem.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               </Text>
             )}
           </View>
@@ -904,7 +904,7 @@ export default function HouseDashboard() {
               <TextInput
                 testID="ql-amount-input"
                 style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
-                placeholder="Amount ₹ (negative for refunds)"
+                placeholder={`Amount ${getCurrencySymbol()} (negative for refunds)`}
                 placeholderTextColor="#666"
                 value={qlAmount}
                 onChangeText={setQlAmount}

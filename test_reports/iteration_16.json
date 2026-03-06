@@ -1,0 +1,79 @@
+{
+  "summary": "GemsLogVault Phase 10.2 Testing - Found 3 critical issues: 1) maskAmountInput not enforcing 2 decimal places, 2) Live unit price NOT displaying calculated value, 3) Review screen MISSING Trend Line row. Verified PASSING: Currency symbol detection (₹), negative values support, Review/Dashboard dynamic currency.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "new.tsx - Amount Input",
+        "issue": "maskAmountInput function NOT enforcing max 2 decimal places. Input '99.999' remains as '99.999' instead of '99.99'. The function logic at line 181 (currency.ts) looks correct but the masking is not being applied on live input.",
+        "selector": "[data-testid='gem-amount-input']",
+        "priority": "HIGH"
+      },
+      {
+        "component": "new.tsx - Live Unit Price",
+        "issue": "Live unit price display only shows 'Price per unit' label WITHOUT the calculated value. Expected: 'Price Per Unit: ₹20.05' (for 100.25/5). The code exists at line 389 but either unitPrice is null or the text is not rendering.",
+        "selector": "label row next to Amount",
+        "priority": "HIGH"
+      },
+      {
+        "component": "review.tsx - Trend Line Row",
+        "issue": "Review screen is MISSING the 'Trend Line: On/Off' row. The code exists at line 169 but the row is not visible in the rendered output. Verified that Trend Line label is found in HTML but no On/Off value displayed.",
+        "selector": "Review screen detail card",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "test1_getCurrencySymbol": "PASS - Currency symbol (₹) detected in Amount label 'Amount (₹)'",
+    "test2a_negative_input": "PASS - Negative values accepted (-100.55, -75.99)",
+    "test2b_decimal_masking": "FAIL - maskAmountInput NOT truncating decimals. Input '50.1234' and '99.999' remain unchanged instead of being masked to 2 decimal places",
+    "test3_amount_qty_masking": "PARTIAL - Amount input accepts values but masking not enforced",
+    "test4_live_unit_price": "FAIL - Label 'Price per unit' shows but NO calculated value displayed. Expected '₹30.00' for 120/4=30",
+    "test5_penalty_unit_price": "FAIL - Label 'Penalty per unit' shows but NO calculated value displayed",
+    "test6_review_trend_line": "FAIL - Review screen missing Trend Line row entirely. Row should show 'Trend Line: On' or 'Trend Line: Off'",
+    "test7_review_dynamic_currency": "PASS - Review screen shows ₹100.25 with dynamic currency symbol",
+    "test8_calendar_prev_bound": "NOT FULLY TESTED - Calendar tab click timed out. Code implementation exists with opacity: 0.3 at boundary",
+    "test9_calendar_next_bound": "NOT FULLY TESTED - Calendar tab click timed out. Code implementation exists with disabled prop",
+    "test10_calendar_currency": "NOT FULLY TESTED - Unable to navigate to Calendar tab",
+    "test11_dashboard_currency": "PASS - Dashboard GemCard shows ₹100.25 / monthly with dynamic currency",
+    "test12_countdown_format": "NOT FULLY TESTED - Could not verify 'Due in Xh Ym' format"
+  },
+  "code_review_findings": {
+    "maskAmountInput": "Function at currency.ts:163-185 has correct logic for truncating decimals but TextInput onChange is not re-rendering with masked value. The setAmount is called with 'cleaned' but React state update may not be forcing re-render with truncated value.",
+    "unitPrice_display": "Code at new.tsx:387-391 conditionally renders unit price. Issue: unitPrice might be null because qty defaults to '1' string but parseFloat('') could be 0 initially, causing null return.",
+    "trendLine_review": "Code at review.tsx:169 has ReviewRow for Trend Line. Issue: The row may be rendering but with styling that makes it invisible OR the isTrendOn value is not being passed correctly from pendingGemData."
+  },
+  "test_report_links": [
+    "/app/frontend/utils/currency.ts",
+    "/app/frontend/app/gem/new.tsx",
+    "/app/frontend/app/gem/review.tsx",
+    "/app/frontend/components/gem/CalendarAudit.tsx"
+  ],
+  "action_items": [
+    "FIX: maskAmountInput not enforcing 2 decimal places on live input - investigate React Native TextInput controlled component re-render behavior",
+    "FIX: Live unit price display not showing calculated value - check unitPrice calculation when quantity is default '1' and ensure it renders",
+    "FIX: Review screen missing Trend Line row - verify isTrendOn is passed correctly and row is rendering visibly",
+    "VERIFY: Calendar navigation bounds - test that prev/next buttons show disabled state (opacity 0.3) at ±1 month boundaries"
+  ],
+  "critical_code_review_comments": [
+    "maskAmountInput: The function truncates correctly when tested standalone, but React Native web TextInput may not be re-rendering with the masked value. Consider using controlled component pattern with explicit state update.",
+    "unitPrice calculation: Line 244 returns null if qty===0. Initial qty state is '1' but handleQtyChange might reset it. Need to ensure qty is never 0 when amount is filled.",
+    "Review screen: Line 169 has the ReviewRow component. Check if isTrendOn === 1 (number) vs isTrendOn (truthy) comparison is correct."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A - frontend only testing (local-first app with expo-sqlite)",
+    "frontend": "42% (5/12 tests pass, 3 fail, 4 not fully tested)"
+  },
+  "test_credentials": "None required - local-first app with in-memory SQLite",
+  "seed_data_creation": "Created test houses: 'Phase10.2 Test House', 'Test House P10.2', 'Calendar Test House'. Created test gems with various amount/quantity combinations.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Phase 10.2 has 3 critical UI bugs that need fixing: 1) maskAmountInput decimal truncation, 2) Live unit price value display, 3) Review screen Trend Line row visibility. Calendar navigation bounds code exists but was not fully testable due to navigation issues. The web preview uses in-memory SQLite so data resets on page refresh.",
+  "rca_of_the_issue": "Root cause analysis: 1) maskAmountInput - The function correctly masks input but the TextInput component may not be forcing a re-render with the masked value due to React Native web behavior. 2) Unit price - The conditional render (unitPrice !== null) may be failing because initial state values cause null calculation. 3) Trend Line row - The ReviewRow component is in the code but may have a rendering issue or the isTrendOn value comparison is incorrect."
+}

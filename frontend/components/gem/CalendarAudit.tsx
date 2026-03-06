@@ -3,11 +3,11 @@ import {
   View, Text, TouchableOpacity, Modal, TextInput, KeyboardAvoidingView,
   Platform, ScrollView, StyleSheet, Alert, ActivityIndicator
 } from 'react-native';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isBefore, isAfter } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getAudit, upsertGemLog, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
 import { formatTimestamp12h } from '../../utils/periodUtils';
-import { roundCurrency } from '../../utils/currency';
+import { roundCurrency, getCurrencySymbol, maskAmountInput } from '../../utils/currency';
 
 interface Props {
   gemId: number;
@@ -151,9 +151,25 @@ export default function CalendarAudit({
     }
   };
 
-  const prevMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
-  const nextMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
+  // Calendar navigation bounds: ±1 month from current month
+  const minMonth = subMonths(startOfMonth(today), 1);
+  const maxMonth = addMonths(startOfMonth(today), 1);
+  
+  const canGoPrev = !isBefore(subMonths(startOfMonth(currentMonth), 1), subMonths(startOfMonth(today), 1));
+  const canGoNext = !isAfter(addMonths(startOfMonth(currentMonth), 1), addMonths(startOfMonth(today), 1));
+
+  const prevMonth = () => {
+    if (canGoPrev) {
+      setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
+    }
+  };
+  const nextMonth = () => {
+    if (canGoNext) {
+      setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
+    }
+  };
   const isToday = (d: Date) => format(d, 'yyyy-MM-dd') === format(today, 'yyyy-MM-dd');
+  const currencySymbol = getCurrencySymbol();
 
   const STATUS_COLOR: Record<string, string> = {
     completed: '#22C55E',
@@ -164,7 +180,12 @@ export default function CalendarAudit({
     <View style={styles.container} testID="calendar-audit">
       {/* Calendar Header - HIGH CONTRAST */}
       <View style={styles.calHeader}>
-        <TouchableOpacity testID="prev-month-btn" onPress={prevMonth} style={styles.navBtn}>
+        <TouchableOpacity 
+          testID="prev-month-btn" 
+          onPress={prevMonth} 
+          style={[styles.navBtn, !canGoPrev && { opacity: 0.3 }]}
+          disabled={!canGoPrev}
+        >
           <Text style={[styles.navText, { color: colors.text.primary }]}>‹</Text>
         </TouchableOpacity>
         <Text style={[styles.monthLabel, { color: colors.text.primary }]}>
@@ -183,7 +204,12 @@ export default function CalendarAudit({
           >
             <Text style={[styles.bulkBtnText, { color: accent }]}>Bulk</Text>
           </TouchableOpacity>
-          <TouchableOpacity testID="next-month-btn" onPress={nextMonth} style={styles.navBtn}>
+          <TouchableOpacity 
+            testID="next-month-btn" 
+            onPress={nextMonth} 
+            style={[styles.navBtn, !canGoNext && { opacity: 0.3 }]}
+            disabled={!canGoNext}
+          >
             <Text style={[styles.navText, { color: colors.text.primary }]}>›</Text>
           </TouchableOpacity>
         </View>
@@ -224,7 +250,7 @@ export default function CalendarAudit({
               )}
               {entry && entry.amount > 0 && (
                 <Text style={[styles.dayAmt, { color: statusColor ?? accent }]} numberOfLines={1}>
-                  ₹{entry.amount >= 1000 ? `${(entry.amount / 1000).toFixed(1)}k` : entry.amount.toFixed(2)}
+                  {currencySymbol}{entry.amount >= 1000 ? `${(entry.amount / 1000).toFixed(1)}k` : entry.amount.toFixed(2)}
                   {entry.quantity > 0 ? ` · ${entry.quantity <= 99 ? entry.quantity.toFixed(1) : '99+'}${unitLabel ? unitLabel.slice(0, 2) : ''}` : ''}
                 </Text>
               )}

@@ -9,6 +9,7 @@ import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { freqDescription, ALARM_SOUNDS } from '../../constants/FrequencyTypes';
 import { scheduleGemAlarm, cancelGemAlarm } from '../../services/alarmService';
+import { getCurrencySymbol, roundCurrency } from '../../utils/currency';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -19,7 +20,8 @@ function formatDate(dateStr: string): string {
 }
 
 function formatAmount(amt: number): string {
-  return `₹${amt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const symbol = getCurrencySymbol();
+  return `${symbol}${roundCurrency(amt).toFixed(2)}`;
 }
 
 export default function ReviewScreen() {
@@ -155,15 +157,16 @@ export default function ReviewScreen() {
 
         {/* Details Grid */}
         <View style={[styles.detailCard, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
-          <ReviewRow label="Amount" value={`₹${amount.toFixed(2)}`} colors={colors} />
+          <ReviewRow label="Amount" value={formatAmount(amount)} colors={colors} />
           {quantity > 0 && <ReviewRow label="Quantity" value={`${quantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />}
           {(penaltyAmount > 0 || penaltyQuantity > 0) && (
-            <ReviewRow label="Missed Penalty" value={`₹${penaltyAmount.toFixed(2)} × ${penaltyQuantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />
+            <ReviewRow label="Missed Penalty" value={`${formatAmount(penaltyAmount)} × ${penaltyQuantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />
           )}
           <ReviewRow label="Start Date" value={formatDate(startDate)} colors={colors} />
           <ReviewRow label="Start Time" value={startTime} colors={colors} />
           <ReviewRow label="Frequency" value={freqLabel} colors={colors} highlight={isFrequencyOn} />
-          <ReviewRow label="Alarm" value={alarmLabel} colors={colors} highlight={isAlarmOn} last />
+          <ReviewRow label="Alarm" value={alarmLabel} colors={colors} highlight={isAlarmOn} />
+          <ReviewRow label="Trend Line" value={isTrendOn ? 'On' : 'Off'} colors={colors} highlight={isTrendOn === 1} last />
         </View>
 
         {/* Notes */}

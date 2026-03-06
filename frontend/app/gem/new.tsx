@@ -12,6 +12,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
 import { FREQ_OPTIONS, ALARM_SOUNDS } from '../../constants/FrequencyTypes';
 import { previewAlarmSound } from '../../services/alarmService';
+import { maskAmountInput, getCurrencySymbol, roundCurrency, formatUnitPrice } from '../../utils/currency';
 
 const MAX_AMOUNT = 1_000_000_000;
 const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -208,23 +209,48 @@ export default function NewGemScreen() {
   })();
 
   const handleAmountChange = (text: string) => {
-    const cleaned = text.replace(/[^0-9.-]/g, '');
+    const cleaned = maskAmountInput(text);
     const num = parseFloat(cleaned) || 0;
-    setAmount(num > MAX_AMOUNT ? String(MAX_AMOUNT) : cleaned);
+    setAmount(Math.abs(num) > MAX_AMOUNT ? (num < 0 ? `-${MAX_AMOUNT}` : String(MAX_AMOUNT)) : cleaned);
     // Mutual dependency: if amount > 0 and qty is 0, default qty to 1
-    if (parseFloat(cleaned) > 0 && (parseFloat(quantity) === 0 || quantity === '')) {
+    if (Math.abs(parseFloat(cleaned)) > 0 && (parseFloat(quantity) === 0 || quantity === '')) {
       setQuantity('1');
     }
   };
 
   const handleQtyChange = (text: string) => {
-    const cleaned = text.replace(/[^0-9.]/g, '');
+    const cleaned = maskAmountInput(text); // Support negative qty for returns
     setQuantity(cleaned);
     // Mutual dependency: if qty > 0 and amount is 0, default amount to 1
-    if (parseFloat(cleaned) > 0 && (parseFloat(amount) === 0 || amount === '')) {
+    if (Math.abs(parseFloat(cleaned)) > 0 && (parseFloat(amount) === 0 || amount === '')) {
       setAmount('1');
     }
   };
+
+  const handlePenaltyAmountChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    setPenaltyAmount(cleaned);
+  };
+
+  const handlePenaltyQtyChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    setPenaltyQuantity(cleaned);
+  };
+
+  // Live unit price calculations
+  const unitPrice = (() => {
+    const amt = parseFloat(amount) || 0;
+    const qty = parseFloat(quantity) || 0;
+    if (qty === 0) return null;
+    return roundCurrency(amt / qty);
+  })();
+
+  const penaltyUnitPrice = (() => {
+    const amt = parseFloat(penaltyAmount) || 0;
+    const qty = parseFloat(penaltyQuantity) || 0;
+    if (qty === 0) return null;
+    return roundCurrency(amt / qty);
+  })();
 
   const handleProceedToReview = () => {
     if (!isEdit && wallet.balance < 1) {
@@ -357,20 +383,22 @@ export default function NewGemScreen() {
         {/* Amount + Quantity row */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Amount (₹)</Text>
-            {parseFloat(amount) > 0 && parseFloat(quantity) > 0 && (
-              <Text style={[styles.counter, { color: colors.accent }]}>Price per unit</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Amount ({getCurrencySymbol()})</Text>
+            {unitPrice !== null && (
+              <Text style={[styles.counter, { color: colors.accent }]}>
+                Price Per Unit: {getCurrencySymbol()}{unitPrice.toFixed(2)}
+              </Text>
             )}
           </View>
           <View style={styles.amountQtyRow}>
             <TextInput
               testID="gem-amount-input"
               style={[styles.input, styles.amountInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="0.00"
+              placeholder="-0.00 / 0.00"
               placeholderTextColor={colors.text.tertiary}
               value={amount}
               onChangeText={handleAmountChange}
-              keyboardType="decimal-pad"
+              keyboardType="numbers-and-punctuation"
             />
             <View style={styles.amountQtySep}>
               <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>×</Text>
@@ -382,7 +410,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={quantity}
               onChangeText={handleQtyChange}
-              keyboardType="decimal-pad"
+              keyboardType="numbers-and-punctuation"
             />
             <TextInput
               testID="gem-unit-label-input"
@@ -400,19 +428,21 @@ export default function NewGemScreen() {
         <View style={[styles.fieldGroup, { borderLeftWidth: 2, borderLeftColor: '#EF4444', paddingLeft: 10 }]}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: '#EF4444' }]}>Missed Penalty</Text>
-            {parseFloat(penaltyAmount) > 0 && parseFloat(penaltyQuantity) > 0 && (
-              <Text style={[styles.counter, { color: '#EF4444' }]}>Penalty per unit</Text>
+            {penaltyUnitPrice !== null && (
+              <Text style={[styles.counter, { color: '#EF4444' }]}>
+                Penalty Per Unit: {getCurrencySymbol()}{penaltyUnitPrice.toFixed(2)}
+              </Text>
             )}
           </View>
           <View style={styles.amountQtyRow}>
             <TextInput
               testID="gem-penalty-amount-input"
               style={[styles.input, styles.amountInput, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: colors.text.primary }]}
-              placeholder="₹0.00"
+              placeholder={`${getCurrencySymbol()}0.00`}
               placeholderTextColor={colors.text.tertiary}
               value={penaltyAmount}
-              onChangeText={t => setPenaltyAmount(t.replace(/[^0-9.]/g, ''))}
-              keyboardType="decimal-pad"
+              onChangeText={handlePenaltyAmountChange}
+              keyboardType="numbers-and-punctuation"
             />
             <View style={styles.amountQtySep}>
               <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>×</Text>
@@ -423,8 +453,8 @@ export default function NewGemScreen() {
               placeholder="Qty"
               placeholderTextColor={colors.text.tertiary}
               value={penaltyQuantity}
-              onChangeText={t => setPenaltyQuantity(t.replace(/[^0-9.]/g, ''))}
-              keyboardType="decimal-pad"
+              onChangeText={handlePenaltyQtyChange}
+              keyboardType="numbers-and-punctuation"
             />
             <View style={[styles.unitInput, { justifyContent: 'center', alignItems: 'center' }]}>
               <Text style={[styles.counter, { color: colors.text.tertiary }]}>{unitLabel || '—'}</Text>
