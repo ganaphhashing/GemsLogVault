@@ -324,6 +324,47 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 ---
 
+### Phase 10.3 — Critical UI & Financial Logic Fixes (Completed — Mar 2026)
+
+**Layout & System UI Corrections (P0):**
+- Dashboard header now uses `StatusBar.currentHeight` for Android to prevent overlap with system UI.
+- Bottom nav bar height increased to `70 + insets.bottom` with extra `paddingBottom: Math.max(insets.bottom, 10) + 6` for home indicator.
+- All labels fully visible and on single line.
+
+**Strict Input Sanitization:**
+- Rewrote `maskAmountInput()` with character-by-character validation:
+  - Only single optional "-" at start
+  - Only digits and one decimal point
+  - Max 2 decimal places enforced
+  - Alphabetic characters blocked
+- Fixed double-minus bug (result.length === 0 check instead of i === 0).
+
+**Price Per Unit Read-Only:**
+- "Price Per Unit" is a Text label showing `Amount / Quantity` calculation.
+- "Penalty Per Unit" is a Text label showing `PenaltyAmount / PenaltyQuantity`.
+- Both are dynamically calculated in real-time, not user-editable.
+
+**Financial Logic - Penalty Calculation Fixed:**
+- When gem is "Missed": `totalPenalty = (PenaltyAmount × PenaltyQuantity) + Adjustment`
+- CalendarAudit `saveLog()` updated to use correct formula.
+- Dashboard checkbox cycle updated to use `roundCurrency(pAmt * pQty)`.
+
+**Review Screen Enhancements:**
+- Displays "Trend Line: On/Off" row.
+- Displays "Missed Penalty: ₹X.XX × Y.YY [unit]" row.
+- All parameters visible before confirmation.
+
+**OriginalIntent Tab Enhancements:**
+- Added "Trend Line: On/Off" row.
+- Added "Missed Penalty" row.
+- Uses dynamic currency symbol via `getCurrencySymbol()`.
+
+**Global Theme & Contrast (P0):**
+- All labels use `colors.text.primary` for high contrast.
+- Description/Notes use `fontWeight: '700'` for readability.
+
+---
+
 ## Backlog / Future Tasks (P2)
 - True Home Screen Widget (requires Expo bare workflow or Expo SDK 53+)
 - Passcode/biometric lock screen (deferred per user instruction)
