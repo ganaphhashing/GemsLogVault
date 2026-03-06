@@ -27,6 +27,8 @@ export interface PendingGemData {
   unitLabel: string;
   penaltyAmount: number;
   penaltyQuantity: number;
+  // Phase 10.1 — trend line toggle
+  isTrendOn: number;
 }
 
 interface AppState {

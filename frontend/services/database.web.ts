@@ -81,7 +81,7 @@ export async function createActiveGem(
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
-  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1
 ): Promise<{ gem: Gem | null; error?: string }> {
   const gemIdx = await getSmallestGemIndex(house_id);
   const finalIndex = gemIndex > 0 ? gemIndex : gemIdx;
@@ -98,6 +98,7 @@ export async function createActiveGem(
     custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
     is_pinned: 0, sort_order: 0, edit_count: 0,
     quantity, unit_label: unitLabel, penalty_amount: penaltyAmount, penalty_quantity: penaltyQuantity,
+    is_trend_on: isTrendOn,
   };
   _gems.push(gem);
   _audit.push({ id: _nextAuditId++, gem_id: gem.id, action: 'created', details: `Created Active: ${name}`, timestamp: Date.now() });
@@ -114,7 +115,7 @@ export async function createDraftGem(house_id: number, name: string, description
     start_time: '09:00', notes, legacy_balance: 0, committed_at: null,
     created_at: Date.now(), updated_at: Date.now(),
     is_frequency_on: 1, frequency_type: 'month', custom_interval_days: 14, is_alarm_on: 0, alarm_sound_index: 1,
-    is_pinned: 0, sort_order: 0, edit_count: 0,
+    is_pinned: 0, sort_order: 0, edit_count: 0, quantity: 1, unit_label: '', penalty_amount: 0, penalty_quantity: 0, is_trend_on: 1,
   };
   _gems.push(gem);
   return { gem };
@@ -133,7 +134,7 @@ export async function editGem(
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
-  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1
 ): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
   const g = _gems.find(g => g.id === id);
@@ -145,6 +146,7 @@ export async function editGem(
       is_frequency_on: isFrequencyOn, frequency_type: frequencyType,
       custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
       quantity, unit_label: unitLabel, penalty_amount: penaltyAmount, penalty_quantity: penaltyQuantity,
+      is_trend_on: isTrendOn,
       edit_count: (g.edit_count ?? 0) + 1,
     });
   }

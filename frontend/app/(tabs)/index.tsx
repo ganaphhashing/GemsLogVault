@@ -220,8 +220,8 @@ function GemCard({
                 )}
               </View>
 
-              {/* 90-day sparkline trend */}
-              {sparklineData && sparklineData.length >= 2 && (
+              {/* 90-day sparkline trend — only if is_trend_on is enabled */}
+              {gem.is_trend_on !== 0 && sparklineData && sparklineData.length >= 2 && (
                 <View style={styles.sparklineRow}>
                   <MiniTrendLine data={sparklineData} accent={theme.accent} width={180} height={24} />
                 </View>

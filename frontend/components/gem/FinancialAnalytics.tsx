@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Share, TextInput, Modal, useWindowDimensions } from 'react-native';
 import { format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
-import { Colors } from '../../constants/Colors';
+import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, GemLog } from '../../services/database';
 import SparklineChart from '../charts/SparklineChart';
 import TrendLineChart from '../charts/TrendLineChart';
@@ -18,6 +18,7 @@ interface Props {
 type RangeType = 'weekly' | 'monthly' | 'custom';
 
 export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequency, legacyBalance, accent }: Props) {
+  const colors = useThemeColors();
   const { width: screenW } = useWindowDimensions();
   const chartWidth = screenW - 72; // account for padding
 
@@ -147,36 +148,36 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
   return (
     <View style={styles.container} testID="financial-analytics">
       {/* 7-Day Sparkline */}
-      <View style={styles.chartCard}>
-        <Text style={styles.chartLabel}>Last 7 Days</Text>
+      <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>Last 7 Days</Text>
         <SparklineChart data={sparkData} accent={accent} width={chartWidth} />
-        <Text style={styles.chartSub}>
+        <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
           Total: ₹{sparkData.reduce((s, d) => s + d.amount, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
         </Text>
       </View>
 
       {/* 30-Day Trend Line */}
-      <View style={styles.chartCard}>
-        <Text style={styles.chartLabel}>30-Day Trend</Text>
+      <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>30-Day Trend</Text>
         <TrendLineChart data={trendData} accent={accent} width={chartWidth} />
-        <Text style={styles.chartSub}>
+        <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
           {trendData.filter(v => v > 0).length} active days · Peak ₹{Math.max(...trendData, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
         </Text>
       </View>
 
       {/* Monthly Comparison Widget */}
-      <View style={styles.comparisonCard}>
-        <Text style={styles.chartLabel}>This Month vs Last Month</Text>
+      <View style={[styles.comparisonCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>This Month vs Last Month</Text>
         <View style={styles.comparisonRow}>
           <View style={styles.comparisonStat}>
             <Text style={[styles.comparisonValue, { color: accent }]}>
               ₹{thisMonthTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
             </Text>
-            <Text style={styles.comparisonLabel}>This Month</Text>
+            <Text style={[styles.comparisonLabel, { color: colors.text.primary, fontWeight: '600' }]}>This Month</Text>
           </View>
           <View style={styles.comparisonMiddle}>
             {lastMonthTotal === 0 ? (
-              <Text style={styles.arrowNeutral}>—</Text>
+              <Text style={[styles.arrowNeutral, { color: colors.text.tertiary }]}>—</Text>
             ) : thisMonthTotal < lastMonthTotal ? (
               <>
                 <Text style={[styles.arrowIcon, { color: '#10B981' }]}>↓</Text>
@@ -192,22 +193,22 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
                 </Text>
               </>
             ) : (
-              <Text style={styles.arrowNeutral}>→</Text>
+              <Text style={[styles.arrowNeutral, { color: colors.text.tertiary }]}>→</Text>
             )}
           </View>
           <View style={[styles.comparisonStat, { alignItems: 'flex-end' }]}>
-            <Text style={styles.comparisonValue}>
+            <Text style={[styles.comparisonValue, { color: colors.text.primary }]}>
               ₹{lastMonthTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
             </Text>
-            <Text style={styles.comparisonLabel}>Last Month</Text>
+            <Text style={[styles.comparisonLabel, { color: colors.text.primary, fontWeight: '600' }]}>Last Month</Text>
           </View>
         </View>
       </View>
 
       {/* Year-over-Year Comparison */}
-      <View style={[styles.comparisonCard, { borderWidth: 1, borderColor: accent + '40' }]}>
+      <View style={[styles.comparisonCard, { backgroundColor: colors.bg.card, borderWidth: 1, borderColor: accent + '40' }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={styles.chartLabel}>Year-over-Year</Text>
+          <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>Year-over-Year</Text>
           <TouchableOpacity
             testID="yoy-toggle-btn"
             style={[styles.yoyToggle, { backgroundColor: yoyToggle ? accent : 'rgba(255,255,255,0.1)' }]}
@@ -218,7 +219,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
             </Text>
           </TouchableOpacity>
         </View>
-        <Text style={[styles.yoySubtitle, { color: 'rgba(255,255,255,0.4)' }]}>
+        <Text style={[styles.yoySubtitle, { color: colors.text.secondary }]}>
           {new Date().toLocaleString('en-IN', { month: 'long' })} {new Date().getFullYear()} vs{' '}
           {new Date().toLocaleString('en-IN', { month: 'long' })} {new Date().getFullYear() - 1}
         </Text>
@@ -245,8 +246,8 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
             },
           ];
         })().map(row => (
-          <View key={row.label} style={styles.yoyRow}>
-            <Text style={styles.yoyLabel}>{row.label}</Text>
+          <View key={row.label} style={[styles.yoyRow, { borderBottomColor: colors.border.subtle }]}>
+            <Text style={[styles.yoyLabel, { color: colors.text.primary, fontWeight: '600' }]}>{row.label}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[styles.yoyValue, { color: accent }]}>{yoyToggle ? row.lastVal : row.thisVal}</Text>
               {row.diff !== null && (
@@ -264,10 +265,10 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
         {(['weekly', 'monthly', 'custom'] as RangeType[]).map(r => (
           <TouchableOpacity
             key={r} testID={`range-${r}`}
-            style={[styles.tab, range === r && { backgroundColor: accent }]}
+            style={[styles.tab, { backgroundColor: range === r ? accent : colors.bg.card }]}
             onPress={() => { setRange(r); if (r === 'custom') setShowCustom(true); }}
           >
-            <Text style={[styles.tabText, range === r && { color: '#000' }]}>
+            <Text style={[styles.tabText, { color: range === r ? '#000' : colors.text.primary, fontWeight: range === r ? '700' : '600' }]}>
               {r.charAt(0).toUpperCase() + r.slice(1)}
             </Text>
           </TouchableOpacity>
@@ -276,23 +277,23 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 
       {/* Stats */}
       <View style={styles.statsRow}>
-        <View style={styles.stat}>
-          <Text style={styles.statValue}>₹{total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
-          <Text style={styles.statLabel}>Total</Text>
+        <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.statValue, { color: colors.text.primary }]}>₹{total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
+          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>Total</Text>
         </View>
-        <View style={styles.stat}>
-          <Text style={styles.statValue}>{logCount}</Text>
-          <Text style={styles.statLabel}>Entries</Text>
+        <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.statValue, { color: colors.text.primary }]}>{logCount}</Text>
+          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>Entries</Text>
         </View>
-        <View style={styles.stat}>
-          <Text style={styles.statValue}>₹{avg.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
-          <Text style={styles.statLabel}>Avg/Entry</Text>
+        <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.statValue, { color: colors.text.primary }]}>₹{avg.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
+          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>Avg/Entry</Text>
         </View>
       </View>
 
       {legacyBalance > 0 && (
-        <View style={styles.legacyRow}>
-          <Text style={styles.legacyLabel}>Legacy Balance</Text>
+        <View style={[styles.legacyRow, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.legacyLabel, { color: colors.text.primary, fontWeight: '600' }]}>Legacy Balance</Text>
           <Text style={[styles.legacyValue, { color: accent }]}>
             ₹{legacyBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
           </Text>
@@ -305,21 +306,21 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 
       <Modal visible={showCustom} transparent animationType="slide">
         <View style={styles.modalBg}>
-          <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>Custom Range</Text>
+          <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
+            <Text style={[styles.modalTitle, { color: colors.text.primary }]}>Custom Range</Text>
             <TextInput
               testID="custom-start-input"
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
               placeholder="Start Date (YYYY-MM-DD)"
-              placeholderTextColor={Colors.text.tertiary}
+              placeholderTextColor={colors.text.tertiary}
               value={customStart}
               onChangeText={setCustomStart}
             />
             <TextInput
               testID="custom-end-input"
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
               placeholder="End Date (YYYY-MM-DD)"
-              placeholderTextColor={Colors.text.tertiary}
+              placeholderTextColor={colors.text.tertiary}
               value={customEnd}
               onChangeText={setCustomEnd}
             />
@@ -340,56 +341,54 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 const styles = StyleSheet.create({
   container: { gap: 16 },
   chartCard: {
-    backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: Colors.border.subtle, gap: 8,
+    borderRadius: 14, padding: 14,
+    borderWidth: 1, gap: 8,
   },
-  chartLabel: { color: Colors.text.secondary, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: '600' },
-  chartSub: { color: Colors.text.tertiary, fontSize: 11 },
+  chartLabel: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: '600' },
+  chartSub: { fontSize: 11 },
   tabRow: { flexDirection: 'row', gap: 8 },
-  tab: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.08)' },
-  tabText: { fontSize: 13, fontWeight: '600', color: Colors.text.secondary },
+  tab: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 20 },
+  tabText: { fontSize: 13, fontWeight: '600' },
   statsRow: { flexDirection: 'row', gap: 12 },
   stat: {
-    flex: 1, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 12,
-    alignItems: 'center', borderWidth: 1, borderColor: Colors.border.subtle,
+    flex: 1, borderRadius: 12, padding: 12,
+    alignItems: 'center', borderWidth: 1,
   },
-  statValue: { color: Colors.text.primary, fontSize: 18, fontWeight: '700' },
-  statLabel: { color: Colors.text.secondary, fontSize: 11, marginTop: 2 },
+  statValue: { fontSize: 18, fontWeight: '700' },
+  statLabel: { fontSize: 11, marginTop: 2 },
   legacyRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 10, padding: 12,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 10, padding: 12, borderWidth: 1,
   },
-  legacyLabel: { color: Colors.text.secondary, fontSize: 13 },
+  legacyLabel: { fontSize: 13 },
   legacyValue: { fontSize: 15, fontWeight: '700' },
   shareBtn: { borderWidth: 1.5, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
   shareBtnText: { fontWeight: '600', fontSize: 14 },
   comparisonCard: {
-    backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: Colors.border.subtle,
+    borderRadius: 14, padding: 14, borderWidth: 1,
   },
   comparisonRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   comparisonStat: { alignItems: 'flex-start', flex: 1 },
   comparisonMiddle: { alignItems: 'center', flex: 1 },
-  comparisonValue: { color: Colors.text.primary, fontSize: 18, fontWeight: '700' },
-  comparisonLabel: { color: Colors.text.secondary, fontSize: 11, marginTop: 2 },
+  comparisonValue: { fontSize: 18, fontWeight: '700' },
+  comparisonLabel: { fontSize: 11, marginTop: 2 },
   arrowIcon: { fontSize: 24, fontWeight: '700', lineHeight: 28 },
-  arrowNeutral: { fontSize: 20, color: Colors.text.tertiary },
+  arrowNeutral: { fontSize: 20 },
   pctText: { fontSize: 12, fontWeight: '700', marginTop: 2 },
   yoyToggle: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   yoyToggleText: { fontSize: 12, fontWeight: '700' },
-  yoySubtitle: { fontSize: 11, color: Colors.text.tertiary, marginBottom: 4 },
-  yoyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.1)' },
-  yoyLabel: { fontSize: 13, color: Colors.text.secondary },
+  yoySubtitle: { fontSize: 11, marginBottom: 4 },
+  yoyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7, borderBottomWidth: StyleSheet.hairlineWidth },
+  yoyLabel: { fontSize: 13 },
   yoyValue: { fontSize: 14, fontWeight: '700' },
   yoyDiff: { fontSize: 11, fontWeight: '700' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalBox: { backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 12 },
-  modalTitle: { color: Colors.text.primary, fontSize: 17, fontWeight: '700', marginBottom: 4 },
+  modalBox: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 12 },
+  modalTitle: { fontSize: 17, fontWeight: '700', marginBottom: 4 },
   modalInput: {
-    backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10,
-    paddingHorizontal: 14, paddingVertical: 12, color: '#fff',
-    fontSize: 15, borderWidth: 1, borderColor: Colors.border.base,
+    borderRadius: 10,
+    paddingHorizontal: 14, paddingVertical: 12,
+    fontSize: 15, borderWidth: 1,
   },
   applyBtn: { borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginTop: 4 },
   applyBtnText: { color: '#000', fontWeight: '700', fontSize: 15 },

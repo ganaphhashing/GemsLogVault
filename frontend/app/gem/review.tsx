@@ -44,6 +44,7 @@ export default function ReviewScreen() {
     startDate, startTime, isFrequencyOn, frequencyType, frequencyDetails,
     customIntervalDays, isAlarmOn, alarmSoundIndex, notes,
     quantity = 1, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0,
+    isTrendOn = 1,
   } = pendingGemData;
 
   const freqLabel = isFrequencyOn ? freqDescription(frequencyType, customIntervalDays) : 'Frequency Off';
@@ -63,7 +64,7 @@ export default function ReviewScreen() {
           gemId, name, description, amount, startDate, startTime,
           isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
           customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
-          quantity, unitLabel, penaltyAmount, penaltyQuantity
+          quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn
         );
         if (!result.success) {
           if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -77,7 +78,7 @@ export default function ReviewScreen() {
           houseId, gemIndex, name, description, amount, startDate, startTime,
           isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
           customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
-          quantity, unitLabel, penaltyAmount, penaltyQuantity
+          quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn
         );
         if (!result.gem) {
           if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);

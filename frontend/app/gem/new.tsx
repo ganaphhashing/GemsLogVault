@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
+  View, Text, TextInput, TouchableOpacity,
   StyleSheet, Platform, Alert, KeyboardAvoidingView,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { getGem, getSmallestGemIndex } from '../../services/database';
@@ -166,6 +167,8 @@ export default function NewGemScreen() {
   const [unitLabel, setUnitLabel] = useState('');
   const [penaltyAmount, setPenaltyAmount] = useState('0');
   const [penaltyQuantity, setPenaltyQuantity] = useState('0');
+  // Phase 10.1 — Trend Line toggle
+  const [isTrendOn, setIsTrendOn] = useState(true);
 
   useEffect(() => {
     const init = async () => {
@@ -188,6 +191,7 @@ export default function NewGemScreen() {
           setUnitLabel(g.unit_label ?? '');
           setPenaltyAmount(String(g.penalty_amount ?? 0));
           setPenaltyQuantity(String(g.penalty_quantity ?? 0));
+          setIsTrendOn(g.is_trend_on !== 0);
         }
       } else {
         const idx = await getSmallestGemIndex(houseId);
@@ -259,6 +263,7 @@ export default function NewGemScreen() {
       unitLabel: unitLabel.trim(),
       penaltyAmount: penaltyAmtNum,
       penaltyQuantity: penaltyQtyNum,
+      isTrendOn: isTrendOn ? 1 : 0,
     });
     router.push('/gem/review');
   };
@@ -290,7 +295,14 @@ export default function NewGemScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView 
+        style={styles.scroll} 
+        contentContainerStyle={styles.content} 
+        keyboardShouldPersistTaps="handled"
+        enableOnAndroid={true}
+        extraScrollHeight={100}
+        enableAutomaticScroll={true}
+      >
 
         {/* Bar hint */}
         {barHint && !isEdit && (
@@ -418,6 +430,44 @@ export default function NewGemScreen() {
               <Text style={[styles.counter, { color: colors.text.tertiary }]}>{unitLabel || '—'}</Text>
             </View>
           </View>
+        </View>
+
+        {/* Trend Line Toggle - Phase 10.1 */}
+        <View style={styles.fieldGroup}>
+          <View style={styles.labelRow}>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>Trend Line</Text>
+          </View>
+          <View style={styles.trendToggleRow} testID="trend-line-toggle-row">
+            <TouchableOpacity
+              testID="trend-line-on-btn"
+              style={[
+                styles.trendToggleOption,
+                { 
+                  backgroundColor: isTrendOn ? colors.accent : colors.bg.card,
+                  borderColor: isTrendOn ? colors.accent : colors.border.base,
+                },
+              ]}
+              onPress={() => setIsTrendOn(true)}
+            >
+              <Text style={[styles.trendToggleText, { color: isTrendOn ? '#fff' : colors.text.secondary }]}>On</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="trend-line-off-btn"
+              style={[
+                styles.trendToggleOption,
+                { 
+                  backgroundColor: !isTrendOn ? colors.text.tertiary : colors.bg.card,
+                  borderColor: !isTrendOn ? colors.text.tertiary : colors.border.base,
+                },
+              ]}
+              onPress={() => setIsTrendOn(false)}
+            >
+              <Text style={[styles.trendToggleText, { color: !isTrendOn ? '#fff' : colors.text.secondary }]}>Off</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={[styles.helper, { color: colors.text.tertiary }]}>
+            {isTrendOn ? 'Shows 90-day spending trend on the dashboard card' : 'Hides the trend sparkline from the dashboard'}
+          </Text>
         </View>
 
         {/* Start Date */}
@@ -634,7 +684,7 @@ export default function NewGemScreen() {
         )}
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
       </KeyboardAvoidingView>
     </View>
   );
@@ -749,4 +799,11 @@ const styles = StyleSheet.create({
   unitInput: { flex: 2 },
   amountQtySep: { paddingHorizontal: 2 },
   amountQtySepText: { fontSize: 14, fontWeight: '600' },
+  // Trend Line Toggle
+  trendToggleRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  trendToggleOption: {
+    flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center',
+    borderWidth: 1.5,
+  },
+  trendToggleText: { fontSize: 14, fontWeight: '700' },
 });

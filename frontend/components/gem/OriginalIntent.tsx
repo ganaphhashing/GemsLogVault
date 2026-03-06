@@ -58,14 +58,14 @@ export default function OriginalIntent({ gem, accent }: Props) {
       <Row label="Edit Count" value={String(gem.edit_count ?? 0)} {...rowProps} />
       {gem.description ? (
         <View style={[styles.notesBox, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.notesLabel, { color: colors.text.secondary }]}>Description</Text>
-          <Text style={[styles.notesText, { color: colors.text.primary }]}>{gem.description}</Text>
+          <Text style={[styles.notesLabel, { color: colors.text.primary, fontWeight: '800' }]}>Description</Text>
+          <Text style={[styles.notesText, { color: colors.text.primary, fontWeight: '700' }]}>{gem.description}</Text>
         </View>
       ) : null}
       {gem.notes ? (
         <View style={[styles.notesBox, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.notesLabel, { color: colors.text.secondary }]}>Notes</Text>
-          <Text style={[styles.notesText, { color: colors.text.primary }]}>{gem.notes}</Text>
+          <Text style={[styles.notesLabel, { color: colors.text.primary, fontWeight: '800' }]}>Notes</Text>
+          <Text style={[styles.notesText, { color: colors.text.primary, fontWeight: '700' }]}>{gem.notes}</Text>
         </View>
       ) : null}
     </View>

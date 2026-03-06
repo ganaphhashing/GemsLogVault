@@ -1,0 +1,64 @@
+{
+  "summary": "GemsLogVault Phase 10.1 Testing Complete - All 11 features verified and passing. Tested: Trend Line toggle (On/Off), conditional sparkline rendering, calendar navigation (prev/next month), Clear button for log deletion, high contrast text in Calendar/Analytics/Intent tabs, financial precision with 2 decimal places, penalty integration, and KeyboardAwareScrollView implementation.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Calendar Month Header",
+        "issues": ["Month header shows fontWeight 400 instead of 800 in some cases - may be inherited from parent. Text is still readable (rgb(0,0,0) on light bg)."]
+      }
+    ]
+  },
+  "test_results": {
+    "test1_trend_toggle_position": "PASS - Trend Line toggle is positioned BEFORE Start Date field (y=506 < y=600)",
+    "test2_trend_toggle_on_off": "PASS - On/Off buttons render correctly. On=rgb(5,150,105) green, Off=rgb(161,161,170) gray when inactive. Default is 'On' selected.",
+    "test3_trend_toggle_functionality": "PASS - Clicking Off/On buttons toggles state correctly. Helper text updates between 'Shows 90-day spending trend' and 'Hides the trend sparkline'",
+    "test4_sparkline_conditional": "PASS - Gem created with is_trend_on=0 shows NO sparkline on dashboard card",
+    "test5_calendar_navigation": "PASS - prev-month-btn and next-month-btn work correctly. Navigated from March 2026 to February 2026 and back.",
+    "test6_calendar_clear_button": "PASS - Clear button present in day modal. Creates log entry, then Clear + Save deletes the entry.",
+    "test7_financial_analytics_contrast": "PASS - 'Last 7 Days' fontWeight=800, '30-Day Trend' fontWeight=800, 'Total/Entries/Avg' fontWeight=600. All readable with rgb(24,24,27) dark text.",
+    "test8_intent_tab_contrast": "PASS - 'DESCRIPTION' fontWeight=800, 'NOTES' fontWeight=800. Description and Notes text fontWeight=700. All readable.",
+    "test9_financial_precision": "PASS - ₹500.25 displayed with 2 decimal places on dashboard, review screen, and intent tab. Penalty ₹50.50 × 1.00 shows correctly.",
+    "test10_penalty_integration": "PASS - Penalty fields (gem-penalty-amount-input, gem-penalty-quantity-input) present in form. Saved values display correctly: ₹50.50 × 1.00 in Intent tab.",
+    "test11_keyboard_aware_scroll": "PASS - KeyboardAwareScrollView imported and configured in new.tsx with enableOnAndroid=true and extraScrollHeight=100"
+  },
+  "code_review_findings": {
+    "trend_toggle": "Implemented correctly in new.tsx (lines 435-471) with testIDs trend-line-on-btn and trend-line-off-btn",
+    "conditional_sparkline": "index.tsx line 224: gem.is_trend_on !== 0 && sparklineData && sparklineData.length >= 2",
+    "calendar_navigation": "CalendarAudit.tsx lines 154-155: prevMonth and nextMonth functions update currentMonth state",
+    "clear_action": "CalendarAudit.tsx line 101: deleteGemLogForDate(gemId, selectedDate) called when modalStatus is null (Clear)",
+    "high_contrast": "CalendarAudit.tsx and FinancialAnalytics.tsx use useThemeColors() hook. fontWeight values: 800 for headers, 700 for notes/descriptions, 600 for labels",
+    "financial_precision": "roundCurrency function in utils/currency.ts: Math.round((n + Number.EPSILON) * 100) / 100",
+    "penalty_integration": "index.tsx line 370: upsertGemLog with penalty_amount and penalty_quantity when status='missed'",
+    "keyboard_handling": "new.tsx line 6 imports KeyboardAwareScrollView, lines 298-305 configure with enableOnAndroid and extraScrollHeight"
+  },
+  "test_report_links": [
+    "/app/frontend/app/gem/new.tsx",
+    "/app/frontend/app/(tabs)/index.tsx",
+    "/app/frontend/components/gem/CalendarAudit.tsx",
+    "/app/frontend/components/gem/FinancialAnalytics.tsx",
+    "/app/frontend/components/gem/OriginalIntent.tsx"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "TypeScript errors exist in codebase (colors.bg.base should be colors.bg.primary) but these are pre-existing issues not related to Phase 10.1 changes",
+    "Calendar month header fontWeight shows 400 in some render paths - minor cosmetic issue, text is still readable",
+    "All Phase 10.1 requirements verified and working correctly"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A - frontend only testing (local-first app with expo-sqlite)",
+    "frontend": "100% (11/11 features pass)"
+  },
+  "test_credentials": "None required - local-first app with in-memory SQLite",
+  "seed_data_creation": "Test houses created: 'Phase 10.1 Test House', 'Calendar Test House', 'Tab Test House', 'Penalty Test House'. Test gems with various configurations including penalty values.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Phase 10.1 complete. All features working: Trend Line toggle (On/Off before Start Date), conditional sparkline (is_trend_on flag), calendar prev/next navigation, Clear button deletes log entries, high contrast text (fontWeight 600-800) in Calendar/Analytics/Intent, 2 decimal places for amounts (.toFixed(2)), penalty fields integrated, KeyboardAwareScrollView for Notes visibility. App is Expo React Native with in-memory SQLite on web - data resets on refresh. URL: https://gems-home-local.preview.emergentagent.com",
+  "rca_of_the_issue": null
+}
