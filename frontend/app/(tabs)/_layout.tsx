@@ -40,8 +40,9 @@ export default function TabsLayout() {
           {
             backgroundColor: colors.bg.secondary,
             borderTopColor: colors.border.subtle,
-            height: 70 + insets.bottom,
-            paddingBottom: Math.max(insets.bottom, 10) + 6,
+            height: 80 + insets.bottom,
+            paddingBottom: Math.max(insets.bottom, 16) + 12,
+            paddingTop: 8,
           },
         ],
         tabBarActiveTintColor: colors.bar.fill,

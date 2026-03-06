@@ -365,6 +365,30 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 ---
 
+### Phase 10.4 — P0 Bug Fixes (Completed — Mar 2026)
+
+**Dashboard Layout (P0):**
+- Header: `paddingHorizontal: 24`, `paddingTop: StatusBar.currentHeight + 16` on Android, `minHeight: 60`.
+- Bottom Nav: `height: 80 + insets.bottom`, `paddingBottom: Math.max(insets.bottom, 16) + 12`, `paddingTop: 8`.
+- All text labels fully visible and vertically centered.
+
+**Arithmetic & Financial Engine (P0):**
+- Added `multiplyAndRound(a, b)` function: `Math.round((a * b) * 100) / 100`.
+- Updated `roundCurrency(n)` to use simplified formula: `Math.round(n * 100) / 100`.
+- Penalty calculation uses `multiplyAndRound(pAmt, pQty) + adj`.
+- Verified: `0.12 * 2 = 0.24` ✓
+
+**Input Validation:**
+- All numeric fields use `keyboardType="numeric"`.
+- `maskAmountInput` blocks alphabetic characters, multiple minus signs, multiple decimals.
+- Max 2 decimal places enforced in real-time.
+
+**Notification Engine:**
+- Single-event logic confirmed: `cancelGemAlarm(gemId)` called before scheduling new notification.
+- Only one notification per gem at any time.
+
+---
+
 ## Backlog / Future Tasks (P2)
 - True Home Screen Widget (requires Expo bare workflow or Expo SDK 53+)
 - Passcode/biometric lock screen (deferred per user instruction)

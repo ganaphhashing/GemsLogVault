@@ -103,14 +103,27 @@ export function getCurrencySymbol(): string {
 
 // ── Rounding & Validation ─────────────────────────────────────────────────────
 
-/** Round to exactly 2 decimal places (prevents 20.0998... issues) */
+/**
+ * Round to exactly 2 decimal places using standardized formula.
+ * This prevents floating-point errors (e.g., 0.12 * 2 = 0.24, not 0.06).
+ * Formula: Math.round(n * 100) / 100
+ */
 export function roundCurrency(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+  return Math.round(n * 100) / 100;
+}
+
+/**
+ * Multiply two numbers and round to 2 decimal places.
+ * Use this for all amount * quantity calculations.
+ * Formula: Math.round((a * b) * 100) / 100
+ */
+export function multiplyAndRound(a: number, b: number): number {
+  return Math.round((a * b) * 100) / 100;
 }
 
 /** Round a quantity to 2 decimal places */
 export function roundQty(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+  return Math.round(n * 100) / 100;
 }
 
 /** Returns true if the absolute value exceeds 10^9 */

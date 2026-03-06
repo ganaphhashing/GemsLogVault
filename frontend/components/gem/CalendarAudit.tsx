@@ -7,7 +7,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths,
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getAudit, upsertGemLog, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
 import { formatTimestamp12h } from '../../utils/periodUtils';
-import { roundCurrency, getCurrencySymbol, maskAmountInput } from '../../utils/currency';
+import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } from '../../utils/currency';
 
 interface Props {
   gemId: number;
@@ -104,8 +104,8 @@ export default function CalendarAudit({
       const pAmt = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
       const pQty = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
-      // Penalty calculation: (PenaltyAmount × PenaltyQuantity) + Adjustment
-      const totalPenalty = roundCurrency((pAmt * pQty) + adj);
+      // Penalty calculation using standardized formula: (PenaltyAmount × PenaltyQuantity) + Adjustment
+      const totalPenalty = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(gemId, selectedDate, totalPenalty, modalNotes, 'missed', 0, pAmt, pQty, adj);
     } else {
       const amount = roundCurrency(parseFloat(modalAmount) || 0);

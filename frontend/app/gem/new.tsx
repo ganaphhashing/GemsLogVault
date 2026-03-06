@@ -12,7 +12,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
 import { FREQ_OPTIONS, ALARM_SOUNDS } from '../../constants/FrequencyTypes';
 import { previewAlarmSound } from '../../services/alarmService';
-import { maskAmountInput, getCurrencySymbol, roundCurrency, formatUnitPrice } from '../../utils/currency';
+import { maskAmountInput, getCurrencySymbol, roundCurrency, multiplyAndRound } from '../../utils/currency';
 
 const MAX_AMOUNT = 1_000_000_000;
 const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -394,11 +394,11 @@ export default function NewGemScreen() {
             <TextInput
               testID="gem-amount-input"
               style={[styles.input, styles.amountInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="-0.00 / 0.00"
+              placeholder="0.00"
               placeholderTextColor={colors.text.tertiary}
               value={amount}
               onChangeText={handleAmountChange}
-              keyboardType="numbers-and-punctuation"
+              keyboardType="numeric"
             />
             <View style={styles.amountQtySep}>
               <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>×</Text>
@@ -410,7 +410,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={quantity}
               onChangeText={handleQtyChange}
-              keyboardType="numbers-and-punctuation"
+              keyboardType="numeric"
             />
             <TextInput
               testID="gem-unit-label-input"
@@ -438,11 +438,11 @@ export default function NewGemScreen() {
             <TextInput
               testID="gem-penalty-amount-input"
               style={[styles.input, styles.amountInput, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: colors.text.primary }]}
-              placeholder={`${getCurrencySymbol()}0.00`}
+              placeholder="0.00"
               placeholderTextColor={colors.text.tertiary}
               value={penaltyAmount}
               onChangeText={handlePenaltyAmountChange}
-              keyboardType="numbers-and-punctuation"
+              keyboardType="numeric"
             />
             <View style={styles.amountQtySep}>
               <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>×</Text>
@@ -454,7 +454,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={penaltyQuantity}
               onChangeText={handlePenaltyQtyChange}
-              keyboardType="numbers-and-punctuation"
+              keyboardType="numeric"
             />
             <View style={[styles.unitInput, { justifyContent: 'center', alignItems: 'center' }]}>
               <Text style={[styles.counter, { color: colors.text.tertiary }]}>{unitLabel || '—'}</Text>

@@ -21,7 +21,7 @@ import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h } from '../../utils/periodUtils';
 import { scheduleNextOccurrence } from '../../services/alarmService';
-import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol } from '../../utils/currency';
+import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiplyAndRound } from '../../utils/currency';
 import MiniTrendLine from '../../components/charts/MiniTrendLine';
 import { updateOverdueBadge } from '../../services/overdueNotification';
 
@@ -368,10 +368,10 @@ export default function HouseDashboard() {
       setLastLogDates(prev => ({ ...prev, [gem.id]: today }));
       if (gem.is_alarm_on) scheduleNextOccurrence(gem);
     } else if (next === 'missed') {
-      // Penalty calculation: (PenaltyAmount × PenaltyQuantity)
+      // Penalty calculation using standardized formula: (PenaltyAmount × PenaltyQuantity)
       const pAmt = gem.penalty_amount ?? 0;
       const pQty = gem.penalty_quantity ?? 0;
-      const totalPenalty = roundCurrency(pAmt * pQty);
+      const totalPenalty = multiplyAndRound(pAmt, pQty);
       await upsertGemLog(gem.id, period.start, totalPenalty, 'Marked missed', 'missed',
         0, pAmt, pQty);
       if (gem.is_alarm_on) scheduleNextOccurrence(gem);
@@ -1145,9 +1145,13 @@ export default function HouseDashboard() {
 
 const styles = StyleSheet.create({
   header: { 
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', 
-    paddingHorizontal: 20, paddingVertical: 16,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 10 : 16,
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 30) + 16 : 20,
+    minHeight: 60,
   },
   houseTabs: { maxHeight: 100 },
   houseTabsContent: { paddingHorizontal: 16, paddingBottom: 12, gap: 10, alignItems: 'center' },
