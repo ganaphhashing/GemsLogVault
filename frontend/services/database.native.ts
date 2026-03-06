@@ -24,6 +24,8 @@ export interface Gem {
   unit_label: string;
   penalty_amount: number;
   penalty_quantity: number;
+  // Phase 11 — trend line toggle
+  is_trend_on: number;
 }
 export interface GemLog {
   id: number; gem_id: number; log_date: string; amount: number; notes: string;
@@ -131,6 +133,7 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN unit_label TEXT NOT NULL DEFAULT ''`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN penalty_amount REAL NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN penalty_quantity REAL NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN is_trend_on INTEGER NOT NULL DEFAULT 1`); } catch {}
   // Phase 10 — extra log fields
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN quantity REAL NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN penalty_amount REAL NOT NULL DEFAULT 0`); } catch {}
@@ -227,7 +230,7 @@ export async function createActiveGem(
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
-  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1
 ): Promise<{ gem: Gem | null; error?: string }> {
   const db = await getDB();
   const wallet = await getWallet();
@@ -239,12 +242,12 @@ export async function createActiveGem(
     `INSERT INTO gems (house_id, gem_index, name, description, status, amount,
      frequency, frequency_details, start_date, start_time, notes, legacy_balance, committed_at, created_at, updated_at,
      is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index,
-     quantity, unit_label, penalty_amount, penalty_quantity)
-     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     quantity, unit_label, penalty_amount, penalty_quantity, is_trend_on)
+     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [house_id, gemIndex, name, description, amount, legacyFreq, frequencyDetails,
      startDate, startTime, notes, now, now, now,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex,
-     quantity, unitLabel, penaltyAmount, penaltyQuantity]
+     quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn]
   );
   const gem = await getGem(result.lastInsertRowId);
   await addAudit(result.lastInsertRowId, 'created', `Created Active: ${name} | Freq: ${frequencyType} | Alarm: ${isAlarmOn ? 'on' : 'off'}`);
@@ -305,7 +308,7 @@ export async function editGem(
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
-  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1
 ): Promise<{ success: boolean; error?: string }> {
   const wallet = await getWallet();
   if (wallet.balance < 1) return { success: false, error: 'Not enough Bars to edit.' };
@@ -315,11 +318,11 @@ export async function editGem(
   await db.runAsync(
     `UPDATE gems SET name=?, description=?, amount=?, frequency=?, frequency_details=?, start_date=?, start_time=?,
      is_frequency_on=?, frequency_type=?, custom_interval_days=?, is_alarm_on=?, alarm_sound_index=?, notes=?, updated_at=?,
-     quantity=?, unit_label=?, penalty_amount=?, penalty_quantity=?,
+     quantity=?, unit_label=?, penalty_amount=?, penalty_quantity=?, is_trend_on=?,
      edit_count = edit_count + 1 WHERE id=?`,
     [name, description, amount, legacyFreq, frequencyDetails, startDate, startTime,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex, notes, now,
-     quantity, unitLabel, penaltyAmount, penaltyQuantity, id]
+     quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn, id]
   );
   await updateWallet(wallet.balance - 1, wallet.reserved);
   await addAudit(id, 'edited', `Name: ${name}, Amount: ₹${amount}, Qty: ${quantity}, Freq: ${frequencyType}`);

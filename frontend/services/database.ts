@@ -22,6 +22,7 @@ export interface Gem {
   unit_label: string;
   penalty_amount: number;
   penalty_quantity: number;
+  is_trend_on: number;
 }
 export interface GemLog {
   id: number; gem_id: number; log_date: string; amount: number; notes: string;
