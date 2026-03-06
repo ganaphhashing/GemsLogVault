@@ -167,7 +167,7 @@ export default function CalendarAudit({
         <TouchableOpacity testID="prev-month-btn" onPress={prevMonth} style={styles.navBtn}>
           <Text style={[styles.navText, { color: colors.text.primary }]}>‹</Text>
         </TouchableOpacity>
-        <Text style={[styles.monthLabel, { color: colors.text.primary, fontWeight: '800' }]}>
+        <Text style={[styles.monthLabel, { color: colors.text.primary }]}>
           {format(currentMonth, 'MMMM yyyy')}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
   calHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   navBtn: { padding: 8 },
   navText: { fontSize: 24, fontWeight: '300' },
-  monthLabel: { fontSize: 16, fontWeight: '700' },
+  monthLabel: { fontSize: 16, fontWeight: '800' },
   dowRow: { flexDirection: 'row' },
   dowText: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },

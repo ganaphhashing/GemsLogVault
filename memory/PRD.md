@@ -256,29 +256,46 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 - Called automatically in `loadHouseData` each time house data is loaded.
 - Note: True home screen widget requires native bare workflow build (added to P3 backlog).
 
+
+### Phase 10.1 — UI/Logic Refinements (Completed — Mar 2026)
+
+**Trend Line Toggle:**
+- Added `is_trend_on INTEGER DEFAULT 1` column to `gems` table (both native and web DB).
+- On/Off toggle UI in New Gem form, positioned immediately before Start Date field.
+- On = green (#059669), Off = gray (#A1A1AA). Default is On.
+- Helper text updates: "Shows 90-day spending trend on the dashboard card" / "Hides the trend sparkline from the dashboard".
+- Dashboard `GemCard` conditionally renders sparkline only when `gem.is_trend_on !== 0`.
+
+**Calendar Navigation:**
+- Previous (‹) and Next (›) month navigation buttons in Calendar header.
+- Users can scroll to any past or future month to view/log data.
+- `currentMonth` state controls which month's grid is displayed.
+- Clear button in log modal calls `deleteGemLogForDate()`, reverting day to unmarked status.
+
+**Global Contrast Fix (P0):**
+- Refactored `CalendarAudit.tsx` and `FinancialAnalytics.tsx` to use `useThemeColors()` hook instead of static `Colors` import.
+- Month/Year headers, audit labels, analytics text all use `colors.text.primary` with `fontWeight: 800`.
+- Legend text ("Done", "Missed") uses `fontWeight: 600`.
+- `OriginalIntent.tsx`: Description and Notes labels use `fontWeight: 800`, content uses `fontWeight: 700`.
+- All text now has maximum contrast and readability on both light/dark backgrounds.
+
+**Financial Precision:**
+- `roundCurrency()` function from `utils/currency.ts` applied to all calendar log saves.
+- All amounts, quantities, penalties, and adjustments stored with 2-decimal precision.
+- `.toFixed(2)` used consistently in UI displays.
+- Penalty integration: When gem marked 'Missed', log uses `penalty_amount` and `penalty_quantity` from gem definition.
+
+**Keyboard Handling:**
+- Installed `react-native-keyboard-aware-scroll-view` package.
+- Replaced `ScrollView` with `KeyboardAwareScrollView` in `new.tsx`.
+- Configuration: `enableOnAndroid={true}`, `extraScrollHeight={100}`, `enableAutomaticScroll={true}`.
+- Notes field remains visible when keyboard is open on both iOS and Android.
+
 ---
 
 ## Backlog / Future Tasks (P2)
 - True Home Screen Widget (requires Expo bare workflow or Expo SDK 53+)
-- Passcode/biometric lock screen (kept in backlog per user instruction)
+- Passcode/biometric lock screen (deferred per user instruction)
 - CSV/Excel data import
-- Widget for overdue count on home screen
-- Year-over-year analytics comparison
 - Multi-currency support
-- **Bottom Navigation Bar**: Replaced emoji icons with Feather vector icons (home, credit-card, settings). Applied `useSafeAreaInsets` for dynamic bottom padding (`height = 56 + insets.bottom`). Labels ('Houses', 'Wallet', 'Settings') use `numberOfLines={1}` to prevent wrapping. No more overlap with system gesture area.
-- **Pencil Icon Placement**: Feather `edit-2` icon confirmed on Gem Card (in priceRow after amount), NOT in house header. 1-second long-press opens today's quick-log modal for that specific gem.
-- **Quick-Log Clear Fix**: `handleQuickLogSave()` now calls `deleteGemLogForDate()` when `qlStatus===null` (Clear selected), returning the day to unmarked status. Previously buggy: was saving as 'completed'.
-- **Calendar Clear Logic**: `saveLog()` in CalendarAudit already calls `deleteGemLogForDate()` when `modalStatus===null`. Verified working.
-- **Status Button Contrast**: Both quick-log modal and calendar log modal show solid background fill for selected state: Done=green (#22C55E), Missed=red (#EF4444), Clear=dark grey (#3F3F46).
-- **Dashboard Label Bold**: checkLabel `fontWeight: '800'` confirmed for 'Done', 'Missed', and 'Mark Status' labels on Gem cards.
-- **Intent Tab Contrast**: Description/Notes text uses `Colors.text.primary` (#FAFAFA) — full legibility on dark backgrounds.
-- **Edit Count Logic**: Verified — only increments on structural Gem edits (via `editGem()`), NOT on logging via `upsertGemLog()` or `deleteGemLogForDate()`.
-
----
-
-## Backlog / Future Tasks (P2)
-- Notification system for overdue gems
-- Data export to CSV
-- Passcode/biometric lock screen (removed from active plan, kept in backlog)
-- Widget for overdue count on home screen
-- Year-over-year analytics comparison
+- Advanced analytics: streak tracking, spending velocity
