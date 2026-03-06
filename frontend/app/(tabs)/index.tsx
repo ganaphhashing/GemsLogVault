@@ -2,8 +2,9 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import {
   View, Text, TouchableOpacity, FlatList, ScrollView, Modal,
   TextInput, KeyboardAvoidingView, Platform, ActivityIndicator,
-  Alert, StyleSheet, SafeAreaView, Animated
+  Alert, StyleSheet, Animated, StatusBar
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useRouter, usePathname } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -367,8 +368,12 @@ export default function HouseDashboard() {
       setLastLogDates(prev => ({ ...prev, [gem.id]: today }));
       if (gem.is_alarm_on) scheduleNextOccurrence(gem);
     } else if (next === 'missed') {
-      await upsertGemLog(gem.id, period.start, gem.penalty_amount ?? 0, 'Marked missed', 'missed',
-        0, gem.penalty_amount ?? 0, gem.penalty_quantity ?? 0);
+      // Penalty calculation: (PenaltyAmount × PenaltyQuantity)
+      const pAmt = gem.penalty_amount ?? 0;
+      const pQty = gem.penalty_quantity ?? 0;
+      const totalPenalty = roundCurrency(pAmt * pQty);
+      await upsertGemLog(gem.id, period.start, totalPenalty, 'Marked missed', 'missed',
+        0, pAmt, pQty);
       if (gem.is_alarm_on) scheduleNextOccurrence(gem);
     } else {
       // Clear → delete the log for this period
@@ -1139,7 +1144,11 @@ export default function HouseDashboard() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16 },
+  header: { 
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', 
+    paddingHorizontal: 20, paddingVertical: 16,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 10 : 16,
+  },
   houseTabs: { maxHeight: 100 },
   houseTabsContent: { paddingHorizontal: 16, paddingBottom: 12, gap: 10, alignItems: 'center' },
   houseTab: { borderRadius: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: 'transparent', width: 100 },

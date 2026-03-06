@@ -159,29 +159,60 @@ export function maskDecimalInput(text: string): string {
 
 /**
  * Mask input for amounts (supports negative for refunds/credits)
+ * - Only one optional "-" at start
+ * - Only digits and one decimal point
+ * - Max 2 decimal places
  */
 export function maskAmountInput(text: string): string {
-  // Allow minus at the start for refunds/credits
-  const hasMinusAtStart = text.startsWith('-');
+  if (!text) return '';
   
-  // Remove all non-numeric except . and -
-  let clean = text.replace(/[^0-9.-]/g, '');
+  let result = '';
+  let hasDecimal = false;
+  let decimalDigits = 0;
+  let hasMinus = false;
   
-  // Remove any minus signs that aren't at the start
-  if (clean.indexOf('-') > 0) {
-    clean = clean.replace(/-/g, '');
-    if (hasMinusAtStart) clean = '-' + clean;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    
+    // Handle minus sign - only at very start (result must be empty)
+    if (char === '-') {
+      if (result.length === 0 && !hasMinus) {
+        result += char;
+        hasMinus = true;
+      }
+      // Skip additional minus signs anywhere else
+      continue;
+    }
+    
+    // Handle decimal point - only one allowed
+    if (char === '.') {
+      if (!hasDecimal) {
+        result += char;
+        hasDecimal = true;
+      }
+      // Skip additional decimal points
+      continue;
+    }
+    
+    // Handle digits
+    if (char >= '0' && char <= '9') {
+      if (hasDecimal) {
+        // Only allow 2 digits after decimal
+        if (decimalDigits < 2) {
+          result += char;
+          decimalDigits++;
+        }
+        // Skip additional digits after 2 decimal places
+      } else {
+        result += char;
+      }
+      continue;
+    }
+    
+    // Skip all other characters (letters, special chars)
   }
   
-  // Handle multiple dots - keep only first
-  const dotIndex = clean.indexOf('.');
-  if (dotIndex !== -1) {
-    const beforeDot = clean.slice(0, dotIndex + 1);
-    const afterDot = clean.slice(dotIndex + 1).replace(/\./g, '');
-    clean = beforeDot + afterDot.slice(0, 2); // Max 2 decimal places
-  }
-  
-  return clean;
+  return result;
 }
 
 // ── Formatting ────────────────────────────────────────────────────────────────

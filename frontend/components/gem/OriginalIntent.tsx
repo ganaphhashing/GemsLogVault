@@ -4,7 +4,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem } from '../../services/database';
 import { formatDateWith12h, formatTimestamp12h } from '../../utils/periodUtils';
 import { ALARM_SOUNDS } from '../../constants/FrequencyTypes';
-import { roundCurrency } from '../../utils/currency';
+import { roundCurrency, getCurrencySymbol } from '../../utils/currency';
 
 interface Props { gem: Gem; accent: string; }
 
@@ -27,19 +27,21 @@ function Row({ label, value, accent, textColor, borderColor }: {
 
 export default function OriginalIntent({ gem, accent }: Props) {
   const colors = useThemeColors();
+  const currencySymbol = getCurrencySymbol();
   const alarmSoundName = ALARM_SOUNDS.find(s => s.id === (gem.alarm_sound_index || 1))?.name ?? 'Default';
   const alarmStatus = gem.is_alarm_on ? 'Enabled' : 'Off';
   const freqLabel = gem.is_frequency_on
     ? (FREQ_LABELS[gem.frequency_type || gem.frequency] ?? gem.frequency)
     : 'One-Time Event';
 
-  const amtDisplay = `₹${roundCurrency(gem.amount).toFixed(2)}`;
+  const amtDisplay = `${currencySymbol}${roundCurrency(gem.amount).toFixed(2)}`;
   const qtyDisplay = (gem.quantity ?? 1) > 0
     ? `${roundCurrency(gem.quantity ?? 1).toFixed(2)}${gem.unit_label ? ` ${gem.unit_label}` : ''}`
     : '—';
   const penaltyDisplay = (gem.penalty_amount ?? 0) > 0
-    ? `₹${roundCurrency(gem.penalty_amount).toFixed(2)} × ${roundCurrency(gem.penalty_quantity ?? 0).toFixed(2)}${gem.unit_label ? ` ${gem.unit_label}` : ''}`
+    ? `${currencySymbol}${roundCurrency(gem.penalty_amount).toFixed(2)} × ${roundCurrency(gem.penalty_quantity ?? 0).toFixed(2)}${gem.unit_label ? ` ${gem.unit_label}` : ''}`
     : '—';
+  const trendLineDisplay = (gem.is_trend_on ?? 1) !== 0 ? 'On' : 'Off';
 
   const rowProps = { accent, textColor: colors.text.primary, borderColor: colors.border.subtle };
 
@@ -49,6 +51,7 @@ export default function OriginalIntent({ gem, accent }: Props) {
       <Row label="Planned Amount" value={amtDisplay} {...rowProps} />
       <Row label="Quantity" value={qtyDisplay} {...rowProps} />
       <Row label="Missed Penalty" value={penaltyDisplay} {...rowProps} />
+      <Row label="Trend Line" value={trendLineDisplay} {...rowProps} />
       <Row label="Frequency" value={freqLabel} {...rowProps} />
       <Row label="Start Date" value={formatDateWith12h(gem.start_date, gem.start_time)} {...rowProps} />
       <Row label="Alarm" value={`${alarmSoundName} · ${alarmStatus}`} {...rowProps} />

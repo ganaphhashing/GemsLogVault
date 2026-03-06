@@ -104,12 +104,16 @@ export default function CalendarAudit({
       const pAmt = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
       const pQty = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
-      await upsertGemLog(gemId, selectedDate, pAmt, modalNotes, 'missed', 0, pAmt, pQty, adj);
+      // Penalty calculation: (PenaltyAmount × PenaltyQuantity) + Adjustment
+      const totalPenalty = roundCurrency((pAmt * pQty) + adj);
+      await upsertGemLog(gemId, selectedDate, totalPenalty, modalNotes, 'missed', 0, pAmt, pQty, adj);
     } else {
       const amount = roundCurrency(parseFloat(modalAmount) || 0);
       const qty = roundCurrency(parseFloat(modalQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
-      await upsertGemLog(gemId, selectedDate, amount, modalNotes, modalStatus, qty, 0, 0, adj);
+      // Total for completed: amount + adjustment (quantity is tracked separately)
+      const totalAmount = roundCurrency(amount + adj);
+      await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, modalStatus, qty, 0, 0, adj);
     }
     setModalVisible(false);
     loadData();
