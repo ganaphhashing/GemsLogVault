@@ -237,19 +237,17 @@ export default function NewGemScreen() {
     setPenaltyQuantity(cleaned);
   };
 
-  // Live unit price calculations
-  const unitPrice = (() => {
+  // Live TOTAL calculations (Amount × Quantity)
+  const totalAmount = (() => {
     const amt = parseFloat(amount) || 0;
     const qty = parseFloat(quantity) || 0;
-    if (qty === 0 || amt === 0) return null; // Only show when both are filled
-    return roundCurrency(amt / qty);
+    return multiplyAndRound(amt, qty);
   })();
 
-  const penaltyUnitPrice = (() => {
+  const totalPenalty = (() => {
     const amt = parseFloat(penaltyAmount) || 0;
     const qty = parseFloat(penaltyQuantity) || 0;
-    if (qty === 0 || amt === 0) return null; // Only show when both are filled
-    return roundCurrency(amt / qty);
+    return multiplyAndRound(amt, qty);
   })();
 
   const handleProceedToReview = () => {
@@ -384,9 +382,9 @@ export default function NewGemScreen() {
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: colors.text.secondary }]}>Amount ({getCurrencySymbol()})</Text>
-            {unitPrice !== null && (
-              <Text style={[styles.counter, { color: colors.accent }]}>
-                Price Per Unit: {getCurrencySymbol()}{unitPrice.toFixed(2)}
+            {totalAmount > 0 && (
+              <Text style={[styles.counter, { color: colors.accent, fontWeight: '700' }]}>
+                Total: {getCurrencySymbol()}{totalAmount.toFixed(2)}
               </Text>
             )}
           </View>
@@ -412,15 +410,12 @@ export default function NewGemScreen() {
               onChangeText={handleQtyChange}
               keyboardType="numeric"
             />
-            <TextInput
-              testID="gem-unit-label-input"
-              style={[styles.input, styles.unitInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="Unit"
-              placeholderTextColor={colors.text.tertiary}
-              value={unitLabel}
-              onChangeText={setUnitLabel}
-              maxLength={10}
-            />
+            {/* Read-only Total Label */}
+            <View style={[styles.totalLabel, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
+              <Text style={[styles.totalLabelText, { color: colors.accent }]} testID="amount-total-display">
+                = {getCurrencySymbol()}{totalAmount.toFixed(2)}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -428,9 +423,9 @@ export default function NewGemScreen() {
         <View style={[styles.fieldGroup, { borderLeftWidth: 2, borderLeftColor: '#EF4444', paddingLeft: 10 }]}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: '#EF4444' }]}>Missed Penalty</Text>
-            {penaltyUnitPrice !== null && (
-              <Text style={[styles.counter, { color: '#EF4444' }]}>
-                Penalty Per Unit: {getCurrencySymbol()}{penaltyUnitPrice.toFixed(2)}
+            {totalPenalty > 0 && (
+              <Text style={[styles.counter, { color: '#EF4444', fontWeight: '700' }]}>
+                Total: {getCurrencySymbol()}{totalPenalty.toFixed(2)}
               </Text>
             )}
           </View>
@@ -456,8 +451,11 @@ export default function NewGemScreen() {
               onChangeText={handlePenaltyQtyChange}
               keyboardType="numeric"
             />
-            <View style={[styles.unitInput, { justifyContent: 'center', alignItems: 'center' }]}>
-              <Text style={[styles.counter, { color: colors.text.tertiary }]}>{unitLabel || '—'}</Text>
+            {/* Read-only Penalty Total Label */}
+            <View style={[styles.totalLabel, { backgroundColor: colors.bg.card, borderColor: '#EF444440' }]}>
+              <Text style={[styles.totalLabelText, { color: '#EF4444' }]} testID="penalty-total-display">
+                = {getCurrencySymbol()}{totalPenalty.toFixed(2)}
+              </Text>
             </View>
           </View>
         </View>
@@ -826,7 +824,16 @@ const styles = StyleSheet.create({
   amountQtyRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   amountInput: { flex: 3 },
   qtyInput: { flex: 2 },
-  unitInput: { flex: 2 },
+  totalLabel: { 
+    flex: 2.5, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    borderRadius: 10, 
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+  },
+  totalLabelText: { fontSize: 14, fontWeight: '700' },
   amountQtySep: { paddingHorizontal: 2 },
   amountQtySepText: { fontSize: 14, fontWeight: '600' },
   // Trend Line Toggle

@@ -389,6 +389,33 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 ---
 
+### Phase 10.5 — Input Field & Layout Rectifications (Completed — Mar 2026)
+
+**Input Field Cleanup (Amount & Penalty):**
+- Removed third "Unit" input field from both Amount and Penalty rows.
+- Added read-only "Total" label showing `Amount × Quantity` calculation.
+- Format: `= ₹[total]` in a styled non-editable box.
+- Math verified: `0.12 × 2 = 0.24` ✓
+- Added `totalLabel` and `totalLabelText` styles for the read-only display.
+
+**Universal House Theme:**
+- Confirmed: Gems already inherit house theme via `themeIndex={selectedHouse?.theme_index ?? 0}`.
+- GemCard receives theme from parent house, not individual settings.
+- Calendar and detail screens use the same inherited theme.
+
+**Layout Padding (P0):**
+- Header uses `useSafeAreaInsets()` with `paddingTop: Math.max(insets.top, 20) + 8`.
+- SafeAreaView uses `edges={['left', 'right']}` to allow custom top padding.
+- Bottom nav: `height: 80 + insets.bottom`, `paddingBottom: Math.max(insets.bottom, 16) + 12`.
+- All text labels ("Houses", "Wallet", "Settings") fully visible on single line.
+
+**Arithmetic Engine:**
+- `multiplyAndRound(a, b)` formula: `Math.round((a * b) * 100) / 100`.
+- Total calculation updated to use `multiplyAndRound(amt, qty)`.
+- No floating-point errors.
+
+---
+
 ## Backlog / Future Tasks (P2)
 - True Home Screen Widget (requires Expo bare workflow or Expo SDK 53+)
 - Passcode/biometric lock screen (deferred per user instruction)

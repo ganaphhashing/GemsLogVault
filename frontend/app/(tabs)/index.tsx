@@ -260,6 +260,7 @@ function GemCard({
 export default function HouseDashboard() {
   const router = useRouter();
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const { wallet, houses, gems, selectedHouseId, dbIntegrity, loading,
     setSelectedHouse, createHouseAction, updateHouseAction, deleteHouseAction, refreshGems, refreshHouses } = useApp();
   const [localGems, setLocalGems] = useState<Gem[]>([]);
@@ -638,9 +639,9 @@ export default function HouseDashboard() {
   }
 
   return (
-    <SafeAreaView style={dynamicStyles.screen}>
-      {/* Header */}
-      <View style={styles.header}>
+    <SafeAreaView style={dynamicStyles.screen} edges={['left', 'right']}>
+      {/* Header with proper safe area padding */}
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8 }]}>
         <View>
           <Text style={dynamicStyles.appTitle}>GemsLogVault</Text>
           {!dbIntegrity && (
@@ -1148,10 +1149,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row', 
     justifyContent: 'space-between', 
     alignItems: 'center', 
-    paddingHorizontal: 24,
-    paddingVertical: 16,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 30) + 16 : 20,
-    minHeight: 60,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    minHeight: 56,
   },
   houseTabs: { maxHeight: 100 },
   houseTabsContent: { paddingHorizontal: 16, paddingBottom: 12, gap: 10, alignItems: 'center' },
