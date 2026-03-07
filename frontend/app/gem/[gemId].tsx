@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getGem, getHouse, Gem, House } from '../../services/database';
 import { THEMES } from '../../constants/Themes';
@@ -57,6 +57,20 @@ export default function GemDetailScreen() {
   }, [gemId]);
 
   useEffect(() => { loadGem(); }, [loadGem]);
+
+  // Silently refresh gem data whenever this screen regains focus
+  // (e.g., returning from /gem/new or /gem/review after an edit)
+  useFocusEffect(
+    useCallback(() => {
+      if (!gemId) return;
+      getGem(Number(gemId)).then(g => {
+        if (g) {
+          setGem(g);
+          getHouse(g.house_id).then(h => setHouse(h)).catch(() => {});
+        }
+      }).catch(() => {});
+    }, [gemId])
+  );
 
   if (loading) {
     return (
