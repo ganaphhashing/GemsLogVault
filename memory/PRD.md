@@ -472,7 +472,18 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 - If PenaltyAmount > 0 and PenaltyQuantity = 0, penalty = PenaltyAmount.
 - Only results in 0.00 if both inputs are zero.
 
-### Phase 10.9 — 6 UI/UX & Logic Fixes (Completed — Feb 2026)
+### Phase 10.10 — UI Theme, Animation & History Fixes (Completed — Feb 2026)
+
+1. **Checkbox Fill Bar**: Tri-state checkbox on gem card uses interval-based progress. Green fill sweeps inside checkbox box during 1s hold.
+2. **Modal/Screen Theme Sync**: Quick-log modal and House Report both now call `useThemeColors()` — all hardcoded dark colors removed. SectionTitle/TableRow in report use hook internally.
+3. **Hold to Edit (was Renew)**: ActionHeader renamed to "Hold to Edit". On hold-complete, navigates to Edit Gem screen (`/gem/new?gemId=&houseId=`). `renewGem` import removed.
+4. **Button Text Colors**: HoldButton `textColor` prop removed. Always uses `color` prop as text — readable in both light and dark mode (Hold to Stop=orange, Hold to Delete=red, Hold to Edit=accent).
+5. **Logs & History Tab**: "Calendar" tab renamed to "Logs & History". CalendarAudit shows monthly summary cards (Done/Missed/Total) + individual log entries (status badge, date, amount, qty, adj, notes, timestamp) in descending order. Change History (audit events) below.
+6. **AllLogs Refresh Bug**: Fixed by testing agent — `getLogsForGem` integrated into `loadData()` via `Promise.all` so logs refresh immediately after save.
+
+---
+
+
 
 1. **Penalty Entry Mutual Auto-fill**: `handlePenaltyAmountChange` / `handlePenaltyQtyChange` now auto-fill the other field to `1` when one is entered and the other is empty — matching Amount field behavior.
 2. **Multiple Notifications Fixed**: `updateOverdueBadge` rate-limited to once per calendar day via module-level `_lastOverdueNotifDate`. Now cancels only `data.type==='overdue'` notifications, preserving gem alarms.
