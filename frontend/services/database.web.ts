@@ -148,6 +148,7 @@ export async function editGem(
       custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
       quantity, unit_label: unitLabel, penalty_amount: penaltyAmount, penalty_quantity: penaltyQuantity,
       is_trend_on: isTrendOn,
+      status: 'active',
       edit_count: (g.edit_count ?? 0) + 1,
     });
   }

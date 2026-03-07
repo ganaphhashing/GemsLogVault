@@ -134,7 +134,7 @@ export async function editGem(
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
-  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1
 ): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
   const g = _gems.find(g => g.id === id);
@@ -146,6 +146,8 @@ export async function editGem(
       is_frequency_on: isFrequencyOn, frequency_type: frequencyType,
       custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
       quantity, unit_label: unitLabel, penalty_amount: penaltyAmount, penalty_quantity: penaltyQuantity,
+      is_trend_on: isTrendOn,
+      status: 'active',
       edit_count: (g.edit_count ?? 0) + 1,
     });
   }

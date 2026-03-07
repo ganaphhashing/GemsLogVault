@@ -117,11 +117,9 @@ function GemCard({
     if (!gem.is_frequency_on) {
       if (periodStatus === 'completed' || periodStatus === 'missed') {
         const label = periodStatus === 'completed' ? 'Done' : 'Missed';
-        const ds = lastLogDate ? (() => {
-          const [y, m, d] = lastLogDate.split('-');
-          return new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-        })() : '';
-        return ds ? `${label}: ${ds}` : `${label}:`;
+        return lastLogDate
+          ? `${label}: ${formatDateWith12h(lastLogDate, gem.start_time)}`
+          : `${label}:`;
       }
       const dueDate = gem.start_date;
       const today = format(new Date(), 'yyyy-MM-dd');

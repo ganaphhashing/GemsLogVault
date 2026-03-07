@@ -72,12 +72,12 @@ export default function WelcomeSplash({ onDone }: Props) {
 
       {/* App name with golden gradient text */}
       <Text style={styles.appName}>
-        <Text style={{ color: '#FFD700' }}>Gems</Text>
-        <Text style={{ color: '#FFF' }}>Log</Text>
-        <Text style={{ color: '#FFB830' }}>Vault</Text>
+        <Text style={{ color: '#B8860B' }}>Gems</Text>
+        <Text style={{ color: '#1A1A1A' }}>Log</Text>
+        <Text style={{ color: '#92400E' }}>Vault</Text>
       </Text>
 
-      {/* Privacy tagline — golden */}
+      {/* Privacy tagline — dark amber */}
       <Animated.Text style={[styles.tagline, { opacity: taglineOpacity, transform: [{ scale: taglineScale }] }]}>
         {TAGLINE}
       </Animated.Text>
@@ -103,7 +103,7 @@ export default function WelcomeSplash({ onDone }: Props) {
 const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#0A0A0F',
+    backgroundColor: '#FFF8E1',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 9999,
@@ -113,24 +113,24 @@ const styles = StyleSheet.create({
   decor1: {
     position: 'absolute', top: -60, right: -80,
     width: 260, height: 260, borderRadius: 130,
-    backgroundColor: '#FFD70012',
+    backgroundColor: '#B8860B18',
   },
   decor2: {
     position: 'absolute', bottom: -80, left: -60,
     width: 200, height: 200, borderRadius: 100,
-    backgroundColor: '#FF6B6B0A',
+    backgroundColor: '#92400E0A',
   },
   logoBox: {
     width: 64, height: 64, borderRadius: 16,
-    backgroundColor: '#FFD70018',
-    borderWidth: 1.5, borderColor: '#FFD70055',
+    backgroundColor: '#B8860B22',
+    borderWidth: 1.5, borderColor: '#B8860B55',
     alignItems: 'center', justifyContent: 'center',
   },
-  logoIcon: { fontSize: 28, color: '#FFD700' },
+  logoIcon: { fontSize: 28, color: '#B8860B' },
   appName: { fontSize: 34, fontWeight: '900', letterSpacing: -0.5 },
   tagline: {
     fontSize: 15, fontWeight: '700',
-    color: '#FFD700', textAlign: 'center', lineHeight: 23, letterSpacing: 0.2,
+    color: '#92400E', textAlign: 'center', lineHeight: 23, letterSpacing: 0.2,
   },
   kwRow: {
     flexDirection: 'row', flexWrap: 'wrap',

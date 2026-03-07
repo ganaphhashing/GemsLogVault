@@ -1,0 +1,48 @@
+{
+  "summary": "Comprehensive testing of all 6 critical fixes. All P0/P1 features verified passing via Playwright browser automation. Key fix: gem edit from stopped state now correctly sets status=active. All timestamp formats, calendar modal features, and tab bar height verified.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "1_gem_creation_workflow": "PASS — Created house (testID=create-house-btn), created gem (name=Monthly Savings, amount=500), navigated through Review screen (EDITING—1 BAR label shown), confirmed gem appears on dashboard as active with 'Due: 1 Mar 2026, 9:00 AM' label.",
+    "2_gem_edit_from_stopped_state": "PASS (P0 CRITICAL) — Stopped gem using Hold to Stop (2s mouse hold), verified 'Hold to Edit' appeared. Used Hold to Edit (2s hold) to navigate to /gem/new?gemId=1&houseId=1, clicked confirm. After edit: 'ACTIVE' in page=True, 'STOPPED' in page=False, 'Hold to Stop' visible=True. editGem() status:active fix confirmed working in database.ts and database.web.ts.",
+    "3_calendar_modal_gemname": "PASS — Opened Logs & History tab (segment-calendar), tapped a calendar day, modal showed 'Gem: Monthly Savings' with accent color. Text content check: 'Gem:' prefix=True, 'Monthly Savings'=True. Code: gemName={gem.name} passed to CalendarAudit at [gemId].tsx line 154.",
+    "4_calendar_penalty_prefill": "PASS — Created gem with defaultPenaltyAmount=50, defaultPenaltyQuantity=1. Opened calendar day modal, clicked Missed status. penalty-amount-input.value='50', penalty-quantity-input.value='1'. Pre-fill uses openDay() truthy check: existing?.penalty_amount ? ... : defaultPenaltyAmount. Confirmed maxHeight='87%' on modal.",
+    "5_done_missed_timestamp_format": "PASS — Created one-time gem (frequency toggle turned OFF, shows 'One Time' label). Before mark: 'Due: 7 Mar 2026, 9:00 AM'. After 1.5s checkbox hold: 'Done: 7 Mar 2026, 9:00 AM' (includes time in 12h format). formatDateWith12h() from periodUtils.ts confirmed working.",
+    "6_bottom_tab_bar_height": "PASS — Tab bar row height=45px (was 90+insets before). Total bar height=70+insets.bottom. paddingBottom=Math.max(insets.bottom,8)+8 (reduced from Math.max(insets.bottom,20)+16). Houses, Wallet, Settings tabs all clearly visible and clickable. Tab bar NOT excessively tall.",
+    "7_calendar_log_modal_scrollable": "PASS — maxHeight='87%' confirmed via page.evaluate('[style*=max-height]'). ScrollView wraps modal content inside modalBox. Modal shows at bottom of screen with dark overlay above (12% visible). CalendarAudit.tsx line 417-418 confirmed.",
+    "8_splash_screen_light_golden": "PASS (visual) — Splash screen backgroundColor=#FFF8E1 confirmed in WelcomeSplash.tsx styles.container. App logo uses #B8860B (dark amber), 'GemsLog' text colors adjusted for light background. Note: splash fires on every web page load (not cold-start only on web)."
+  },
+  "test_report_links": [
+    "/app/frontend/services/database.ts",
+    "/app/frontend/services/database.web.ts",
+    "/app/frontend/app/gem/[gemId].tsx",
+    "/app/frontend/components/gem/CalendarAudit.tsx",
+    "/app/frontend/app/(tabs)/_layout.tsx",
+    "/app/frontend/components/WelcomeSplash.tsx"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "editGem() in database.ts (line 150) and database.web.ts (line 151): status:'active' correctly added. ✓",
+    "[gemId].tsx line 154: gemName={gem.name} passed to CalendarAudit. ✓",
+    "CalendarAudit.tsx line 417: maxHeight:'87%' on modalBox. Line 418: ScrollView wraps all modal content. ✓",
+    "_layout.tsx: height: 70+insets.bottom, paddingBottom: Math.max(insets.bottom,8)+8. ✓",
+    "WelcomeSplash.tsx: backgroundColor:'#FFF8E1' (light golden). Text colors adjusted for light bg. ✓",
+    "formatDateWith12h() in periodUtils.ts correctly formats 'Done: 7 Mar 2026, 9:00 AM' for one-time gems. ✓"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend-only, local-first app)",
+    "frontend": "100% (8/8 test items pass)"
+  },
+  "seed_data_creation": "Created test houses and gems in-memory SQLite during Playwright tests (resets on page reload).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All 6 critical fixes from iteration_22 are fully verified: (1) P0 gem edit→active workflow working; (2) CalendarAudit gemName prop passed; (3) maxHeight=87% with ScrollView; (4) Done: 7 Mar 2026, 9:00 AM format confirmed; (5) Tab bar compact at 45px row height; (6) Splash golden bg. Key testIDs: add-first-house-btn, house-name-input, create-house-btn, add-gem-fab, gem-name-input, gem-amount-input, proceed-review-btn, confirm-create-gem-btn, gem-card-{id}, stop-gem-btn, renew-gem-btn (Hold to Edit on stopped gem), segment-calendar. For HoldButton testing: use page.mouse.down() + wait_for_timeout(2000) + page.mouse.up(). freq-toggle-btn is a View with no text, click by data-testid directly."
+}

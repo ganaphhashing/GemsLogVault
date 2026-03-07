@@ -415,6 +415,7 @@ export default function CalendarAudit({
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={styles.modalBg}>
             <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary, maxHeight: '87%' }]}>
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
               {/* Match quick-log header: "Log Entry — [date]" + gem name */}
               <Text style={[styles.modalTitle, { color: colors.text.primary }]}>
                 Log Entry — {selectedDate ? (() => {
@@ -534,6 +535,7 @@ export default function CalendarAudit({
                   <Text style={styles.saveBtnText}>Save</Text>
                 </TouchableOpacity>
               </View>
+              </ScrollView>
             </View>
           </View>
         </KeyboardAvoidingView>

@@ -324,7 +324,7 @@ export async function editGem(
     `UPDATE gems SET name=?, description=?, amount=?, frequency=?, frequency_details=?, start_date=?, start_time=?,
      is_frequency_on=?, frequency_type=?, custom_interval_days=?, is_alarm_on=?, alarm_sound_index=?, notes=?, updated_at=?,
      quantity=?, unit_label=?, penalty_amount=?, penalty_quantity=?, is_trend_on=?,
-     edit_count = edit_count + 1 WHERE id=?`,
+     status='active', edit_count = edit_count + 1 WHERE id=?`,
     [name, description, amount, legacyFreq, frequencyDetails, startDate, startTime,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex, notes, now,
      quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn, id]
