@@ -146,7 +146,7 @@ export default function GemDetailScreen() {
           />
         )}
         {activeSegment === 'intent' && (
-          <OriginalIntent gem={gem} accent={theme.accent} />
+          <OriginalIntent gem={gem} accent={theme.accent} house={house} />
         )}
         {activeSegment === 'calendar' && (
           <CalendarAudit

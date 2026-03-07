@@ -244,14 +244,11 @@ export default function NewGemScreen() {
     return multiplyAndRound(amt, qty);
   })();
 
-  // Penalty: If EITHER is non-zero, calculate properly
+  // Penalty: if BOTH non-zero → multiply; otherwise → add (so either alone counts)
   const totalPenalty = (() => {
     const amt = parseFloat(penaltyAmount) || 0;
     const qty = parseFloat(penaltyQuantity) || 0;
-    // Non-zero enforcement: if either has value, use minimum 1 for the other
-    if (amt > 0 && qty === 0) return amt; // Penalty amount alone counts
-    if (qty > 0 && amt === 0) return 0; // Qty alone without amt is 0
-    return multiplyAndRound(amt, qty);
+    return (amt > 0 && qty > 0) ? multiplyAndRound(amt, qty) : (amt + qty);
   })();
 
   // Check if values exceed 10^9 limit

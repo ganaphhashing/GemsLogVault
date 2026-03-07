@@ -200,6 +200,11 @@ export async function deleteHouse(id: number): Promise<{ success: boolean; messa
   return { success: true, message: 'House deleted.' };
 }
 
+export async function getHouse(id: number): Promise<House | null> {
+  const db = await getDB();
+  return db.getFirstAsync<House>('SELECT * FROM houses WHERE id = ? LIMIT 1', [id]);
+}
+
 // ── Gems ──────────────────────────────────────────────────────────────────────
 export async function getGems(house_id: number): Promise<Gem[]> {
   const db = await getDB();

@@ -47,6 +47,7 @@ export async function getDB(): Promise<any> { return {}; }
 export async function getWallet(): Promise<Wallet> { return { ..._wallet }; }
 export async function updateWallet(balance: number, reserved: number): Promise<void> { _wallet = { balance, reserved }; }
 export async function getHouses(): Promise<House[]> { return [..._houses]; }
+export async function getHouse(id: number): Promise<House | null> { return _houses.find(h => h.id === id) ?? null; }
 export async function createHouse(name: string, theme_index: number, description: string = ''): Promise<House | null> {
   if (_houses.length >= 15) return null;
   const ids = _houses.map(h => h.id);

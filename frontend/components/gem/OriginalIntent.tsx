@@ -1,12 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem } from '../../services/database';
+import { Gem, House } from '../../services/database';
 import { formatDateWith12h, formatTimestamp12h } from '../../utils/periodUtils';
 import { ALARM_SOUNDS } from '../../constants/FrequencyTypes';
 import { roundCurrency, getCurrencySymbol } from '../../utils/currency';
+import { THEMES } from '../../constants/Themes';
 
-interface Props { gem: Gem; accent: string; }
+interface Props { gem: Gem; accent: string; house?: House | null; }
 
 const FREQ_LABELS: Record<string, string> = {
   daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly',
@@ -25,7 +26,7 @@ function Row({ label, value, accent, textColor, borderColor }: {
   );
 }
 
-export default function OriginalIntent({ gem, accent }: Props) {
+export default function OriginalIntent({ gem, accent, house }: Props) {
   const colors = useThemeColors();
   const currencySymbol = getCurrencySymbol();
   const alarmSoundName = ALARM_SOUNDS.find(s => s.id === (gem.alarm_sound_index || 1))?.name ?? 'Default';
@@ -45,8 +46,24 @@ export default function OriginalIntent({ gem, accent }: Props) {
 
   const rowProps = { accent, textColor: colors.text.primary, borderColor: colors.border.subtle };
 
+  // House theme info
+  const houseTheme = house != null ? (THEMES[house.theme_index] ?? THEMES[0]) : null;
+
   return (
     <View style={styles.container} testID="original-intent">
+      {/* House Info Banner */}
+      {house && houseTheme && (
+        <View style={[styles.houseBanner, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+          <View style={styles.houseBannerLeft}>
+            <View style={[styles.houseThemeDot, { backgroundColor: houseTheme.accent }]} />
+            <Text style={[styles.houseThemeName, { color: houseTheme.accent }]}>{houseTheme.name}</Text>
+          </View>
+          <View style={styles.houseBannerRight}>
+            <Text style={[styles.houseName, { color: colors.text.primary }]}>{house.name}</Text>
+            <Text style={[styles.houseIndex, { color: colors.text.tertiary }]}>House #{String(house.id).padStart(2, '0')}</Text>
+          </View>
+        </View>
+      )}
       <Row label="Gem Name" value={gem.name} {...rowProps} />
       <Row label="Planned Amount" value={amtDisplay} {...rowProps} />
       <Row label="Quantity" value={qtyDisplay} {...rowProps} />
@@ -77,6 +94,21 @@ export default function OriginalIntent({ gem, accent }: Props) {
 
 const styles = StyleSheet.create({
   container: { gap: 2 },
+  houseBanner: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 10,
+  },
+  houseBannerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  houseThemeDot: { width: 12, height: 12, borderRadius: 6 },
+  houseThemeName: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5 },
+  houseBannerRight: { alignItems: 'flex-end', gap: 2 },
+  houseName: { fontSize: 13, fontWeight: '700' },
+  houseIndex: { fontSize: 11, fontWeight: '500' },
   row: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingVertical: 10, borderBottomWidth: 1,

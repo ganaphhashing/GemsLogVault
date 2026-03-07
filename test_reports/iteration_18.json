@@ -1,0 +1,57 @@
+{
+  "summary": "GemsLogVault P0 Fixes Testing - Iteration 18. All 3 P0 fixes verified working after fixing a critical missing getHouse function in database.web.ts. Fixed: (1) Penalty calculation logic (4 scenarios all pass), (2) Global Theme Sync now works on web after database.web.ts fix + Metro cache clear, (3) House Info banner in Intent tab now renders correctly.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "penalty_amt5_qty0": "PASS - Only penalty amount=5, qty=0 → ₹5.00 (not 0)",
+    "penalty_amt0_qty3": "PASS - Only penalty qty=3, amount=0 → ₹3.00 (not 0)",
+    "penalty_amt5_qty3": "PASS - Both amount=5, qty=3 → ₹15.00 (5×3 multiply)",
+    "penalty_both_zero": "PASS - Both zero → ₹0.00",
+    "theme_sync_sapphire": "PASS - Gem detail hero uses Sapphire blue gradient (not Emerald green)",
+    "intent_house_name": "PASS - Intent tab shows house name 'Sapphire Manor'",
+    "intent_house_index": "PASS - Intent tab shows 'House #01' index",
+    "intent_penalty_display": "PASS - Intent tab shows '₹5.00 × 3.00' penalty correctly"
+  },
+  "critical_bug_found_and_fixed": {
+    "bug": "getHouse function missing from database.web.ts",
+    "root_cause": "On Expo Web, Metro resolves '../../services/database' to 'database.web.ts' (platform-specific file) before falling back to 'database.ts'. The P0 fix added getHouse() to database.ts and database.native.ts but NOT to database.web.ts. When [gemId].tsx called getHouse(g.house_id), it got undefined (not a function), which threw a TypeError caught silently by the catch block, leaving house state as null. This caused: (1) hero gradient defaulting to Emerald (theme index 0), (2) house banner in OriginalIntent never rendering.",
+    "fix_applied": "Added 'export async function getHouse(id: number): Promise<House | null> { return _houses.find(h => h.id === id) ?? null; }' to database.web.ts line 50",
+    "additional_fix": "Cleared Metro cache at /app/frontend/.metro-cache/cache and restarted expo supervisor to ensure the new bundle was served"
+  },
+  "test_report_links": [
+    "/app/frontend/services/database.web.ts",
+    "/app/frontend/app/gem/new.tsx",
+    "/app/frontend/app/gem/[gemId].tsx",
+    "/app/frontend/components/gem/OriginalIntent.tsx",
+    "/app/frontend/services/database.ts",
+    "/app/frontend/services/database.native.ts"
+  ],
+  "action_items": [
+    "E1: The root P0 fix was INCOMPLETE - database.web.ts was missing getHouse function. Fixed by testing agent during this iteration. No further action needed unless native testing reveals other gaps.",
+    "E1: Verify that database.web.ts is kept in sync with database.ts for all future functions added to the DB service layer"
+  ],
+  "critical_code_review_comments": [
+    "CRITICAL: database.ts, database.native.ts and database.web.ts must always be kept in sync. Any new function added to one must be added to all three. Consider creating a shared interface file to enforce this.",
+    "The try/catch in loadGem ([gemId].tsx lines 44-56) silently swallows all errors including getHouse failure. Consider logging errors to aid future debugging."
+  ],
+  "updated_files": [
+    "/app/frontend/services/database.web.ts"
+  ],
+  "success_rate": {
+    "backend": "N/A - local-first expo-sqlite app, no backend APIs",
+    "frontend": "100% (8/8 tests pass after fix)"
+  },
+  "test_credentials": "None - local-first app with in-memory DB stub for web",
+  "seed_data_creation": "Created 'Sapphire Manor' house (theme_index=1) and 'Sapphire Test Gem' during testing (data resets on page refresh due to in-memory DB)",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All 3 P0 fixes verified working: (1) Penalty calc: BOTH-non-zero=multiply, else add; (2) Theme sync: getHouse now in database.web.ts allowing house theme to load on web; (3) Intent banner: shows house name, House #XX, and theme dot. Key fix: database.web.ts needed getHouse function which was missing. Metro cache at /app/frontend/.metro-cache was cleared during testing. App uses in-memory DB stub on web (resets on reload). Test flow: Create House (non-Emerald theme) → Create Gem → Click Gem Card → Check hero gradient → Switch to Intent tab → Check house banner.",
+  "rca_of_the_issue": "BUG: Theme Sync and House Banner both failed because getHouse was undefined in database.web.ts. Expo Web resolves platform-specific imports in order: .web.ts > .ts > .native.ts. Since database.web.ts existed but lacked getHouse, the import returned undefined. [gemId].tsx line 49: const h = await getHouse(g.house_id) threw TypeError: getHouse is not a function. The catch block at line 52 silently swallowed this error, house state stayed null, causing (a) theme defaulted to THEMES[0]=Emerald and (b) OriginalIntent banner condition {house && houseTheme} evaluated false. FIX: Added getHouse to database.web.ts. Also required Metro cache clear + expo restart for fresh bundle."
+}
