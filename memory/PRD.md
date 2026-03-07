@@ -478,7 +478,18 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 2. **CalendarAudit penalty pre-fill**: `openDay()` truthy-check now correctly pre-fills from gem defaults when existing log has penalty=0/null. Quick-log modal capped at 88% screen height (partial bottom sheet).
 3. **Wallet Economy table**: Removed Draft Start/Cancel/Commit rows. Now shows: Gem Create, Edit Gem, Max Capacity.
 4. **Settings — Community section**: Added "Rate/Give Feedback in Store" (opens App Store/Play Store via Linking) and "Share App" (native Share API) buttons.
-5. **Welcome Splash Screen** (`WelcomeSplash.tsx` + `_layout.tsx`): On every cold start, a 2.4s dark animated splash shows — gold diamond logo, GemsLogVault name (gold), privacy tagline (gold), 5 colored flying-in keywords: Organise/Schedule/Log/Track/Analyse. Proper hook declarations (individual refs, no hooks-in-loops). Fades out with `useNativeDriver: false` for web compatibility.
+5. **Welcome Splash Screen** (`WelcomeSplash.tsx` + `_layout.tsx`): On every cold start, a 2.4s animated splash shows — gold diamond logo, GemsLogVault name (dark gold), privacy tagline (dark amber), 5 colored flying-in keywords: Organise/Schedule/Log/Track/Analyse. Proper hook declarations (individual refs, no hooks-in-loops). Fades out with `useNativeDriver: false` for web compatibility.
+
+---
+
+### Phase 10.12 — 6 Critical Fixes (Completed — Mar 2026)
+
+1. **P0 — Gem Edit Workflow Fixed**: `editGem()` now sets `status='active'` in all 3 DB files (`database.native.ts`, `database.ts`, `database.web.ts`). Stopped gems correctly become active after editing — eliminates the "Hold to Edit" loop.
+2. **P0 — Calendar Modal gemName**: `[gemId].tsx` now passes `gemName={gem.name}` to `<CalendarAudit>`. Log entry modal header shows gem name with accent color.
+3. **P1 — Done/Missed Full Timestamp**: One-time gem labels now show full timestamp: `"Done: 7 Mar 2026, 9:00 AM"` using `formatDateWith12h(lastLogDate, gem.start_time)`.
+4. **P1 — Splash Screen Light Golden Background**: `WelcomeSplash.tsx` background changed from dark `#0A0A0F` to light golden `#FFF8E1`. Text colors adjusted (dark amber `#B8860B`/`#92400E`) for readability on light background.
+5. **P2 — Calendar Log Modal Scrollable**: `CalendarAudit.tsx` log entry modal now has a `<ScrollView>` inside the 87% maxHeight box, preventing content clip on small screens.
+6. **P2 — Reduced Bottom Tab Padding**: Tab bar height `90→70 + insets.bottom`, `paddingBottom Math.max(insets.bottom,20)+16 → Math.max(insets.bottom,8)+8`. Also added `isTrendOn` param to `database.ts` `editGem()` for full consistency across all 3 DB files.
 
 ---
 
