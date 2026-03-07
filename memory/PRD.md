@@ -472,6 +472,23 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 - If PenaltyAmount > 0 and PenaltyQuantity = 0, penalty = PenaltyAmount.
 - Only results in 0.00 if both inputs are zero.
 
+### Phase 10.8 — P0 Critical Bug Fixes (Completed — Feb 2026)
+
+**Root Cause Fixed — Theme Sync:**
+- Identified that `getHouse(id)` was completely missing from all 3 DB files (`database.native.ts`, `database.ts`, `database.web.ts`). The import resolved to `undefined` at runtime, causing a silent TypeError swallowed by the `try/catch` in `loadGem()`, leaving `house` as `null` and always defaulting to Emerald (theme index 0).
+- Added `getHouse(id: number): Promise<House | null>` to all 3 DB files.
+- Expo Web resolves `.web.ts` > `.ts` > `.native.ts` — all three must stay in sync.
+
+**Penalty Calculation Fixed (Final):**
+- Previous logic: `if (qty > 0 && amt === 0) return 0` was incorrect.
+- New logic in `app/gem/new.tsx`: `(amt > 0 && qty > 0) ? multiplyAndRound(amt, qty) : (amt + qty)`
+- Examples: `5 × 0 = 5`, `0 × 3 = 3`, `5 × 3 = 15`, `0 × 0 = 0`. All pass.
+
+**House Info in Intent Tab:**
+- `OriginalIntent.tsx` now accepts `house?: House | null` prop.
+- Displays a banner card at top of Intent tab: left side = colored dot + theme name; right side = house name + House #XX index.
+- `[gemId].tsx` passes `house={house}` to `<OriginalIntent />`.
+
 ---
 
 ## Backlog / Future Tasks (P2)
