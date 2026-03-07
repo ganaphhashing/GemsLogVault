@@ -39,18 +39,18 @@ export default function BarMeter({ balance, reserved, compact }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 6 },
+  container: { gap: 4 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  label: { fontSize: 12, fontWeight: '500', textTransform: 'uppercase', letterSpacing: 1 },
-  count: { fontSize: 13 },
+  label: { fontSize: 10, fontWeight: '500', textTransform: 'uppercase', letterSpacing: 1 },
+  count: { fontSize: 10 },
   avail: { fontWeight: '700' },
   res: { fontWeight: '600' },
   max: {},
   track: {
-    height: 6, borderRadius: 3,
+    height: 5, borderRadius: 3,
     flexDirection: 'row', overflow: 'hidden',
   },
   fillAvail: { height: '100%', borderRadius: 3 },
   fillRes: { height: '100%' },
-  hint: { fontSize: 11 },
+  hint: { fontSize: 10 },
 });

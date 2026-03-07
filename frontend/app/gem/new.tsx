@@ -230,11 +230,17 @@ export default function NewGemScreen() {
   const handlePenaltyAmountChange = (text: string) => {
     const cleaned = maskAmountInput(text);
     setPenaltyAmount(cleaned);
+    if (Math.abs(parseFloat(cleaned)) > 0 && (parseFloat(penaltyQuantity) === 0 || penaltyQuantity === '')) {
+      setPenaltyQuantity('1');
+    }
   };
 
   const handlePenaltyQtyChange = (text: string) => {
     const cleaned = maskAmountInput(text);
     setPenaltyQuantity(cleaned);
+    if (Math.abs(parseFloat(cleaned)) > 0 && (parseFloat(penaltyAmount) === 0 || penaltyAmount === '')) {
+      setPenaltyAmount('1');
+    }
   };
 
   // Live TOTAL calculations (Amount × Quantity)

@@ -63,15 +63,15 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
           >
             <Text style={[styles.ghostBtnText, { color: themeAccent }]}>Edit</Text>
           </TouchableOpacity>
-          <HoldButton testID="stop-gem-btn" label="Hold to Stop" color={Colors.status.warning} onActivate={handleStop} />
-          <HoldButton testID="delete-gem-btn" label="Hold to Delete" color={Colors.status.error} onActivate={handleDelete} />
+          <HoldButton testID="stop-gem-btn" label="Hold to Stop" color={Colors.status.warning} onHoldComplete={handleStop} />
+          <HoldButton testID="delete-gem-btn" label="Hold to Delete" color={Colors.status.error} onHoldComplete={handleDelete} />
         </View>
       )}
 
       {gem.status === 'stopped' && (
         <View style={styles.row}>
-          <HoldButton testID="renew-gem-btn" label="Hold to Renew" color={themeAccent} onActivate={handleRenew} />
-          <HoldButton testID="delete-gem-btn" label="Hold to Delete" color={Colors.status.error} onActivate={handleDelete} />
+          <HoldButton testID="renew-gem-btn" label="Hold to Renew" color={themeAccent} onHoldComplete={handleRenew} />
+          <HoldButton testID="delete-gem-btn" label="Hold to Delete" color={Colors.status.error} onHoldComplete={handleDelete} />
         </View>
       )}
     </View>
@@ -80,7 +80,7 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
 
 const styles = StyleSheet.create({
   container: { paddingVertical: 12 },
-  row: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  row: { flexDirection: 'row', gap: 8, flexWrap: 'nowrap', alignItems: 'stretch' },
   primaryBtn: {
     paddingVertical: 12, paddingHorizontal: 24, borderRadius: 10, alignItems: 'center',
   },

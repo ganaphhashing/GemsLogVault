@@ -23,7 +23,9 @@ function countOverdueGems(
   }).length;
 }
 
-/** Update the app badge and fire/cancel an overdue notification */
+/** Update the app badge and fire/cancel an overdue notification (at most once per day) */
+let _lastOverdueNotifDate = '';
+
 export async function updateOverdueBadge(
   gems: Gem[],
   periodStatuses: Record<number, 'completed' | 'missed' | null>
@@ -31,12 +33,23 @@ export async function updateOverdueBadge(
   if (Platform.OS === 'web') return;
   try {
     const count = countOverdueGems(gems, periodStatuses);
-    // Set the app icon badge count (iOS)
+    // Update app icon badge count (iOS)
     await Notifications.setBadgeCountAsync(count);
-    // Cancel previous overdue notification
-    await Notifications.cancelAllScheduledNotificationsAsync();
+
+    const today = new Date().toISOString().split('T')[0];
+    // Rate-limit: only fire once per calendar day to avoid notification spam
+    if (_lastOverdueNotifDate === today) return;
+
+    // Cancel only previous overdue notifications, not gem alarms
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    for (const n of scheduled) {
+      if (n.content.data?.type === 'overdue') {
+        await Notifications.cancelScheduledNotificationAsync(n.identifier);
+      }
+    }
+
     if (count > 0) {
-      // Show an immediate notification so it appears in the notification shade (Android)
+      _lastOverdueNotifDate = today;
       await Notifications.scheduleNotificationAsync({
         content: {
           title: 'GemsLogVault — Overdue Gems',

@@ -56,7 +56,8 @@ function GemCard({
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const scale = useRef(new Animated.Value(1)).current;
   const checkTimer = useRef<ReturnType<typeof setTimeout>>();
-  const penTimer = useRef<ReturnType<typeof setTimeout>>();
+  const penProgressInterval = useRef<ReturnType<typeof setInterval>>();
+  const [penProgress, setPenProgress] = useState(0);
   const longPressJustFired = useRef(false);
 
   // Tri-state checkbox: long-press (1s) to advance state
@@ -78,17 +79,25 @@ function GemCard({
     setTimeout(() => { longPressJustFired.current = false; }, 100);
   };
 
-  // Pen icon: long-press (1s) → open today's Log Entry modal
+  // Pen icon: 1s hold → open today's Log Entry modal with fill-bar progress
   const handlePenPressIn = (e: any) => {
     e.stopPropagation?.();
-    penTimer.current = setTimeout(() => {
-      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onPenPress(gem.id);
-    }, 1000);
+    const start = Date.now();
+    penProgressInterval.current = setInterval(() => {
+      const p = Math.min((Date.now() - start) / 1000, 1);
+      setPenProgress(p);
+      if (p >= 1) {
+        clearInterval(penProgressInterval.current!);
+        setPenProgress(0);
+        if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPenPress(gem.id);
+      }
+    }, 32);
   };
   const handlePenPressOut = (e: any) => {
     e.stopPropagation?.();
-    if (penTimer.current) clearTimeout(penTimer.current);
+    if (penProgressInterval.current) clearInterval(penProgressInterval.current);
+    setPenProgress(0);
   };
 
   // Due indicator text — with countdown if due today
@@ -216,7 +225,12 @@ function GemCard({
                     hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
                     style={styles.penBtn}
                   >
-                    <Feather name="edit-2" size={14} color={theme.accent + 'BB'} />
+                    <Feather name="edit-2" size={14} color={penProgress > 0 ? theme.accent : theme.accent + 'BB'} />
+                    {penProgress > 0 && (
+                      <View style={{ height: 2, marginTop: 2, borderRadius: 1, overflow: 'hidden', backgroundColor: theme.accent + '30', width: 14 }}>
+                        <View style={{ width: `${penProgress * 100}%`, height: '100%', backgroundColor: theme.accent, borderRadius: 1 }} />
+                      </View>
+                    )}
                   </TouchableOpacity>
                 )}
               </View>
@@ -294,11 +308,14 @@ export default function HouseDashboard() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [showSortModal, setShowSortModal] = useState(false);
 
-  // Quick-Log (house bar pencil — 1s hold)
-  const penBarTimer = useRef<ReturnType<typeof setTimeout>>();
+  // Quick-Log (gem-card pencil — 1s hold)
   const [showQuickLog, setShowQuickLog] = useState(false);
   const [qlGemId, setQlGemId] = useState<number | null>(null);
   const [qlAmount, setQlAmount] = useState('');
+  const [qlQuantity, setQlQuantity] = useState('1');
+  const [qlPenaltyAmount, setQlPenaltyAmount] = useState('0');
+  const [qlPenaltyQuantity, setQlPenaltyQuantity] = useState('0');
+  const [qlAdjustment, setQlAdjustment] = useState('0');
   const [qlNotes, setQlNotes] = useState('');
   const [qlStatus, setQlStatus] = useState<'completed' | 'missed' | null>(null);
 
@@ -479,6 +496,10 @@ export default function HouseDashboard() {
     if (!gem) return;
     setQlGemId(gemId);
     setQlAmount(String(gem.amount));
+    setQlQuantity(String(gem.quantity ?? 1));
+    setQlPenaltyAmount(String(gem.penalty_amount ?? 0));
+    setQlPenaltyQuantity(String(gem.penalty_quantity ?? 0));
+    setQlAdjustment('0');
     setQlNotes('');
     setQlStatus(null);
     setShowQuickLog(true);
@@ -488,11 +509,19 @@ export default function HouseDashboard() {
     if (!qlGemId) return;
     const today = format(new Date(), 'yyyy-MM-dd');
     if (qlStatus === null) {
-      // Clear selected → delete any existing log entry for today
       await deleteGemLogForDate(qlGemId, today);
-    } else {
+    } else if (qlStatus === 'completed') {
       const amount = parseFloat(qlAmount) || 0;
-      await upsertGemLog(qlGemId, today, amount, qlNotes, qlStatus);
+      const qty = parseFloat(qlQuantity) || 1;
+      const adj = parseFloat(qlAdjustment) || 0;
+      await upsertGemLog(qlGemId, today, amount, qlNotes, qlStatus, qty, 0, 0, adj);
+    } else {
+      // missed — use penalty values
+      const pAmt = parseFloat(qlPenaltyAmount) || 0;
+      const pQty = parseFloat(qlPenaltyQuantity) || 0;
+      const adj = parseFloat(qlAdjustment) || 0;
+      const totalPenalty = multiplyAndRound(pAmt, pQty);
+      await upsertGemLog(qlGemId, today, totalPenalty, qlNotes, qlStatus, 0, pAmt, pQty, adj);
     }
     setShowQuickLog(false);
     if (selectedHouseId) loadHouseData(selectedHouseId);
@@ -564,7 +593,7 @@ export default function HouseDashboard() {
     screen: { flex: 1, backgroundColor: colors.bg.primary },
     loadingContainer: { flex: 1, backgroundColor: colors.bg.primary, alignItems: 'center', justifyContent: 'center', gap: 12 },
     loadingText: { color: colors.text.secondary, fontSize: 14 },
-    appTitle: { color: colors.text.primary, fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+    appTitle: { color: colors.text.primary, fontSize: 20, fontWeight: '800', letterSpacing: -0.5 },
     integrityWarning: { color: colors.status.warning, fontSize: 11, marginTop: 2 },
     houseTabName: { color: colors.text.primary, fontSize: 13, fontWeight: '700', marginTop: 2, maxWidth: 80 },
     addHouseTab: {
@@ -868,11 +897,16 @@ export default function HouseDashboard() {
         </View>
       </Modal>
 
-      {/* Quick-Log Modal (house bar pencil) */}
+      {/* Quick-Log Modal (pencil pen icon — matches Calendar log entry) */}
       <Modal visible={showQuickLog} transparent animationType="slide">
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' }}>
-            <View testID="quick-log-modal" style={{ backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 12 }}>
+            <ScrollView
+              testID="quick-log-modal"
+              style={{ backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20 }}
+              contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 32 }}
+              keyboardShouldPersistTaps="handled"
+            >
               <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700' }}>
                 Log Entry — Today ({format(new Date(), 'MMM d, yyyy')})
               </Text>
@@ -884,36 +918,99 @@ export default function HouseDashboard() {
                   </Text>
                 ) : null;
               })()}
-              {/* Status toggle */}
+
+              {/* Status selector */}
+              <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 }}>Status</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                {([null, 'completed', 'missed'] as const).map(s => {
-                  const isSelected = qlStatus === s;
-                  const color = s === 'completed' ? '#22C55E' : s === 'missed' ? '#EF4444' : '#888';
+                {([
+                  { key: null, label: 'Clear', color: '#888', bg: '#3F3F46' },
+                  { key: 'completed', label: 'Done', color: '#22C55E', bg: '#22C55E' },
+                  { key: 'missed', label: 'Missed', color: '#EF4444', bg: '#EF4444' },
+                ] as const).map(({ key, label, color, bg }) => {
+                  const isSelected = qlStatus === key;
                   return (
                     <TouchableOpacity
-                      key={String(s)}
-                      testID={`ql-status-${s}`}
-                      onPress={() => setQlStatus(s)}
-                      style={{ flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: 'center', borderWidth: isSelected ? 2 : 1,
-                        borderColor: color,
-                        backgroundColor: isSelected ? color : 'transparent' }}
+                      key={String(key)}
+                      testID={`ql-status-${key === null ? 'clear' : key}`}
+                      onPress={() => setQlStatus(key)}
+                      style={{ flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: 'center',
+                        borderWidth: isSelected ? 2 : 1, borderColor: isSelected ? bg : color + '60',
+                        backgroundColor: isSelected ? bg : 'transparent' }}
                     >
-                      <Text style={{ color: isSelected ? '#fff' : color, fontSize: 12, fontWeight: '800' }}>
-                        {s === null ? 'Clear' : s === 'completed' ? 'Done' : 'Missed'}
-                      </Text>
+                      <Text style={{ color: isSelected ? '#fff' : color, fontSize: 12, fontWeight: '800' }}>{label}</Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
-              <TextInput
-                testID="ql-amount-input"
-                style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
-                placeholder={`Amount ${getCurrencySymbol()} (negative for refunds)`}
-                placeholderTextColor="#666"
-                value={qlAmount}
-                onChangeText={setQlAmount}
-                keyboardType="numbers-and-punctuation"
-              />
+
+              {/* Done fields: Amount + Quantity */}
+              {qlStatus === 'completed' && (
+                <>
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>Amount ({getCurrencySymbol()})</Text>
+                  <TextInput
+                    testID="ql-amount-input"
+                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                    placeholder={`Amount ${getCurrencySymbol()} (negative for refunds)`}
+                    placeholderTextColor="#666"
+                    value={qlAmount}
+                    onChangeText={setQlAmount}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>Quantity</Text>
+                  <TextInput
+                    testID="ql-quantity-input"
+                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                    placeholder="Quantity"
+                    placeholderTextColor="#666"
+                    value={qlQuantity}
+                    onChangeText={setQlQuantity}
+                    keyboardType="decimal-pad"
+                  />
+                </>
+              )}
+
+              {/* Missed fields: Penalty Amount + Penalty Quantity */}
+              {qlStatus === 'missed' && (
+                <>
+                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>Penalty Amount</Text>
+                  <TextInput
+                    testID="ql-penalty-amount-input"
+                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
+                    placeholder="Penalty Amount"
+                    placeholderTextColor="#666"
+                    value={qlPenaltyAmount}
+                    onChangeText={setQlPenaltyAmount}
+                    keyboardType="decimal-pad"
+                  />
+                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>Penalty Quantity</Text>
+                  <TextInput
+                    testID="ql-penalty-quantity-input"
+                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
+                    placeholder="Penalty Qty"
+                    placeholderTextColor="#666"
+                    value={qlPenaltyQuantity}
+                    onChangeText={setQlPenaltyQuantity}
+                    keyboardType="decimal-pad"
+                  />
+                </>
+              )}
+
+              {/* Adjustment — shown when status selected */}
+              {qlStatus !== null && (
+                <>
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>Adjustment (±)</Text>
+                  <TextInput
+                    testID="ql-adjustment-input"
+                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                    placeholder="+0.00 or -0.00"
+                    placeholderTextColor="#666"
+                    value={qlAdjustment}
+                    onChangeText={setQlAdjustment}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                </>
+              )}
+
               <TextInput
                 testID="ql-notes-input"
                 style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
@@ -927,10 +1024,10 @@ export default function HouseDashboard() {
                   <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity testID="ql-save-btn" onPress={handleQuickLogSave} disabled={!qlGemId} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: qlGemId ? THEMES[selectedHouse?.theme_index ?? 0].accent : 'rgba(255,255,255,0.1)' }}>
-                  <Text style={{ color: '#000', fontWeight: '700' }}>Save Log</Text>
+                  <Text style={{ color: '#000', fontWeight: '700' }}>Save</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
