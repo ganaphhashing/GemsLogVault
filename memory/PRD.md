@@ -446,6 +446,34 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 ---
 
+### Phase 10.7 — Final UI & Logic Rectifications (Completed — Mar 2026)
+
+**Header Layout Fix:**
+- "GemsLogVault" anchored to far left with 20px padding.
+- "BAR WALLET" anchored to far right.
+- Proper `justifyContent: 'space-between'` applied.
+
+**Master Report Button:**
+- Added tiny "Master Report" link below "GemsLogVault".
+- Style: `fontSize: 10`, `color: '#888'`, `textDecorationLine: 'underline'`.
+- Only shows when houses exist.
+
+**10^9 Limit Display Fix:**
+- Total box now shows "⚠ LIMIT" when over limit (not the actual number).
+- Amber background (#FEF3C7) with brown text (#92400E) for the limit indicator.
+- Warning message bar displays: "The values have crossed the calculations display limit of 10⁹."
+
+**Global Theme Sync:**
+- Gem detail screen fetches house via `getHouse(gem.house_id)`.
+- Theme uses `house?.theme_index ?? 0`.
+- All tabs inherit Universal House Theme correctly.
+
+**Penalty Non-Zero Enforcement:**
+- If PenaltyAmount > 0 and PenaltyQuantity = 0, penalty = PenaltyAmount.
+- Only results in 0.00 if both inputs are zero.
+
+---
+
 ## Backlog / Future Tasks (P2)
 - True Home Screen Widget (requires Expo bare workflow or Expo SDK 53+)
 - Passcode/biometric lock screen (deferred per user instruction)

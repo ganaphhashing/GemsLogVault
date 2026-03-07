@@ -640,17 +640,28 @@ export default function HouseDashboard() {
 
   return (
     <SafeAreaView style={dynamicStyles.screen} edges={['left', 'right']}>
-      {/* Header with proper safe area padding and 20px horizontal edges */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8, paddingHorizontal: 20 }]}>
-        <View style={{ flex: 1 }}>
+      {/* Header with proper safe area padding - left/right alignment with space-between */}
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8 }]}>
+        <View>
           <Text style={dynamicStyles.appTitle}>GemsLogVault</Text>
+          {houses.length > 0 && (
+            <TouchableOpacity
+              testID="master-report-btn"
+              onPress={handleExportAll}
+              disabled={exportingAll}
+              style={styles.masterReportBtn}
+            >
+              {exportingAll
+                ? <ActivityIndicator size="small" color={colors.text.tertiary} />
+                : <Text style={styles.masterReportText}>Master Report</Text>
+              }
+            </TouchableOpacity>
+          )}
           {!dbIntegrity && (
             <Text style={dynamicStyles.integrityWarning}>⚠ Integrity Warning</Text>
           )}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <BarMeter balance={wallet.balance} reserved={wallet.reserved} compact />
-        </View>
+        <BarMeter balance={wallet.balance} reserved={wallet.reserved} compact />
       </View>
 
       {/* House Tabs */}
@@ -1135,10 +1146,19 @@ const styles = StyleSheet.create({
   header: { 
     flexDirection: 'row', 
     justifyContent: 'space-between', 
-    alignItems: 'center', 
+    alignItems: 'flex-start', 
     paddingHorizontal: 20,
     paddingVertical: 12,
     minHeight: 56,
+  },
+  masterReportBtn: { 
+    marginTop: 2,
+  },
+  masterReportText: { 
+    fontSize: 10, 
+    color: '#888', 
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
   houseTabs: { maxHeight: 100 },
   houseTabsContent: { paddingHorizontal: 16, paddingBottom: 12, gap: 10, alignItems: 'center' },

@@ -390,7 +390,7 @@ export default function NewGemScreen() {
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: colors.text.secondary }]}>Amount ({getCurrencySymbol()})</Text>
-            {totalAmount > 0 && (
+            {totalAmount > 0 && !isAmountOverLimit && (
               <Text style={[styles.counter, { color: colors.accent, fontWeight: '700' }]}>
                 Total: {getCurrencySymbol()}{totalAmount.toFixed(2)}
               </Text>
@@ -418,10 +418,13 @@ export default function NewGemScreen() {
               onChangeText={handleQtyChange}
               keyboardType="numeric"
             />
-            {/* Read-only Total Label */}
-            <View style={[styles.totalLabel, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
-              <Text style={[styles.totalLabelText, { color: colors.accent }]} testID="amount-total-display">
-                = {getCurrencySymbol()}{totalAmount.toFixed(2)}
+            {/* Read-only Total Label - show LIMIT if over cap */}
+            <View style={[styles.totalLabel, { 
+              backgroundColor: isAmountOverLimit ? '#FEF3C7' : colors.bg.card, 
+              borderColor: isAmountOverLimit ? '#F59E0B' : colors.border.base 
+            }]}>
+              <Text style={[styles.totalLabelText, { color: isAmountOverLimit ? '#92400E' : colors.accent }]} testID="amount-total-display">
+                {isAmountOverLimit ? '⚠ LIMIT' : `= ${getCurrencySymbol()}${totalAmount.toFixed(2)}`}
               </Text>
             </View>
           </View>
@@ -431,7 +434,7 @@ export default function NewGemScreen() {
         <View style={[styles.fieldGroup, { borderLeftWidth: 2, borderLeftColor: '#EF4444', paddingLeft: 10 }]}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: '#EF4444' }]}>Missed Penalty</Text>
-            {totalPenalty > 0 && (
+            {totalPenalty > 0 && !isPenaltyOverLimit && (
               <Text style={[styles.counter, { color: '#EF4444', fontWeight: '700' }]}>
                 Total: {getCurrencySymbol()}{totalPenalty.toFixed(2)}
               </Text>
@@ -448,7 +451,7 @@ export default function NewGemScreen() {
               keyboardType="numeric"
             />
             <View style={styles.amountQtySep}>
-              <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>×</Text>
+              <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>x</Text>
             </View>
             <TextInput
               testID="gem-penalty-quantity-input"
@@ -459,10 +462,13 @@ export default function NewGemScreen() {
               onChangeText={handlePenaltyQtyChange}
               keyboardType="numeric"
             />
-            {/* Read-only Penalty Total Label */}
-            <View style={[styles.totalLabel, { backgroundColor: colors.bg.card, borderColor: '#EF444440' }]}>
-              <Text style={[styles.totalLabelText, { color: '#EF4444' }]} testID="penalty-total-display">
-                = {getCurrencySymbol()}{totalPenalty.toFixed(2)}
+            {/* Read-only Penalty Total Label - show LIMIT if over cap */}
+            <View style={[styles.totalLabel, { 
+              backgroundColor: isPenaltyOverLimit ? '#FEF3C7' : colors.bg.card, 
+              borderColor: isPenaltyOverLimit ? '#F59E0B' : '#EF444440' 
+            }]}>
+              <Text style={[styles.totalLabelText, { color: isPenaltyOverLimit ? '#92400E' : '#EF4444' }]} testID="penalty-total-display">
+                {isPenaltyOverLimit ? '⚠ LIMIT' : `= ${getCurrencySymbol()}${totalPenalty.toFixed(2)}`}
               </Text>
             </View>
           </View>
