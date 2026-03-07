@@ -640,28 +640,15 @@ export default function HouseDashboard() {
 
   return (
     <SafeAreaView style={dynamicStyles.screen} edges={['left', 'right']}>
-      {/* Header with proper safe area padding */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8 }]}>
-        <View>
+      {/* Header with proper safe area padding and 20px horizontal edges */}
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8, paddingHorizontal: 20 }]}>
+        <View style={{ flex: 1 }}>
           <Text style={dynamicStyles.appTitle}>GemsLogVault</Text>
           {!dbIntegrity && (
             <Text style={dynamicStyles.integrityWarning}>⚠ Integrity Warning</Text>
           )}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          {houses.length > 0 && (
-            <TouchableOpacity
-              testID="export-all-btn"
-              onPress={handleExportAll}
-              disabled={exportingAll}
-              style={dynamicStyles.exportAllBtn}
-            >
-              {exportingAll
-                ? <ActivityIndicator size="small" color={colors.bar.fill} />
-                : <Text style={styles.exportAllText}>📤</Text>
-              }
-            </TouchableOpacity>
-          )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <BarMeter balance={wallet.balance} reserved={wallet.reserved} compact />
         </View>
       </View>

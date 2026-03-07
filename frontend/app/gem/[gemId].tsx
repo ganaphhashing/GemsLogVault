@@ -4,7 +4,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { getGem, Gem } from '../../services/database';
+import { getGem, getHouse, Gem, House } from '../../services/database';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import ActionHeader from '../../components/gem/ActionHeader';
@@ -29,6 +29,7 @@ export default function GemDetailScreen() {
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const router = useRouter();
   const [gem, setGem] = useState<Gem | null>(null);
+  const [house, setHouse] = useState<House | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeSegment, setActiveSegment] = useState<Segment>((tab as Segment) ?? 'action');
 
@@ -43,6 +44,11 @@ export default function GemDetailScreen() {
     try {
       const g = await getGem(Number(gemId));
       setGem(g);
+      // Load the house to get the correct theme_index
+      if (g) {
+        const h = await getHouse(g.house_id);
+        setHouse(h);
+      }
     } catch {
       // DB error, gem stays null
     } finally {
@@ -71,7 +77,9 @@ export default function GemDetailScreen() {
     );
   }
 
-  const theme = THEMES[gem.house_id % THEMES.length] ?? THEMES[0];
+  // Use the house's theme_index for Universal House Theme
+  const themeIndex = house?.theme_index ?? 0;
+  const theme = THEMES[themeIndex] ?? THEMES[0];
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]}>

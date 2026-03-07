@@ -416,6 +416,36 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 ---
 
+### Phase 10.6 — Logic & UI Rectifications (Completed — Mar 2026)
+
+**Penalty Validation Fix:**
+- Non-zero enforcement: If PenaltyAmount > 0 and PenaltyQuantity = 0, penalty = PenaltyAmount (not 0).
+- Logic: `if (amt > 0 && qty === 0) return amt;`
+- Only results in 0.00 if both inputs are zero.
+
+**Global Theme Synchronization (P0):**
+- Gem detail screen now fetches house via `getHouse(gem.house_id)`.
+- Theme uses `house?.theme_index ?? 0` instead of hardcoded modulo.
+- All tabs (Action, Analytics, Intent, Calendar) now inherit Universal House Theme.
+
+**Dashboard Header Cleanup:**
+- Removed redundant Export All (📤) button from header.
+- Header now has: App Name (left) | Wallet Balance (right) with 20px horizontal padding.
+- House Report functionality remains in individual house cards.
+
+**Layout & Font Scaling (Expo Go Fix):**
+- Tab labels use `adjustsFontSizeToFit` and `minimumFontScale={0.8}`.
+- Tab bar height increased to `90 + insets.bottom`.
+- Bottom padding: `Math.max(insets.bottom, 20) + 16`.
+- Header uses `Math.max(insets.top, 20) + 8` for top padding.
+
+**Numeric Cap Visibility:**
+- Added 10^9 limit warning in gem form.
+- Yellow warning box displays `CALC_LIMIT_MSG` when `isOverLimit()` returns true.
+- Styled with amber background (#FEF3C7) and brown text (#92400E).
+
+---
+
 ## Backlog / Future Tasks (P2)
 - True Home Screen Widget (requires Expo bare workflow or Expo SDK 53+)
 - Passcode/biometric lock screen (deferred per user instruction)

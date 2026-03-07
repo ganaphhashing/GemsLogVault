@@ -12,7 +12,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
 import { FREQ_OPTIONS, ALARM_SOUNDS } from '../../constants/FrequencyTypes';
 import { previewAlarmSound } from '../../services/alarmService';
-import { maskAmountInput, getCurrencySymbol, roundCurrency, multiplyAndRound } from '../../utils/currency';
+import { maskAmountInput, getCurrencySymbol, roundCurrency, multiplyAndRound, isOverLimit, CALC_LIMIT_MSG } from '../../utils/currency';
 
 const MAX_AMOUNT = 1_000_000_000;
 const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -244,11 +244,19 @@ export default function NewGemScreen() {
     return multiplyAndRound(amt, qty);
   })();
 
+  // Penalty: If EITHER is non-zero, calculate properly
   const totalPenalty = (() => {
     const amt = parseFloat(penaltyAmount) || 0;
     const qty = parseFloat(penaltyQuantity) || 0;
+    // Non-zero enforcement: if either has value, use minimum 1 for the other
+    if (amt > 0 && qty === 0) return amt; // Penalty amount alone counts
+    if (qty > 0 && amt === 0) return 0; // Qty alone without amt is 0
     return multiplyAndRound(amt, qty);
   })();
+
+  // Check if values exceed 10^9 limit
+  const isAmountOverLimit = isOverLimit(totalAmount);
+  const isPenaltyOverLimit = isOverLimit(totalPenalty);
 
   const handleProceedToReview = () => {
     if (!isEdit && wallet.balance < 1) {
@@ -459,6 +467,13 @@ export default function NewGemScreen() {
             </View>
           </View>
         </View>
+
+        {/* 10^9 Limit Warning */}
+        {(isAmountOverLimit || isPenaltyOverLimit) && (
+          <View style={[styles.limitWarning, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}>
+            <Text style={styles.limitWarningText}>{CALC_LIMIT_MSG}</Text>
+          </View>
+        )}
 
         {/* Trend Line Toggle - Phase 10.1 */}
         <View style={styles.fieldGroup}>
@@ -836,6 +851,20 @@ const styles = StyleSheet.create({
   totalLabelText: { fontSize: 14, fontWeight: '700' },
   amountQtySep: { paddingHorizontal: 2 },
   amountQtySepText: { fontSize: 14, fontWeight: '600' },
+  // 10^9 Limit Warning
+  limitWarning: {
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: -8,
+    marginBottom: 8,
+  },
+  limitWarningText: {
+    fontSize: 10,
+    color: '#92400E',
+    textAlign: 'center',
+    fontWeight: '600',
+  },
   // Trend Line Toggle
   trendToggleRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   trendToggleOption: {

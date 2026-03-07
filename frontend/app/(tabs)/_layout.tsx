@@ -19,7 +19,8 @@ function TabIcon({ icon, label, focused, colors }: {
       <Text
         style={[styles.tabLabel, { color: iconColor }]}
         numberOfLines={1}
-        ellipsizeMode="clip"
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
       >
         {label}
       </Text>
@@ -40,9 +41,9 @@ export default function TabsLayout() {
           {
             backgroundColor: colors.bg.secondary,
             borderTopColor: colors.border.subtle,
-            height: 80 + insets.bottom,
-            paddingBottom: Math.max(insets.bottom, 16) + 12,
-            paddingTop: 8,
+            height: 90 + insets.bottom,
+            paddingBottom: Math.max(insets.bottom, 20) + 16,
+            paddingTop: 10,
           },
         ],
         tabBarActiveTintColor: colors.bar.fill,
