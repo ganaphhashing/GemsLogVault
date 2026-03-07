@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, Alert, StyleSheet, SafeAreaView,
-  ScrollView, ActivityIndicator, Platform,
+  ScrollView, ActivityIndicator, Platform, Share, Linking,
 } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { exportBackup, importBackup } from '../../services/backup';
 import { getHouses, getGems, getLastLogDates } from '../../services/database';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { useThemeColors } from '../../hooks/useThemeColors';
+
+// App Store / Play Store URLs — update with real links before publishing
+const STORE_URL_IOS = 'https://apps.apple.com/app/gemslogvault/id0000000000';
+const STORE_URL_ANDROID = 'market://details?id=com.gemslogvault';
+const STORE_URL_ANDROID_WEB = 'https://play.google.com/store/apps/details?id=com.gemslogvault';
 
 // ── Scheduled Alarms Section ──────────────────────────────────────────────────
 interface ScheduledAlarm { id: string; gemName: string; scheduledAt: string; }
@@ -146,6 +151,23 @@ export default function SettingsScreen() {
     );
   };
 
+  const handleRateApp = async () => {
+    const url = Platform.OS === 'ios' ? STORE_URL_IOS
+      : Platform.OS === 'android' ? STORE_URL_ANDROID
+      : STORE_URL_ANDROID_WEB;
+    const canOpen = await Linking.canOpenURL(url).catch(() => false);
+    await Linking.openURL(canOpen ? url : STORE_URL_ANDROID_WEB);
+  };
+
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        title: 'GemsLogVault — Private Life Ledger',
+        message: `I use GemsLogVault to privately organise, schedule, log and track my financial life events — all stored locally with zero cloud. Try it!\n\n${STORE_URL_ANDROID_WEB}`,
+      });
+    } catch { /* cancelled */ }
+  };
+
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -238,6 +260,27 @@ export default function SettingsScreen() {
               <Text style={[styles.infoVal, { color: colors.text.primary }]}>{v}</Text>
             </View>
           ))}
+        </View>
+
+        {/* Rate & Share */}
+        <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Community</Text>
+          <TouchableOpacity
+            testID="rate-app-btn"
+            style={[styles.actionBtn, { backgroundColor: '#F59E0B' }]}
+            onPress={handleRateApp}
+          >
+            <Text style={styles.actionBtnTitle}>Rate / Give Feedback in Store</Text>
+            <Text style={styles.actionBtnSub}>Opens App Store or Google Play directly</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            testID="share-app-btn"
+            style={[styles.importBtn, { backgroundColor: colors.bg.card, borderColor: colors.bar.fill }]}
+            onPress={handleShare}
+          >
+            <Text style={[styles.importBtnTitle, { color: colors.bar.fill }]}>Share App</Text>
+            <Text style={[styles.importBtnSub, { color: colors.text.tertiary }]}>Invite friends to try GemsLogVault</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>

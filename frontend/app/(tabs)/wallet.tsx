@@ -39,11 +39,8 @@ export default function WalletScreen() {
         <View style={[styles.rulesCard, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
           <Text style={[styles.rulesTitle, { color: colors.text.secondary }]}>Bar Economy</Text>
           {[
-            ['Draft Start', '1 Bar Reserved'],
-            ['Draft Cancel', '1 Bar Returned'],
-            ['Draft Commit', '1 Bar Consumed'],
+            ['Gem Create', '1 Bar Consumed'],
             ['Edit Gem', '1 Bar Consumed'],
-            ['Renew Gem', '1 Bar Consumed'],
             ['Max Capacity', '300 Bars'],
           ].map(([action, cost]) => (
             <View key={action} style={[styles.ruleRow, { borderBottomColor: colors.border.subtle }]}>

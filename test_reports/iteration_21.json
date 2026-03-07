@@ -1,0 +1,59 @@
+{
+  "summary": "Comprehensive testing of 6 new fixes: welcome splash, one-time gem Done:/Missed: labels, calendar penalty pre-fill, quick-log modal height 88%, wallet BAR ECONOMY 3 rows only, settings Community section with Rate/Share buttons. All 9 test items verified PASS.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "CalendarAudit log modal",
+        "issues": [
+          "Log modal for calendar date entries does NOT have explicit maxHeight constraint (problem statement said 'Modal now has maxHeight constraint' but code only has: modalBox: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 12 } - no maxHeight). Modal still works as bottom sheet naturally due to content height, but on screens with many fields it may extend to full screen."
+        ]
+      },
+      {
+        "screen": "CalendarAudit — new date penalty pre-fill",
+        "issues": [
+          "For NEW dates (no existing log), clicking 'Missed' in the calendar modal shows BLANK penalty fields (not pre-filled from gem defaults). The truthy-check fix only applies to RE-OPENING existing missed dates where penalty_amount=0 → falls back to gem defaults. This is an acceptable but incomplete fix if the intent was to pre-fill on first click too."
+        ]
+      }
+    ]
+  },
+  "test_results": {
+    "1_welcome_splash": "PASS — Dark background (#0A0A0F), golden diamond logo, 'GemsLogVault' name (Gems=gold, Log=white, Vault=amber), tagline 'Your Life, Your Gems, Your Logs remain private with you.' (gold), all 5 keywords (Organise/Schedule/Log/Track/Analyse) in colored flying-in animation. Fades at ~2.4s+380ms.",
+    "2_one_time_gem_done_label": "PASS — After 1s hold on checkbox, gem bar top-right shows 'Done:' (with colon) in green. Verified: 'Done:' in page text, screenshot confirms visual.",
+    "3_one_time_gem_missed_label": "PASS — After second 1s hold, gem bar top-right shows 'Missed:' (with colon) in red. Verified: 'Missed:' in page text, screenshot confirms visual.",
+    "4_calendar_penalty_prefill": "PASS — Re-opening a missed date where existing.penalty_amount=0 now shows gem default (50) not blank. Mechanism: openDay() truthy check: existing?.penalty_amount ? ... : defaultPenaltyAmount. Verified: penalty_amount_input.value = '50', penalty_quantity_input.value = '1'.",
+    "5_quick_log_modal_height": "PASS — maxHeight='88%' confirmed on ScrollView. Modal top=129.6px (12% dark overlay visible above). Modal height=950px = 88% of 1080px viewport. Dark overlay at top visible.",
+    "6_wallet_bar_economy_3_rows": "PASS — BAR ECONOMY section shows exactly 3 rows: 'Gem Create - 1 Bar Consumed', 'Edit Gem - 1 Bar Consumed', 'Max Capacity - 300 Bars'. Draft Start, Cancel, Commit rows NOT present.",
+    "7_settings_rate_button": "PASS — Community section has 'Rate / Give Feedback in Store' button (testID=rate-app-btn, amber background #F59E0B). 'Opens App Store or Google Play directly' subtitle visible.",
+    "8_settings_share_button": "PASS — Community section has 'Share App' button (testID=share-app-btn) with 'Invite friends to try GemsLogVault' subtitle.",
+    "9_app_works_after_splash": "PASS — After 3.5s splash+fade, home screen loads correctly with 'GemsLogVault' header, house tabs, empty state or gem list."
+  },
+  "test_report_links": [],
+  "action_items": [
+    "OPTIONAL: Add maxHeight constraint to CalendarAudit log modal (styles.modalBox) — e.g. maxHeight: '80%' with ScrollView wrapper — to prevent full-screen overflow when many fields are visible. Problem statement mentioned this fix but code doesn't have it.",
+    "OPTIONAL: Consider pre-filling penalty defaults for NEW calendar dates when 'Missed' status is selected (currently only pre-fills for re-opening existing missed dates with penalty=0). Enhancement to improve UX for first-time missed logging."
+  ],
+  "critical_code_review_comments": [
+    "CalendarAudit.tsx: openDay() truthy check fix works correctly for existing missed logs with penalty=0 — falls back to gem defaults (defaultPenaltyAmount, defaultPenaltyQuantity). But for new dates, penalty fields are blank until user enters them manually.",
+    "index.tsx: dueLabel correctly returns 'Done:' and 'Missed:' (with colon) matching 'Due:' format for one-time gems (is_frequency_on=false). ✓",
+    "wallet.tsx: BAR ECONOMY table cleanly has 3 rows only — Draft Start/Cancel/Commit rows removed. ✓",
+    "settings.tsx: Community section with handleRateApp (Linking.openURL to App Store/Play Store) and handleShare (Share.share() native sheet). Both MOCKED on web (opens new tab). ✓",
+    "WelcomeSplash.tsx + _layout.tsx: Splash overlay (zIndex=9999) shows on every page load. On web direct URL access, splash re-appears which is expected behavior (no persistent session state across URLs).",
+    "_layout.tsx: showSplash initialized to true — renders WelcomeSplash overlay conditionally. hideSplash useCallback correctly updates state. ✓"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend-only test)",
+    "frontend": "100% (9/9 test items pass)"
+  },
+  "seed_data_creation": "Created test houses and gems in-memory SQLite during test (resets on page reload). No persistent data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All 9 features from iteration_21 pass. Key notes: (1) CalendarAudit penalty pre-fill works for RE-OPENING existing missed dates with penalty=0, but NOT for new dates first click — penalty fields blank for new dates; (2) Quick-log modal maxHeight=88% confirmed; (3) Splash fires on every page load on web (expected); (4) Use direct URL navigation (/wallet, /settings) for testing tabs since tab click via text selector may hit wrong element; (5) In-memory SQLite DB resets on page reload — must create test data in same session.",
+  "mocked_apis": "Share.share() and Linking.openURL() are MOCKED on web — open new tab instead of native share sheet/App Store. expo-sqlite uses in-memory stub. expo-notifications no-op on web."
+}

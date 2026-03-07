@@ -82,8 +82,8 @@ export default function CalendarAudit({
     setModalAdjustment(String(existing?.adjustment ?? 0));
     setModalNotes(existing?.notes ?? '');
     if (existingStatus === 'missed') {
-      setModalPenaltyAmount(String(existing?.penalty_amount ?? defaultPenaltyAmount));
-      setModalPenaltyQuantity(String(existing?.penalty_quantity ?? defaultPenaltyQuantity));
+      setModalPenaltyAmount(existing?.penalty_amount ? String(existing.penalty_amount) : (defaultPenaltyAmount ? String(defaultPenaltyAmount) : ''));
+      setModalPenaltyQuantity(existing?.penalty_quantity ? String(existing.penalty_quantity) : (defaultPenaltyQuantity ? String(defaultPenaltyQuantity) : ''));
       setModalAmount('');
       setModalQuantity('');
     } else {

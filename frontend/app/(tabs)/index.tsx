@@ -114,8 +114,8 @@ function GemCard({
   const dueLabel = (() => {
     if (gem.status !== 'active') return gem.status.toUpperCase();
     if (!gem.is_frequency_on) {
-      if (periodStatus === 'completed') return 'Done';
-      if (periodStatus === 'missed') return 'Missed';
+      if (periodStatus === 'completed') return 'Done:';
+      if (periodStatus === 'missed') return 'Missed:';
       const dueDate = gem.start_date;
       const today = format(new Date(), 'yyyy-MM-dd');
       if (dueDate === today) {
@@ -921,7 +921,7 @@ export default function HouseDashboard() {
           <View style={{ flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'flex-end' }}>
             <ScrollView
               testID="quick-log-modal"
-              style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20 }}
+              style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '88%' }}
               contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 32 }}
               keyboardShouldPersistTaps="handled"
             >
