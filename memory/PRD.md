@@ -472,7 +472,18 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 - If PenaltyAmount > 0 and PenaltyQuantity = 0, penalty = PenaltyAmount.
 - Only results in 0.00 if both inputs are zero.
 
-### Phase 10.8 — P0 Critical Bug Fixes (Completed — Feb 2026)
+### Phase 10.9 — 6 UI/UX & Logic Fixes (Completed — Feb 2026)
+
+1. **Penalty Entry Mutual Auto-fill**: `handlePenaltyAmountChange` / `handlePenaltyQtyChange` now auto-fill the other field to `1` when one is entered and the other is empty — matching Amount field behavior.
+2. **Multiple Notifications Fixed**: `updateOverdueBadge` rate-limited to once per calendar day via module-level `_lastOverdueNotifDate`. Now cancels only `data.type==='overdue'` notifications, preserving gem alarms.
+3. **Header Size Reduction**: `GemsLogVault` title `fontSize 22→20` (~10%). BarMeter: label `12→10`, count `13→10`, bar `height 6→5` (~20%).
+4. **Long Press Fill Bar**: `HoldButton` fully rewritten — `height: 44` fixed, `overflow: hidden`, thin 3px fill bar at bottom replaces the `1s` text. Pen icon on gem card shows 2px fill bar below icon during 1s hold. `ActionHeader` row changed to `flexWrap: nowrap`.
+5. **Quick-Log Modal Parity**: Dashboard pencil modal now matches Calendar date-click modal — Status selector + Amount/Quantity (Done), PenaltyAmount/PenaltyQuantity (Missed), Adjustment(±), Notes. All fields saved via `upsertGemLog` with full params.
+6. **Action Buttons Expand Fix**: Fixed critical prop name bug — `ActionHeader.tsx` was using `onActivate` but `HoldButton` interface requires `onHoldComplete`. Fixed all 4 instances.
+
+---
+
+
 
 **Root Cause Fixed — Theme Sync:**
 - Identified that `getHouse(id)` was completely missing from all 3 DB files (`database.native.ts`, `database.ts`, `database.web.ts`). The import resolved to `undefined` at runtime, causing a silent TypeError swallowed by the `try/catch` in `loadGem()`, leaving `house` as `null` and always defaulting to Emerald (theme index 0).
