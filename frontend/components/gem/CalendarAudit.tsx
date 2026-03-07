@@ -11,6 +11,7 @@ import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } f
 
 interface Props {
   gemId: number;
+  gemName?: string;
   accent: string;
   gemFrequency?: string;
   gemFrequencyDetails?: string;
@@ -29,7 +30,7 @@ const PRIMARY_TEXT = '#1A1A1A';
 function padStart(n: number) { return String(n).padStart(2, '0'); }
 
 export default function CalendarAudit({
-  gemId, accent, gemFrequency, gemFrequencyDetails, defaultAmount,
+  gemId, gemName, accent, gemFrequency, gemFrequencyDetails, defaultAmount,
   defaultQuantity = 1, defaultPenaltyAmount = 0, defaultPenaltyQuantity = 0, unitLabel = '',
 }: Props) {
   const colors = useThemeColors();
@@ -81,16 +82,17 @@ export default function CalendarAudit({
     setModalStatus(existingStatus);
     setModalAdjustment(String(existing?.adjustment ?? 0));
     setModalNotes(existing?.notes ?? '');
+    // Always pre-fill penalty from existing or gem defaults (so fields are ready when user selects Missed)
+    const prefillPAmt = existing?.penalty_amount ? String(existing.penalty_amount) : (defaultPenaltyAmount ? String(defaultPenaltyAmount) : '');
+    const prefillPQty = existing?.penalty_quantity ? String(existing.penalty_quantity) : (defaultPenaltyQuantity ? String(defaultPenaltyQuantity) : '');
+    setModalPenaltyAmount(prefillPAmt);
+    setModalPenaltyQuantity(prefillPQty);
     if (existingStatus === 'missed') {
-      setModalPenaltyAmount(existing?.penalty_amount ? String(existing.penalty_amount) : (defaultPenaltyAmount ? String(defaultPenaltyAmount) : ''));
-      setModalPenaltyQuantity(existing?.penalty_quantity ? String(existing.penalty_quantity) : (defaultPenaltyQuantity ? String(defaultPenaltyQuantity) : ''));
       setModalAmount('');
       setModalQuantity('');
     } else {
       setModalAmount(existing ? String(existing.amount) : (defaultAmount ? String(defaultAmount) : ''));
       setModalQuantity(String(existing?.quantity ?? defaultQuantity));
-      setModalPenaltyAmount('');
-      setModalPenaltyQuantity('');
     }
     setModalVisible(true);
   };
@@ -412,8 +414,19 @@ export default function CalendarAudit({
       <Modal visible={modalVisible} transparent animationType="slide">
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={styles.modalBg}>
-            <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
-              <Text style={[styles.modalTitle, { color: colors.text.primary }]}>{selectedDate}</Text>
+            <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary, maxHeight: '87%' }]}>
+              {/* Match quick-log header: "Log Entry — [date]" + gem name */}
+              <Text style={[styles.modalTitle, { color: colors.text.primary }]}>
+                Log Entry — {selectedDate ? (() => {
+                  const [y, m, d] = selectedDate.split('-');
+                  return new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' });
+                })() : ''}
+              </Text>
+              {gemName ? (
+                <Text style={[styles.gemNameLine, { color: colors.text.secondary }]}>
+                  Gem: <Text style={{ color: accent, fontWeight: '700' }}>{gemName}</Text>
+                </Text>
+              ) : null}
 
               {/* Tri-State Status Selector — high contrast fill */}
               <Text style={[styles.statusLabel, { color: colors.text.secondary }]}>Status</Text>
@@ -575,6 +588,7 @@ const styles = StyleSheet.create({
   logNotes: { fontSize: 12, fontStyle: 'italic' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
   modalBox: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 12 },
+  gemNameLine: { fontSize: 13 },
   modalTitle: { fontSize: 16, fontWeight: '700' },
   statusLabel: { fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8 },
   statusRow: { flexDirection: 'row', gap: 8 },

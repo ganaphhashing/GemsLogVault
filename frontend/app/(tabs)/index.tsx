@@ -39,7 +39,7 @@ const SORT_OPTIONS: { key: SortField; label: string }[] = [
 ];
 
 function GemCard({
-  gem, themeIndex, onPress, periodStatus, onCycle, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, timeNow,
+  gem, themeIndex, onPress, periodStatus, onCycle, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, timeNow, lastLogDate,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   periodStatus: 'completed' | 'missed' | null;
@@ -52,6 +52,7 @@ function GemCard({
   onPenPress: (gemId: number) => void;
   sparklineData?: number[];
   timeNow?: number;
+  lastLogDate?: string | null;
 }) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const scale = useRef(new Animated.Value(1)).current;
@@ -114,8 +115,14 @@ function GemCard({
   const dueLabel = (() => {
     if (gem.status !== 'active') return gem.status.toUpperCase();
     if (!gem.is_frequency_on) {
-      if (periodStatus === 'completed') return 'Done:';
-      if (periodStatus === 'missed') return 'Missed:';
+      if (periodStatus === 'completed' || periodStatus === 'missed') {
+        const label = periodStatus === 'completed' ? 'Done' : 'Missed';
+        const ds = lastLogDate ? (() => {
+          const [y, m, d] = lastLogDate.split('-');
+          return new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        })() : '';
+        return ds ? `${label}: ${ds}` : `${label}:`;
+      }
       const dueDate = gem.start_date;
       const today = format(new Date(), 'yyyy-MM-dd');
       if (dueDate === today) {
@@ -869,6 +876,7 @@ export default function HouseDashboard() {
               onPenPress={handlePenPress}
               sparklineData={sparklineData[item.id]}
               timeNow={timeNow}
+              lastLogDate={lastLogDates[item.id] ?? null}
             />
           )}
         />

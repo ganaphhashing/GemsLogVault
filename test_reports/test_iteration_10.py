@@ -11,7 +11,7 @@ import json
 import os
 from playwright.async_api import async_playwright
 
-BASE_URL = "https://ledger-vault-qa.preview.emergentagent.com"
+BASE_URL = "https://vault-workflow.preview.emergentagent.com"
 
 results = {}
 
