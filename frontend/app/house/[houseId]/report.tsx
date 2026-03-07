@@ -8,18 +8,20 @@ import * as XLSX from 'xlsx';
 import { getHouses, getGems, getLogsForGem, getAudit, Gem, GemLog, AuditEntry, House } from '../../../services/database';
 import { getDeviceFingerprint } from '../../../services/crypto';
 import { THEMES } from '../../../constants/Themes';
-import { Colors } from '../../../constants/Colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 import { roundCurrency } from '../../../utils/currency';
 
 function SectionTitle({ title }: { title: string }) {
-  return <Text style={styles.sectionTitle}>{title}</Text>;
+  const colors = useThemeColors();
+  return <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{title}</Text>;
 }
 
 function TableRow({ cols, header }: { cols: string[]; header?: boolean }) {
+  const colors = useThemeColors();
   return (
-    <View style={[styles.tableRow, header && styles.tableHeader]}>
+    <View style={[styles.tableRow, header && styles.tableHeader, { borderBottomColor: colors.border.subtle }, header && { backgroundColor: colors.bg.card }]}>
       {cols.map((c, i) => (
-        <Text key={i} style={[styles.tableCell, header && styles.tableCellHeader, i === 0 ? { flex: 2 } : { flex: 1 }]} numberOfLines={2}>
+        <Text key={i} style={[styles.tableCell, header && styles.tableCellHeader, { color: header ? colors.text.secondary : colors.text.primary }, i === 0 ? { flex: 2 } : { flex: 1 }]} numberOfLines={2}>
           {c}
         </Text>
       ))}
@@ -30,6 +32,7 @@ function TableRow({ cols, header }: { cols: string[]; header?: boolean }) {
 export default function HouseReport() {
   const { houseId } = useLocalSearchParams<{ houseId: string }>();
   const router = useRouter();
+  const colors = useThemeColors();
   const [house, setHouse] = useState<House | null>(null);
   const [gems, setGems] = useState<Gem[]>([]);
   const [allLogs, setAllLogs] = useState<Record<number, GemLog[]>>({});
@@ -227,21 +230,21 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
   };
 
   if (loading) {
-    return <View style={styles.loading}><ActivityIndicator size="large" color={theme.accent} /></View>;
+    return <View style={[styles.loading, { backgroundColor: colors.bg.primary }]}><ActivityIndicator size="large" color={theme.accent} /></View>;
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]}>
+      <View style={[styles.header, { borderBottomColor: colors.border.subtle }]}>
         <TouchableOpacity testID="report-back-btn" onPress={() => router.back()}>
           <Text style={[styles.backBtn, { color: theme.accent }]}>‹ Back</Text>
         </TouchableOpacity>
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle}>House #{String(houseIdNum).padStart(2, '0')}{house?.name ? ` · ${house.name}` : ''}</Text>
-            <Text style={styles.headerSub}>{gems.length} active gems · Drafts excluded</Text>
+            <Text style={[styles.headerTitle, { color: colors.text.primary }]}>House #{String(houseIdNum).padStart(2, '0')}{house?.name ? ` · ${house.name}` : ''}</Text>
+            <Text style={[styles.headerSub, { color: colors.text.tertiary }]}>{gems.length} active gems · Drafts excluded</Text>
             {house?.description && (
-              <Text style={styles.headerDesc}>{house.description}</Text>
+              <Text style={[styles.headerDesc, { color: colors.text.secondary }]}>{house.description}</Text>
             )}
           </View>
           <View style={styles.exportBtns}>
@@ -280,10 +283,10 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
       <ScrollView contentContainerStyle={styles.content}>
         {/* Table 1: Intent */}
         <SectionTitle title="1. Intent Table" />
-        <View style={styles.table} testID="report-intent-table">
+        <View style={[styles.table, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]} testID="report-intent-table">
           <TableRow cols={['Gem Name', 'Amount', 'Frequency', 'Start Date']} header />
           {gems.length === 0 ? (
-            <Text style={styles.emptyRow}>No active gems.</Text>
+            <Text style={[styles.emptyRow, { color: colors.text.tertiary }]}>No active gems.</Text>
           ) : gems.map(g => (
             <TableRow key={g.id} cols={[
               `#${String(g.gem_index).padStart(2, '0')} ${g.name}`,
@@ -298,7 +301,7 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
 
         {/* Table 2: Execution */}
         <SectionTitle title="2. Execution Table" />
-        <View style={styles.table} testID="report-execution-table">
+        <View style={[styles.table, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]} testID="report-execution-table">
           <TableRow cols={['Gem Name', 'Entries', 'Total (₹)']} header />
           {gems.map(g => {
             const logs = allLogs[g.id] || [];
@@ -313,9 +316,9 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
           })}
         </View>
 
-        {/* Table 3: Financials — Monthly Breakdown */}
+        {/* Table 3: Financials */}
         <SectionTitle title="3. Financial Summary" />
-        <View style={styles.table} testID="report-financials-table">
+        <View style={[styles.table, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]} testID="report-financials-table">
           <TableRow cols={['Gem Name', 'Logged', 'Legacy', 'Lifetime']} header />
           {gems.map(g => {
             const logs = allLogs[g.id] || [];
@@ -334,7 +337,7 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
 
         {/* Table 4: Activity */}
         <SectionTitle title="4. Activity Log" />
-        <View style={styles.table} testID="report-activity-table">
+        <View style={[styles.table, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]} testID="report-activity-table">
           <TableRow cols={['Gem', 'Action', 'Date']} header />
           {gems.flatMap(g => (allAudit[g.id] || []).slice(0, 5).map(a => (
             <TableRow key={a.id} cols={[
@@ -345,7 +348,7 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
           ))).slice(0, 30)}
         </View>
 
-        <Text style={styles.footer}>
+        <Text style={[styles.footer, { color: colors.text.tertiary }]}>
           Report generated {new Date().toLocaleString('en-IN')} · All amounts in INR
         </Text>
       </ScrollView>
@@ -354,24 +357,24 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
-  loading: { flex: 1, backgroundColor: Colors.bg.primary, alignItems: 'center', justifyContent: 'center' },
-  header: { padding: 20, gap: 4, borderBottomWidth: 1, borderBottomColor: Colors.border.subtle },
+  screen: { flex: 1 },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  header: { padding: 20, gap: 4, borderBottomWidth: 1 },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   backBtn: { fontSize: 15, marginBottom: 4 },
-  headerTitle: { color: Colors.text.primary, fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
-  headerSub: { color: Colors.text.tertiary, fontSize: 13 },
-  headerDesc: { color: Colors.text.secondary, fontSize: 13, fontStyle: 'italic', marginTop: 8, lineHeight: 18 },
+  headerTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+  headerSub: { fontSize: 13 },
+  headerDesc: { fontSize: 13, fontStyle: 'italic', marginTop: 8, lineHeight: 18 },
   pdfBtn: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, alignItems: 'center', justifyContent: 'center', minWidth: 56 },
   pdfBtnText: { color: '#000', fontWeight: '700', fontSize: 12 },
   exportBtns: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   content: { padding: 16, gap: 12, paddingBottom: 40 },
-  sectionTitle: { color: Colors.text.secondary, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600', marginTop: 8 },
-  table: { backgroundColor: Colors.bg.tertiary, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: Colors.border.subtle },
-  tableRow: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border.subtle },
-  tableHeader: { backgroundColor: 'rgba(255,255,255,0.05)' },
-  tableCell: { color: Colors.text.primary, fontSize: 12 },
-  tableCellHeader: { color: Colors.text.secondary, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 10 },
-  emptyRow: { color: Colors.text.tertiary, padding: 12, fontSize: 13 },
-  footer: { color: Colors.text.tertiary, fontSize: 11, textAlign: 'center', marginTop: 16 },
+  sectionTitle: { fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600', marginTop: 8 },
+  table: { borderRadius: 12, overflow: 'hidden', borderWidth: 1 },
+  tableRow: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1 },
+  tableHeader: {},
+  tableCell: { fontSize: 12 },
+  tableCellHeader: { fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 10 },
+  emptyRow: { padding: 12, fontSize: 13 },
+  footer: { fontSize: 11, textAlign: 'center', marginTop: 16 },
 });

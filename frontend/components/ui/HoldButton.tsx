@@ -7,12 +7,11 @@ interface Props {
   holdMs?: number;
   color: string;
   onHoldComplete: () => void;
-  textColor?: string;
   testID?: string;
 }
 
 export default function HoldButton({
-  label, holdMs = 1500, color, onHoldComplete, textColor = '#fff', testID,
+  label, holdMs = 1500, color, onHoldComplete, testID,
 }: Props) {
   const [progress, setProgress] = useState(0);
   const intervalRef = useRef<ReturnType<typeof setInterval>>();
@@ -55,7 +54,7 @@ export default function HoldButton({
           ]}
         />
       )}
-      <Text style={[styles.label, { color: progress > 0 ? color : textColor }]} numberOfLines={1}>
+      <Text style={[styles.label, { color }]} numberOfLines={1}>
         {label}
       </Text>
       {/* Bottom progress bar */}

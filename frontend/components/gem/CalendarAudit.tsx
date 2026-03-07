@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isBefore, isAfter } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { getLogsForRange, getAudit, upsertGemLog, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
+import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
 import { formatTimestamp12h } from '../../utils/periodUtils';
 import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } from '../../utils/currency';
 
@@ -36,6 +36,7 @@ export default function CalendarAudit({
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today);
   const [logs, setLogs] = useState<GemLog[]>([]);
+  const [allLogs, setAllLogs] = useState<GemLog[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
@@ -55,12 +56,14 @@ export default function CalendarAudit({
   const loadData = useCallback(async () => {
     const start = format(startOfMonth(currentMonth), 'yyyy-MM-dd');
     const end = format(endOfMonth(currentMonth), 'yyyy-MM-dd');
-    const [l, a] = await Promise.all([
+    const [l, a, allL] = await Promise.all([
       getLogsForRange(gemId, start, end),
       getAudit(gemId),
+      getLogsForGem(gemId),
     ]);
     setLogs(l);
     setAudit(a);
+    setAllLogs(allL);
   }, [gemId, currentMonth]);
 
   useEffect(() => { loadData(); }, [loadData]);
@@ -117,6 +120,8 @@ export default function CalendarAudit({
     }
     setModalVisible(false);
     loadData();
+    // Also refresh allLogs so Logs & History feed shows new entries immediately
+    getLogsForGem(gemId).then(setAllLogs);
   };
 
   const handleBulkFill = async () => {
@@ -263,7 +268,7 @@ export default function CalendarAudit({
         })}
       </View>
 
-      {/* Legend - HIGH CONTRAST */}
+      {/* Legend */}
       <View style={styles.legendRow}>
         <View style={[styles.legendDot, { backgroundColor: '#22C55E' }]} />
         <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>Done</Text>
@@ -271,24 +276,114 @@ export default function CalendarAudit({
         <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>Missed</Text>
       </View>
 
-      {/* Audit Log - HIGH CONTRAST */}
-      <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '800' }]}>Change History</Text>
-      {audit.length === 0 ? (
-        <Text style={[styles.emptyText, { color: colors.text.secondary }]}>No history yet.</Text>
-      ) : (
-        audit.slice(0, 20).map(entry => (
-          <View key={entry.id} style={[styles.auditRow, { borderBottomColor: colors.border.subtle }]} testID={`audit-${entry.id}`}>
-            <View style={[styles.auditDot, { backgroundColor: accent }]} />
-            <View style={styles.auditContent}>
-              <Text style={[styles.auditAction, { color: colors.text.primary, fontWeight: '800' }]}>{entry.action.toUpperCase()}</Text>
-              <Text style={[styles.auditDetails, { color: colors.text.primary, fontWeight: '500' }]}>{entry.details}</Text>
-            </View>
-            <Text style={[styles.auditTime, { color: colors.text.secondary, fontWeight: '600' }]}>
-              {formatTimestamp12h(entry.timestamp)}
-            </Text>
-          </View>
-        ))
-      )}
+      {/* ── Logs & History Feed ─────────────────────────────────────── */}
+      {(() => {
+        const currencySymbol = getCurrencySymbol();
+        // Sort all logs newest first
+        const sorted = [...allLogs].sort((a, b) => b.log_date.localeCompare(a.log_date));
+
+        // Group by YYYY-MM
+        const monthGroups: Record<string, GemLog[]> = {};
+        for (const l of sorted) {
+          const key = l.log_date.slice(0, 7);
+          if (!monthGroups[key]) monthGroups[key] = [];
+          monthGroups[key].push(l);
+        }
+        const monthKeys = Object.keys(monthGroups).sort((a, b) => b.localeCompare(a));
+
+        return (
+          <>
+            <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '800' }]}>Logs & History</Text>
+            {monthKeys.length === 0 && (
+              <Text style={[styles.emptyText, { color: colors.text.secondary }]}>No logs yet. Mark days on the calendar above.</Text>
+            )}
+            {monthKeys.map(monthKey => {
+              const monthLogs = monthGroups[monthKey];
+              const doneCount = monthLogs.filter(l => l.log_status === 'completed').length;
+              const missedCount = monthLogs.filter(l => l.log_status === 'missed').length;
+              const totalAmt = roundCurrency(monthLogs.reduce((s, l) => s + (l.amount ?? 0), 0));
+              const [yr, mo] = monthKey.split('-');
+              const monthLabel = new Date(Number(yr), Number(mo) - 1).toLocaleString('default', { month: 'long', year: 'numeric' });
+
+              return (
+                <View key={monthKey} testID={`month-group-${monthKey}`}>
+                  {/* Monthly summary card */}
+                  <View style={[styles.monthCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+                    <Text style={[styles.monthCardTitle, { color: accent }]}>{monthLabel}</Text>
+                    <View style={styles.monthCardStats}>
+                      <View style={styles.monthStat}>
+                        <Text style={[styles.monthStatVal, { color: '#22C55E' }]}>{doneCount}</Text>
+                        <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>Done</Text>
+                      </View>
+                      <View style={styles.monthStat}>
+                        <Text style={[styles.monthStatVal, { color: '#EF4444' }]}>{missedCount}</Text>
+                        <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>Missed</Text>
+                      </View>
+                      <View style={styles.monthStat}>
+                        <Text style={[styles.monthStatVal, { color: colors.text.primary }]}>{currencySymbol}{Math.abs(totalAmt) >= 1000 ? `${(totalAmt / 1000).toFixed(1)}k` : totalAmt.toFixed(2)}</Text>
+                        <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>Total</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* Log entries for this month */}
+                  {monthLogs.map(log => {
+                    const isDone = log.log_status === 'completed';
+                    const isMissed = log.log_status === 'missed';
+                    const statusColor = isDone ? '#22C55E' : isMissed ? '#EF4444' : '#888';
+                    const statusLabel = isDone ? 'DONE' : isMissed ? 'MISSED' : 'CLEARED';
+                    const [logYr, logMo, logDy] = log.log_date.split('-');
+                    const logDateStr = new Date(Number(logYr), Number(logMo) - 1, Number(logDy)).toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' });
+
+                    return (
+                      <View key={log.id} style={[styles.logEntry, { borderLeftColor: statusColor, backgroundColor: colors.bg.card }]} testID={`log-entry-${log.id}`}>
+                        <View style={styles.logEntryTop}>
+                          <View style={[styles.logBadge, { backgroundColor: statusColor + '22', borderColor: statusColor + '55' }]}>
+                            <Text style={[styles.logBadgeText, { color: statusColor }]}>{statusLabel}</Text>
+                          </View>
+                          <Text style={[styles.logDate, { color: colors.text.primary }]}>{logDateStr}</Text>
+                          <Text style={[styles.logTimestamp, { color: colors.text.tertiary }]}>
+                            {log.created_at ? formatTimestamp12h(log.created_at) : ''}
+                          </Text>
+                        </View>
+                        {(log.amount > 0 || (log.quantity ?? 0) > 0) && (
+                          <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
+                            {log.amount > 0 ? `${currencySymbol}${roundCurrency(log.amount).toFixed(2)}` : ''}
+                            {(log.quantity ?? 0) > 0 ? `  ·  Qty: ${roundCurrency(log.quantity ?? 0).toFixed(2)}` : ''}
+                            {(log.adjustment ?? 0) !== 0 ? `  ·  Adj: ${log.adjustment > 0 ? '+' : ''}${roundCurrency(log.adjustment ?? 0).toFixed(2)}` : ''}
+                          </Text>
+                        )}
+                        {log.notes ? (
+                          <Text style={[styles.logNotes, { color: colors.text.tertiary }]}>"{log.notes}"</Text>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </View>
+              );
+            })}
+
+            {/* Change History (audit) */}
+            <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '700', marginTop: 20 }]}>Change History</Text>
+            {audit.length === 0 ? (
+              <Text style={[styles.emptyText, { color: colors.text.secondary }]}>No history yet.</Text>
+            ) : (
+              audit.slice(0, 20).map(entry => (
+                <View key={entry.id} style={[styles.auditRow, { borderBottomColor: colors.border.subtle }]} testID={`audit-${entry.id}`}>
+                  <View style={[styles.auditDot, { backgroundColor: accent }]} />
+                  <View style={styles.auditContent}>
+                    <Text style={[styles.auditAction, { color: colors.text.primary, fontWeight: '800' }]}>{entry.action.toUpperCase()}</Text>
+                    <Text style={[styles.auditDetails, { color: colors.text.primary, fontWeight: '500' }]}>{entry.details}</Text>
+                  </View>
+                  <Text style={[styles.auditTime, { color: colors.text.secondary, fontWeight: '600' }]}>
+                    {formatTimestamp12h(entry.timestamp)}
+                  </Text>
+                </View>
+              ))
+            )}
+          </>
+        );
+      })()}
 
       {/* Bulk Fill Modal */}
       <Modal visible={showBulkFill} transparent animationType="slide">
@@ -462,6 +557,22 @@ const styles = StyleSheet.create({
   auditAction: { fontSize: 11, letterSpacing: 0.5 },
   auditDetails: { fontSize: 12, marginTop: 1 },
   auditTime: { fontSize: 10 },
+  // Monthly summary
+  monthCard: { borderRadius: 10, borderWidth: 1, padding: 12, marginBottom: 8, gap: 8 },
+  monthCardTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 0.3 },
+  monthCardStats: { flexDirection: 'row', gap: 20 },
+  monthStat: { alignItems: 'center', gap: 2 },
+  monthStatVal: { fontSize: 18, fontWeight: '800' },
+  monthStatLbl: { fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
+  // Log entry card
+  logEntry: { borderLeftWidth: 3, borderRadius: 8, padding: 10, marginBottom: 6, gap: 4 },
+  logEntryTop: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  logBadge: { borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1 },
+  logBadgeText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  logDate: { fontSize: 13, fontWeight: '700', flex: 1 },
+  logTimestamp: { fontSize: 10 },
+  logMeta: { fontSize: 12, fontWeight: '600' },
+  logNotes: { fontSize: 12, fontStyle: 'italic' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
   modalBox: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 12 },
   modalTitle: { fontSize: 16, fontWeight: '700' },

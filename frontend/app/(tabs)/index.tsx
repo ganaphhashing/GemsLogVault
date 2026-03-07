@@ -55,27 +55,36 @@ function GemCard({
 }) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const scale = useRef(new Animated.Value(1)).current;
-  const checkTimer = useRef<ReturnType<typeof setTimeout>>();
+  const checkProgressInterval = useRef<ReturnType<typeof setInterval>>();
   const penProgressInterval = useRef<ReturnType<typeof setInterval>>();
+  const [checkProgress, setCheckProgress] = useState(0);
   const [penProgress, setPenProgress] = useState(0);
   const longPressJustFired = useRef(false);
 
-  // Tri-state checkbox: long-press (1s) to advance state
+  // Tri-state checkbox: 1s hold to advance state — with fill bar progress
   const handleCheckPressIn = (e: any) => {
     e.stopPropagation?.();
-    checkTimer.current = setTimeout(() => {
-      longPressJustFired.current = true;
-      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      Animated.sequence([
-        Animated.spring(scale, { toValue: 1.05, useNativeDriver: true, speed: 60 }),
-        Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 40 }),
-      ]).start();
-      onCycle(gem);
-    }, 1000);
+    const start = Date.now();
+    checkProgressInterval.current = setInterval(() => {
+      const p = Math.min((Date.now() - start) / 1000, 1);
+      setCheckProgress(p);
+      if (p >= 1) {
+        clearInterval(checkProgressInterval.current!);
+        setCheckProgress(0);
+        longPressJustFired.current = true;
+        if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        Animated.sequence([
+          Animated.spring(scale, { toValue: 1.05, useNativeDriver: true, speed: 60 }),
+          Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 40 }),
+        ]).start();
+        onCycle(gem);
+      }
+    }, 32);
   };
   const handleCheckPressOut = (e: any) => {
     e.stopPropagation?.();
-    if (checkTimer.current) clearTimeout(checkTimer.current);
+    if (checkProgressInterval.current) clearInterval(checkProgressInterval.current);
+    setCheckProgress(0);
     setTimeout(() => { longPressJustFired.current = false; }, 100);
   };
 
@@ -250,9 +259,18 @@ function GemCard({
                     testID={`checkbox-${gem.id}`}
                     onPressIn={handleCheckPressIn}
                     onPressOut={handleCheckPressOut}
-                    style={[styles.triCheckbox, { backgroundColor: checkBg, borderColor: checkBorder }]}
+                    style={[styles.triCheckbox, { backgroundColor: checkBg, borderColor: checkBorder, overflow: 'hidden' }]}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
+                    {checkProgress > 0 && checkSymbol === '' && (
+                      <View style={{
+                        position: 'absolute', top: 0, left: 0, bottom: 0,
+                        width: `${checkProgress * 100}%`,
+                        backgroundColor: '#10B981',
+                        opacity: 0.55,
+                        borderRadius: 6,
+                      }} />
+                    )}
                     <Text style={styles.triCheckSymbol}>{checkSymbol}</Text>
                   </TouchableOpacity>
                 </View>
@@ -900,10 +918,10 @@ export default function HouseDashboard() {
       {/* Quick-Log Modal (pencil pen icon — matches Calendar log entry) */}
       <Modal visible={showQuickLog} transparent animationType="slide">
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' }}>
+          <View style={{ flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'flex-end' }}>
             <ScrollView
               testID="quick-log-modal"
-              style={{ backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20 }}
+              style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20 }}
               contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 32 }}
               keyboardShouldPersistTaps="handled"
             >
@@ -923,10 +941,10 @@ export default function HouseDashboard() {
               <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 }}>Status</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {([
-                  { key: null, label: 'Clear', color: '#888', bg: '#3F3F46' },
+                  { key: null, label: 'Clear', color: '#888', bg: '#888' },
                   { key: 'completed', label: 'Done', color: '#22C55E', bg: '#22C55E' },
                   { key: 'missed', label: 'Missed', color: '#EF4444', bg: '#EF4444' },
-                ] as const).map(({ key, label, color, bg }) => {
+                ] as const).map(({ key, label, color: btnColor, bg }) => {
                   const isSelected = qlStatus === key;
                   return (
                     <TouchableOpacity
@@ -934,10 +952,10 @@ export default function HouseDashboard() {
                       testID={`ql-status-${key === null ? 'clear' : key}`}
                       onPress={() => setQlStatus(key)}
                       style={{ flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: 'center',
-                        borderWidth: isSelected ? 2 : 1, borderColor: isSelected ? bg : color + '60',
+                        borderWidth: isSelected ? 2 : 1, borderColor: isSelected ? bg : btnColor + '60',
                         backgroundColor: isSelected ? bg : 'transparent' }}
                     >
-                      <Text style={{ color: isSelected ? '#fff' : color, fontSize: 12, fontWeight: '800' }}>{label}</Text>
+                      <Text style={{ color: isSelected ? '#fff' : btnColor, fontSize: 12, fontWeight: '800' }}>{label}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -949,9 +967,9 @@ export default function HouseDashboard() {
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>Amount ({getCurrencySymbol()})</Text>
                   <TextInput
                     testID="ql-amount-input"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                    style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
                     placeholder={`Amount ${getCurrencySymbol()} (negative for refunds)`}
-                    placeholderTextColor="#666"
+                    placeholderTextColor={colors.text.tertiary}
                     value={qlAmount}
                     onChangeText={setQlAmount}
                     keyboardType="numbers-and-punctuation"
@@ -959,9 +977,9 @@ export default function HouseDashboard() {
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>Quantity</Text>
                   <TextInput
                     testID="ql-quantity-input"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                    style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
                     placeholder="Quantity"
-                    placeholderTextColor="#666"
+                    placeholderTextColor={colors.text.tertiary}
                     value={qlQuantity}
                     onChangeText={setQlQuantity}
                     keyboardType="decimal-pad"
@@ -975,9 +993,9 @@ export default function HouseDashboard() {
                   <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>Penalty Amount</Text>
                   <TextInput
                     testID="ql-penalty-amount-input"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
+                    style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
                     placeholder="Penalty Amount"
-                    placeholderTextColor="#666"
+                    placeholderTextColor={colors.text.tertiary}
                     value={qlPenaltyAmount}
                     onChangeText={setQlPenaltyAmount}
                     keyboardType="decimal-pad"
@@ -985,9 +1003,9 @@ export default function HouseDashboard() {
                   <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>Penalty Quantity</Text>
                   <TextInput
                     testID="ql-penalty-quantity-input"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
+                    style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
                     placeholder="Penalty Qty"
-                    placeholderTextColor="#666"
+                    placeholderTextColor={colors.text.tertiary}
                     value={qlPenaltyQuantity}
                     onChangeText={setQlPenaltyQuantity}
                     keyboardType="decimal-pad"
@@ -1001,9 +1019,9 @@ export default function HouseDashboard() {
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>Adjustment (±)</Text>
                   <TextInput
                     testID="ql-adjustment-input"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                    style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
                     placeholder="+0.00 or -0.00"
-                    placeholderTextColor="#666"
+                    placeholderTextColor={colors.text.tertiary}
                     value={qlAdjustment}
                     onChangeText={setQlAdjustment}
                     keyboardType="numbers-and-punctuation"
@@ -1013,17 +1031,17 @@ export default function HouseDashboard() {
 
               <TextInput
                 testID="ql-notes-input"
-                style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
                 placeholder="Notes (optional)"
-                placeholderTextColor="#666"
+                placeholderTextColor={colors.text.tertiary}
                 value={qlNotes}
                 onChangeText={setQlNotes}
               />
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TouchableOpacity testID="ql-cancel-btn" onPress={() => setShowQuickLog(false)} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.07)' }}>
+                <TouchableOpacity testID="ql-cancel-btn" onPress={() => setShowQuickLog(false)} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: colors.bg.card }}>
                   <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>Cancel</Text>
                 </TouchableOpacity>
-                <TouchableOpacity testID="ql-save-btn" onPress={handleQuickLogSave} disabled={!qlGemId} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: qlGemId ? THEMES[selectedHouse?.theme_index ?? 0].accent : 'rgba(255,255,255,0.1)' }}>
+                <TouchableOpacity testID="ql-save-btn" onPress={handleQuickLogSave} disabled={!qlGemId} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: qlGemId ? THEMES[selectedHouse?.theme_index ?? 0].accent : colors.bg.card }}>
                   <Text style={{ color: '#000', fontWeight: '700' }}>Save</Text>
                 </TouchableOpacity>
               </View>

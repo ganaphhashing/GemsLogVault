@@ -20,7 +20,7 @@ const SEGMENT_LABELS: { key: Segment; label: string }[] = [
   { key: 'action', label: 'Actions' },
   { key: 'analytics', label: 'Analytics' },
   { key: 'intent', label: 'Intent' },
-  { key: 'calendar', label: 'Calendar' },
+  { key: 'calendar', label: 'Logs & History' },
 ];
 
 export default function GemDetailScreen() {

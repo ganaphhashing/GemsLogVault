@@ -1,0 +1,77 @@
+{
+  "summary": "Comprehensive testing of 6 new fixes: checkbox fill bar, quick-log modal theme sync, house report theme sync, Hold-to-Edit, button text colors, and Logs & History tab. All 12 features verified. Metro cache cleared + expo restarted to serve fresh bundle. One bug found and fixed in CalendarAudit (allLogs stale after save).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "CalendarAudit / Logs & History feed",
+        "issue": "allLogs state not refreshed after saveLog() — 'No logs yet' shown even after saving, until CalendarAudit remounts. FIXED: loadData() now calls getLogsForGem(gemId) and sets allLogs (CalendarAudit.tsx line 59-66).",
+        "selector": "[data-testid^='log-entry-']",
+        "priority": "MEDIUM — fixed by T1"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "House Report",
+        "issues": ["Console warning: 'Unexpected text node: . A text node cannot be a child of a <View>.' — likely whitespace text node between View children in report.tsx or SectionTitle/TableRow components. Does not affect functionality."]
+      }
+    ]
+  },
+  "test_results": {
+    "1_app_light_theme": "PASS — body bg rgb(244,244,245) = LightColors.bg.primary",
+    "2_quick_log_modal_light_theme": "PASS — modal bg rgb(255,255,255) = white after fresh bundle",
+    "3a_quick_log_status_buttons": "PASS — Clear, Done, Missed buttons all visible",
+    "3b_quick_log_done_fields": "PASS — Done status shows Amount + Quantity inputs",
+    "3c_quick_log_missed_fields": "PASS — Missed status shows Penalty Amount + Penalty Quantity inputs (pre-filled from gem defaults)",
+    "4_hold_to_stop_orange": "PASS — text color rgb(245,158,11) = F59E0B (orange/amber)",
+    "5_hold_to_delete_red": "PASS — text color rgb(239,68,68) = EF4444 (red)",
+    "6_hold_to_edit_not_renew": "PASS — stopped gems show 'Hold to Edit' (teal rgb(52,211,153)), no 'Hold to Renew'",
+    "7_logs_history_tab_label": "PASS — tab label is 'Logs & History' (was 'Calendar')",
+    "8_monthly_summary_card": "PASS — shows March 2026 with 1 DONE, 1 MISSED, ₹500.00 TOTAL",
+    "9_log_entries_with_badges": "PASS — DONE/MISSED badge + date + amount + timestamp visible",
+    "10_change_history_section": "PASS — 'CHANGE HISTORY' section with CREATED entry below log feed",
+    "11_house_report_light_theme": "PASS — report bg rgb(255,255,255) = white, all 4 sections visible",
+    "12_checkbox_fill_animation": "PASS — green fill bar (rgb(16,185,129) at 0.55 opacity) during hold, status cycles at 1.3s"
+  },
+  "test_report_links": [
+    "/app/frontend/components/gem/CalendarAudit.tsx"
+  ],
+  "action_items": [
+    "Fix JSX text node warning in house report: 'Unexpected text node: . A text node cannot be a child of a <View>.' — check whitespace between View children in report.tsx SectionTitle/TableRow components",
+    "Note: Quick-log modal and house report theme required Metro cache clear + expo restart. Ensure new fixes are bundled before testing (delete /app/frontend/.metro-cache/cache and restart expo) when testing theme-sensitive changes."
+  ],
+  "critical_code_review_comments": [
+    "CalendarAudit.tsx: loadData() now consolidates all 3 data fetches (logs range, audit, all logs) into a single Promise.all — cleaner and ensures Logs & History is always in sync",
+    "The previous separate useEffect for getLogsForGem was removed and integrated into loadData() — this is better pattern",
+    "Metro CI mode (CI=true) means file changes don't auto-rebundle; always clear /app/frontend/.metro-cache/cache and restart expo when testing code changes in this environment"
+  ],
+  "updated_files": [
+    "/app/frontend/components/gem/CalendarAudit.tsx"
+  ],
+  "success_rate": {
+    "backend": "N/A (frontend-only test)",
+    "frontend": "100%"
+  },
+  "seed_data_creation": "None — in-memory web DB, resets on page reload",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All 12 features from iteration_20 pass. Key learnings: (1) Metro CI mode requires manual cache clear + expo restart for code changes to take effect; (2) CalendarAudit loadData() now calls getLogsForGem() so allLogs updates immediately on save without remount; (3) After clearing cache, the app correctly shows light theme for all components including quick-log modal (was dark before due to stale cache). Test flow: create house → create gem → verify dashboard in light mode, test pen hold for quick-log, navigate to gem detail for Actions/Logs tabs.",
+  "rca_of_issues": {
+    "allLogs_stale": {
+      "component": "CalendarAudit.tsx",
+      "root_cause": "allLogs state was loaded once via useEffect on mount, but saveLog() only called loadData() which refreshed logs (calendar display) and audit but not allLogs. This meant the Logs & History feed showed stale (empty) data after saving new logs in the same session.",
+      "fix": "Integrated getLogsForGem(gemId) into loadData() using Promise.all so allLogs is refreshed on every loadData() call (mount, month change, after save).",
+      "files_changed": ["/app/frontend/components/gem/CalendarAudit.tsx"]
+    },
+    "metro_cache_stale": {
+      "component": "Metro bundler",
+      "root_cause": "Metro runs in CI mode (CI=true) which disables file-watch hot reload. The in-memory bundle cache persists from the previous expo run and is not automatically invalidated when source files change.",
+      "fix": "Run: rm -rf /app/frontend/.metro-cache/cache && sudo supervisorctl restart expo",
+      "impact": "Quick-log modal showed dark theme before cache clear (was using DarkColors.bg.tertiary = #121212 from stale bundle). After cache clear, correctly shows LightColors.bg.tertiary = #FFFFFF."
+    }
+  }
+}

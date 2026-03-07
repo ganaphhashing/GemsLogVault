@@ -3,9 +3,9 @@ import { View, Text, TouchableOpacity, Alert, StyleSheet, ActivityIndicator } fr
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import HoldButton from '../ui/HoldButton';
-import { Colors } from '../../constants/Colors';
+import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem } from '../../services/database';
-import { stopGem, renewGem, deleteGem } from '../../services/database';
+import { stopGem, deleteGem } from '../../services/database';
 import { useApp } from '../../store/AppContext';
 
 interface Props {
@@ -16,6 +16,7 @@ interface Props {
 
 export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
   const router = useRouter();
+  const colors = useThemeColors();
   const { refreshWallet, refreshGems } = useApp();
   const [busy, setBusy] = useState(false);
 
@@ -29,13 +30,9 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
     } finally { setBusy(false); }
   }, [onRefresh, refreshWallet, refreshGems, gem.house_id]);
 
-  const handleCommit = () => {};
-  const handleCancelDraft = () => {};
   const handleStop = () => run(() => stopGem(gem.id));
-  const handleRenew = () => run(async () => {
-    const result = await renewGem(gem.id);
-    if (!result.success) Alert.alert('Not Enough Bars', result.error);
-  });
+  // Hold to Edit: navigate to edit screen (no auto-renew)
+  const handleGoEdit = () => router.push(`/gem/new?gemId=${gem.id}&houseId=${gem.house_id}`);
   const handleDelete = () =>
     Alert.alert('Delete Gem', 'This action is irreversible. All logs will be lost.', [
       { text: 'Cancel', style: 'cancel' },
@@ -52,6 +49,9 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
 
   if (busy) return <ActivityIndicator color={themeAccent} style={{ padding: 20 }} />;
 
+  const warnColor = colors.status.warning;
+  const errColor = colors.status.error;
+
   return (
     <View style={styles.container} testID="gem-action-header">
       {gem.status === 'active' && (
@@ -63,15 +63,15 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
           >
             <Text style={[styles.ghostBtnText, { color: themeAccent }]}>Edit</Text>
           </TouchableOpacity>
-          <HoldButton testID="stop-gem-btn" label="Hold to Stop" color={Colors.status.warning} onHoldComplete={handleStop} />
-          <HoldButton testID="delete-gem-btn" label="Hold to Delete" color={Colors.status.error} onHoldComplete={handleDelete} />
+          <HoldButton testID="stop-gem-btn" label="Hold to Stop" color={warnColor} onHoldComplete={handleStop} />
+          <HoldButton testID="delete-gem-btn" label="Hold to Delete" color={errColor} onHoldComplete={handleDelete} />
         </View>
       )}
 
       {gem.status === 'stopped' && (
         <View style={styles.row}>
-          <HoldButton testID="renew-gem-btn" label="Hold to Renew" color={themeAccent} onHoldComplete={handleRenew} />
-          <HoldButton testID="delete-gem-btn" label="Hold to Delete" color={Colors.status.error} onHoldComplete={handleDelete} />
+          <HoldButton testID="renew-gem-btn" label="Hold to Edit" color={themeAccent} onHoldComplete={handleGoEdit} />
+          <HoldButton testID="delete-gem-btn" label="Hold to Delete" color={errColor} onHoldComplete={handleDelete} />
         </View>
       )}
     </View>
