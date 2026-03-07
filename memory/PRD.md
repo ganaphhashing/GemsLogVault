@@ -472,7 +472,17 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 - If PenaltyAmount > 0 and PenaltyQuantity = 0, penalty = PenaltyAmount.
 - Only results in 0.00 if both inputs are zero.
 
-### Phase 10.10 — UI Theme, Animation & History Fixes (Completed — Feb 2026)
+### Phase 10.11 — Label Fixes, Splash, Settings & Wallet (Completed — Feb 2026)
+
+1. **One-time gem labels**: `'Done:'` / `'Missed:'` (with colon) now consistent with `'Due:'` format.
+2. **CalendarAudit penalty pre-fill**: `openDay()` truthy-check now correctly pre-fills from gem defaults when existing log has penalty=0/null. Quick-log modal capped at 88% screen height (partial bottom sheet).
+3. **Wallet Economy table**: Removed Draft Start/Cancel/Commit rows. Now shows: Gem Create, Edit Gem, Max Capacity.
+4. **Settings — Community section**: Added "Rate/Give Feedback in Store" (opens App Store/Play Store via Linking) and "Share App" (native Share API) buttons.
+5. **Welcome Splash Screen** (`WelcomeSplash.tsx` + `_layout.tsx`): On every cold start, a 2.4s dark animated splash shows — gold diamond logo, GemsLogVault name (gold), privacy tagline (gold), 5 colored flying-in keywords: Organise/Schedule/Log/Track/Analyse. Proper hook declarations (individual refs, no hooks-in-loops). Fades out with `useNativeDriver: false` for web compatibility.
+
+---
+
+
 
 1. **Checkbox Fill Bar**: Tri-state checkbox on gem card uses interval-based progress. Green fill sweeps inside checkbox box during 1s hold.
 2. **Modal/Screen Theme Sync**: Quick-log modal and House Report both now call `useThemeColors()` — all hardcoded dark colors removed. SectionTitle/TableRow in report use hook internally.
