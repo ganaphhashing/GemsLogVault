@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Share, TextInput, Modal, useWindowDimensions, Alert } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, GemLog } from '../../services/database';
@@ -20,6 +21,7 @@ type RangeType = 'weekly' | 'monthly' | 'custom';
 
 export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequency, legacyBalance, accent }: Props) {
   const colors = useThemeColors();
+  const { t } = useTranslation();
   const { width: screenW } = useWindowDimensions();
   const chartWidth = screenW - 72; // account for padding
 
@@ -170,7 +172,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
     <View style={styles.container} testID="financial-analytics">
       {/* 7-Day Sparkline */}
       <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>Last 7 Days</Text>
+        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.last7')}</Text>
         <SparklineChart data={sparkData} accent={accent} width={chartWidth} />
         <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
           Total: ₹{sparkData.reduce((s, d) => s + d.amount, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -179,7 +181,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 
       {/* 30-Day Trend Line */}
       <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>30-Day Trend</Text>
+        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.trend30')}</Text>
         <TrendLineChart data={trendData} accent={accent} width={chartWidth} />
         <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
           {trendData.filter(v => v > 0).length} active days · Peak ₹{Math.max(...trendData, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -188,13 +190,13 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 
       {/* Monthly Comparison Widget */}
       <View style={[styles.comparisonCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>This Month vs Last Month</Text>
+        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.month_vs')}</Text>
         <View style={styles.comparisonRow}>
           <View style={styles.comparisonStat}>
             <Text style={[styles.comparisonValue, { color: accent }]}>
               ₹{thisMonthTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
             </Text>
-            <Text style={[styles.comparisonLabel, { color: colors.text.primary, fontWeight: '600' }]}>This Month</Text>
+            <Text style={[styles.comparisonLabel, { color: colors.text.primary, fontWeight: '600' }]}>{t('fa.this_month')}</Text>
           </View>
           <View style={styles.comparisonMiddle}>
             {lastMonthTotal === 0 ? (
@@ -221,7 +223,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
             <Text style={[styles.comparisonValue, { color: colors.text.primary }]}>
               ₹{lastMonthTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
             </Text>
-            <Text style={[styles.comparisonLabel, { color: colors.text.primary, fontWeight: '600' }]}>Last Month</Text>
+            <Text style={[styles.comparisonLabel, { color: colors.text.primary, fontWeight: '600' }]}>{t('fa.last_month')}</Text>
           </View>
         </View>
       </View>
@@ -229,14 +231,14 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
       {/* Year-over-Year Comparison */}
       <View style={[styles.comparisonCard, { backgroundColor: colors.bg.card, borderWidth: 1, borderColor: accent + '40' }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>Year-over-Year</Text>
+          <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.yoy')}</Text>
           <TouchableOpacity
             testID="yoy-toggle-btn"
             style={[styles.yoyToggle, { backgroundColor: yoyToggle ? accent : 'rgba(255,255,255,0.1)' }]}
             onPress={() => setYoyToggle(v => !v)}
           >
             <Text style={[styles.yoyToggleText, { color: yoyToggle ? '#fff' : accent }]}>
-              {yoyToggle ? `${new Date().getFullYear() - 1}` : `${new Date().getFullYear()}`} View
+              {t('fa.yoy_view', { year: yoyToggle ? `${new Date().getFullYear() - 1}` : `${new Date().getFullYear()}` })}
             </Text>
           </TouchableOpacity>
         </View>
@@ -248,19 +250,19 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
           const hasLastYearData = yoyLast.total > 0 || yoyLast.completed > 0 || yoyLast.missed > 0;
           return [
             {
-              label: 'Total Spent',
+              label: t('fa.total_spent'),
               thisVal: `₹${yoyThis.total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
               lastVal: hasLastYearData ? `₹${yoyLast.total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : 'N/A',
               diff: hasLastYearData && yoyLast.total > 0 ? ((yoyThis.total - yoyLast.total) / yoyLast.total * 100) : null,
             },
             {
-              label: 'Completed',
+              label: t('fa.completed'),
               thisVal: `${yoyThis.completed}`,
               lastVal: hasLastYearData ? `${yoyLast.completed}` : 'N/A',
               diff: hasLastYearData && yoyLast.completed > 0 ? ((yoyThis.completed - yoyLast.completed) / yoyLast.completed * 100) : null,
             },
             {
-              label: 'Missed',
+              label: t('fa.missed'),
               thisVal: `${yoyThis.missed}`,
               lastVal: hasLastYearData ? `${yoyLast.missed}` : 'N/A',
               diff: null,
@@ -290,7 +292,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
             onPress={() => { setRange(r); if (r === 'custom') setShowCustom(true); }}
           >
             <Text style={[styles.tabText, { color: range === r ? '#000' : colors.text.primary, fontWeight: range === r ? '700' : '600' }]}>
-              {r.charAt(0).toUpperCase() + r.slice(1)}
+              {t(`fa.${r}`)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -300,21 +302,21 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
       <View style={styles.statsRow}>
         <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
           <Text style={[styles.statValue, { color: colors.text.primary }]}>₹{total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
-          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>Total</Text>
+          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>{t('fa.total')}</Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
           <Text style={[styles.statValue, { color: colors.text.primary }]}>{logCount}</Text>
-          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>Entries</Text>
+          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>{t('fa.entries')}</Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
           <Text style={[styles.statValue, { color: colors.text.primary }]}>₹{avg.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
-          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>Avg/Entry</Text>
+          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>{t('fa.avg_entry')}</Text>
         </View>
       </View>
 
       {legacyBalance > 0 && (
         <View style={[styles.legacyRow, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.legacyLabel, { color: colors.text.primary, fontWeight: '600' }]}>Legacy Balance</Text>
+          <Text style={[styles.legacyLabel, { color: colors.text.primary, fontWeight: '600' }]}>{t('fa.legacy')}</Text>
           <Text style={[styles.legacyValue, { color: accent }]}>
             ₹{legacyBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
           </Text>
@@ -323,21 +325,21 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 
       <View style={styles.buttonRow}>
         <TouchableOpacity testID="share-analytics-btn" style={[styles.shareBtn, { borderColor: accent }]} onPress={handleShare}>
-          <Text style={[styles.shareBtnText, { color: accent }]}>Share Text</Text>
+          <Text style={[styles.shareBtnText, { color: accent }]}>{t('fa.share')}</Text>
         </TouchableOpacity>
         <TouchableOpacity testID="export-analytics-pdf-btn" style={[styles.exportBtn, { backgroundColor: accent }]} onPress={handleExportPDF}>
-          <Text style={styles.exportBtnText}>Export PDF</Text>
+          <Text style={styles.exportBtnText}>{t('fa.export_pdf')}</Text>
         </TouchableOpacity>
       </View>
 
       <Modal visible={showCustom} transparent animationType="slide">
         <View style={styles.modalBg}>
           <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
-            <Text style={[styles.modalTitle, { color: colors.text.primary }]}>Custom Range</Text>
+            <Text style={[styles.modalTitle, { color: colors.text.primary }]}>{t('fa.custom_range')}</Text>
             <TextInput
               testID="custom-start-input"
               style={[styles.modalInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="Start Date (YYYY-MM-DD)"
+              placeholder={t('fa.start_ph')}
               placeholderTextColor={colors.text.tertiary}
               value={customStart}
               onChangeText={setCustomStart}
@@ -345,7 +347,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
             <TextInput
               testID="custom-end-input"
               style={[styles.modalInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="End Date (YYYY-MM-DD)"
+              placeholder={t('fa.end_ph')}
               placeholderTextColor={colors.text.tertiary}
               value={customEnd}
               onChangeText={setCustomEnd}
@@ -355,7 +357,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
               style={[styles.applyBtn, { backgroundColor: accent }]}
               onPress={() => setShowCustom(false)}
             >
-              <Text style={styles.applyBtnText}>Apply</Text>
+              <Text style={styles.applyBtnText}>{t('fa.apply')}</Text>
             </TouchableOpacity>
           </View>
         </View>

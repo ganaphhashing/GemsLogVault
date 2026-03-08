@@ -3,6 +3,7 @@ import {
   View, Text, TouchableOpacity, Modal, TextInput, KeyboardAvoidingView,
   Platform, ScrollView, StyleSheet, Alert, ActivityIndicator
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isBefore, isAfter } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
@@ -36,6 +37,7 @@ export default function CalendarAudit({
   defaultQuantity = 1, defaultPenaltyAmount = 0, defaultPenaltyQuantity = 0, unitLabel = '',
 }: Props) {
   const colors = useThemeColors();
+  const { t } = useTranslation();
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today);
   const [logs, setLogs] = useState<GemLog[]>([]);
@@ -186,13 +188,13 @@ export default function CalendarAudit({
 
   const handleBulkFill = async () => {
     if (!bulkStartDate || !bulkEndDate) {
-      Alert.alert('Required', 'Please enter both start and end dates.');
+      Alert.alert(t('ca.required'), t('ca.required_dates'));
       return;
     }
     const start = new Date(bulkStartDate);
     const end = new Date(bulkEndDate);
     if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) {
-      Alert.alert('Invalid Range', 'Please enter a valid date range (YYYY-MM-DD).');
+      Alert.alert(t('ca.invalid_range_title'), t('ca.invalid_range'));
       return;
     }
     setBulkFilling(true);
@@ -221,7 +223,7 @@ export default function CalendarAudit({
       }
       setShowBulkFill(false);
       await loadData();
-      Alert.alert('Done', `Filled ${filled} unlogged day${filled !== 1 ? 's' : ''}.`);
+      Alert.alert(t('ca.done_label'), t('ca.filled_msg', { count: filled }));
     } finally {
       setBulkFilling(false);
     }
@@ -282,7 +284,7 @@ export default function CalendarAudit({
             style={[styles.bulkBtn, { backgroundColor: accent, borderColor: accent }]}
             onPress={handleExportCalendar}
           >
-            <Text style={[styles.bulkBtnText, { color: '#000' }]}>Export</Text>
+            <Text style={[styles.bulkBtnText, { color: '#000' }]}>{t('ca.export_btn')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             testID="bulk-fill-btn"
@@ -294,7 +296,7 @@ export default function CalendarAudit({
               setShowBulkFill(true);
             }}
           >
-            <Text style={[styles.bulkBtnText, { color: accent }]}>Bulk</Text>
+            <Text style={[styles.bulkBtnText, { color: accent }]}>{t('ca.bulk')}</Text>
           </TouchableOpacity>
           <TouchableOpacity 
             testID="next-month-btn" 
@@ -354,9 +356,9 @@ export default function CalendarAudit({
       {/* Legend */}
       <View style={styles.legendRow}>
         <View style={[styles.legendDot, { backgroundColor: '#22C55E' }]} />
-        <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>Done</Text>
+        <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>{t('ca.done')}</Text>
         <View style={[styles.legendDot, { backgroundColor: '#EF4444', marginLeft: 12 }]} />
-        <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>Missed</Text>
+        <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>{t('ca.missed')}</Text>
       </View>
 
       {/* ── Logs & History Feed ─────────────────────────────────────── */}
@@ -376,9 +378,9 @@ export default function CalendarAudit({
 
         return (
           <>
-            <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '800' }]}>Logs & History</Text>
+            <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '800' }]}>{t('ca.logs_history')}</Text>
             {monthKeys.length === 0 && (
-              <Text style={[styles.emptyText, { color: colors.text.secondary }]}>No logs yet. Mark days on the calendar above.</Text>
+              <Text style={[styles.emptyText, { color: colors.text.secondary }]}>{t('ca.no_logs')}</Text>
             )}
             {monthKeys.map(monthKey => {
               const monthLogs = monthGroups[monthKey];
@@ -396,15 +398,15 @@ export default function CalendarAudit({
                     <View style={styles.monthCardStats}>
                       <View style={styles.monthStat}>
                         <Text style={[styles.monthStatVal, { color: '#22C55E' }]}>{doneCount}</Text>
-                        <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>Done</Text>
+                        <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_done')}</Text>
                       </View>
                       <View style={styles.monthStat}>
                         <Text style={[styles.monthStatVal, { color: '#EF4444' }]}>{missedCount}</Text>
-                        <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>Missed</Text>
+                        <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_missed')}</Text>
                       </View>
                       <View style={styles.monthStat}>
                         <Text style={[styles.monthStatVal, { color: colors.text.primary }]}>{currencySymbol}{Math.abs(totalAmt) >= 1000 ? `${(totalAmt / 1000).toFixed(1)}k` : totalAmt.toFixed(2)}</Text>
-                        <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>Total</Text>
+                        <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_total')}</Text>
                       </View>
                     </View>
                   </View>
@@ -415,7 +417,7 @@ export default function CalendarAudit({
                     const isDone = log.log_status === 'completed';
                     const isMissed = log.log_status === 'missed';
                     const statusColor = isSystem ? '#60A5FA' : isDone ? '#22C55E' : isMissed ? '#EF4444' : '#888';
-                    const statusLabel = isSystem ? 'EVENT' : isDone ? 'DONE' : isMissed ? 'MISSED' : 'CLEARED';
+                    const statusLabel = isSystem ? t('ca.status_event') : isDone ? t('ca.status_done') : isMissed ? t('ca.status_missed') : t('ca.status_cleared');
                     const [logYr, logMo, logDy] = log.log_date.split('-');
                     const logDateStr = new Date(Number(logYr), Number(logMo) - 1, Number(logDy)).toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -477,9 +479,9 @@ export default function CalendarAudit({
             })}
 
             {/* Change History (audit) */}
-            <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '700', marginTop: 20 }]}>Change History</Text>
+            <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '700', marginTop: 20 }]}>{t('ca.change_history')}</Text>
             {audit.length === 0 ? (
-              <Text style={[styles.emptyText, { color: colors.text.secondary }]}>No history yet.</Text>
+              <Text style={[styles.emptyText, { color: colors.text.secondary }]}>{t('ca.no_history')}</Text>
             ) : (
               audit.slice(0, 20).map(entry => (
                 <View key={entry.id} style={[styles.auditRow, { borderBottomColor: colors.border.subtle }]} testID={`audit-${entry.id}`}>
@@ -503,17 +505,17 @@ export default function CalendarAudit({
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={styles.modalBg}>
             <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
-              <Text style={[styles.modalTitle, { color: colors.text.primary }]}>Bulk Fill</Text>
-              <Text style={[styles.bulkDesc, { color: colors.text.secondary }]}>Fill all unlogged days in range with the specified amount.</Text>
-              <TextInput testID="bulk-start-input" style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]} placeholder="Start Date (YYYY-MM-DD)" placeholderTextColor={colors.text.tertiary} value={bulkStartDate} onChangeText={setBulkStartDate} />
-              <TextInput testID="bulk-end-input" style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]} placeholder="End Date (YYYY-MM-DD)" placeholderTextColor={colors.text.tertiary} value={bulkEndDate} onChangeText={setBulkEndDate} />
-              <TextInput testID="bulk-amount-input" style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]} placeholder="Amount per day" placeholderTextColor={colors.text.tertiary} value={bulkAmount} onChangeText={setBulkAmount} keyboardType="numeric" />
+              <Text style={[styles.modalTitle, { color: colors.text.primary }]}>{t('ca.bulk_title')}</Text>
+              <Text style={[styles.bulkDesc, { color: colors.text.secondary }]}>{t('ca.bulk_desc')}</Text>
+              <TextInput testID="bulk-start-input" style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]} placeholder={t('ca.bulk_start_ph')} placeholderTextColor={colors.text.tertiary} value={bulkStartDate} onChangeText={setBulkStartDate} />
+              <TextInput testID="bulk-end-input" style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]} placeholder={t('ca.bulk_end_ph')} placeholderTextColor={colors.text.tertiary} value={bulkEndDate} onChangeText={setBulkEndDate} />
+              <TextInput testID="bulk-amount-input" style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]} placeholder={t('ca.bulk_amount_ph')} placeholderTextColor={colors.text.tertiary} value={bulkAmount} onChangeText={setBulkAmount} keyboardType="numeric" />
               <View style={styles.modalBtns}>
                 <TouchableOpacity testID="cancel-bulk-btn" style={[styles.cancelBtn, { backgroundColor: colors.bg.card }]} onPress={() => setShowBulkFill(false)}>
-                  <Text style={[styles.cancelBtnText, { color: colors.text.secondary }]}>Cancel</Text>
+                  <Text style={[styles.cancelBtnText, { color: colors.text.secondary }]}>{t('ca.cancel')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity testID="confirm-bulk-btn" style={[styles.saveBtn, { backgroundColor: accent }]} onPress={handleBulkFill} disabled={bulkFilling}>
-                  {bulkFilling ? <ActivityIndicator color="#000" /> : <Text style={styles.saveBtnText}>Fill</Text>}
+                  {bulkFilling ? <ActivityIndicator color="#000" /> : <Text style={styles.saveBtnText}>{t('ca.fill')}</Text>}
                 </TouchableOpacity>
               </View>
             </View>
@@ -529,24 +531,24 @@ export default function CalendarAudit({
               <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
               {/* Match quick-log header: "Log Entry — [date]" + gem name */}
               <Text style={[styles.modalTitle, { color: colors.text.primary }]}>
-                Log Entry — {selectedDate ? (() => {
+                {t('ca.log_title')} — {selectedDate ? (() => {
                   const [y, m, d] = selectedDate.split('-');
                   return new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' });
                 })() : ''}
               </Text>
               {gemName ? (
                 <Text style={[styles.gemNameLine, { color: colors.text.secondary }]}>
-                  Gem: <Text style={{ color: accent, fontWeight: '700' }}>{gemName}</Text>
+                  {t('ca.gem_prefix')}: <Text style={{ color: accent, fontWeight: '700' }}>{gemName}</Text>
                 </Text>
               ) : null}
 
               {/* Tri-State Status Selector — high contrast fill */}
-              <Text style={[styles.statusLabel, { color: colors.text.secondary }]}>Status</Text>
+              <Text style={[styles.statusLabel, { color: colors.text.secondary }]}>{t('ca.status_label')}</Text>
               <View style={styles.statusRow} testID="log-status-row">
                 {([
-                  { key: null,        label: 'Clear',  color: '#888',    bg: '#3F3F46' },
-                  { key: 'completed', label: 'Done',   color: '#22C55E', bg: '#22C55E' },
-                  { key: 'missed',    label: 'Missed', color: '#EF4444', bg: '#EF4444' },
+                  { key: null,        label: t('ca.clear'),  color: '#888',    bg: '#3F3F46' },
+                  { key: 'completed', label: t('ca.done'),   color: '#22C55E', bg: '#22C55E' },
+                  { key: 'missed',    label: t('ca.missed'), color: '#EF4444', bg: '#EF4444' },
                 ] as const).map(({ key, label, color, bg }) => {
                   const isSelected = modalStatus === key;
                   return (
@@ -569,21 +571,21 @@ export default function CalendarAudit({
               {/* Dynamic fields based on status */}
               {modalStatus === 'completed' && (
                 <>
-                  <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>Amount</Text>
+                  <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.amount')}</Text>
                   <TextInput
                     testID="log-amount-input"
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-                    placeholder="Amount (negative for refunds)"
+                    placeholder={t('ca.amount')}
                     placeholderTextColor={colors.text.tertiary}
                     value={modalAmount}
                     onChangeText={handleModalAmountChange}
                     keyboardType="numbers-and-punctuation"
                   />
-                  <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>Quantity {unitLabel ? `(${unitLabel})` : ''}</Text>
+                  <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.quantity')} {unitLabel ? `(${unitLabel})` : ''}</Text>
                   <TextInput
                     testID="log-quantity-input"
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-                    placeholder="Quantity"
+                    placeholder={t('ca.quantity')}
                     placeholderTextColor={colors.text.tertiary}
                     value={modalQuantity}
                     onChangeText={handleModalQuantityChange}
@@ -593,7 +595,7 @@ export default function CalendarAudit({
               )}
               {modalStatus === 'missed' && (
                 <>
-                  <Text style={[styles.inputLabel, { color: '#EF4444' }]}>Penalty Amount (negative cost)</Text>
+                  <Text style={[styles.inputLabel, { color: '#EF4444' }]}>{t('ca.penalty_amt')}</Text>
                   <TextInput
                     testID="log-penalty-amount-input"
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: '#EF4444' }]}
@@ -603,7 +605,7 @@ export default function CalendarAudit({
                     onChangeText={handleModalPenaltyAmountChange}
                     keyboardType="numbers-and-punctuation"
                   />
-                  <Text style={[styles.inputLabel, { color: '#EF4444' }]}>Penalty Quantity {unitLabel ? `(${unitLabel})` : ''}</Text>
+                  <Text style={[styles.inputLabel, { color: '#EF4444' }]}>{t('ca.penalty_qty')} {unitLabel ? `(${unitLabel})` : ''}</Text>
                   <TextInput
                     testID="log-penalty-quantity-input"
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: colors.text.primary }]}
@@ -618,7 +620,7 @@ export default function CalendarAudit({
               {/* Adjustment — always shown when a status is selected */}
               {modalStatus !== null && (
                 <>
-                  <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>Adjustment (±)</Text>
+                  <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.adjustment')}</Text>
                   <TextInput
                     testID="log-adjustment-input"
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
@@ -639,7 +641,7 @@ export default function CalendarAudit({
                 const total = roundCurrency(multiplyAndRound(a, q) + adj);
                 return (
                   <View style={{ backgroundColor: '#22C55E12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#22C55E30' }}>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>CALCULATION PREVIEW</Text>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.calc_preview')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
                         {currencySymbol}{a.toFixed(2)} × {q} {adj !== 0 ? `${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)}` : ''}
@@ -658,7 +660,7 @@ export default function CalendarAudit({
                 const absPA = Math.abs(pA);
                 return (
                   <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>PENALTY PREVIEW</Text>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.penalty_preview')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
                         -{currencySymbol}{absPA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)}` : ''}
@@ -672,17 +674,17 @@ export default function CalendarAudit({
               <TextInput
                 testID="log-notes-input"
                 style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-                placeholder="Notes (optional)"
+                placeholder={t('ca.notes')}
                 placeholderTextColor={colors.text.tertiary}
                 value={modalNotes}
                 onChangeText={setModalNotes}
               />
               <View style={styles.modalBtns}>
                 <TouchableOpacity testID="cancel-log-btn" style={[styles.cancelBtn, { backgroundColor: colors.bg.card }]} onPress={() => setModalVisible(false)}>
-                  <Text style={[styles.cancelBtnText, { color: colors.text.secondary }]}>Cancel</Text>
+                  <Text style={[styles.cancelBtnText, { color: colors.text.secondary }]}>{t('ca.cancel')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity testID="save-log-btn" style={[styles.saveBtn, { backgroundColor: accent }]} onPress={saveLog}>
-                  <Text style={styles.saveBtnText}>Save</Text>
+                  <Text style={styles.saveBtnText}>{t('ca.save')}</Text>
                 </TouchableOpacity>
               </View>
               </ScrollView>

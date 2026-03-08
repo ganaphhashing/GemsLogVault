@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from 'react-i18next';
 import { createActiveGem, editGem } from '../../services/database';
 import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
@@ -26,6 +27,7 @@ function formatAmount(amt: number): string {
 
 export default function ReviewScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { pendingGemData, setPendingGemData, refreshWallet, refreshGems, wallet } = useApp();
   const colors = useThemeColors();
   const [busy, setBusy] = useState(false);
@@ -33,9 +35,9 @@ export default function ReviewScreen() {
   if (!pendingGemData) {
     return (
       <View style={[styles.container, { backgroundColor: colors.bg.base, justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: colors.text.tertiary }}>No pending gem data. Please go back.</Text>
+        <Text style={{ color: colors.text.tertiary }}>{t('gr.no_data')}</Text>
         <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 16 }}>
-          <Text style={{ color: colors.accent }}>← Go Back</Text>
+          <Text style={{ color: colors.accent }}>{t('gr.go_back')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -49,9 +51,9 @@ export default function ReviewScreen() {
     isTrendOn = 1,
   } = pendingGemData;
 
-  const freqLabel = isFrequencyOn ? freqDescription(frequencyType, customIntervalDays) : 'Frequency Off';
+  const freqLabel = isFrequencyOn ? freqDescription(frequencyType, customIntervalDays) : t('gr.freq_off');
   const soundName = ALARM_SOUNDS.find(s => s.id === alarmSoundIndex)?.name ?? `Sound ${alarmSoundIndex}`;
-  const alarmLabel = isAlarmOn ? soundName : 'Alarm Off';
+  const alarmLabel = isAlarmOn ? soundName : t('gr.alarm_off');
 
   const handleConfirm = async () => {
     if (busy) return;
@@ -128,9 +130,9 @@ export default function ReviewScreen() {
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: colors.border.base }]}>
         <TouchableOpacity onPress={() => router.back()} testID="review-back-btn" style={styles.backBtn}>
-          <Text style={[styles.backText, { color: colors.accent }]}>← Back to Edit</Text>
+          <Text style={[styles.backText, { color: colors.accent }]}>{t('gr.back_edit')}</Text>
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text.primary }]}>Review Gem</Text>
+        <Text style={[styles.headerTitle, { color: colors.text.primary }]}>{t('gr.title')}</Text>
         <View style={{ width: 100 }} />
       </View>
 
@@ -144,7 +146,7 @@ export default function ReviewScreen() {
           </View>
           <View style={[styles.actionBadge, { backgroundColor: isEdit ? '#2196F320' : '#4CAF5020', borderColor: isEdit ? '#2196F350' : '#4CAF5050' }]}>
             <Text style={[styles.actionBadgeText, { color: isEdit ? '#2196F3' : '#4CAF50' }]}>
-              {isEdit ? 'EDITING — 1 BAR' : 'NEW GEM — 1 BAR'}
+              {isEdit ? t('gr.editing_badge') : t('gr.new_badge')}
             </Text>
           </View>
         </View>
@@ -157,22 +159,22 @@ export default function ReviewScreen() {
 
         {/* Details Grid */}
         <View style={[styles.detailCard, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
-          <ReviewRow label="Amount" value={formatAmount(amount)} colors={colors} />
-          {quantity > 0 && <ReviewRow label="Quantity" value={`${quantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />}
+          <ReviewRow label={t('gr.amount')} value={formatAmount(amount)} colors={colors} />
+          {quantity > 0 && <ReviewRow label={t('gr.quantity')} value={`${quantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />}
           {(penaltyAmount > 0 || penaltyQuantity > 0) && (
-            <ReviewRow label="Missed Penalty" value={`${formatAmount(penaltyAmount)} × ${penaltyQuantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />
+            <ReviewRow label={t('gr.missed_penalty')} value={`${formatAmount(penaltyAmount)} × ${penaltyQuantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />
           )}
-          <ReviewRow label="Start Date" value={formatDate(startDate)} colors={colors} />
-          <ReviewRow label="Start Time" value={startTime} colors={colors} />
-          <ReviewRow label="Frequency" value={freqLabel} colors={colors} highlight={isFrequencyOn} />
-          <ReviewRow label="Alarm" value={alarmLabel} colors={colors} highlight={isAlarmOn} />
-          <ReviewRow label="Trend Line" value={isTrendOn ? 'On' : 'Off'} colors={colors} highlight={isTrendOn === 1} last />
+          <ReviewRow label={t('gr.start_date')} value={formatDate(startDate)} colors={colors} />
+          <ReviewRow label={t('gr.start_time')} value={startTime} colors={colors} />
+          <ReviewRow label={t('gr.frequency')} value={freqLabel} colors={colors} highlight={isFrequencyOn} />
+          <ReviewRow label={t('gr.alarm')} value={alarmLabel} colors={colors} highlight={isAlarmOn} />
+          <ReviewRow label={t('gr.trend_line')} value={isTrendOn ? t('gn.on') : t('gn.off')} colors={colors} highlight={isTrendOn === 1} last />
         </View>
 
         {/* Notes */}
         {notes ? (
           <View style={[styles.notesCard, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
-            <Text style={[styles.notesLabel, { color: colors.text.tertiary }]}>Notes</Text>
+            <Text style={[styles.notesLabel, { color: colors.text.tertiary }]}>{t('gr.notes')}</Text>
             <Text style={[styles.notesText, { color: colors.text.secondary }]}>{notes}</Text>
           </View>
         ) : null}
@@ -180,8 +182,7 @@ export default function ReviewScreen() {
         {/* Cost warning */}
         <View style={[styles.costBox, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '40' }]}>
           <Text style={[styles.costBoxText, { color: colors.text.secondary }]}>
-            This action will deduct <Text style={{ color: colors.accent, fontWeight: '800' }}>1 Bar</Text> from your wallet.
-            Current balance: <Text style={{ color: colors.accent, fontWeight: '700' }}>{wallet.balance} Bars</Text>
+            {t('gr.bar_cost_text')} <Text style={{ color: colors.accent, fontWeight: '800' }}>1 {t('gr.bar_label')}</Text> {t('gr.balance_text')} <Text style={{ color: colors.accent, fontWeight: '700' }}>{wallet.balance} {t('gr.bars_label')}</Text>
           </Text>
         </View>
 
@@ -193,7 +194,7 @@ export default function ReviewScreen() {
           disabled={busy}
         >
           <Text style={styles.confirmBtnText}>
-            {busy ? 'Processing...' : isEdit ? `Confirm & Save Gem (1 Bar)` : `Confirm & Create Gem (1 Bar)`}
+            {busy ? t('gr.processing') : isEdit ? t('gr.confirm_save') : t('gr.confirm_create')}
           </Text>
         </TouchableOpacity>
 

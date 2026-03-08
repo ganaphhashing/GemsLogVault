@@ -765,7 +765,7 @@ export default function HouseDashboard() {
             onPress={() => setShowAddHouse(true)}
           >
             <Text style={dynamicStyles.addHouseText}>+</Text>
-            <Text style={dynamicStyles.addHouseLabel}>New</Text>
+            <Text style={dynamicStyles.addHouseLabel}>{t('dp.new_tab')}</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -796,7 +796,7 @@ export default function HouseDashboard() {
               style={[dynamicStyles.houseBarBtn, gemEditMode && { backgroundColor: THEMES[selectedHouse.theme_index ?? 0].accent + '30' }]}
             >
               <Text style={[dynamicStyles.houseBarBtnText, gemEditMode && { color: THEMES[selectedHouse.theme_index ?? 0].accent }]}>
-                {gemEditMode ? 'Done' : 'Edit'}
+                {gemEditMode ? t('dp.done') : t('dp.edit')}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -804,10 +804,10 @@ export default function HouseDashboard() {
               onPress={() => router.push(`/house/${selectedHouseId}/report`)}
               style={dynamicStyles.houseBarBtn}
             >
-              <Text style={dynamicStyles.houseBarBtnText}>Report</Text>
+              <Text style={dynamicStyles.houseBarBtnText}>{t('dp.report')}</Text>
             </TouchableOpacity>
             <TouchableOpacity testID="delete-house-btn" onPress={handleDeleteHouse} style={dynamicStyles.houseBarBtnDanger}>
-              <Text style={dynamicStyles.houseBarBtnDangerText}>Delete</Text>
+              <Text style={dynamicStyles.houseBarBtnDangerText}>{t('dp.delete')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -819,7 +819,7 @@ export default function HouseDashboard() {
           <TextInput
             testID="gem-search-input"
             style={dynamicStyles.searchInput}
-            placeholder="Search gems..."
+            placeholder={t('dp.search')}
             placeholderTextColor={colors.text.tertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -835,10 +835,10 @@ export default function HouseDashboard() {
       {!selectedHouseId ? (
         <View style={dynamicStyles.emptyState}>
           <EmptyHouseIcon size={100} color={colors.text.muted} />
-          <Text style={dynamicStyles.emptyTitle}>Your vault is empty</Text>
-          <Text style={dynamicStyles.emptyText}>Secure your first House to begin logging.</Text>
+          <Text style={dynamicStyles.emptyTitle}>{t('dp.vault_empty')}</Text>
+          <Text style={dynamicStyles.emptyText}>{t('dp.vault_hint')}</Text>
           <TouchableOpacity testID="add-first-house-btn" style={dynamicStyles.emptyBtn} onPress={() => setShowAddHouse(true)}>
-            <Text style={dynamicStyles.emptyBtnText}>Create House</Text>
+            <Text style={dynamicStyles.emptyBtnText}>{t('dp.create_house')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -894,7 +894,7 @@ export default function HouseDashboard() {
       <Modal visible={showSortModal} transparent animationType="slide">
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
           <View testID="sort-modal" style={{ backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 6 }}>
-            <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>Sort Gems</Text>
+            <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>{t('dp.sort')}</Text>
             {SORT_OPTIONS.map(opt => (
               <TouchableOpacity
                 key={opt.key}
@@ -911,7 +911,7 @@ export default function HouseDashboard() {
               </TouchableOpacity>
             ))}
             <TouchableOpacity testID="close-sort-modal" onPress={() => setShowSortModal(false)} style={{ marginTop: 8, paddingVertical: 13, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center' }}>
-              <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>Cancel</Text>
+              <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>{t('dp.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -928,24 +928,24 @@ export default function HouseDashboard() {
               keyboardShouldPersistTaps="handled"
             >
               <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700' }}>
-                Log Entry — {qlDate ? formatDateWith12h(qlDate) : format(new Date(), 'MMM d, yyyy')}
+                {t('ca.log_title')} — {qlDate ? formatDateWith12h(qlDate) : format(new Date(), 'MMM d, yyyy')}
               </Text>
               {qlGemId && (() => {
                 const g = localGems.find(x => x.id === qlGemId);
                 return g ? (
                   <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
-                    Gem: <Text style={{ color: THEMES[selectedHouse?.theme_index ?? 0].accent, fontWeight: '700' }}>{g.name}</Text>
+                    {t('ca.gem_prefix')}: <Text style={{ color: THEMES[selectedHouse?.theme_index ?? 0].accent, fontWeight: '700' }}>{g.name}</Text>
                   </Text>
                 ) : null;
               })()}
 
               {/* Status selector */}
-              <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 }}>Status</Text>
+              <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 }}>{t('ca.status_label')}</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {([
-                  { key: null, label: 'Clear', color: '#888', bg: '#888' },
-                  { key: 'completed', label: 'Done', color: '#22C55E', bg: '#22C55E' },
-                  { key: 'missed', label: 'Missed', color: '#EF4444', bg: '#EF4444' },
+                  { key: null, label: t('ca.clear'), color: '#888', bg: '#888' },
+                  { key: 'completed', label: t('ca.done'), color: '#22C55E', bg: '#22C55E' },
+                  { key: 'missed', label: t('ca.missed'), color: '#EF4444', bg: '#EF4444' },
                 ] as const).map(({ key, label, color: btnColor, bg }) => {
                   const isSelected = qlStatus === key;
                   return (
@@ -966,21 +966,21 @@ export default function HouseDashboard() {
               {/* Done fields: Amount + Quantity */}
               {qlStatus === 'completed' && (
                 <>
-                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>Amount ({getCurrencySymbol()})</Text>
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.amount')} ({getCurrencySymbol()})</Text>
                   <TextInput
                     testID="ql-amount-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
-                    placeholder={`Amount ${getCurrencySymbol()} (negative for refunds)`}
+                    placeholder={`${t('dp.amount')} ${getCurrencySymbol()}`}
                     placeholderTextColor={colors.text.tertiary}
                     value={qlAmount}
                     onChangeText={handleQlAmountChange}
                     keyboardType="numbers-and-punctuation"
                   />
-                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>Quantity</Text>
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.quantity')}</Text>
                   <TextInput
                     testID="ql-quantity-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
-                    placeholder="Quantity"
+                    placeholder={t('dp.quantity')}
                     placeholderTextColor={colors.text.tertiary}
                     value={qlQuantity}
                     onChangeText={handleQlQuantityChange}
@@ -992,7 +992,7 @@ export default function HouseDashboard() {
               {/* Missed fields: Penalty Amount (negative) + Penalty Quantity */}
               {qlStatus === 'missed' && (
                 <>
-                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>Penalty Amount (negative cost)</Text>
+                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>{t('dp.penalty_amt')}</Text>
                   <TextInput
                     testID="ql-penalty-amount-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#EF4444', fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
@@ -1002,7 +1002,7 @@ export default function HouseDashboard() {
                     onChangeText={handleQlPenaltyAmountChange}
                     keyboardType="numbers-and-punctuation"
                   />
-                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>Penalty Quantity</Text>
+                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>{t('dp.penalty_qty')}</Text>
                   <TextInput
                     testID="ql-penalty-quantity-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
@@ -1058,7 +1058,7 @@ export default function HouseDashboard() {
                 const absPA = Math.abs(pA);
                 return (
                   <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>PENALTY PREVIEW</Text>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('dp.penalty_preview')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
                         -{getCurrencySymbol()}{absPA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${getCurrencySymbol()}${Math.abs(adj).toFixed(2)}` : ''}
@@ -1073,17 +1073,17 @@ export default function HouseDashboard() {
               <TextInput
                 testID="ql-notes-input"
                 style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
-                placeholder="Notes (optional)"
+                placeholder={t('dp.notes')}
                 placeholderTextColor={colors.text.tertiary}
                 value={qlNotes}
                 onChangeText={setQlNotes}
               />
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <TouchableOpacity testID="ql-cancel-btn" onPress={() => setShowQuickLog(false)} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: colors.bg.card }}>
-                  <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>Cancel</Text>
+                  <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>{t('dp.cancel')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity testID="ql-save-btn" onPress={handleQuickLogSave} disabled={!qlGemId} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: qlGemId ? THEMES[selectedHouse?.theme_index ?? 0].accent : colors.bg.card }}>
-                  <Text style={{ color: '#000', fontWeight: '700' }}>Save</Text>
+                  <Text style={{ color: '#000', fontWeight: '700' }}>{t('dp.save')}</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>
@@ -1100,12 +1100,12 @@ export default function HouseDashboard() {
                   <Text style={styles.houseIndexText}>House #{String(getNextHouseId()).padStart(2, '0')}</Text>
                 </LinearGradient>
               </View>
-              <Text style={dynamicStyles.modalTitle}>New House</Text>
+              <Text style={dynamicStyles.modalTitle}>{t('dp.new_house')}</Text>
               <View>
                 <TextInput
                   testID="house-name-input"
                   style={dynamicStyles.input}
-                  placeholder="House Name"
+                  placeholder={t('dp.house_name_ph')}
                   placeholderTextColor={colors.text.tertiary}
                   value={houseName}
                   onChangeText={setHouseName}
@@ -1118,7 +1118,7 @@ export default function HouseDashboard() {
                 <TextInput
                   testID="house-description-input"
                   style={[dynamicStyles.input, { minHeight: 80, textAlignVertical: 'top' }]}
-                  placeholder="Description (optional)"
+                  placeholder={t('dp.desc_ph')}
                   placeholderTextColor={colors.text.tertiary}
                   value={houseDescription}
                   onChangeText={setHouseDescription}
@@ -1128,7 +1128,7 @@ export default function HouseDashboard() {
                 />
                 <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{houseDescription.length}/150</Text>
               </View>
-              <Text style={dynamicStyles.themeLabel}>Choose Theme</Text>
+              <Text style={dynamicStyles.themeLabel}>{t('dp.choose_theme')}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {THEMES.map(t => (
@@ -1147,7 +1147,7 @@ export default function HouseDashboard() {
               </ScrollView>
               <View style={styles.modalBtns}>
                 <TouchableOpacity testID="cancel-house-btn" style={dynamicStyles.cancelBtn} onPress={() => setShowAddHouse(false)}>
-                  <Text style={dynamicStyles.cancelBtnText}>Cancel</Text>
+                  <Text style={dynamicStyles.cancelBtnText}>{t('dp.cancel')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   testID="create-house-btn"
@@ -1155,7 +1155,7 @@ export default function HouseDashboard() {
                   onPress={handleAddHouse}
                   disabled={creating}
                 >
-                  {creating ? <ActivityIndicator color="#000" /> : <Text style={styles.confirmBtnText}>Create</Text>}
+                  {creating ? <ActivityIndicator color="#000" /> : <Text style={styles.confirmBtnText}>{t('dp.create')}</Text>}
                 </TouchableOpacity>
               </View>
             </View>
@@ -1195,26 +1195,26 @@ export default function HouseDashboard() {
                     {editMode ? (
                       <View style={{ gap: 12 }}>
                         <View>
-                          <Text style={dynamicStyles.infoLabel}>Name</Text>
+                          <Text style={dynamicStyles.infoLabel}>{t('dp.name')}</Text>
                           <TextInput
                             testID="edit-house-name-input"
                             style={dynamicStyles.input}
                             value={editName}
                             onChangeText={setEditName}
-                            placeholder="House Name"
+                            placeholder={t('dp.house_name_ph')}
                             placeholderTextColor={colors.text.tertiary}
                             maxLength={30}
                           />
                           <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{editName.length}/30</Text>
                         </View>
                         <View>
-                          <Text style={dynamicStyles.infoLabel}>Description</Text>
+                          <Text style={dynamicStyles.infoLabel}>{t('dp.desc')}</Text>
                           <TextInput
                             testID="edit-house-description-input"
                             style={[dynamicStyles.input, { minHeight: 50, textAlignVertical: 'top' }]}
                             value={editDescription}
                             onChangeText={setEditDescription}
-                            placeholder="Description (optional)"
+                            placeholder={t('dp.desc_ph')}
                             placeholderTextColor={colors.text.tertiary}
                             maxLength={150}
                             multiline
@@ -1223,7 +1223,7 @@ export default function HouseDashboard() {
                           <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{editDescription.length}/150</Text>
                         </View>
                         <View>
-                          <Text style={dynamicStyles.infoLabel}>Theme</Text>
+                          <Text style={dynamicStyles.infoLabel}>{t('dp.theme')}</Text>
                           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
                             <View style={{ flexDirection: 'row', gap: 8 }}>
                               {THEMES.map(t => (
@@ -1252,7 +1252,7 @@ export default function HouseDashboard() {
                               setEditMode(false);
                             }}
                           >
-                            <Text style={dynamicStyles.cancelBtnText}>Cancel</Text>
+                            <Text style={dynamicStyles.cancelBtnText}>{t('dp.cancel')}</Text>
                           </TouchableOpacity>
                           <TouchableOpacity
                             testID="save-house-btn"
@@ -1260,24 +1260,24 @@ export default function HouseDashboard() {
                             onPress={handleSaveHouseEdit}
                             disabled={saving}
                           >
-                            {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.confirmBtnText}>Save</Text>}
+                            {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.confirmBtnText}>{t('dp.save')}</Text>}
                           </TouchableOpacity>
                         </View>
                       </View>
                     ) : (
                       <View style={{ gap: 12 }}>
                         <View>
-                          <Text style={dynamicStyles.infoLabel}>Name</Text>
+                          <Text style={dynamicStyles.infoLabel}>{t('dp.name')}</Text>
                           <Text style={dynamicStyles.infoValue}>{infoHouse.name}</Text>
                         </View>
                         <View>
-                          <Text style={dynamicStyles.infoLabel}>Description</Text>
+                          <Text style={dynamicStyles.infoLabel}>{t('dp.desc')}</Text>
                           <Text style={dynamicStyles.infoDescription}>
-                            {infoHouse.description || 'No description provided.'}
+                            {infoHouse.description || t('dp.no_desc')}
                           </Text>
                         </View>
                         <View>
-                          <Text style={dynamicStyles.infoLabel}>Theme</Text>
+                          <Text style={dynamicStyles.infoLabel}>{t('dp.theme')}</Text>
                           <Text style={dynamicStyles.infoValue}>{THEMES[infoHouse.theme_index]?.name ?? 'Unknown'}</Text>
                         </View>
                         <TouchableOpacity
@@ -1285,7 +1285,7 @@ export default function HouseDashboard() {
                           style={dynamicStyles.editBtn}
                           onPress={() => setEditMode(true)}
                         >
-                          <Text style={dynamicStyles.editBtnText}>Edit House</Text>
+                          <Text style={dynamicStyles.editBtnText}>{t('dp.edit_house')}</Text>
                         </TouchableOpacity>
                       </View>
                     )}

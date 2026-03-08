@@ -1,0 +1,85 @@
+{
+  "summary": "Iteration 30 — Tested full-app localization (P0) including: English default text, Create House modal, Settings language picker (15 languages), French language switch, Arabic language switch, Sticky RTL fix (Arabic → English), Gem creation form translations, Log Entry modal translations, Wallet page, About page. All core features verified working.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "GemCard (index.tsx)",
+        "issue": "Hardcoded strings not using t() for: checkLabel ('Hold to Log'/'Done'/'Missed'), freqLabel ('daily'/'weekly'/etc.), dueLabel ('Due in Xh Ym'). Translation keys exist in en.ts but components use hardcoded values.",
+        "selector": "GemCard component lines 111, 128, 146, 154",
+        "priority": "MEDIUM"
+      },
+      {
+        "component": "SORT_OPTIONS (index.tsx lines 32-40)",
+        "issue": "Sort option labels are hardcoded ('Newest First', 'Gem #', 'Status (Done/Missed/Pending)', etc.) instead of using t('dp.sort_newest'), t('dp.sort_name') etc. Translation keys exist in en.ts.",
+        "selector": "SORT_OPTIONS array",
+        "priority": "MEDIUM"
+      },
+      {
+        "component": "FAB button (index.tsx line 889)",
+        "issue": "+ Gem FAB button text is hardcoded '+ Gem' instead of t('dp.add_gem'). Translation key exists in en.ts.",
+        "selector": "[data-testid='add-gem-fab']",
+        "priority": "LOW"
+      },
+      {
+        "component": "House Info/Edit Modal (index.tsx line 1184)",
+        "issue": "Modal title 'Edit House'/'House Info' is hardcoded instead of using t('dp.edit_house')/t('dp.house_info'). Translation keys exist in en.ts.",
+        "selector": "House Info modal title",
+        "priority": "LOW"
+      },
+      {
+        "component": "BarMeter.tsx",
+        "issue": "\"Bar Wallet\" label and hint text ('{balance} available · {reserved} reserved · {MAX - total} capacity left') are hardcoded, not using t() translations. wp.title exists in en.ts.",
+        "selector": "[data-testid='bar-meter']",
+        "priority": "LOW"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "RTL (Arabic) on Web",
+        "issues": ["RTL layout direction is NOT applied on web (Platform.OS === 'web' skips forceRTL in _layout.tsx). This is by design. Arabic text renders correctly (text content is right-aligned by browser for Arabic characters), but layout direction (flex direction, icon positions) remains LTR on web. This is a native-only feature by design."]
+      }
+    ]
+  },
+  "test_results": {
+    "1_app_loads_english": "PASS — 'Your vault is empty', 'Create House', 'New' button, Houses/Wallet/Settings nav all visible in English",
+    "2_create_house_modal": "PASS — New House title, House Name placeholder (visible in UI), Description optional placeholder (visible in UI), Choose Theme, Cancel, Create buttons all visible",
+    "3_settings_15_languages": "PASS — 15 languages confirmed: English, Hindi, Mandarin, Spanish, Arabic, French, Bengali, Portuguese, Russian, German, Japanese, Korean, Telugu, Tamil, Marathi",
+    "4_french_switch": "PASS — 'Votre coffre est vide', 'Créer Maison', 'Maisons', 'Portefeuille', 'Paramètres' all showing in French",
+    "5_arabic_switch": "PASS — Arabic text 'خزنتك فارغة', 'إنشاء بيت', 'الإعدادات' showing correctly",
+    "6_sticky_rtl_fix": "PASS — Switching from Arabic back to English restores 'Your vault is empty', 'Settings', English text. Body direction stays 'ltr'. Note: native RTL fix via I18nManager is web-untestable (Platform.OS=web skips it by design)",
+    "7_gem_creation_form": "PASS — All form fields translated: Create New Gem, Gem Name, Description, Amount, Missed Penalty, Trend Line, Start Date, Frequency, Alarm, Review Gem →",
+    "8_log_entry_modal": "PASS — STATUS label (uppercase), Clear/Done/Missed buttons, AMOUNT, QUANTITY, PENALTY AMOUNT (NEGATIVE COST), ADJUSTMENT, PENALTY PREVIEW, Notes (optional) placeholder, Cancel, Save all visible",
+    "9_wallet_page": "PASS — Bar Wallet, Available Bars (50), BAR ECONOMY, Gem Create 1 Bar Consumed, Add More Bars, disclaimer text all present",
+    "10_about_page": "PASS — About This App, GemsLogVault Philosophy, Powerful & Cyclic Scheduling, Absolute Privacy & Sovereignty all visible, no errors"
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix SORT_OPTIONS labels to use t('dp.sort_newest'), t('dp.sort_name'), t('dp.sort_index'), t('dp.sort_amount'), t('dp.sort_frequency'), t('dp.sort_status'), t('dp.sort_due'), t('dp.sort_custom') — translation keys already exist in en.ts",
+    "Fix GemCard hardcoded strings: checkLabel → t('dp.hold_to_log'), freqLabel → use t() for freq types, dueLabel → use t() for 'Due in' strings",
+    "Fix FAB button: '+ Gem' → t('dp.add_gem') — translation key exists",
+    "Fix House Info modal title: 'Edit House'/'House Info' → t('dp.edit_house')/t('dp.house_info') — translation keys exist",
+    "Fix BarMeter.tsx: 'Bar Wallet' → useTranslation + t('wp.title'), hint text → use t()",
+    "Note: RTL on web is expected to not work (Platform.OS check). Arabic text content renders correctly with RTL characters. Only the layout direction (flex/icon positions) stays LTR on web — this is acceptable for web preview."
+  ],
+  "critical_code_review_comments": [
+    "CRITICAL: Multiple hardcoded English strings in GemCard component (checkLabel, freqLabel, dueLabel) that are NOT using t() — these won't translate to French/Arabic/other languages. Translation keys already exist in en.ts but are unused.",
+    "CRITICAL: SORT_OPTIONS array uses hardcoded English labels instead of t() calls. The dp namespace has corresponding sort_* keys that go unused.",
+    "MINOR: BarMeter.tsx uses hardcoded 'Bar Wallet' and hint text that won't translate.",
+    "MINOR: FAB '+ Gem' and modal titles 'Edit House'/'House Info' are hardcoded."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A - frontend only",
+    "frontend": "100% of major flows tested and passing; 5 localization gaps found in code (hardcoded strings not using t())"
+  },
+  "seed_data_creation": "Created test houses and gems during testing — not persisted (new session each time)",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Full localization testing completed. Core flows all pass. 5 localization gaps found where translation keys exist in en.ts but components use hardcoded English strings instead of t() calls: (1) SORT_OPTIONS labels in index.tsx lines 32-40, (2) GemCard checkLabel/freqLabel/dueLabel lines 111/128/146/154, (3) FAB '+ Gem' line 889, (4) House Info modal title line 1184, (5) BarMeter.tsx 'Bar Wallet' hardcoded. The RTL fix was implemented correctly in _layout.tsx and works on web (language switches properly, no sticky Arabic). Sticky RTL test on native requires actual device testing as Platform.OS=web skips I18nManager calls. The 15-language dropdown in Settings works perfectly. French and Arabic translations verified working.",
+  "rca_of_the_issue": "Localization gaps: The i18n infrastructure is correctly set up (i18n/index.ts, all 15 locale files, useTranslation hook in major components). However, several inner components (GemCard, BarMeter) and static data arrays (SORT_OPTIONS) were not updated during the localization effort to replace their hardcoded English strings with t() calls. The translation keys for these strings DO exist in en.ts (dp.add_gem, dp.sort_newest, wp.title, etc.) but the components reference the hardcoded strings instead. Fix: Replace hardcoded strings with t('key') calls."
+}

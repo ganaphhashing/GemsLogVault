@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem, House } from '../../services/database';
 import { formatDateWith12h, formatTimestamp12h } from '../../utils/periodUtils';
@@ -29,12 +30,13 @@ function Row({ label, value, accent, textColor, borderColor }: {
 
 export default function OriginalIntent({ gem, accent, house }: Props) {
   const colors = useThemeColors();
+  const { t } = useTranslation();
   const currencySymbol = getCurrencySymbol();
   const alarmSoundName = ALARM_SOUNDS.find(s => s.id === (gem.alarm_sound_index || 1))?.name ?? 'Default';
-  const alarmStatus = gem.is_alarm_on ? 'Enabled' : 'Off';
+  const alarmStatus = gem.is_alarm_on ? t('oi.enabled') : t('oi.off');
   const freqLabel = gem.is_frequency_on
     ? (FREQ_LABELS[gem.frequency_type || gem.frequency] ?? gem.frequency)
-    : 'One-Time Event';
+    : t('oi.one_time_event');
 
   const amtDisplay = `${currencySymbol}${roundCurrency(gem.amount).toFixed(2)}`;
   const qtyDisplay = (gem.quantity ?? 1) > 0
@@ -72,27 +74,27 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
           </View>
         </View>
       )}
-      <Row label="Gem Name" value={gem.name} {...rowProps} />
-      <Row label="Planned Amount" value={amtDisplay} {...rowProps} />
-      <Row label="Quantity" value={qtyDisplay} {...rowProps} />
-      <Row label="Missed Penalty" value={penaltyDisplay} {...rowProps} />
-      <Row label="Trend Line" value={trendLineDisplay} {...rowProps} />
-      <Row label="Frequency" value={freqLabel} {...rowProps} />
-      <Row label="Start Date" value={formatDateWith12h(gem.start_date, gem.start_time)} {...rowProps} />
-      <Row label="Alarm" value={`${alarmSoundName} · ${alarmStatus}`} {...rowProps} />
-      <Row label="Gem Index" value={`#${String(gem.gem_index).padStart(2, '0')}`} {...rowProps} />
-      <Row label="Created" value={formatTimestamp12h(gem.created_at)} {...rowProps} />
-      <Row label="Last Edited" value={gem.updated_at ? formatTimestamp12h(gem.updated_at) : '—'} {...rowProps} />
-      <Row label="Edit Count" value={String(gem.edit_count ?? 0)} {...rowProps} />
+      <Row label={t('oi.gem_name')} value={gem.name} {...rowProps} />
+      <Row label={t('oi.planned_amt')} value={amtDisplay} {...rowProps} />
+      <Row label={t('oi.quantity')} value={qtyDisplay} {...rowProps} />
+      <Row label={t('oi.missed_penalty')} value={penaltyDisplay} {...rowProps} />
+      <Row label={t('oi.trend_line')} value={trendLineDisplay} {...rowProps} />
+      <Row label={t('oi.frequency')} value={freqLabel} {...rowProps} />
+      <Row label={t('oi.start_date')} value={formatDateWith12h(gem.start_date, gem.start_time)} {...rowProps} />
+      <Row label={t('oi.alarm')} value={`${alarmSoundName} · ${alarmStatus}`} {...rowProps} />
+      <Row label={t('oi.gem_index')} value={`#${String(gem.gem_index).padStart(2, '0')}`} {...rowProps} />
+      <Row label={t('oi.created')} value={formatTimestamp12h(gem.created_at)} {...rowProps} />
+      <Row label={t('oi.last_edited')} value={gem.updated_at ? formatTimestamp12h(gem.updated_at) : '—'} {...rowProps} />
+      <Row label={t('oi.edit_count')} value={String(gem.edit_count ?? 0)} {...rowProps} />
       {gem.description ? (
         <View style={[styles.notesBox, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.notesLabel, { color: colors.text.primary, fontWeight: '800' }]}>Description</Text>
+          <Text style={[styles.notesLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('oi.description')}</Text>
           <Text style={[styles.notesText, { color: colors.text.primary, fontWeight: '700' }]}>{gem.description}</Text>
         </View>
       ) : null}
       {gem.notes ? (
         <View style={[styles.notesBox, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.notesLabel, { color: colors.text.primary, fontWeight: '800' }]}>Notes</Text>
+          <Text style={[styles.notesLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('oi.notes')}</Text>
           <Text style={[styles.notesText, { color: colors.text.primary, fontWeight: '700' }]}>{gem.notes}</Text>
         </View>
       ) : null}
@@ -103,7 +105,7 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
         style={[styles.exportBtn, { backgroundColor: accent }]}
         onPress={handleExportGem}
       >
-        <Text style={styles.exportBtnText}>Export Gem as PDF</Text>
+        <Text style={styles.exportBtnText}>{t('oi.export_gem')}</Text>
       </TouchableOpacity>
     </View>
   );

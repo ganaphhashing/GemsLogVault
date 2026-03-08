@@ -4,6 +4,7 @@ import {
   Platform, ScrollView, StyleSheet, Alert
 } from 'react-native';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { useTranslation } from 'react-i18next';
 import { upsertGemLog, deleteGemLogForDate, GemLog } from '../../services/database';
 import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } from '../../utils/currency';
 
@@ -52,6 +53,7 @@ export default function LogEntryModal({
   testIdPrefix = 'log',
 }: LogEntryModalProps) {
   const colors = useThemeColors();
+  const { t } = useTranslation();
   const currencySymbol = getCurrencySymbol();
 
   // Form state
@@ -181,10 +183,10 @@ export default function LogEntryModal({
   };
 
   const STATUS_OPTIONS = [
-    { key: null, label: 'Clear', color: '#888', bg: '#3F3F46' },
-    { key: 'completed', label: 'Done', color: '#22C55E', bg: '#22C55E' },
-    { key: 'missed', label: 'Missed', color: '#EF4444', bg: '#EF4444' },
-  ] as const;
+    { key: null, label: t('ca.clear'), color: '#888', bg: '#3F3F46' },
+    { key: 'completed', label: t('ca.done'), color: '#22C55E', bg: '#22C55E' },
+    { key: 'missed', label: t('ca.missed'), color: '#EF4444', bg: '#EF4444' },
+  ];
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
@@ -199,16 +201,16 @@ export default function LogEntryModal({
             >
               {/* Header */}
               <Text style={[styles.title, { color: colors.text.primary }]}>
-                Log Entry — {dateLabel}
+                {t('ca.log_title')} — {dateLabel}
               </Text>
               {gemName && (
                 <Text style={[styles.gemNameLine, { color: colors.text.secondary }]}>
-                  Gem: <Text style={{ color: accent, fontWeight: '700' }}>{gemName}</Text>
+                  {t('ca.gem_prefix')}: <Text style={{ color: accent, fontWeight: '700' }}>{gemName}</Text>
                 </Text>
               )}
 
               {/* Status Selector */}
-              <Text style={[styles.label, { color: colors.text.secondary }]}>Status</Text>
+              <Text style={[styles.label, { color: colors.text.secondary }]}>{t('ca.status_label')}</Text>
               <View style={styles.statusRow}>
                 {STATUS_OPTIONS.map(({ key, label, color, bg }) => {
                   const isSelected = status === key;
@@ -235,24 +237,24 @@ export default function LogEntryModal({
               {status === 'completed' && (
                 <>
                   <Text style={[styles.label, { color: colors.text.secondary }]}>
-                    Amount ({currencySymbol})
+                    {t('ca.amount')} ({currencySymbol})
                   </Text>
                   <TextInput
                     testID={`${testIdPrefix}-amount-input`}
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-                    placeholder={`Amount ${currencySymbol} (negative for refunds)`}
+                    placeholder={`${t('ca.amount')} ${currencySymbol}`}
                     placeholderTextColor={colors.text.tertiary}
                     value={amount}
                     onChangeText={handleAmountChange}
                     keyboardType="numbers-and-punctuation"
                   />
                   <Text style={[styles.label, { color: colors.text.secondary }]}>
-                    Quantity{unitLabel ? ` (${unitLabel})` : ''}
+                    {t('ca.quantity')}{unitLabel ? ` (${unitLabel})` : ''}
                   </Text>
                   <TextInput
                     testID={`${testIdPrefix}-quantity-input`}
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-                    placeholder="Quantity"
+                    placeholder={t('ca.quantity')}
                     placeholderTextColor={colors.text.tertiary}
                     value={quantity}
                     onChangeText={handleQuantityChange}
@@ -265,7 +267,7 @@ export default function LogEntryModal({
               {status === 'missed' && (
                 <>
                   <Text style={[styles.label, { color: '#EF4444' }]}>
-                    Penalty Amount (negative cost)
+                    {t('ca.penalty_amt')}
                   </Text>
                   <TextInput
                     testID={`${testIdPrefix}-penalty-amount-input`}
@@ -277,12 +279,12 @@ export default function LogEntryModal({
                     keyboardType="numbers-and-punctuation"
                   />
                   <Text style={[styles.label, { color: '#EF4444' }]}>
-                    Penalty Quantity{unitLabel ? ` (${unitLabel})` : ''}
+                    {t('ca.penalty_qty')}{unitLabel ? ` (${unitLabel})` : ''}
                   </Text>
                   <TextInput
                     testID={`${testIdPrefix}-penalty-quantity-input`}
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: '#EF4444' }]}
-                    placeholder="Penalty Qty"
+                    placeholder={t('ca.penalty_qty')}
                     placeholderTextColor={colors.text.tertiary}
                     value={penaltyQuantity}
                     onChangeText={handlePenaltyQuantityChange}
@@ -295,7 +297,7 @@ export default function LogEntryModal({
               {status !== null && (
                 <>
                   <Text style={[styles.label, { color: colors.text.secondary }]}>
-                    Adjustment (±)
+                    {t('ca.adjustment')}
                   </Text>
                   <TextInput
                     testID={`${testIdPrefix}-adjustment-input`}
@@ -335,11 +337,11 @@ export default function LogEntryModal({
               )}
 
               {/* Notes */}
-              <Text style={[styles.label, { color: colors.text.secondary }]}>Notes</Text>
+              <Text style={[styles.label, { color: colors.text.secondary }]}>{t('ca.notes')}</Text>
               <TextInput
                 testID={`${testIdPrefix}-notes-input`}
                 style={[styles.input, styles.notesInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-                placeholder="Optional notes..."
+                placeholder={t('ca.notes')}
                 placeholderTextColor={colors.text.tertiary}
                 value={notes}
                 onChangeText={setNotes}
@@ -353,14 +355,14 @@ export default function LogEntryModal({
                   style={[styles.cancelBtn, { borderColor: colors.border.base }]}
                   onPress={onClose}
                 >
-                  <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>Cancel</Text>
+                  <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>{t('ca.cancel')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   testID={`${testIdPrefix}-save-btn`}
                   style={[styles.saveBtn, { backgroundColor: accent }]}
                   onPress={handleSave}
                 >
-                  <Text style={styles.saveBtnText}>Save</Text>
+                  <Text style={styles.saveBtnText}>{t('ca.save')}</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>

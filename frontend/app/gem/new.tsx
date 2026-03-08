@@ -13,6 +13,7 @@ import type { FrequencyType } from '../../constants/FrequencyTypes';
 import { FREQ_OPTIONS, ALARM_SOUNDS } from '../../constants/FrequencyTypes';
 import { previewAlarmSound } from '../../services/alarmService';
 import { maskAmountInput, getCurrencySymbol, roundCurrency, multiplyAndRound, isOverLimit, CALC_LIMIT_MSG } from '../../utils/currency';
+import { useTranslation } from 'react-i18next';
 
 const MAX_AMOUNT = 1_000_000_000;
 const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -142,6 +143,7 @@ export default function NewGemScreen() {
   const params = useLocalSearchParams<{ houseId?: string; gemId?: string }>();
   const { wallet, refreshWallet, refreshGems, setPendingGemData } = useApp();
   const colors = useThemeColors();
+  const { t } = useTranslation();
 
   const houseId = Number(params.houseId ?? 0);
   const gemId = params.gemId ? Number(params.gemId) : null;
@@ -273,7 +275,7 @@ export default function NewGemScreen() {
       return;
     }
     if (!name.trim()) {
-      Alert.alert('Required', 'Gem name is required.');
+      Alert.alert(t('gn.required'), t('gn.required_name'));
       return;
     }
     const amountNum = parseFloat(amount) || 0;
@@ -315,7 +317,7 @@ export default function NewGemScreen() {
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: colors.border.base }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.cancelBtn} testID="gem-form-cancel-btn">
-          <Text style={[styles.cancelText, { color: colors.text.tertiary }]}>Cancel</Text>
+          <Text style={[styles.cancelText, { color: colors.text.tertiary }]}>{t('gn.cancel')}</Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <View style={[styles.gemBadge, { backgroundColor: colors.accent + '20', borderColor: colors.accent + '50' }]}>
@@ -324,7 +326,7 @@ export default function NewGemScreen() {
             </Text>
           </View>
           <Text style={[styles.headerTitle, { color: colors.text.primary }]}>
-            {isEdit ? 'Edit Gem' : 'Create New Gem'}
+            {isEdit ? t('gn.edit_title') : t('gn.create_title')}
           </Text>
         </View>
         <View style={{ width: 60 }} />
@@ -348,7 +350,7 @@ export default function NewGemScreen() {
         {barHint && !isEdit && (
           <View style={[styles.hintBox, { backgroundColor: '#FF6B4A20', borderColor: '#FF6B4A50' }]}>
             <Text style={[styles.hintText, { color: '#FF6B4A' }]}>
-              Insufficient Bars. Purchase Bars in the Wallet to proceed.
+              {t('gn.insufficient_bars')}
             </Text>
           </View>
         )}
@@ -356,7 +358,7 @@ export default function NewGemScreen() {
         {/* Gem Name */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Gem Name</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.gem_name')}</Text>
             <Text style={[styles.counter, { color: name.length >= 25 ? colors.accent : colors.text.tertiary }]}>
               {name.length}/30
             </Text>
@@ -364,7 +366,7 @@ export default function NewGemScreen() {
           <TextInput
             testID="gem-name-input"
             style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-            placeholder="e.g. Monthly Rent"
+            placeholder={t('gn.gem_name_ph')}
             placeholderTextColor={colors.text.tertiary}
             value={name}
             onChangeText={setName}
@@ -376,7 +378,7 @@ export default function NewGemScreen() {
         {/* Description */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Description</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.description')}</Text>
             <Text style={[styles.counter, { color: description.length >= 130 ? colors.accent : colors.text.tertiary }]}>
               {description.length}/150
             </Text>
@@ -384,7 +386,7 @@ export default function NewGemScreen() {
           <TextInput
             testID="gem-desc-input"
             style={[styles.input, styles.textAreaSmall, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-            placeholder="Brief description"
+            placeholder={t('gn.brief_desc')}
             placeholderTextColor={colors.text.tertiary}
             value={description}
             onChangeText={setDescription}
@@ -397,10 +399,10 @@ export default function NewGemScreen() {
         {/* Amount + Quantity row */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Amount ({getCurrencySymbol()})</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.amount_field')} ({getCurrencySymbol()})</Text>
             {totalAmount > 0 && !isAmountOverLimit && (
               <Text style={[styles.counter, { color: colors.accent, fontWeight: '700' }]}>
-                Total: {getCurrencySymbol()}{totalAmount.toFixed(2)}
+                {t('gn.total')}: {getCurrencySymbol()}{totalAmount.toFixed(2)}
               </Text>
             )}
           </View>
@@ -420,7 +422,7 @@ export default function NewGemScreen() {
             <TextInput
               testID="gem-quantity-input"
               style={[styles.input, styles.qtyInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder="Qty"
+              placeholder={t('gn.qty_ph')}
               placeholderTextColor={colors.text.tertiary}
               value={quantity}
               onChangeText={handleQtyChange}
@@ -441,10 +443,10 @@ export default function NewGemScreen() {
         {/* Missed Penalty section */}
         <View style={[styles.fieldGroup, { borderLeftWidth: 2, borderLeftColor: '#EF4444', paddingLeft: 10 }]}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: '#EF4444' }]}>Missed Penalty</Text>
+            <Text style={[styles.label, { color: '#EF4444' }]}>{t('gn.missed_penalty')}</Text>
             {totalPenalty > 0 && !isPenaltyOverLimit && (
               <Text style={[styles.counter, { color: '#EF4444', fontWeight: '700' }]}>
-                Total: {getCurrencySymbol()}{totalPenalty.toFixed(2)}
+                {t('gn.total')}: {getCurrencySymbol()}{totalPenalty.toFixed(2)}
               </Text>
             )}
           </View>
@@ -464,7 +466,7 @@ export default function NewGemScreen() {
             <TextInput
               testID="gem-penalty-quantity-input"
               style={[styles.input, styles.qtyInput, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: colors.text.primary }]}
-              placeholder="Qty"
+              placeholder={t('gn.qty_ph')}
               placeholderTextColor={colors.text.tertiary}
               value={penaltyQuantity}
               onChangeText={handlePenaltyQtyChange}
@@ -492,7 +494,7 @@ export default function NewGemScreen() {
         {/* Trend Line Toggle - Phase 10.1 */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Trend Line</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.trend_line')}</Text>
           </View>
           <View style={styles.trendToggleRow} testID="trend-line-toggle-row">
             <TouchableOpacity
@@ -506,7 +508,7 @@ export default function NewGemScreen() {
               ]}
               onPress={() => setIsTrendOn(true)}
             >
-              <Text style={[styles.trendToggleText, { color: isTrendOn ? '#fff' : colors.text.secondary }]}>On</Text>
+              <Text style={[styles.trendToggleText, { color: isTrendOn ? '#fff' : colors.text.secondary }]}>{t('gn.on')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               testID="trend-line-off-btn"
@@ -519,17 +521,17 @@ export default function NewGemScreen() {
               ]}
               onPress={() => setIsTrendOn(false)}
             >
-              <Text style={[styles.trendToggleText, { color: !isTrendOn ? '#fff' : colors.text.secondary }]}>Off</Text>
+              <Text style={[styles.trendToggleText, { color: !isTrendOn ? '#fff' : colors.text.secondary }]}>{t('gn.off')}</Text>
             </TouchableOpacity>
           </View>
           <Text style={[styles.helper, { color: colors.text.tertiary }]}>
-            {isTrendOn ? 'Shows 90-day spending trend on the dashboard card' : 'Hides the trend sparkline from the dashboard'}
+            {isTrendOn ? t('gn.trend_on_hint') : t('gn.trend_off_hint')}
           </Text>
         </View>
 
         {/* Start Date */}
         <View style={styles.fieldGroup}>
-          <Text style={[styles.label, { color: colors.text.secondary }]}>Start Date</Text>
+          <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.start_date')}</Text>
           <TouchableOpacity
             testID="gem-date-toggle-btn"
             style={[styles.dateBtn, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}
@@ -542,24 +544,24 @@ export default function NewGemScreen() {
             <MiniCalendar value={startDate} onChange={(d) => { setStartDate(d); setShowCalendar(false); }} colors={colors} />
           )}
           <View style={[styles.dowRow, { backgroundColor: colors.accent + '15', borderRadius: 8 }]}>
-            <Text style={[styles.dowLabel, { color: colors.text.tertiary }]}>Day of Week</Text>
+            <Text style={[styles.dowLabel, { color: colors.text.tertiary }]}>{t('gn.day_of_week')}</Text>
             <Text style={[styles.dowValue, { color: colors.accent }]}>{dayOfWeek}</Text>
           </View>
         </View>
 
         {/* Start Time */}
         <View style={styles.fieldGroup}>
-          <Text style={[styles.label, { color: colors.text.secondary }]}>Start Time</Text>
+          <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.start_time')}</Text>
           <TimeSelector value={startTime} onChange={setStartTime} colors={colors} />
           <Text style={[styles.helper, { color: colors.text.tertiary }]}>
-            Baseline time for all future alarms and recurrences
+            {t('gn.time_hint')}
           </Text>
         </View>
 
         {/* Frequency */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Frequency</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.frequency')}</Text>
             <TouchableOpacity
               testID="freq-toggle-btn"
               style={[styles.toggle, { backgroundColor: isFrequencyOn ? colors.accent : colors.border.base }]}
@@ -605,16 +607,16 @@ export default function NewGemScreen() {
                   onPress={() => setFrequencyType('custom')}
                 >
                   <Text style={[styles.freqChipText, { color: frequencyType === 'custom' ? '#fff' : colors.text.secondary }]}>
-                    Custom
+                    {t('gn.custom')}
                   </Text>
                   <Text style={[styles.freqChipSub, { color: frequencyType === 'custom' ? '#ffffff99' : colors.text.tertiary }]}>
-                    Every N Days
+                    {t('gn.custom_desc')}
                   </Text>
                 </TouchableOpacity>
               </View>
               {frequencyType === 'custom' && (
                 <View style={styles.customIntervalRow}>
-                  <Text style={[styles.label, { color: colors.text.secondary }]}>Every</Text>
+                  <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.every')}</Text>
                   <TextInput
                     testID="custom-interval-input"
                     style={[styles.intervalInput, { backgroundColor: colors.bg.card, borderColor: colors.accent, color: colors.text.primary }]}
@@ -626,7 +628,7 @@ export default function NewGemScreen() {
                     keyboardType="numeric"
                     maxLength={3}
                   />
-                  <Text style={[styles.label, { color: colors.text.secondary }]}>Days (1–365)</Text>
+                  <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.days_range')}</Text>
                 </View>
               )}
             </>
@@ -636,7 +638,7 @@ export default function NewGemScreen() {
         {/* Alarm */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Alarm</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.alarm')}</Text>
             <TouchableOpacity
               testID="alarm-toggle-btn"
               style={[styles.toggle, { backgroundColor: isAlarmOn ? colors.accent : colors.border.base }]}
@@ -650,7 +652,7 @@ export default function NewGemScreen() {
               {Platform.OS === 'web' && (
                 <View style={[styles.webNote, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '40' }]}>
                   <Text style={[styles.webNoteText, { color: colors.text.secondary }]}>
-                    Native alarm scheduling is not supported on web preview. Alarms will be scheduled on your device.
+                    {t('gn.alarm_web_note')}
                   </Text>
                 </View>
               )}
@@ -698,7 +700,7 @@ export default function NewGemScreen() {
         {/* Notes */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>Notes</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.notes')}</Text>
             <Text style={[styles.counter, { color: notes.length >= 180 ? colors.accent : colors.text.tertiary }]}>
               {notes.length}/200
             </Text>
@@ -706,7 +708,7 @@ export default function NewGemScreen() {
           <TextInput
             testID="gem-notes-input"
             style={[styles.input, styles.textArea, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-            placeholder="Optional notes..."
+            placeholder={t('gn.optional_notes')}
             placeholderTextColor={colors.text.tertiary}
             value={notes}
             onChangeText={setNotes}
@@ -730,13 +732,13 @@ export default function NewGemScreen() {
           disabled={loading}
         >
           <Text style={[styles.proceedBtnText, { color: canProceed ? '#fff' : colors.text.tertiary }]}>
-            {isEdit ? 'Proceed to Review →' : 'Review Gem →'}
+            {isEdit ? t('gn.proceed_review') : t('gn.review_gem')}
           </Text>
         </TouchableOpacity>
 
         {!isEdit && wallet.balance < 1 && (
           <Text style={[styles.barWarning, { color: colors.text.tertiary }]}>
-            You need at least 1 Bar to create a gem.
+            {t('gn.need_bar')}
           </Text>
         )}
 

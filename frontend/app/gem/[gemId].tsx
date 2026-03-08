@@ -3,6 +3,7 @@ import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator
 } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getGem, getHouse, Gem, House } from '../../services/database';
 import { THEMES } from '../../constants/Themes';
@@ -16,15 +17,11 @@ const DAY_LABELS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 type Segment = 'action' | 'analytics' | 'intent' | 'calendar';
 
-const SEGMENT_LABELS: { key: Segment; label: string }[] = [
-  { key: 'action', label: 'Actions' },
-  { key: 'analytics', label: 'Analytics' },
-  { key: 'intent', label: 'Intent' },
-  { key: 'calendar', label: 'Logs & History' },
-];
+const SEGMENT_KEYS: Segment[] = ['action', 'analytics', 'intent', 'calendar'];
 
 export default function GemDetailScreen() {
   const colors = useThemeColors();
+  const { t } = useTranslation();
   const { gemId } = useLocalSearchParams<{ gemId: string }>();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const router = useRouter();
@@ -83,9 +80,9 @@ export default function GemDetailScreen() {
   if (!gem) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.bg.primary }]}>
-        <Text style={[styles.errorText, { color: colors.text.secondary }]}>Gem not found.</Text>
+        <Text style={[styles.errorText, { color: colors.text.secondary }]}>{t('gd.not_found')}</Text>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={[styles.backBtnText, { color: colors.bar.fill }]}>Go Back</Text>
+          <Text style={[styles.backBtnText, { color: colors.bar.fill }]}>{t('gd.go_back')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -100,7 +97,7 @@ export default function GemDetailScreen() {
       {/* Hero Header */}
       <LinearGradient colors={[theme.gradientStart, theme.gradientEnd]} style={styles.hero}>
         <TouchableOpacity testID="gem-back-btn" onPress={() => router.back()} style={styles.backBtnHero}>
-          <Text style={styles.backBtnHeroText}>‹ Back</Text>
+          <Text style={styles.backBtnHeroText}>{t('gd.back')}</Text>
         </TouchableOpacity>
         <View style={styles.heroContent}>
           {/* Gem Index Badge - Prominent Display */}
@@ -130,15 +127,15 @@ export default function GemDetailScreen() {
 
       {/* Segment Tabs */}
       <View style={[styles.segmentRow, { backgroundColor: colors.bg.secondary, borderBottomColor: colors.border.subtle }]}>
-        {SEGMENT_LABELS.map(s => (
+        {SEGMENT_KEYS.map(key => (
           <TouchableOpacity
-            key={s.key}
-            testID={`segment-${s.key}`}
-            style={[styles.segmentTab, activeSegment === s.key && { borderBottomColor: theme.accent, borderBottomWidth: 2 }]}
-            onPress={() => setActiveSegment(s.key)}
+            key={key}
+            testID={`segment-${key}`}
+            style={[styles.segmentTab, activeSegment === key && { borderBottomColor: theme.accent, borderBottomWidth: 2 }]}
+            onPress={() => setActiveSegment(key)}
           >
-            <Text style={[styles.segmentText, { color: activeSegment === s.key ? theme.accent : colors.text.tertiary }]}>
-              {s.label}
+            <Text style={[styles.segmentText, { color: activeSegment === key ? theme.accent : colors.text.tertiary }]}>
+              {t(`gd.${key === 'action' ? 'actions' : key === 'calendar' ? 'calendar' : key}`)}
             </Text>
           </TouchableOpacity>
         ))}

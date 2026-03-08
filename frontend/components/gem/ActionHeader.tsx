@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from 'react-i18next';
 import HoldButton from '../ui/HoldButton';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem } from '../../services/database';
@@ -18,6 +19,7 @@ interface Props {
 export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
   const router = useRouter();
   const colors = useThemeColors();
+  const { t } = useTranslation();
   const { refreshWallet, refreshGems } = useApp();
   const [busy, setBusy] = useState(false);
 
@@ -38,9 +40,9 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
   // Hold to Edit: navigate to edit screen (no auto-renew)
   const handleGoEdit = () => router.push(`/gem/new?gemId=${gem.id}&houseId=${gem.house_id}`);
   const handleDelete = () =>
-    Alert.alert('Delete Gem', 'This action is irreversible. All logs will be lost.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
+    Alert.alert(t('ah.delete_title'), t('ah.delete_msg'), [
+      { text: t('ah.cancel'), style: 'cancel' },
+      { text: t('ah.delete'), style: 'destructive', onPress: async () => {
         setBusy(true);
         try {
           await cancelGemAlarmById(gem.id); // Cancel any pending alarm
@@ -66,10 +68,10 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
             style={[styles.ghostBtn, { borderColor: themeAccent }]}
             onPress={() => router.push(`/gem/new?gemId=${gem.id}&houseId=${gem.house_id}`)}
           >
-            <Text style={[styles.ghostBtnText, { color: themeAccent }]}>Edit</Text>
+            <Text style={[styles.ghostBtnText, { color: themeAccent }]}>{t('ah.edit')}</Text>
           </TouchableOpacity>
-          <HoldButton testID="stop-gem-btn" label="Hold to Stop" color={warnColor} onHoldComplete={handleStop} />
-          <HoldButton testID="delete-gem-btn" label="Hold to Delete" color={errColor} onHoldComplete={handleDelete} />
+          <HoldButton testID="stop-gem-btn" label={t('ah.hold_stop')} color={warnColor} onHoldComplete={handleStop} />
+          <HoldButton testID="delete-gem-btn" label={t('ah.hold_delete')} color={errColor} onHoldComplete={handleDelete} />
         </View>
       )}
 

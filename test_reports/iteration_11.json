@@ -37,7 +37,7 @@
   "seed_data_creation": "Houses and gems created per test session (in-memory SQLite, data resets on page refresh). No persistent seed data.",
   "retest_needed": false,
   "should_main_agent_self_test": false,
-  "context_for_next_testing_agent": "All 3 fixes verified: (1) Checkbox navigation guard works - longPressJustFired.current blocks outer card onPress after long-press. (2) Feather edit-2 icon renders cleanly as Feather font glyph. (3) YoY hasLastYearData flag correctly shows N/A in prior-year view for new gems. Test URL: https://gemslog-i18n.preview.emergentagent.com. Data resets on page refresh. Wallet starts at 50 bars. Always create house+gem fresh per session. Key testIDs: checkbox-{gemId}, pen-icon-{gemId}, gem-card-{gemId}, yoy-toggle-btn. Important timing note: use 500ms wait between consecutive checkbox long-presses in tests to avoid race conditions.",
+  "context_for_next_testing_agent": "All 3 fixes verified: (1) Checkbox navigation guard works - longPressJustFired.current blocks outer card onPress after long-press. (2) Feather edit-2 icon renders cleanly as Feather font glyph. (3) YoY hasLastYearData flag correctly shows N/A in prior-year view for new gems. Test URL: https://local-first-ledger-1.preview.emergentagent.com. Data resets on page refresh. Wallet starts at 50 bars. Always create house+gem fresh per session. Key testIDs: checkbox-{gemId}, pen-icon-{gemId}, gem-card-{gemId}, yoy-toggle-btn. Important timing note: use 500ms wait between consecutive checkbox long-presses in tests to avoid race conditions.",
   "rca_of_fixes": {
     "fix_1_checkbox_navigation": {
       "component": "index.tsx GemCard",
