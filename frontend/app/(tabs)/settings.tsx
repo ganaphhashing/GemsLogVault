@@ -110,7 +110,6 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
 export default function SettingsScreen() {
   const colors = useThemeColors();
   const router = useRouter();
-  const { t } = useTranslation();
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [overdueCount, setOverdueCount] = useState<number | null>(null);
