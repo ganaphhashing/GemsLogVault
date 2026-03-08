@@ -1,0 +1,424 @@
+import React, { useState, useCallback, useEffect } from 'react';
+import {
+  View, Text, TouchableOpacity, TextInput, Modal, KeyboardAvoidingView,
+  Platform, ScrollView, StyleSheet, Alert
+} from 'react-native';
+import { useThemeColors } from '../../hooks/useThemeColors';
+import { upsertGemLog, deleteGemLogForDate, GemLog } from '../../services/database';
+import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } from '../../utils/currency';
+
+export type LogStatus = 'completed' | 'missed' | null;
+
+export interface LogEntryModalProps {
+  visible: boolean;
+  onClose: () => void;
+  onSave: () => void;
+  // Required data
+  gemId: number;
+  gemName?: string;
+  date: string; // yyyy-MM-dd format
+  dateLabel: string; // Formatted date for display
+  accent: string;
+  // Default values (from gem settings)
+  defaultAmount?: number;
+  defaultQuantity?: number;
+  defaultPenaltyAmount?: number;
+  defaultPenaltyQuantity?: number;
+  unitLabel?: string;
+  // Pre-fill from existing log (for editing)
+  existingLog?: GemLog | null;
+  // Optional callbacks for alarm handling
+  onLogCompleted?: () => void;
+  // Test IDs prefix (for different contexts)
+  testIdPrefix?: string;
+}
+
+export default function LogEntryModal({
+  visible,
+  onClose,
+  onSave,
+  gemId,
+  gemName,
+  date,
+  dateLabel,
+  accent,
+  defaultAmount = 0,
+  defaultQuantity = 1,
+  defaultPenaltyAmount = 0,
+  defaultPenaltyQuantity = 0,
+  unitLabel = '',
+  existingLog,
+  onLogCompleted,
+  testIdPrefix = 'log',
+}: LogEntryModalProps) {
+  const colors = useThemeColors();
+  const currencySymbol = getCurrencySymbol();
+
+  // Form state
+  const [status, setStatus] = useState<LogStatus>(null);
+  const [amount, setAmount] = useState('');
+  const [quantity, setQuantity] = useState('');
+  const [penaltyAmount, setPenaltyAmount] = useState('');
+  const [penaltyQuantity, setPenaltyQuantity] = useState('');
+  const [adjustment, setAdjustment] = useState('0');
+  const [notes, setNotes] = useState('');
+
+  // Reset form when modal opens or existing log changes
+  useEffect(() => {
+    if (visible) {
+      if (existingLog) {
+        // Editing existing log
+        setStatus(existingLog.status as LogStatus);
+        if (existingLog.status === 'completed') {
+          setAmount(String(existingLog.amount || defaultAmount));
+          setQuantity(String(existingLog.quantity || defaultQuantity));
+          setPenaltyAmount(String(defaultPenaltyAmount));
+          setPenaltyQuantity(String(defaultPenaltyQuantity));
+        } else if (existingLog.status === 'missed') {
+          setAmount(String(defaultAmount));
+          setQuantity(String(defaultQuantity));
+          setPenaltyAmount(String(existingLog.penalty_amount || defaultPenaltyAmount));
+          setPenaltyQuantity(String(existingLog.penalty_quantity || defaultPenaltyQuantity));
+        }
+        setAdjustment(String(existingLog.adjustment || 0));
+        setNotes(existingLog.notes || '');
+      } else {
+        // New log - reset with defaults
+        setStatus(null);
+        setAmount(String(defaultAmount));
+        setQuantity(String(defaultQuantity));
+        setPenaltyAmount(String(defaultPenaltyAmount));
+        setPenaltyQuantity(String(defaultPenaltyQuantity));
+        setAdjustment('0');
+        setNotes('');
+      }
+    }
+  }, [visible, existingLog, defaultAmount, defaultQuantity, defaultPenaltyAmount, defaultPenaltyQuantity]);
+
+  // Input validation with mutual auto-fill
+  const handleAmountChange = useCallback((text: string) => {
+    const capped = maskAmountInput(text);
+    setAmount(capped);
+    // Auto-fill quantity to 1 if amount has value and quantity is empty/zero
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(quantity) === 0 || quantity === '')) {
+      setQuantity('1');
+    }
+  }, [quantity]);
+
+  const handleQuantityChange = useCallback((text: string) => {
+    const capped = maskAmountInput(text);
+    setQuantity(capped);
+    // Auto-fill amount if quantity has value and amount is empty/zero
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(amount) === 0 || amount === '')) {
+      setAmount(String(defaultAmount));
+    }
+  }, [amount, defaultAmount]);
+
+  const handlePenaltyAmountChange = useCallback((text: string) => {
+    const capped = maskAmountInput(text);
+    setPenaltyAmount(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(penaltyQuantity) === 0 || penaltyQuantity === '')) {
+      setPenaltyQuantity('1');
+    }
+  }, [penaltyQuantity]);
+
+  const handlePenaltyQuantityChange = useCallback((text: string) => {
+    const capped = maskAmountInput(text);
+    setPenaltyQuantity(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(penaltyAmount) === 0 || penaltyAmount === '')) {
+      setPenaltyAmount(String(defaultPenaltyAmount));
+    }
+  }, [penaltyAmount, defaultPenaltyAmount]);
+
+  const handleAdjustmentChange = useCallback((text: string) => {
+    setAdjustment(maskAmountInput(text));
+  }, []);
+
+  // Calculate totals for display
+  const completedTotal = (() => {
+    const a = roundCurrency(parseFloat(amount) || 0);
+    const q = roundCurrency(parseFloat(quantity) || 1);
+    const adj = roundCurrency(parseFloat(adjustment) || 0);
+    return roundCurrency(multiplyAndRound(a, q) + adj);
+  })();
+
+  const missedTotal = (() => {
+    const pAmt = roundCurrency(parseFloat(penaltyAmount) || 0);
+    const pQty = roundCurrency(parseFloat(penaltyQuantity) || 0);
+    const adj = roundCurrency(parseFloat(adjustment) || 0);
+    return roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
+  })();
+
+  // Save handler
+  const handleSave = async () => {
+    if (!date) return;
+
+    try {
+      if (status === null) {
+        // Clear action: delete the log entry
+        await deleteGemLogForDate(gemId, date);
+      } else if (status === 'completed') {
+        const amt = roundCurrency(parseFloat(amount) || 0);
+        const qty = roundCurrency(parseFloat(quantity) || 1);
+        const adj = roundCurrency(parseFloat(adjustment) || 0);
+        const total = roundCurrency(multiplyAndRound(amt, qty) + adj);
+        await upsertGemLog(gemId, date, total, notes, status, qty, 0, 0, adj);
+        onLogCompleted?.();
+      } else if (status === 'missed') {
+        const pAmt = roundCurrency(parseFloat(penaltyAmount) || 0);
+        const pQty = roundCurrency(parseFloat(penaltyQuantity) || 0);
+        const adj = roundCurrency(parseFloat(adjustment) || 0);
+        const total = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
+        await upsertGemLog(gemId, date, total, notes, status, 0, pAmt, pQty, adj);
+        onLogCompleted?.();
+      }
+
+      onSave();
+      onClose();
+    } catch (e: any) {
+      Alert.alert('Error', `Failed to save log: ${e.message}`);
+    }
+  };
+
+  const STATUS_OPTIONS = [
+    { key: null, label: 'Clear', color: '#888', bg: '#3F3F46' },
+    { key: 'completed', label: 'Done', color: '#22C55E', bg: '#22C55E' },
+    { key: 'missed', label: 'Missed', color: '#EF4444', bg: '#EF4444' },
+  ] as const;
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
+          <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
+            <ScrollView
+              testID={`${testIdPrefix}-modal-scroll`}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.scrollContent}
+            >
+              {/* Header */}
+              <Text style={[styles.title, { color: colors.text.primary }]}>
+                Log Entry — {dateLabel}
+              </Text>
+              {gemName && (
+                <Text style={[styles.gemNameLine, { color: colors.text.secondary }]}>
+                  Gem: <Text style={{ color: accent, fontWeight: '700' }}>{gemName}</Text>
+                </Text>
+              )}
+
+              {/* Status Selector */}
+              <Text style={[styles.label, { color: colors.text.secondary }]}>Status</Text>
+              <View style={styles.statusRow}>
+                {STATUS_OPTIONS.map(({ key, label, color, bg }) => {
+                  const isSelected = status === key;
+                  return (
+                    <TouchableOpacity
+                      key={String(key)}
+                      testID={`${testIdPrefix}-status-${key === null ? 'clear' : key}`}
+                      style={[
+                        styles.statusBtn,
+                        { borderColor: isSelected ? bg : color + '60' },
+                        isSelected && { backgroundColor: bg },
+                      ]}
+                      onPress={() => setStatus(key)}
+                    >
+                      <Text style={[styles.statusBtnText, { color: isSelected ? '#fff' : color }]}>
+                        {label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {/* Done Fields */}
+              {status === 'completed' && (
+                <>
+                  <Text style={[styles.label, { color: colors.text.secondary }]}>
+                    Amount ({currencySymbol})
+                  </Text>
+                  <TextInput
+                    testID={`${testIdPrefix}-amount-input`}
+                    style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+                    placeholder={`Amount ${currencySymbol} (negative for refunds)`}
+                    placeholderTextColor={colors.text.tertiary}
+                    value={amount}
+                    onChangeText={handleAmountChange}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                  <Text style={[styles.label, { color: colors.text.secondary }]}>
+                    Quantity{unitLabel ? ` (${unitLabel})` : ''}
+                  </Text>
+                  <TextInput
+                    testID={`${testIdPrefix}-quantity-input`}
+                    style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+                    placeholder="Quantity"
+                    placeholderTextColor={colors.text.tertiary}
+                    value={quantity}
+                    onChangeText={handleQuantityChange}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                </>
+              )}
+
+              {/* Missed Fields */}
+              {status === 'missed' && (
+                <>
+                  <Text style={[styles.label, { color: '#EF4444' }]}>
+                    Penalty Amount (negative cost)
+                  </Text>
+                  <TextInput
+                    testID={`${testIdPrefix}-penalty-amount-input`}
+                    style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: '#EF4444' }]}
+                    placeholder="-100.00"
+                    placeholderTextColor={colors.text.tertiary}
+                    value={penaltyAmount}
+                    onChangeText={handlePenaltyAmountChange}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                  <Text style={[styles.label, { color: '#EF4444' }]}>
+                    Penalty Quantity{unitLabel ? ` (${unitLabel})` : ''}
+                  </Text>
+                  <TextInput
+                    testID={`${testIdPrefix}-penalty-quantity-input`}
+                    style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: '#EF4444' }]}
+                    placeholder="Penalty Qty"
+                    placeholderTextColor={colors.text.tertiary}
+                    value={penaltyQuantity}
+                    onChangeText={handlePenaltyQuantityChange}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                </>
+              )}
+
+              {/* Adjustment (visible for both Done and Missed) */}
+              {status !== null && (
+                <>
+                  <Text style={[styles.label, { color: colors.text.secondary }]}>
+                    Adjustment (±)
+                  </Text>
+                  <TextInput
+                    testID={`${testIdPrefix}-adjustment-input`}
+                    style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+                    placeholder="0.00 (add or subtract)"
+                    placeholderTextColor={colors.text.tertiary}
+                    value={adjustment}
+                    onChangeText={handleAdjustmentChange}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                </>
+              )}
+
+              {/* Total Preview */}
+              {status === 'completed' && (
+                <View style={[styles.totalBox, { borderColor: '#22C55E40' }]}>
+                  <Text style={{ color: '#22C55E', fontSize: 11, fontWeight: '600' }}>DONE TOTAL</Text>
+                  <Text style={{ color: '#22C55E', fontSize: 18, fontWeight: '800' }}>
+                    {currencySymbol}{completedTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </Text>
+                  <Text style={{ color: colors.text.tertiary, fontSize: 10 }}>
+                    (Amount × Qty) + Adj
+                  </Text>
+                </View>
+              )}
+
+              {status === 'missed' && (
+                <View style={[styles.totalBox, { borderColor: '#EF444440' }]}>
+                  <Text style={{ color: '#EF4444', fontSize: 11, fontWeight: '600' }}>MISSED TOTAL</Text>
+                  <Text style={{ color: '#EF4444', fontSize: 18, fontWeight: '800' }}>
+                    {currencySymbol}{missedTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </Text>
+                  <Text style={{ color: colors.text.tertiary, fontSize: 10 }}>
+                    (Penalty Amt × Penalty Qty) + Adj
+                  </Text>
+                </View>
+              )}
+
+              {/* Notes */}
+              <Text style={[styles.label, { color: colors.text.secondary }]}>Notes</Text>
+              <TextInput
+                testID={`${testIdPrefix}-notes-input`}
+                style={[styles.input, styles.notesInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
+                placeholder="Optional notes..."
+                placeholderTextColor={colors.text.tertiary}
+                value={notes}
+                onChangeText={setNotes}
+                multiline
+              />
+
+              {/* Action Buttons */}
+              <View style={styles.buttonRow}>
+                <TouchableOpacity
+                  testID={`${testIdPrefix}-cancel-btn`}
+                  style={[styles.cancelBtn, { borderColor: colors.border.base }]}
+                  onPress={onClose}
+                >
+                  <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID={`${testIdPrefix}-save-btn`}
+                  style={[styles.saveBtn, { backgroundColor: accent }]}
+                  onPress={handleSave}
+                >
+                  <Text style={styles.saveBtnText}>Save</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'flex-end' },
+  modalBox: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '88%',
+  },
+  scrollContent: { padding: 20, gap: 12, paddingBottom: 32 },
+  title: { fontSize: 16, fontWeight: '700' },
+  gemNameLine: { fontSize: 13 },
+  label: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 },
+  statusRow: { flexDirection: 'row', gap: 8 },
+  statusBtn: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 10,
+    alignItems: 'center',
+    borderWidth: 2,
+  },
+  statusBtnText: { fontSize: 12, fontWeight: '800' },
+  input: {
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    borderWidth: 1,
+  },
+  notesInput: { minHeight: 60, textAlignVertical: 'top' },
+  totalBox: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 12,
+    alignItems: 'center',
+    gap: 4,
+  },
+  buttonRow: { flexDirection: 'row', gap: 12, marginTop: 8 },
+  cancelBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  saveBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  saveBtnText: { color: '#000', fontWeight: '700', fontSize: 15 },
+});

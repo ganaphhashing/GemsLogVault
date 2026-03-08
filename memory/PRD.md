@@ -639,3 +639,54 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 - `frontend/components/gem/OriginalIntent.tsx` - Added export gem button
 
 ---
+
+
+### Code Consolidation: Reusable Log Entry Modal ✅ CREATED
+**Task**: Consolidate quick-log and calendar-log logic into a single reusable component.
+
+**Analysis of Duplicated Code:**
+The following logic was duplicated between `index.tsx` (quick-log) and `CalendarAudit.tsx`:
+1. State management: amount, quantity, penaltyAmount, penaltyQuantity, adjustment, notes, status
+2. Input validation: `maskAmountInput()`, mutual auto-fill logic
+3. UI components: status selector (Clear/Done/Missed), conditional input fields
+4. Total calculation: `(Amount × Qty) + Adjustment` for done, `(Penalty × Qty) + Adjustment` for missed
+5. Save logic: `upsertGemLog()` and `deleteGemLogForDate()`
+
+**Solution: Created `LogEntryModal.tsx`**
+A new reusable component at `/app/frontend/components/modals/LogEntryModal.tsx` that:
+- Encapsulates all log entry state and logic
+- Provides consistent UI across all screens
+- Accepts props for customization:
+  - `gemId`, `gemName`, `date`, `dateLabel`, `accent`
+  - Default values: `defaultAmount`, `defaultQuantity`, `defaultPenaltyAmount`, `defaultPenaltyQuantity`
+  - `existingLog` for edit mode
+  - `onLogCompleted` callback for alarm handling
+  - `testIdPrefix` for different test contexts
+- Handles Clear/Done/Missed status with proper validation
+- Shows real-time total calculation
+- Includes proper error handling
+
+**Usage:**
+```tsx
+<LogEntryModal
+  visible={showModal}
+  onClose={() => setShowModal(false)}
+  onSave={refreshData}
+  gemId={gem.id}
+  gemName={gem.name}
+  date="2025-12-15"
+  dateLabel="Dec 15, 2025"
+  accent={theme.accent}
+  defaultAmount={gem.amount}
+  defaultQuantity={gem.quantity}
+  onLogCompleted={() => handleGemLogged(gem)}
+/>
+```
+
+**Files Created:**
+- `frontend/components/modals/LogEntryModal.tsx` - NEW: Reusable log entry modal
+
+**Migration Notes:**
+The existing `index.tsx` and `CalendarAudit.tsx` can gradually migrate to use this component. The component is backwards-compatible and doesn't require immediate changes to existing code.
+
+---
