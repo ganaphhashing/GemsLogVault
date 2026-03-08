@@ -836,3 +836,33 @@ eas build -p ios --profile production
 ```
 
 ---
+
+
+### Localization Persistence & UI/UX Fixes ✅ COMPLETED
+
+**1. Root-Level Localization Fix:**
+- Moved language initialization to `_layout.tsx` with proper async loading
+- Added `changeLanguage()` function in `i18n/index.ts` that handles RTL + reload prompt
+- Settings now uses `changeLanguage()` instead of direct `i18n.changeLanguage()`
+- LegalConsentModal updated to use async `changeLanguage()`
+- Added `useSuspense: false` to i18next config for better compatibility
+
+**2. RTL Toggle Fix:**
+- `applyRTL()` now returns boolean indicating if reload is needed
+- When switching between LTR/RTL, shows "Restart Required" alert
+- `I18nManager.forceRTL(false)` explicitly called for LTR languages
+- Language preference loaded on app startup before UI renders
+
+**3. Bottom Tab Bar Padding Fix:**
+- Changed from `paddingBottom: Math.max(insets.bottom, 8) + 8` (double padding)
+- To: `paddingBottom: Math.max(insets.bottom, 16)` (proper safe area handling)
+- Tab bar height reduced from `70 + insets.bottom` to `60 + bottomPadding`
+
+**Files Modified:**
+- `frontend/i18n/index.ts` - Added `changeLanguage()`, removed `expo-updates` dependency
+- `frontend/app/_layout.tsx` - Consolidated language + notification init
+- `frontend/app/(tabs)/settings.tsx` - Uses new `changeLanguage()`
+- `frontend/app/(tabs)/_layout.tsx` - Fixed tab bar padding calculation
+- `frontend/components/LegalConsentModal.tsx` - Async `changeLanguage()`
+
+---

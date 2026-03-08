@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import i18n, { SUPPORTED_LANGUAGES, type LanguageCode, applyRTL } from '../i18n/index';
+import { SUPPORTED_LANGUAGES, type LanguageCode, changeLanguage } from '../i18n/index';
 
 // Golden palette — matches WelcomeSplash
 const GOLD = '#B8860B';
@@ -27,11 +27,11 @@ function LanguagePicker() {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<LanguageCode>('en');
 
-  const handleSelect = useCallback((code: LanguageCode) => {
+  const handleSelect = useCallback(async (code: LanguageCode) => {
     setSelected(code);
-    i18n.changeLanguage(code);
-    applyRTL(code); // Apply RTL layout for Arabic
     setOpen(false);
+    // Use the new changeLanguage function which handles RTL
+    await changeLanguage(code);
   }, []);
 
   const current = SUPPORTED_LANGUAGES.find(l => l.code === selected);

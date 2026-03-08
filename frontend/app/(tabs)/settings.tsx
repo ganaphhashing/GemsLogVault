@@ -7,7 +7,7 @@ import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { useTranslation } from 'react-i18next';
-import i18n, { SUPPORTED_LANGUAGES, type LanguageCode, applyRTL } from '../../i18n/index';
+import i18n, { SUPPORTED_LANGUAGES, type LanguageCode, changeLanguage } from '../../i18n/index';
 import { exportBackup, importBackup } from '../../services/backup';
 import { getHouses, getGems, getLastLogDates } from '../../services/database';
 import { isGemOverdue } from '../../utils/overdueUtils';
@@ -135,18 +135,17 @@ export default function SettingsScreen() {
     SecureStore.getItemAsync(LANG_KEY).then(code => {
       if (code) {
         setCurrentLang(code as LanguageCode);
-        i18n.changeLanguage(code);
-        applyRTL(code as LanguageCode); // Apply RTL if needed
+        // Just update the state, don't change language again - it's already initialized
       }
     }).catch(() => {});
   }, []);
 
   const handleLanguageChange = async (code: LanguageCode) => {
     setCurrentLang(code);
-    i18n.changeLanguage(code);
-    applyRTL(code); // Apply RTL layout for Arabic
     setLangPickerOpen(false);
     try { await SecureStore.setItemAsync(LANG_KEY, code); } catch { /* web */ }
+    // Use the new changeLanguage function which handles RTL and reload
+    await changeLanguage(code);
   };
 
   const handleReReadDisclaimer = () => {

@@ -32,6 +32,9 @@ export default function TabsLayout() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
 
+  // Proper bottom padding: use the larger of safe area or minimum padding
+  const bottomPadding = Math.max(insets.bottom, 16);
+
   return (
     <Tabs
       screenOptions={{
@@ -41,8 +44,8 @@ export default function TabsLayout() {
           {
             backgroundColor: colors.bg.secondary,
             borderTopColor: colors.border.subtle,
-            height: 70 + insets.bottom,
-            paddingBottom: Math.max(insets.bottom, 8) + 8,
+            height: 60 + bottomPadding,
+            paddingBottom: bottomPadding,
             paddingTop: 8,
           },
         ],

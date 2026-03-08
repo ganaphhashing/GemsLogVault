@@ -20,20 +20,26 @@ export default function RootLayout() {
   const bgColor = scheme === 'light' ? '#F4F4F5' : '#050505';
   const [showSplash, setShowSplash] = useState(true);
   const [showLegal, setShowLegal] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
-  // Set up Android notification channels on app startup
+  // Initialize app: set up notification channels and load saved language
   useEffect(() => {
-    setupNotificationChannel();
-  }, []);
-
-  // Apply RTL layout & language on app startup
-  useEffect(() => {
-    SecureStore.getItemAsync(LANG_KEY).then(code => {
-      if (code) {
-        i18n.changeLanguage(code);
-        applyRTL(code as LanguageCode);
-      }
-    }).catch(() => {});
+    const initApp = async () => {
+      // Set up Android notification channels
+      await setupNotificationChannel();
+      
+      // Load and apply saved language preference
+      try {
+        const savedLang = await SecureStore.getItemAsync(LANG_KEY);
+        if (savedLang) {
+          await i18n.changeLanguage(savedLang);
+          applyRTL(savedLang as LanguageCode);
+        }
+      } catch { /* web fallback */ }
+      
+      setIsReady(true);
+    };
+    initApp();
   }, []);
 
   // Called when the 2.4s splash animation completes

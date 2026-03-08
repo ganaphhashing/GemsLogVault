@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { I18nManager, Platform } from 'react-native';
+import { I18nManager, Platform, Alert } from 'react-native';
 
 // Import all language translation files
 import en from './locales/en';
@@ -46,15 +46,40 @@ export const isRTL = (code: LanguageCode): boolean => {
   return lang?.rtl ?? false;
 };
 
-// Apply RTL layout direction (requires app restart on native)
-export const applyRTL = (code: LanguageCode): void => {
+/**
+ * Apply RTL layout direction.
+ * On native, I18nManager.forceRTL requires an app reload to take effect.
+ * Returns true if a reload is needed.
+ */
+export const applyRTL = (code: LanguageCode): boolean => {
   const shouldBeRTL = isRTL(code);
-  if (Platform.OS !== 'web') {
-    // On native, I18nManager.forceRTL requires an app reload to take effect
-    if (I18nManager.isRTL !== shouldBeRTL) {
-      I18nManager.allowRTL(shouldBeRTL);
-      I18nManager.forceRTL(shouldBeRTL);
-    }
+  if (Platform.OS === 'web') return false;
+  
+  const currentRTL = I18nManager.isRTL;
+  if (currentRTL !== shouldBeRTL) {
+    I18nManager.allowRTL(shouldBeRTL);
+    I18nManager.forceRTL(shouldBeRTL);
+    return true; // Reload needed
+  }
+  return false;
+};
+
+/**
+ * Change language and handle RTL layout.
+ * If RTL direction changes, shows a restart prompt on native.
+ */
+export const changeLanguage = async (code: LanguageCode): Promise<void> => {
+  await i18n.changeLanguage(code);
+  
+  const needsReload = applyRTL(code);
+  
+  if (needsReload && Platform.OS !== 'web') {
+    // Notify user that restart is needed for RTL changes
+    Alert.alert(
+      'Restart Required',
+      'Please restart the app to apply the layout direction change.',
+      [{ text: 'OK' }]
+    );
   }
 };
 
@@ -82,6 +107,9 @@ i18n
     fallbackLng: 'en',
     interpolation: { escapeValue: false },
     compatibilityJSON: 'v4',
+    react: {
+      useSuspense: false, // Disable suspense for better compatibility
+    },
   });
 
 export default i18n;
