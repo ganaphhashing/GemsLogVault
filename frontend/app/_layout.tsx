@@ -1,16 +1,41 @@
+import '../i18n/index'; // must be first — initializes i18next before any component renders
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, useCallback } from 'react';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import * as SecureStore from 'expo-secure-store';
 import { AppProvider } from '../store/AppContext';
 import WelcomeSplash from '../components/WelcomeSplash';
+import LegalConsentModal from '../components/LegalConsentModal';
+
+const CONSENT_KEY = 'legal_consent_v1';
 
 export default function RootLayout() {
   const scheme = useColorScheme();
   const bgColor = scheme === 'light' ? '#F4F4F5' : '#050505';
   const [showSplash, setShowSplash] = useState(true);
-  const hideSplash = useCallback(() => setShowSplash(false), []);
+  const [showLegal, setShowLegal] = useState(false);
+
+  // Called when the 2.4s splash animation completes
+  const hideSplash = useCallback(async () => {
+    setShowSplash(false);
+    try {
+      // SecureStore is not available on web — fall back gracefully
+      const accepted = await SecureStore.getItemAsync(CONSENT_KEY);
+      if (!accepted) setShowLegal(true);
+    } catch {
+      // On web or if SecureStore unavailable — skip gate (dev only)
+      setShowLegal(false);
+    }
+  }, []);
+
+  const handleLegalAccept = useCallback(async () => {
+    try {
+      await SecureStore.setItemAsync(CONSENT_KEY, 'accepted');
+    } catch { /* web fallback */ }
+    setShowLegal(false);
+  }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -23,8 +48,10 @@ export default function RootLayout() {
           <Stack.Screen name="gem/new" options={{ presentation: 'modal' }} />
           <Stack.Screen name="gem/review" options={{ presentation: 'modal' }} />
           <Stack.Screen name="house/[houseId]/report" />
+          <Stack.Screen name="about" />
         </Stack>
         {showSplash && <WelcomeSplash onDone={hideSplash} />}
+        <LegalConsentModal visible={showLegal} onAccept={handleLegalAccept} />
       </AppProvider>
     </GestureHandlerRootView>
   );

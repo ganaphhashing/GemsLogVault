@@ -3,11 +3,19 @@ import {
   View, Text, TouchableOpacity, Alert, StyleSheet, SafeAreaView,
   ScrollView, ActivityIndicator, Platform, Share, Linking,
 } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Feather } from '@expo/vector-icons';
 import * as Notifications from 'expo-notifications';
+import * as SecureStore from 'expo-secure-store';
+import { useTranslation } from 'react-i18next';
+import i18n, { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
 import { exportBackup, importBackup } from '../../services/backup';
 import { getHouses, getGems, getLastLogDates } from '../../services/database';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { useThemeColors } from '../../hooks/useThemeColors';
+
+const CONSENT_KEY = 'legal_consent_v1';
+const LANG_KEY    = 'app_language';
 
 // App Store / Play Store URLs — update with real links before publishing
 const STORE_URL_IOS = 'https://apps.apple.com/app/gemslogvault/id0000000000';
@@ -101,9 +109,46 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
 // ── Main Settings Screen ───────────────────────────────────────────────────────
 export default function SettingsScreen() {
   const colors = useThemeColors();
+  const router = useRouter();
+  const { t } = useTranslation();
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [overdueCount, setOverdueCount] = useState<number | null>(null);
+  const [currentLang, setCurrentLang] = useState<LanguageCode>('en');
+  const [langPickerOpen, setLangPickerOpen] = useState(false);
+
+  // Load persisted language on mount
+  useEffect(() => {
+    SecureStore.getItemAsync(LANG_KEY).then(code => {
+      if (code) {
+        setCurrentLang(code as LanguageCode);
+        i18n.changeLanguage(code);
+      }
+    }).catch(() => {});
+  }, []);
+
+  const handleLanguageChange = async (code: LanguageCode) => {
+    setCurrentLang(code);
+    i18n.changeLanguage(code);
+    setLangPickerOpen(false);
+    try { await SecureStore.setItemAsync(LANG_KEY, code); } catch { /* web */ }
+  };
+
+  const handleReReadDisclaimer = () => {
+    Alert.alert(
+      'Re-read Disclaimer',
+      'This will show the full Legal Disclaimer & Terms of Use. Your acceptance will be reset and you will need to agree again.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Show Disclaimer', onPress: async () => {
+            try { await SecureStore.deleteItemAsync(CONSENT_KEY); } catch { /* web */ }
+            Alert.alert('Disclaimer Reset', 'The disclaimer will appear the next time you restart the app.');
+          }
+        },
+      ]
+    );
+  };
 
   useEffect(() => {
     const loadOverdue = async () => {
@@ -262,6 +307,73 @@ export default function SettingsScreen() {
           ))}
         </View>
 
+        {/* Language & Region */}
+        <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Language & Region</Text>
+          <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
+            Only English is available now. More languages coming soon.
+          </Text>
+          <TouchableOpacity
+            testID="language-picker-settings-btn"
+            style={[styles.infoRow, { borderBottomColor: 'transparent' }]}
+            onPress={() => setLangPickerOpen(v => !v)}
+          >
+            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>App Language</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={[styles.infoVal, { color: colors.text.primary }]}>
+                {SUPPORTED_LANGUAGES.find(l => l.code === currentLang)?.name ?? 'English'}
+              </Text>
+              <Feather name={langPickerOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.text.tertiary} />
+            </View>
+          </TouchableOpacity>
+          {langPickerOpen && (
+            <View style={[settingsExtStyles.langList, { borderColor: colors.border.subtle, backgroundColor: colors.bg.card }]}>
+              {SUPPORTED_LANGUAGES.map(lang => (
+                <TouchableOpacity
+                  key={lang.code}
+                  testID={`settings-lang-${lang.code}`}
+                  style={[
+                    settingsExtStyles.langOption,
+                    { borderBottomColor: colors.border.subtle },
+                    lang.code === currentLang && { backgroundColor: colors.accent + '15' },
+                  ]}
+                  onPress={() => handleLanguageChange(lang.code)}
+                >
+                  <Text style={[styles.infoKey, { color: colors.text.primary }]}>{lang.name}</Text>
+                  {lang.code === currentLang && <Feather name="check" size={14} color={colors.accent} />}
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </View>
+
+        {/* About the App */}
+        <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>About the App</Text>
+          <TouchableOpacity
+            testID="about-app-btn"
+            style={[styles.actionBtn, { backgroundColor: colors.bar.fill, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+            onPress={() => router.push('/about')}
+          >
+            <View>
+              <Text style={styles.actionBtnTitle}>About This App</Text>
+              <Text style={styles.actionBtnSub}>Philosophy, features & privacy</Text>
+            </View>
+            <Feather name="arrow-right" size={16} color="rgba(0,0,0,0.5)" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            testID="re-read-disclaimer-btn"
+            style={[styles.importBtn, { backgroundColor: colors.bg.card, borderColor: colors.bar.fill, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+            onPress={handleReReadDisclaimer}
+          >
+            <View>
+              <Text style={[styles.importBtnTitle, { color: colors.bar.fill }]}>Re-read Disclaimer</Text>
+              <Text style={[styles.importBtnSub, { color: colors.text.tertiary }]}>View legal terms of use again</Text>
+            </View>
+            <Feather name="file-text" size={16} color={colors.bar.fill} />
+          </TouchableOpacity>
+        </View>
+
         {/* Rate & Share */}
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
           <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Community</Text>
@@ -286,6 +398,17 @@ export default function SettingsScreen() {
     </SafeAreaView>
   );
 }
+
+const settingsExtStyles = StyleSheet.create({
+  langList: {
+    borderRadius: 10, borderWidth: 1, overflow: 'hidden', marginTop: 4,
+  },
+  langOption: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingHorizontal: 14, paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+});
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
