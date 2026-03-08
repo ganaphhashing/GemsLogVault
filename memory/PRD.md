@@ -1,5 +1,7 @@
 # GemsLogVault — Product Requirements Document
 
+## Last Updated: Feb 2026 — Input Validation Fix Complete
+
 ## Original Problem Statement
 Build a high-end, local-first domestic ledger app called GemsLogVault. Core mission: data sovereignty and extreme privacy. Use Expo SQLite for all data storage. Strictly NO cloud, NO Firebase, and NO external APIs for user data.
 
