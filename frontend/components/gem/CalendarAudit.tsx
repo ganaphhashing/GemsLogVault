@@ -109,15 +109,15 @@ export default function CalendarAudit({
       const pAmt = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
       const pQty = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
-      // Penalty calculation using standardized formula: (PenaltyAmount × PenaltyQuantity) + Adjustment
+      // Penalty Total = (Penalty Amount × Penalty Qty) + Adjustment
       const totalPenalty = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(gemId, selectedDate, totalPenalty, modalNotes, 'missed', 0, pAmt, pQty, adj);
     } else {
       const amount = roundCurrency(parseFloat(modalAmount) || 0);
       const qty = roundCurrency(parseFloat(modalQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
-      // Total for completed: amount + adjustment (quantity is tracked separately)
-      const totalAmount = roundCurrency(amount + adj);
+      // Done Total = (Amount × Qty) + Adjustment
+      const totalAmount = roundCurrency(multiplyAndRound(amount, qty) + adj);
       await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, modalStatus, qty, 0, 0, adj);
     }
     setModalVisible(false);
@@ -349,12 +349,41 @@ export default function CalendarAudit({
                             {log.created_at ? formatTimestamp12h(log.created_at) : ''}
                           </Text>
                         </View>
-                        {!isSystem && (log.amount > 0 || (log.quantity ?? 0) > 0) && (
-                          <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
-                            {log.amount > 0 ? `${currencySymbol}${roundCurrency(log.amount).toFixed(2)}` : ''}
-                            {(log.quantity ?? 0) > 0 ? `  ·  Qty: ${roundCurrency(log.quantity ?? 0).toFixed(2)}` : ''}
-                            {(log.adjustment ?? 0) !== 0 ? `  ·  Adj: ${log.adjustment > 0 ? '+' : ''}${roundCurrency(log.adjustment ?? 0).toFixed(2)}` : ''}
-                          </Text>
+                        {!isSystem && (
+                          <View style={{ marginTop: 2, gap: 2 }}>
+                            {/* Total (stored in log.amount) */}
+                            <Text style={{ color: isDone ? '#22C55E' : '#EF4444', fontSize: 15, fontWeight: '800' }}>
+                              {log.amount > 0
+                                ? `${currencySymbol}${roundCurrency(log.amount).toFixed(2)}`
+                                : log.amount < 0
+                                  ? `${currencySymbol}${roundCurrency(log.amount).toFixed(2)}`
+                                  : `${currencySymbol}0.00`}
+                            </Text>
+                            {/* Formula breakdown */}
+                            {isDone && (log.quantity ?? 0) > 0 && (
+                              <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
+                                {(() => {
+                                  const adj = log.adjustment ?? 0;
+                                  const qty = log.quantity ?? 1;
+                                  // base per unit = (total - adj) / qty
+                                  const base = qty > 0 ? roundCurrency((log.amount - adj) / qty) : 0;
+                                  const parts = [`${currencySymbol}${base.toFixed(2)} × ${qty}`];
+                                  if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} adj`);
+                                  return parts.join('  ');
+                                })()}
+                              </Text>
+                            )}
+                            {isMissed && (log.penalty_amount ?? 0) > 0 && (
+                              <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
+                                {(() => {
+                                  const adj = log.adjustment ?? 0;
+                                  const parts = [`${currencySymbol}${roundCurrency(log.penalty_amount ?? 0).toFixed(2)} × ${roundCurrency(log.penalty_quantity ?? 0)}`];
+                                  if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} adj`);
+                                  return parts.join('  ');
+                                })()}
+                              </Text>
+                            )}
+                          </View>
                         )}
                         {log.notes ? (
                           <Text style={[styles.logNotes, { color: isSystem ? statusColor : colors.text.tertiary }]}>
@@ -522,6 +551,44 @@ export default function CalendarAudit({
                   />
                 </>
               )}
+
+              {/* Live formula preview */}
+              {modalStatus === 'completed' && (() => {
+                const a = roundCurrency(parseFloat(modalAmount) || 0);
+                const q = roundCurrency(parseFloat(modalQuantity) || 0);
+                const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
+                const total = roundCurrency(multiplyAndRound(a, q) + adj);
+                return (
+                  <View style={{ backgroundColor: '#22C55E12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#22C55E30' }}>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>CALCULATION PREVIEW</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
+                        {currencySymbol}{a.toFixed(2)} × {q} {adj !== 0 ? `${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)}` : ''}
+                      </Text>
+                      <Text style={{ color: '#22C55E', fontSize: 17, fontWeight: '800' }}>= {currencySymbol}{total.toFixed(2)}</Text>
+                    </View>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>Amount × Qty {adj !== 0 ? '+ Adj' : ''}  →  Total logged</Text>
+                  </View>
+                );
+              })()}
+              {modalStatus === 'missed' && (() => {
+                const pA = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
+                const pQ = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
+                const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
+                const total = roundCurrency(multiplyAndRound(pA, pQ) + adj);
+                return (
+                  <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>PENALTY PREVIEW</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
+                        {currencySymbol}{pA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)}` : ''}
+                      </Text>
+                      <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {currencySymbol}{total.toFixed(2)}</Text>
+                    </View>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>Penalty Amt × Penalty Qty {adj !== 0 ? '+ Adj' : ''}  →  Total penalty</Text>
+                  </View>
+                );
+              })()}
               <TextInput
                 testID="log-notes-input"
                 style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}

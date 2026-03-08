@@ -476,15 +476,17 @@ export default function HouseDashboard() {
       const amount = parseFloat(qlAmount) || 0;
       const qty = parseFloat(qlQuantity) || 1;
       const adj = parseFloat(qlAdjustment) || 0;
-      await upsertGemLog(qlGemId, logDate, amount, qlNotes, qlStatus, qty, 0, 0, adj);
+      // Done Total = (Amount × Qty) + Adjustment
+      const total = roundCurrency(multiplyAndRound(amount, qty) + adj);
+      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, qty, 0, 0, adj);
       if (gem?.is_alarm_on) scheduleNextOccurrence(gem);
     } else {
-      // missed — use penalty values
+      // missed — Missed Total = (Penalty Amount × Penalty Qty) + Adjustment
       const pAmt = parseFloat(qlPenaltyAmount) || 0;
       const pQty = parseFloat(qlPenaltyQuantity) || 0;
       const adj = parseFloat(qlAdjustment) || 0;
-      const totalPenalty = multiplyAndRound(pAmt, pQty);
-      await upsertGemLog(qlGemId, logDate, totalPenalty, qlNotes, qlStatus, 0, pAmt, pQty, adj);
+      const total = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
+      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, 0, pAmt, pQty, adj);
       if (gem?.is_alarm_on) scheduleNextOccurrence(gem);
     }
     setShowQuickLog(false);
@@ -974,6 +976,44 @@ export default function HouseDashboard() {
                   />
                 </>
               )}
+
+              {/* Live formula preview */}
+              {qlStatus === 'completed' && (() => {
+                const a = parseFloat(qlAmount) || 0;
+                const q = parseFloat(qlQuantity) || 1;
+                const adj = parseFloat(qlAdjustment) || 0;
+                const total = roundCurrency(multiplyAndRound(a, q) + adj);
+                return (
+                  <View style={{ backgroundColor: '#22C55E12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#22C55E30' }}>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>CALCULATION PREVIEW</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
+                        {getCurrencySymbol()}{a.toFixed(2)} × {q} {adj !== 0 ? `${adj > 0 ? '+' : ''}${getCurrencySymbol()}${Math.abs(adj).toFixed(2)}` : ''}
+                      </Text>
+                      <Text style={{ color: '#22C55E', fontSize: 17, fontWeight: '800' }}>= {getCurrencySymbol()}{total.toFixed(2)}</Text>
+                    </View>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>Amount × Qty {adj !== 0 ? '+ Adj' : ''}  →  Total logged</Text>
+                  </View>
+                );
+              })()}
+              {qlStatus === 'missed' && (() => {
+                const pA = parseFloat(qlPenaltyAmount) || 0;
+                const pQ = parseFloat(qlPenaltyQuantity) || 0;
+                const adj = parseFloat(qlAdjustment) || 0;
+                const total = roundCurrency(multiplyAndRound(pA, pQ) + adj);
+                return (
+                  <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>PENALTY PREVIEW</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
+                        {getCurrencySymbol()}{pA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${getCurrencySymbol()}${Math.abs(adj).toFixed(2)}` : ''}
+                      </Text>
+                      <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {getCurrencySymbol()}{total.toFixed(2)}</Text>
+                    </View>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>Penalty Amt × Penalty Qty {adj !== 0 ? '+ Adj' : ''}  →  Total penalty</Text>
+                  </View>
+                );
+              })()}
 
               <TextInput
                 testID="ql-notes-input"
