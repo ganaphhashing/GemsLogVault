@@ -10,6 +10,7 @@ import { useRouter, usePathname } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { format } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../../store/AppContext';
 import GradientCard from '../../components/ui/GradientCard';
 import BarMeter from '../../components/ui/BarMeter';
@@ -257,6 +258,7 @@ export default function HouseDashboard() {
   const router = useRouter();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();  // registers this component with i18n — auto-re-renders on language change
   const { wallet, houses, gems, selectedHouseId, dbIntegrity, loading,
     setSelectedHouse, createHouseAction, updateHouseAction, deleteHouseAction, refreshGems, refreshHouses } = useApp();
   const [localGems, setLocalGems] = useState<Gem[]>([]);

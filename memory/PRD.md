@@ -868,7 +868,35 @@ eas build -p ios --profile production
 ---
 
 
-### Global State & UI Synchronization Fix ✅ COMPLETED — Feb 2026
+### Force Global Translation Refresh ✅ COMPLETED — Feb 2026
+
+**Root Cause**: Screen body text was hardcoded English strings; components weren't subscribed to i18n events. Tab labels worked because they used `useTranslation()`, but screens didn't.
+
+**Fixes Applied:**
+
+1. **`i18n.on('languageChanged')` in `_layout.tsx`**: Root-level event listener detects direction changes. For RTL flips: calls `I18nManager.forceRTL()` + `Updates.reloadAsync()` (clean JS reload — faster than manual restart). No more "Restart Required" Alert.
+
+2. **`useTranslation()` on every screen**: Added to `settings.tsx`, `wallet.tsx`, `index.tsx` (Dashboard) — all 3 screens are now subscribed to the I18nextProvider. Language change auto-propagates instantly.
+
+3. **Comprehensive translation keys**: Added `sp.*` (settings page), `wp.*` (wallet page), `dp.*` (dashboard) namespaces to ALL 15 locale files — ~90 keys × 15 languages.
+
+4. **`useLanguage.ts` simplified**: Removed manual RTL/Alert/router.replace logic. Now just calls `i18n.changeLanguage()` — the I18nextProvider + `_layout.tsx` event listener handle everything automatically.
+
+5. **`expo-updates` installed**: Used for `Updates.reloadAsync()` RTL reload.
+
+**Language Change Flow (final):**
+- User selects language → `changeLanguage(code)` → persist SecureStore → `i18n.changeLanguage()` → I18nextProvider re-renders ALL `useTranslation()` consumers instantly
+- If RTL direction flips: `_layout.tsx` listener → `I18nManager.forceRTL()` + `Updates.reloadAsync()` (clean reload)
+
+**Files Modified:**
+- `frontend/app/_layout.tsx` — `i18n.on('languageChanged')` + `Updates.reloadAsync()`
+- `frontend/hooks/useLanguage.ts` — simplified
+- `frontend/app/(tabs)/settings.tsx` — full `t()` translations
+- `frontend/app/(tabs)/wallet.tsx` — `t()` translations + `useTranslation()`
+- `frontend/app/(tabs)/index.tsx` — `useTranslation()` registered
+- `frontend/i18n/locales/*.ts` (all 15) — `sp`, `wp`, `dp` namespaces added
+
+---
 
 **Root Cause Fixed:**
 Critical bug in `settings.tsx`: `changeLanguage(code)` was called but never imported, causing a `ReferenceError` — language changes silently failed.

@@ -1,11 +1,12 @@
 import '../i18n/index'; // must be first — initializes i18next before any component renders
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, useCallback, useEffect } from 'react';
 import { useColorScheme, I18nManager, Platform, Alert } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SecureStore from 'expo-secure-store';
-import { I18nextProvider, useTranslation } from 'react-i18next';
+import { I18nextProvider } from 'react-i18next';
+import * as Updates from 'expo-updates';
 import { AppProvider } from '../store/AppContext';
 import WelcomeSplash from '../components/WelcomeSplash';
 import LegalConsentModal from '../components/LegalConsentModal';
@@ -17,37 +18,13 @@ const CONSENT_KEY = 'legal_consent_v1';
 const LANG_KEY = 'app_language';
 
 /**
- * Global language change handler.
- * Called from Settings when user selects a new language.
- * Handles RTL changes and triggers app reload when needed.
+ * Global language change handler (kept for backwards compat).
+ * Prefer useLanguage() hook in components.
  */
 export async function handleGlobalLanguageChange(code: LanguageCode): Promise<void> {
-  // Save preference first
-  try {
-    await SecureStore.setItemAsync(LANG_KEY, code);
-  } catch { /* web fallback */ }
-  
-  // Change i18next language
+  try { await SecureStore.setItemAsync(LANG_KEY, code); } catch { /* web */ }
   await i18n.changeLanguage(code);
-  
-  // Handle RTL changes
-  const shouldBeRTL = isRTL(code);
-  const currentRTL = I18nManager.isRTL;
-  
-  if (Platform.OS !== 'web' && currentRTL !== shouldBeRTL) {
-    // Explicitly set RTL direction
-    I18nManager.allowRTL(shouldBeRTL);
-    I18nManager.forceRTL(shouldBeRTL);
-    
-    // Notify user that restart is required for layout change
-    Alert.alert(
-      'Restart Required',
-      shouldBeRTL 
-        ? 'Please restart the app to apply right-to-left layout.' 
-        : 'Please restart the app to apply left-to-right layout.',
-      [{ text: 'OK' }]
-    );
-  }
+  // RTL direction changes are handled by i18n.on('languageChanged') in RootLayout
 }
 
 export default function RootLayout() {
@@ -57,18 +34,40 @@ export default function RootLayout() {
   const [showLegal, setShowLegal] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
-  // Initialize app: set up notification channels and load saved language
+  // ── Listen for language changes and handle RTL with expo-updates reload ──
+  useEffect(() => {
+    const handleLangChange = (lng: string) => {
+      const shouldBeRTL = lng === 'ar';
+      const currentIsRTL = I18nManager.isRTL;
+
+      if (Platform.OS !== 'web' && shouldBeRTL !== currentIsRTL) {
+        I18nManager.allowRTL(shouldBeRTL);
+        I18nManager.forceRTL(shouldBeRTL);
+        // expo-updates performs a clean JS reload — faster than manual restart
+        Updates.reloadAsync().catch(() => {
+          Alert.alert(
+            'Restart Required',
+            shouldBeRTL
+              ? 'Please restart the app to apply right-to-left layout.'
+              : 'Please restart the app to apply left-to-right layout.',
+            [{ text: 'OK' }]
+          );
+        });
+      }
+    };
+
+    i18n.on('languageChanged', handleLangChange);
+    return () => { i18n.off('languageChanged', handleLangChange); };
+  }, []);
+
+  // ── Initialize: notification channels + saved language ────────────────────
   useEffect(() => {
     const initApp = async () => {
-      // Set up Android notification channels
       await setupNotificationChannel();
-      
-      // Load and apply saved language preference
       try {
         const savedLang = await SecureStore.getItemAsync(LANG_KEY);
         if (savedLang) {
           await i18n.changeLanguage(savedLang);
-          // Apply RTL if needed (without triggering reload on startup)
           const shouldBeRTL = isRTL(savedLang as LanguageCode);
           if (Platform.OS !== 'web' && I18nManager.isRTL !== shouldBeRTL) {
             I18nManager.allowRTL(shouldBeRTL);
@@ -76,33 +75,27 @@ export default function RootLayout() {
           }
         }
       } catch { /* web fallback */ }
-      
       setIsReady(true);
     };
     initApp();
   }, []);
 
-  // Called when the 2.4s splash animation completes
   const hideSplash = useCallback(async () => {
     setShowSplash(false);
     try {
-      // SecureStore is not available on web — fall back gracefully
       const accepted = await SecureStore.getItemAsync(CONSENT_KEY);
       if (!accepted) setShowLegal(true);
     } catch {
-      // On web or if SecureStore unavailable — skip gate (dev only)
       setShowLegal(false);
     }
   }, []);
 
   const handleLegalAccept = useCallback(async () => {
-    try {
-      await SecureStore.setItemAsync(CONSENT_KEY, 'accepted');
-    } catch { /* web fallback */ }
+    try { await SecureStore.setItemAsync(CONSENT_KEY, 'accepted'); } catch { /* web */ }
     setShowLegal(false);
   }, []);
 
-  // Wrap entire app in I18nextProvider for global localization
+  // Wrap entire app in I18nextProvider — navigation stack is a child
   return (
     <I18nextProvider i18n={i18n}>
       <GestureHandlerRootView style={{ flex: 1 }}>

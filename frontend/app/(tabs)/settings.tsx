@@ -6,6 +6,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
+import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
 import { useLanguage } from '../../hooks/useLanguage';
 import { exportBackup, importBackup } from '../../services/backup';
@@ -35,6 +36,7 @@ const STORE_URL_ANDROID_WEB = 'https://play.google.com/store/apps/details?id=com
 interface ScheduledAlarm { id: string; gemName: string; scheduledAt: string; }
 
 function ScheduledAlarmsSection({ colors }: { colors: any }) {
+  const { t } = useTranslation();
   const [alarms, setAlarms] = useState<ScheduledAlarm[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -66,9 +68,9 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
   const cancelAlarm = async (id: string) => {
     const N = await getNotifications();
     if (!N) return;
-    Alert.alert('Cancel Alarm', `Cancel this gem alarm?`, [
+    Alert.alert(t('sp.alarms_cancel'), `Cancel this gem alarm?`, [
       { text: 'Keep', style: 'cancel' },
-      { text: 'Cancel Alarm', style: 'destructive', onPress: async () => {
+      { text: t('sp.alarms_cancel'), style: 'destructive', onPress: async () => {
         await N.cancelScheduledNotificationAsync(id);
         setAlarms(prev => prev.filter(a => a.id !== id));
       }},
@@ -78,10 +80,10 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
   return (
     <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
       <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Scheduled Alarms</Text>
+        <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.alarms')}</Text>
         {Platform.OS !== 'web' && (
           <TouchableOpacity onPress={loadAlarms} testID="refresh-alarms-btn">
-            <Text style={[styles.refreshText, { color: colors.accent }]}>Refresh</Text>
+            <Text style={[styles.refreshText, { color: colors.accent }]}>{t('sp.alarms_refresh')}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -89,14 +91,14 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
       {Platform.OS === 'web' ? (
         <View style={[styles.webNote, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '40' }]}>
           <Text style={[styles.sectionDesc, { color: colors.text.secondary }]}>
-            Alarm scheduling is active on mobile devices. Open GemsLogVault on your iOS/Android device to view and manage scheduled gem notifications.
+            {t('sp.alarms_web')}
           </Text>
         </View>
       ) : loading ? (
         <ActivityIndicator size="small" color={colors.accent} style={{ marginVertical: 12 }} />
       ) : alarms.length === 0 ? (
         <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
-          No alarms scheduled. Enable alarms on your gems to receive notifications.
+          {t('sp.alarms_empty')}
         </Text>
       ) : (
         alarms.map(alarm => (
@@ -110,7 +112,7 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
               style={[styles.cancelAlarmBtn, { borderColor: colors.status.error }]}
               onPress={() => cancelAlarm(alarm.id)}
             >
-              <Text style={[styles.cancelAlarmText, { color: colors.status.error }]}>Cancel</Text>
+              <Text style={[styles.cancelAlarmText, { color: colors.status.error }]}>{t('sp.alarms_cancel')}</Text>
             </TouchableOpacity>
           </View>
         ))
@@ -127,6 +129,7 @@ export default function SettingsScreen() {
   const [importing, setImporting] = useState(false);
   const [overdueCount, setOverdueCount] = useState<number | null>(null);
   const { currentLang, changeLanguage } = useLanguage();
+  const { t } = useTranslation();
   const [langPickerOpen, setLangPickerOpen] = useState(false);
 
   const handleLanguageChange = async (code: LanguageCode) => {
@@ -217,13 +220,13 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={[styles.title, { color: colors.text.primary }]}>Settings</Text>
+        <Text style={[styles.title, { color: colors.text.primary }]}>{t('sp.title')}</Text>
 
         {/* Eagle's View */}
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Eagle's View</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.eagles_view')}</Text>
           <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
-            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>Total Overdue Actions</Text>
+            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{t('sp.total_overdue')}</Text>
             <Text style={[
               styles.infoVal,
               { color: overdueCount !== null && overdueCount > 0 ? colors.status.error : colors.text.primary },
@@ -232,7 +235,7 @@ export default function SettingsScreen() {
             </Text>
           </View>
           <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
-            Active gems that have missed their scheduled logging cycle across all houses.
+            {t('sp.overdue_desc')}
           </Text>
         </View>
 
@@ -241,10 +244,9 @@ export default function SettingsScreen() {
 
         {/* Backup Section */}
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Local Backup</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.backup')}</Text>
           <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
-            Your data is encrypted with your device fingerprint (AES-256). Backups are tied to this device only.
-            The 72-hour freshness rule ensures only recent backups can be restored.
+            {t('sp.backup_desc')}
           </Text>
           <TouchableOpacity
             testID="export-backup-btn"
@@ -254,8 +256,8 @@ export default function SettingsScreen() {
           >
             {exporting ? <ActivityIndicator color="#000" /> : (
               <View>
-                <Text style={styles.actionBtnTitle}>Export .glv Backup</Text>
-                <Text style={styles.actionBtnSub}>Save encrypted backup to your device</Text>
+                <Text style={styles.actionBtnTitle}>{t('sp.export_btn')}</Text>
+                <Text style={styles.actionBtnSub}>{t('sp.export_sub')}</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -267,8 +269,8 @@ export default function SettingsScreen() {
           >
             {importing ? <ActivityIndicator color={colors.bar.fill} /> : (
               <View>
-                <Text style={[styles.importBtnTitle, { color: colors.bar.fill }]}>Import .glv Backup</Text>
-                <Text style={[styles.importBtnSub, { color: colors.text.tertiary }]}>Restore from a backup file (≤ 72h old)</Text>
+                <Text style={[styles.importBtnTitle, { color: colors.bar.fill }]}>{t('sp.import_btn')}</Text>
+                <Text style={[styles.importBtnSub, { color: colors.text.tertiary }]}>{t('sp.import_sub')}</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -276,7 +278,7 @@ export default function SettingsScreen() {
 
         {/* Security Section */}
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Security & Privacy</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.security')}</Text>
           {[
             ['Storage', 'SQLite — Local only'],
             ['Encryption', 'AES-256 (Device Fingerprint)'],
@@ -294,12 +296,12 @@ export default function SettingsScreen() {
 
         {/* App Info */}
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>About</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.about_section')}</Text>
           {[
             ['App', 'GemsLogVault'],
             ['Version', '1.0.0'],
-            ['Houses', 'Up to 15'],
-            ['Gems/House', 'Up to 50'],
+            ['Houses', t('sp.houses_limit')],
+            ['Gems/House', t('sp.gems_limit')],
           ].map(([k, v]) => (
             <View key={k} style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
               <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{k}</Text>
@@ -310,16 +312,16 @@ export default function SettingsScreen() {
 
         {/* Language & Region */}
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Language & Region</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.lang_region')}</Text>
           <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
-            Select your preferred language. Arabic (العربية) uses right-to-left layout.
+            {t('sp.lang_desc')}
           </Text>
           <TouchableOpacity
             testID="language-picker-settings-btn"
             style={[styles.infoRow, { borderBottomColor: 'transparent' }]}
             onPress={() => setLangPickerOpen(v => !v)}
           >
-            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>App Language</Text>
+            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{t('sp.lang_label')}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={[styles.infoVal, { color: colors.text.primary }]}>
                 {SUPPORTED_LANGUAGES.find(l => l.code === currentLang)?.name ?? 'English'}
@@ -350,15 +352,15 @@ export default function SettingsScreen() {
 
         {/* About the App */}
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>About the App</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.about_app_section')}</Text>
           <TouchableOpacity
             testID="about-app-btn"
             style={[styles.actionBtn, { backgroundColor: colors.bar.fill, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
             onPress={() => router.push('/about')}
           >
             <View>
-              <Text style={styles.actionBtnTitle}>About This App</Text>
-              <Text style={styles.actionBtnSub}>Philosophy, features & privacy</Text>
+              <Text style={styles.actionBtnTitle}>{t('sp.about_app_btn')}</Text>
+              <Text style={styles.actionBtnSub}>{t('sp.about_app_sub')}</Text>
             </View>
             <Feather name="arrow-right" size={16} color="rgba(0,0,0,0.5)" />
           </TouchableOpacity>
@@ -368,8 +370,8 @@ export default function SettingsScreen() {
             onPress={handleReReadDisclaimer}
           >
             <View>
-              <Text style={[styles.importBtnTitle, { color: colors.bar.fill }]}>Re-read Disclaimer</Text>
-              <Text style={[styles.importBtnSub, { color: colors.text.tertiary }]}>View legal terms of use again</Text>
+              <Text style={[styles.importBtnTitle, { color: colors.bar.fill }]}>{t('sp.disclaimer_btn')}</Text>
+              <Text style={[styles.importBtnSub, { color: colors.text.tertiary }]}>{t('sp.disclaimer_sub')}</Text>
             </View>
             <Feather name="file-text" size={16} color={colors.bar.fill} />
           </TouchableOpacity>
@@ -377,22 +379,22 @@ export default function SettingsScreen() {
 
         {/* Rate & Share */}
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Community</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.community')}</Text>
           <TouchableOpacity
             testID="rate-app-btn"
             style={[styles.actionBtn, { backgroundColor: '#F59E0B' }]}
             onPress={handleRateApp}
           >
-            <Text style={styles.actionBtnTitle}>Rate / Give Feedback in Store</Text>
-            <Text style={styles.actionBtnSub}>Opens App Store or Google Play directly</Text>
+            <Text style={styles.actionBtnTitle}>{t('sp.rate_btn')}</Text>
+            <Text style={styles.actionBtnSub}>{t('sp.rate_sub')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             testID="share-app-btn"
             style={[styles.importBtn, { backgroundColor: colors.bg.card, borderColor: colors.bar.fill }]}
             onPress={handleShare}
           >
-            <Text style={[styles.importBtnTitle, { color: colors.bar.fill }]}>Share App</Text>
-            <Text style={[styles.importBtnSub, { color: colors.text.tertiary }]}>Invite friends to try GemsLogVault</Text>
+            <Text style={[styles.importBtnTitle, { color: colors.bar.fill }]}>{t('sp.share_btn')}</Text>
+            <Text style={[styles.importBtnSub, { color: colors.text.tertiary }]}>{t('sp.share_sub')}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
