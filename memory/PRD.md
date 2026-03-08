@@ -752,3 +752,38 @@ All logging paths now call alarm cancellation:
 | Delete gem with alarm | Alarm cancelled | ✅ |
 
 ---
+
+
+### Technical Blueprint v1.0 ✅ COMPLETED
+**File:** `/frontend/docs/TECHNICAL_BLUEPRINT.md`
+
+**Document Contents:**
+
+1. **Core Business Logic & State Management**
+   - `multiplyAndRound()` formula: `Math.round((a * b) * 100) / 100`
+   - Bar Wallet: 50 initial, 300 max, -1 per create/edit/renew
+   - Penalty calculation: `(Penalty × Qty) + Adjustment`
+   - Gem Lifecycle: Created → Active → Logged/Missed → Next Period
+
+2. **Notification & Alarm Orchestration**
+   - Single-trigger: `cancelGemAlarm()` always called before `scheduleNotificationAsync()`
+   - Suppression engine: 6 trigger points documented
+   - Dual-trigger prevention: Overdue excludes gems with pending alarms
+   - IMPORTANCE_HIGH channel for Samsung/Android battery optimization
+
+3. **System Mind Map**
+   - 6-layer architecture diagram (Mermaid + text)
+   - Phase flow: Splash → Legal → Houses → Gems → Logs → Export
+
+4. **Future Payment Architecture**
+   - Injection point identified: `AppContext.tsx:purchaseBars()`
+   - SKU mapping template for Google Play / Apple StoreKit
+   - UI integration points documented
+
+5. **Zero-Cloud Verification**
+   - Network call audit: ZERO external API calls
+   - All data stored locally (SQLite + SecureStore)
+   - Complete third-party SDK network analysis
+   - DATA SOVEREIGNTY: 100% LOCAL confirmed
+
+---
