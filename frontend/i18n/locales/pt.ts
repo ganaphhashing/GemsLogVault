@@ -49,5 +49,11 @@ const pt = {
     made_for: 'Feito para o Usuário',
   },
   settings: { about_app: 'Sobre o Aplicativo', language: 'Idioma do App', re_read_disclaimer: 'Reler o Aviso' },
+
+  nav: {
+    houses: 'Casas',
+    wallet: 'Carteira',
+    settings: 'Configurações',
+  },
 };
 export default pt;

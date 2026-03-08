@@ -49,5 +49,11 @@ const bn = {
     made_for: 'ব্যবহারকারীর জন্য তৈরি',
   },
   settings: { about_app: 'অ্যাপ সম্পর্কে', language: 'অ্যাপ ভাষা', re_read_disclaimer: 'দায়মুক্তি আবার পড়ুন' },
+
+  nav: {
+    houses: 'ঘরগুলো',
+    wallet: 'ওয়ালেট',
+    settings: 'সেটিংস',
+  },
 };
 export default bn;

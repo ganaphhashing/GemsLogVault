@@ -24,5 +24,11 @@ const mr = {
     made_for: 'वापरकर्त्यासाठी बनवले',
   },
   settings: { about_app: 'अ‍ॅपबद्दल', language: 'अ‍ॅप भाषा', re_read_disclaimer: 'अस्वीकरण पुन्हा वाचा' },
+
+  nav: {
+    houses: 'घरे',
+    wallet: 'पर्स',
+    settings: 'सेटिंग्ज',
+  },
 };
 export default mr;

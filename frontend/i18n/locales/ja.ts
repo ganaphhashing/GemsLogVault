@@ -24,5 +24,11 @@ const ja = {
     made_for: 'ユーザーのために作られました',
   },
   settings: { about_app: 'このアプリについて', language: 'アプリの言語', re_read_disclaimer: '免責事項を再確認' },
+
+  nav: {
+    houses: 'ハウス',
+    wallet: 'ウォレット',
+    settings: '設定',
+  },
 };
 export default ja;

@@ -866,3 +866,28 @@ eas build -p ios --profile production
 - `frontend/components/LegalConsentModal.tsx` - Async `changeLanguage()`
 
 ---
+
+
+### Global State & UI Synchronization Fix ✅ COMPLETED — Feb 2026
+
+**Root Cause Fixed:**
+Critical bug in `settings.tsx`: `changeLanguage(code)` was called but never imported, causing a `ReferenceError` — language changes silently failed.
+
+**Fixes Applied:**
+1. **Created `hooks/useLanguage.ts`**: Centralized language hook providing `currentLang` + `changeLanguage()`. Handles SecureStore persistence, `i18n.changeLanguage()` (triggers I18nextProvider re-renders), RTL detection, and `router.replace('/(tabs)')` for same-direction switches.
+2. **Fixed `settings.tsx`**: Replaced undefined `changeLanguage` call with `const { currentLang, changeLanguage } = useLanguage()`. Removed duplicate SecureStore save.
+3. **Tab Bar Typography**: Replaced hardcoded `fontSize: 10` with `TAB_LABEL_SIZE = Math.max(11, Math.round(Dimensions.get('window').width / 32))` — ~12px on 375px screen. Applied `allowFontScaling` + `minimumFontScale={0.8}`.
+4. **Tab Bar Translations**: Hardcoded "Houses/Wallet/Settings" replaced with `t('nav.houses')`, `t('nav.wallet')`, `t('nav.settings')` via `useTranslation()` hook.
+5. **Nav Translation Keys**: Added `nav: { houses, wallet, settings }` keys to all 15 locale files.
+
+**Language Change Flow (after fix):**
+- User selects language → `changeLanguage(code)` → persist SecureStore → `i18n.changeLanguage()` → all `useTranslation()` hooks re-render → `router.replace('/(tabs)')` refreshes nav tree
+- For RTL flip: `I18nManager.forceRTL()` → "Restart Required" Alert (native layout change requires restart)
+
+**Files Modified:**
+- `frontend/hooks/useLanguage.ts` — NEW: Centralized language hook
+- `frontend/app/(tabs)/settings.tsx` — Uses `useLanguage()` hook
+- `frontend/app/(tabs)/_layout.tsx` — `useTranslation()` + relative font size
+- `frontend/i18n/locales/*.ts` (all 15) — Added `nav` translation keys
+
+---

@@ -6,8 +6,8 @@ import {
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
-import { useTranslation } from 'react-i18next';
-import i18n, { SUPPORTED_LANGUAGES, type LanguageCode, changeLanguage } from '../../i18n/index';
+import { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
+import { useLanguage } from '../../hooks/useLanguage';
 import { exportBackup, importBackup } from '../../services/backup';
 import { getHouses, getGems, getLastLogDates } from '../../services/database';
 import { isGemOverdue } from '../../utils/overdueUtils';
@@ -25,7 +25,6 @@ async function getNotifications() {
 }
 
 const CONSENT_KEY = 'legal_consent_v1';
-const LANG_KEY    = 'app_language';
 
 // App Store / Play Store URLs — update with real links before publishing
 const STORE_URL_IOS = 'https://apps.apple.com/app/gemslogvault/id0000000000';
@@ -127,24 +126,12 @@ export default function SettingsScreen() {
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [overdueCount, setOverdueCount] = useState<number | null>(null);
-  const [currentLang, setCurrentLang] = useState<LanguageCode>('en');
+  const { currentLang, changeLanguage } = useLanguage();
   const [langPickerOpen, setLangPickerOpen] = useState(false);
 
-  // Load persisted language on mount
-  useEffect(() => {
-    SecureStore.getItemAsync(LANG_KEY).then(code => {
-      if (code) {
-        setCurrentLang(code as LanguageCode);
-        // Just update the state, don't change language again - it's already initialized
-      }
-    }).catch(() => {});
-  }, []);
-
   const handleLanguageChange = async (code: LanguageCode) => {
-    setCurrentLang(code);
     setLangPickerOpen(false);
-    try { await SecureStore.setItemAsync(LANG_KEY, code); } catch { /* web */ }
-    // Use the new changeLanguage function which handles RTL and reload
+    // changeLanguage persists to SecureStore, calls i18n.changeLanguage(), handles RTL
     await changeLanguage(code);
   };
 

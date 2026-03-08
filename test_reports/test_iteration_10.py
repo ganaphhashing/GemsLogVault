@@ -11,7 +11,7 @@ import json
 import os
 from playwright.async_api import async_playwright
 
-BASE_URL = "https://export-share-test.preview.emergentagent.com"
+BASE_URL = "https://vault-sync-ui.preview.emergentagent.com"
 
 results = {}
 

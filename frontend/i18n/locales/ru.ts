@@ -49,5 +49,11 @@ const ru = {
     made_for: 'Создано для пользователя',
   },
   settings: { about_app: 'О приложении', language: 'Язык приложения', re_read_disclaimer: 'Перечитать условия' },
+
+  nav: {
+    houses: 'Дома',
+    wallet: 'Кошелёк',
+    settings: 'Настройки',
+  },
 };
 export default ru;

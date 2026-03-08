@@ -24,5 +24,11 @@ const ko = {
     made_for: '사용자를 위해 만들어졌습니다',
   },
   settings: { about_app: '앱 소개', language: '앱 언어', re_read_disclaimer: '면책 조항 다시 읽기' },
+
+  nav: {
+    houses: '하우스',
+    wallet: '지갑',
+    settings: '설정',
+  },
 };
 export default ko;

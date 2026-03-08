@@ -75,5 +75,11 @@ const ar = {
     language: 'لغة التطبيق',
     re_read_disclaimer: 'إعادة قراءة إخلاء المسؤولية',
   },
+
+  nav: {
+    houses: 'البيوت',
+    wallet: 'المحفظة',
+    settings: 'الإعدادات',
+  },
 };
 export default ar;

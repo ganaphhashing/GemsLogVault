@@ -49,5 +49,11 @@ const fr = {
     made_for: 'Fait pour l\'Utilisateur',
   },
   settings: { about_app: 'À propos de l\'App', language: 'Langue de l\'App', re_read_disclaimer: 'Relire les Conditions' },
+
+  nav: {
+    houses: 'Maisons',
+    wallet: 'Portefeuille',
+    settings: 'Paramètres',
+  },
 };
 export default fr;

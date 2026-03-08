@@ -75,5 +75,11 @@ const zh = {
     language: '应用语言',
     re_read_disclaimer: '重新阅读免责声明',
   },
+
+  nav: {
+    houses: '房屋',
+    wallet: '钱包',
+    settings: '设置',
+  },
 };
 export default zh;

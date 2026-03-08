@@ -85,6 +85,12 @@ const en = {
     language: 'App Language',
     re_read_disclaimer: 'Re-read Disclaimer',
   },
+
+  nav: {
+    houses: 'Houses',
+    wallet: 'Wallet',
+    settings: 'Settings',
+  },
 };
 
 export default en;

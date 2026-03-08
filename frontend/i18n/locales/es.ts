@@ -70,10 +70,12 @@ const es = {
     version: 'v1.0.0',
     made_for: 'Hecho para el Usuario',
   },
-  settings: {
-    about_app: 'Acerca de la Aplicación',
-    language: 'Idioma de la App',
-    re_read_disclaimer: 'Releer el Descargo',
+  settings: { about_app: 'Acerca de la Aplicación', language: 'Idioma de la App', re_read_disclaimer: 'Releer el Descargo' },
+
+  nav: {
+    houses: 'Casas',
+    wallet: 'Billetera',
+    settings: 'Ajustes',
   },
 };
 export default es;

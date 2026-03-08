@@ -24,5 +24,11 @@ const ta = {
     made_for: 'பயனருக்காக செய்யப்பட்டது',
   },
   settings: { about_app: 'செயலி பற்றி', language: 'செயலி மொழி', re_read_disclaimer: 'மறுப்பை மீண்டும் படிக்கவும்' },
+
+  nav: {
+    houses: 'வீடுகள்',
+    wallet: 'பணப்பை',
+    settings: 'அமைப்புகள்',
+  },
 };
 export default ta;

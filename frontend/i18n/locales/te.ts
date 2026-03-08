@@ -24,5 +24,11 @@ const te = {
     made_for: 'వినియోగదారు కోసం తయారు చేయబడింది',
   },
   settings: { about_app: 'యాప్ గురించి', language: 'యాప్ భాష', re_read_disclaimer: 'నిరాకరణ మళ్ళీ చదవండి' },
+
+  nav: {
+    houses: 'ఇళ్ళు',
+    wallet: 'వాలెట్',
+    settings: 'సెట్టింగులు',
+  },
 };
 export default te;

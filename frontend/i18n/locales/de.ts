@@ -24,5 +24,11 @@ const de = {
     made_for: 'Für den Benutzer gemacht',
   },
   settings: { about_app: 'Über die App', language: 'App-Sprache', re_read_disclaimer: 'Haftungsausschluss erneut lesen' },
+
+  nav: {
+    houses: 'Häuser',
+    wallet: 'Geldbörse',
+    settings: 'Einstellungen',
+  },
 };
 export default de;

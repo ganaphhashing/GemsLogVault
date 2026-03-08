@@ -75,5 +75,11 @@ const hi = {
     language: 'ऐप भाषा',
     re_read_disclaimer: 'अस्वीकरण दोबारा पढ़ें',
   },
+
+  nav: {
+    houses: 'घर',
+    wallet: 'वॉलेट',
+    settings: 'सेटिंग्स',
+  },
 };
 export default hi;

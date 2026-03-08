@@ -1,10 +1,14 @@
 import { Tabs } from 'expo-router';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 type FeatherIconName = React.ComponentProps<typeof Feather>['name'];
+
+// Relative font size: ~12px on a 375px screen, scales proportionally
+const TAB_LABEL_SIZE = Math.max(11, Math.round(Dimensions.get('window').width / 32));
 
 function TabIcon({ icon, label, focused, colors }: {
   icon: FeatherIconName;
@@ -17,8 +21,9 @@ function TabIcon({ icon, label, focused, colors }: {
     <View style={styles.tabIcon}>
       <Feather name={icon} size={22} color={iconColor} />
       <Text
-        style={[styles.tabLabel, { color: iconColor }]}
+        style={[styles.tabLabel, { color: iconColor, fontSize: TAB_LABEL_SIZE }]}
         numberOfLines={1}
+        allowFontScaling
         adjustsFontSizeToFit
         minimumFontScale={0.8}
       >
@@ -31,6 +36,7 @@ function TabIcon({ icon, label, focused, colors }: {
 export default function TabsLayout() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
 
   // Proper bottom padding: use the larger of safe area or minimum padding
   const bottomPadding = Math.max(insets.bottom, 16);
@@ -57,19 +63,19 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon icon="home" label="Houses" focused={focused} colors={colors} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="home" label={t('nav.houses')} focused={focused} colors={colors} />,
         }}
       />
       <Tabs.Screen
         name="wallet"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon icon="credit-card" label="Wallet" focused={focused} colors={colors} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="credit-card" label={t('nav.wallet')} focused={focused} colors={colors} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon icon="settings" label="Settings" focused={focused} colors={colors} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="settings" label={t('nav.settings')} focused={focused} colors={colors} />,
         }}
       />
     </Tabs>
@@ -81,5 +87,5 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   tabIcon: { alignItems: 'center', gap: 3, paddingTop: 6 },
-  tabLabel: { fontSize: 10, fontWeight: '600', letterSpacing: 0.2 },
+  tabLabel: { fontWeight: '600', letterSpacing: 0.2 },
 });
