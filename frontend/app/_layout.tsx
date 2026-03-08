@@ -35,25 +35,25 @@ export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
 
   // ── Listen for language changes and handle RTL with expo-updates reload ──
+  // Always force RTL and reload on every language change to fix the "sticky RTL" bug
+  // where Arabic layout persists after switching back to an LTR language.
   useEffect(() => {
     const handleLangChange = (lng: string) => {
+      if (Platform.OS === 'web') return;
       const shouldBeRTL = lng === 'ar';
-      const currentIsRTL = I18nManager.isRTL;
-
-      if (Platform.OS !== 'web' && shouldBeRTL !== currentIsRTL) {
-        I18nManager.allowRTL(shouldBeRTL);
-        I18nManager.forceRTL(shouldBeRTL);
-        // expo-updates performs a clean JS reload — faster than manual restart
-        Updates.reloadAsync().catch(() => {
-          Alert.alert(
-            'Restart Required',
-            shouldBeRTL
-              ? 'Please restart the app to apply right-to-left layout.'
-              : 'Please restart the app to apply left-to-right layout.',
-            [{ text: 'OK' }]
-          );
-        });
-      }
+      // Always explicitly set RTL direction, regardless of previous state
+      I18nManager.allowRTL(shouldBeRTL);
+      I18nManager.forceRTL(shouldBeRTL);
+      // Always reload to ensure layout engine resets cleanly
+      Updates.reloadAsync().catch(() => {
+        Alert.alert(
+          'Restart Required',
+          shouldBeRTL
+            ? 'Please restart the app to apply right-to-left layout.'
+            : 'Please restart the app to apply the new language.',
+          [{ text: 'OK' }]
+        );
+      });
     };
 
     i18n.on('languageChanged', handleLangChange);
