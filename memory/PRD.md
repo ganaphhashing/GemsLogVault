@@ -536,13 +536,53 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 
 ---
 
-## Backlog / Future Tasks (P2)
-- True Home Screen Widget (requires Expo bare workflow or Expo SDK 53+)
-- Passcode/biometric lock screen (deferred per user instruction)
-- CSV/Excel data import
-- Advanced analytics: streak tracking, spending velocity
+## February 2026 (Continued) — Full App-Wide Localization (P0) ✅ COMPLETED
 
----
+### Summary
+Completed comprehensive app-wide localization across all user-facing screens and components. Every hardcoded English string has been replaced with `t('key')` function calls.
+
+### Scope of Work
+
+**New Files Fixed (This Session):**
+- `frontend/app/gem/new.tsx` — Added missing `useTranslation` import; translated: Alert dialogs, Total labels, placeholder "Qty", time hint, "Proceed to Review/Review Gem" buttons, "You need at least 1 Bar" warning
+- `frontend/components/modals/LogEntryModal.tsx` — Added `useTranslation`; translated: STATUS_OPTIONS (Clear/Done/Missed), modal header, Gem prefix, Status label, Amount/Quantity/Penalty fields, Adjustment, Notes, Cancel/Save
+- `frontend/app/(tabs)/index.tsx` — Translated: GemCard (checkLabel/freqLabel/dueLabel with `t()` + interpolation), SORT_OPTIONS (replaced with SORT_KEYS using `t('dp.sort_${key}')`), FAB "+ Gem" → `t('dp.add_gem')`, House Info/Edit modal title, all Quick-Log modal strings (Amount, Quantity, Penalty, Notes, Cancel, Save), New/Edit House modal (Name, Description, Theme, Create, Cancel), vault empty state, Report/Delete/Edit/Done buttons, PENALTY PREVIEW, Status picker
+- `frontend/components/gem/CalendarAudit.tsx` — Fixed placeholders using `t('ca.quantity')`, `t('ca.amount')`
+- `frontend/components/ui/BarMeter.tsx` — Added `useTranslation`; translated "Bar Wallet" → `t('wp.title')` and hint text
+
+**Locale File Fixes:**
+- Ran `update_locales.py` script (2928-line pre-built translation script with all 14 non-English language content) to regenerate all locale files from committed base
+- Applied post-processing script to fix unescaped apostrophes in French translations (character-by-character parser that escapes `d'` → `d\'` etc. within single-quoted strings)
+- All 14 locale files updated: ar, bn, de, es, fr, hi, ja, ko, mr, pt, ru, ta, te, zh
+
+**Testing Results (iteration_30.json):**
+- ✅ PASS — All 10 major test scenarios
+- English default text correct
+- Create House modal translated
+- 15 languages confirmed in Settings
+- French switch verified
+- Arabic text correct
+- Sticky RTL fix confirmed working (web: I18nManager skipped by design)
+- Gem creation form fully translated
+- Log entry modal fully translated
+- Wallet page translated
+- About page loads without errors
+
+**Remaining Post-Localization Items (All Fixed):**
+- GemCard checkLabel/freqLabel/dueLabel (FIXED — uses `t('dp.done')`, `t('dp.freq_daily')`, `t('dp.due_in_hm', {hrs, mins})` etc.)
+- SORT_OPTIONS hardcoded (FIXED — replaced with `SORT_KEYS` + `t('dp.sort_${key}')` template)
+- FAB "+ Gem" (FIXED)
+- House Info modal title (FIXED)
+- BarMeter "Bar Wallet" (FIXED)
+
+**Architecture Notes:**
+- `fallbackLng: 'en'` in i18next config ensures missing keys fall back to English
+- `useTranslation()` hook added to GemCard function (nested component in index.tsx)
+- RTL on web preview is by design (I18nManager is native-only); Arabic text renders correctly via browser RTL detection
+
+**Files:**
+- `frontend/i18n/locales/` — All 15 files updated (en.ts: 408 lines, others: ~270-330 lines)
+- `/app/update_locales.py` — 2928-line pre-translated content script
 
 ## December 2025 — Multi-Language, RTL, Notification Audit
 

@@ -28,16 +28,8 @@ import { updateOverdueBadge } from '../../services/overdueNotification';
 
 type SortField = 'name' | 'index' | 'amount' | 'newest' | 'frequency' | 'status' | 'due' | 'custom';
 
-const SORT_OPTIONS: { key: SortField; label: string }[] = [
-  { key: 'newest', label: 'Newest First' },
-  { key: 'name', label: 'Name' },
-  { key: 'index', label: 'Gem #' },
-  { key: 'amount', label: 'Amount' },
-  { key: 'frequency', label: 'Frequency' },
-  { key: 'status', label: 'Status (Done/Missed/Pending)' },
-  { key: 'due', label: 'Upcoming Due Date' },
-  { key: 'custom', label: 'Custom Order' },
-];
+// SORT_OPTIONS labels are rendered via t() in the component render
+const SORT_KEYS: SortField[] = ['newest', 'name', 'index', 'amount', 'frequency', 'status', 'due', 'custom'];
 
 function GemCard({
   gem, themeIndex, onPress, periodStatus, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, timeNow, lastLogDate,
@@ -55,6 +47,7 @@ function GemCard({
   lastLogDate?: string | null;
 }) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
+  const { t } = useTranslation();
   const scale = useRef(new Animated.Value(1)).current;
   const checkProgressInterval = useRef<ReturnType<typeof setInterval>>();
   const [checkProgress, setCheckProgress] = useState(0);
@@ -93,10 +86,12 @@ function GemCard({
     if (gem.status !== 'active') return gem.status.toUpperCase();
     if (!gem.is_frequency_on) {
       if (periodStatus === 'completed' || periodStatus === 'missed') {
-        const label = periodStatus === 'completed' ? 'Done' : 'Missed';
-        return lastLogDate
-          ? `${label}: ${formatDateWith12h(lastLogDate, gem.start_time)}`
-          : `${label}:`;
+        if (lastLogDate) {
+          return periodStatus === 'completed'
+            ? t('dp.done_date', { date: formatDateWith12h(lastLogDate, gem.start_time) })
+            : t('dp.missed_date', { date: formatDateWith12h(lastLogDate, gem.start_time) });
+        }
+        return (periodStatus === 'completed' ? t('dp.done') : t('dp.missed')) + ':';
       }
       const dueDate = gem.start_date;
       const today = format(new Date(), 'yyyy-MM-dd');
@@ -108,13 +103,13 @@ function GemCard({
         if (diff > 0) {
           const hrs = Math.floor(diff / 3600000);
           const mins = Math.floor((diff % 3600000) / 60000);
-          return hrs > 0 ? `Due in ${hrs}h ${mins}m` : `Due in ${mins}m`;
+          return hrs > 0 ? t('dp.due_in_hm', { hrs, mins }) : t('dp.due_in_m', { mins });
         }
       }
-      return `Due: ${formatDateWith12h(gem.start_date, gem.start_time)}`;
+      return t('dp.due_label', { date: formatDateWith12h(gem.start_date, gem.start_time) });
     }
     if (periodStatus === 'completed' || periodStatus === 'missed') {
-      return `Next: ${formatDateWith12h(getNextPeriodStart(gem), gem.start_time)}`;
+      return t('dp.next_label', { date: formatDateWith12h(getNextPeriodStart(gem), gem.start_time) });
     }
     const periodStartToday = period.start === format(new Date(), 'yyyy-MM-dd');
     if (periodStartToday) {
@@ -125,10 +120,10 @@ function GemCard({
       if (diff > 0) {
         const hrs = Math.floor(diff / 3600000);
         const mins = Math.floor((diff % 3600000) / 60000);
-        return hrs > 0 ? `Due in ${hrs}h ${mins}m` : `Due in ${mins}m`;
+        return hrs > 0 ? t('dp.due_in_hm', { hrs, mins }) : t('dp.due_in_m', { mins });
       }
     }
-    return `Due: ${formatDateWith12h(period.start, gem.start_time)}`;
+    return t('dp.due_label', { date: formatDateWith12h(period.start, gem.start_time) });
   })();
 
   const dueColor = (() => {
@@ -143,17 +138,18 @@ function GemCard({
   const checkBg = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'transparent';
   const checkBorder = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'rgba(255,255,255,0.35)';
   const checkSymbol = periodStatus === 'completed' ? '✓' : periodStatus === 'missed' ? '✕' : '';
-  const checkLabel = periodStatus === 'completed' ? 'Done' : periodStatus === 'missed' ? 'Missed' : 'Hold to Log';
+  const checkLabel = periodStatus === 'completed' ? t('dp.done') : periodStatus === 'missed' ? t('dp.missed') : t('dp.hold_to_log');
   const checkLabelColor = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'rgba(255,255,255,0.4)';
 
   // Frequency display
   const freqLabel = (() => {
-    if (!gem.is_frequency_on) return 'One Time';
+    if (!gem.is_frequency_on) return t('dp.one_time');
     if (gem.frequency_type) {
       const ftMap: Record<string, string> = {
-        day: 'daily', week: 'weekly', fortnight: 'fortnightly', month: 'monthly',
-        quarter: 'quarterly', 'half-year': 'bi-annual', year: 'yearly',
-        'two-years': '2-yearly', custom: `${gem.custom_interval_days ?? 14}d`,
+        day: t('dp.freq_daily'), week: t('dp.freq_weekly'), fortnight: t('dp.freq_fortnightly'),
+        month: t('dp.freq_monthly'), quarter: t('dp.freq_quarterly'),
+        'half-year': t('dp.freq_biannual'), year: t('dp.freq_yearly'),
+        'two-years': t('dp.freq_2yearly'), custom: `${gem.custom_interval_days ?? 14}d`,
       };
       return ftMap[gem.frequency_type] ?? gem.frequency_type;
     }
@@ -886,7 +882,7 @@ export default function HouseDashboard() {
             router.push(`/gem/new?houseId=${selectedHouseId}`);
           }}
         >
-          <Text style={styles.fabText}>+ Gem</Text>
+          <Text style={styles.fabText}>{t('dp.add_gem')}</Text>
         </TouchableOpacity>
       )}
 
@@ -895,19 +891,21 @@ export default function HouseDashboard() {
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
           <View testID="sort-modal" style={{ backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 6 }}>
             <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>{t('dp.sort')}</Text>
-            {SORT_OPTIONS.map(opt => (
+            {SORT_KEYS.map(key => (
               <TouchableOpacity
-                key={opt.key}
-                testID={`sort-option-${opt.key}`}
+                key={key}
+                testID={`sort-option-${key}`}
                 onPress={() => {
-                  if (sortField === opt.key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-                  else { setSortField(opt.key); setSortDir('asc'); }
+                  if (sortField === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+                  else { setSortField(key); setSortDir('asc'); }
                   setShowSortModal(false);
                 }}
-                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10, backgroundColor: sortField === opt.key ? 'rgba(255,255,255,0.08)' : 'transparent' }}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10, backgroundColor: sortField === key ? 'rgba(255,255,255,0.08)' : 'transparent' }}
               >
-                <Text style={{ color: sortField === opt.key ? colors.bar.fill : colors.text.secondary, fontSize: 14, fontWeight: sortField === opt.key ? '700' : '400' }}>{opt.label}</Text>
-                {sortField === opt.key && <Text style={{ color: colors.bar.fill, fontSize: 14 }}>{sortDir === 'asc' ? '↑' : '↓'}</Text>}
+                <Text style={{ color: sortField === key ? colors.bar.fill : colors.text.secondary, fontSize: 14, fontWeight: sortField === key ? '700' : '400' }}>
+                  {t(`dp.sort_${key}`)}
+                </Text>
+                {sortField === key && <Text style={{ color: colors.bar.fill, fontSize: 14 }}>{sortDir === 'asc' ? '↑' : '↓'}</Text>}
               </TouchableOpacity>
             ))}
             <TouchableOpacity testID="close-sort-modal" onPress={() => setShowSortModal(false)} style={{ marginTop: 8, paddingVertical: 13, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center' }}>
@@ -1181,7 +1179,7 @@ export default function HouseDashboard() {
                   
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                     <Text style={dynamicStyles.modalTitle}>
-                      {editMode ? 'Edit House' : 'House Info'}
+                      {editMode ? t('dp.edit_house') : t('dp.house_info')}
                     </Text>
                     <TouchableOpacity
                       testID="close-house-info-btn"
