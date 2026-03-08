@@ -58,6 +58,7 @@ export function getAlarmSoundName(soundIndex: number): string {
 
 // ── Notification Scheduling ────────────────────────────────────────────────────
 
+// Configure notification handler for foreground notifications
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -65,6 +66,37 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
+
+/**
+ * Set up Android notification channel with HIGH importance.
+ * This prevents Samsung/Android battery optimization from delaying alarms.
+ * Must be called once at app startup.
+ */
+export async function setupNotificationChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  
+  try {
+    await Notifications.setNotificationChannelAsync('gem-alarms', {
+      name: 'Gem Alarms',
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: '#FFD700',
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      bypassDnd: false, // Respect Do Not Disturb
+      sound: 'default',
+    });
+    
+    // Separate channel for overdue notifications (lower priority)
+    await Notifications.setNotificationChannelAsync('overdue-reminders', {
+      name: 'Overdue Reminders',
+      importance: Notifications.AndroidImportance.DEFAULT,
+      vibrationPattern: [0, 100],
+      sound: 'default',
+    });
+  } catch {
+    // Channel setup failed - notifications will still work with default channel
+  }
+}
 
 export async function requestNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
@@ -104,11 +136,14 @@ export async function scheduleGemAlarm(params: {
       content: {
         title: `Gem Reminder: ${gemName}`,
         body: `Scheduled: ${freqLabel} — Sound: ${soundName}`,
-        data: { gemId },
+        data: { gemId, type: 'gem-alarm' }, // Tag for identification
+        sound: true,
+        priority: Notifications.AndroidNotificationPriority.HIGH,
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: triggerDate,
+        channelId: Platform.OS === 'android' ? 'gem-alarms' : undefined,
       },
     });
     return id;

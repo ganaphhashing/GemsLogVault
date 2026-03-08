@@ -10,6 +10,7 @@ import WelcomeSplash from '../components/WelcomeSplash';
 import LegalConsentModal from '../components/LegalConsentModal';
 import { applyRTL, type LanguageCode } from '../i18n/index';
 import i18n from '../i18n/index';
+import { setupNotificationChannel } from '../services/alarmService';
 
 const CONSENT_KEY = 'legal_consent_v1';
 const LANG_KEY = 'app_language';
@@ -19,6 +20,11 @@ export default function RootLayout() {
   const bgColor = scheme === 'light' ? '#F4F4F5' : '#050505';
   const [showSplash, setShowSplash] = useState(true);
   const [showLegal, setShowLegal] = useState(false);
+
+  // Set up Android notification channels on app startup
+  useEffect(() => {
+    setupNotificationChannel();
+  }, []);
 
   // Apply RTL layout & language on app startup
   useEffect(() => {

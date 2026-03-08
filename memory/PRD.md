@@ -690,3 +690,65 @@ A new reusable component at `/app/frontend/components/modals/LogEntryModal.tsx` 
 The existing `index.tsx` and `CalendarAudit.tsx` can gradually migrate to use this component. The component is backwards-compatible and doesn't require immediate changes to existing code.
 
 ---
+
+
+### Pre-Deployment Audit: Alarm & Notification Integrity ✅ COMPLETED
+
+**Audit Scope:**
+1. Verify `cancelGemAlarm()` is called every time a Gem is logged manually
+2. Ensure no dual triggering (high-priority alarm + low-priority notification)
+3. Battery optimization for Samsung/Android (IMPORTANCE_HIGH)
+
+**Findings & Fixes:**
+
+**1. Alarm Cancellation Coverage ✅**
+All logging paths now call alarm cancellation:
+| Location | Trigger | Alarm Handling |
+|----------|---------|----------------|
+| `index.tsx` quick-log | Completed/Missed | `handleGemLogged(gem)` ✅ |
+| `CalendarAudit.tsx` modal | Today's log | `cancelGemAlarmById(gemId)` ✅ |
+| `CalendarAudit.tsx` bulk fill | Includes today | `cancelGemAlarmById(gemId)` ✅ (FIXED) |
+| `ActionHeader.tsx` stop | Gem stopped | `cancelGemAlarmById(gem.id)` ✅ |
+| `ActionHeader.tsx` delete | Gem deleted | `cancelGemAlarmById(gem.id)` ✅ |
+| `LogEntryModal.tsx` | New component | `onLogCompleted?.()` callback ✅ |
+
+**2. Dual Trigger Prevention ✅**
+- **Problem**: A gem could receive both a high-priority alarm AND a low-priority overdue notification
+- **Solution**: Updated `overdueNotification.ts` to:
+  - Check for gems with pending `type: 'gem-alarm'` notifications
+  - Exclude those gems from overdue notification count
+  - Only send overdue notifications for gems WITHOUT pending alarms
+
+**3. Android Battery Optimization ✅**
+- **Problem**: Samsung/Android devices with aggressive battery saving could delay notifications
+- **Solution**: Added `setupNotificationChannel()` in `alarmService.ts`:
+  - `gem-alarms` channel: `IMPORTANCE_HIGH`, strong vibration, public lockscreen visibility
+  - `overdue-reminders` channel: `IMPORTANCE_DEFAULT`, light vibration
+- Gem alarms now specify `channelId: 'gem-alarms'` and `priority: HIGH`
+- Channel setup called on app startup in `_layout.tsx`
+
+**Files Modified:**
+- `frontend/services/alarmService.ts`:
+  - Added `setupNotificationChannel()` for Android IMPORTANCE_HIGH
+  - Added `type: 'gem-alarm'` tag to notifications
+  - Added `priority: HIGH` and `channelId` to scheduled notifications
+- `frontend/services/overdueNotification.ts`:
+  - Added `getGemsWithPendingAlarms()` to detect scheduled alarms
+  - Modified `updateOverdueBadge()` to exclude gems with pending alarms
+  - Added `channelId: 'overdue-reminders'` for Android
+- `frontend/components/gem/CalendarAudit.tsx`:
+  - Fixed bulk fill to cancel alarms when filling today's date
+- `frontend/app/_layout.tsx`:
+  - Added `setupNotificationChannel()` call on startup
+
+**Test Matrix:**
+| Scenario | Expected Behavior | Status |
+|----------|-------------------|--------|
+| Log gem before scheduled alarm | Alarm cancelled, next scheduled | ✅ |
+| Gem has pending alarm | No overdue notification | ✅ |
+| Gem has no alarm, is overdue | Overdue notification sent | ✅ |
+| Bulk fill including today | Alarm cancelled | ✅ |
+| Stop gem with alarm | Alarm cancelled | ✅ |
+| Delete gem with alarm | Alarm cancelled | ✅ |
+
+---

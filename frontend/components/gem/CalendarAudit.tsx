@@ -200,7 +200,9 @@ export default function CalendarAudit({
       const amount = parseFloat(bulkAmount) || 0;
       const loggedDates = new Set(logs.map(l => l.log_date));
       const days = eachDayOfInterval({ start, end });
+      const today = format(new Date(), 'yyyy-MM-dd');
       let filled = 0;
+      let cancelledAlarmForToday = false;
       const scheduledDayNums = gemFrequency === 'select_days' && gemFrequencyDetails
         ? gemFrequencyDetails.split(',').map(Number).filter(d => !isNaN(d) && d >= 0 && d <= 6)
         : null;
@@ -210,6 +212,11 @@ export default function CalendarAudit({
         if (!loggedDates.has(dateStr)) {
           await upsertGemLog(gemId, dateStr, amount, 'Bulk fill', 'completed');
           filled++;
+          // Cancel alarm if bulk fill includes today
+          if (dateStr === today && !cancelledAlarmForToday) {
+            await cancelGemAlarmById(gemId);
+            cancelledAlarmForToday = true;
+          }
         }
       }
       setShowBulkFill(false);
