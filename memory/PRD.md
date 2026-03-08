@@ -606,3 +606,36 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 - `frontend/components/gem/ActionHeader.tsx` - Alarm cancellation on stop/delete
 
 ---
+
+
+### Gem Data Export & Sharing (P1) ✅ COMPLETED
+**Feature**: Export individual gems, monthly calendar logs, and analytics charts as PDF.
+
+**Changes:**
+1. **Created `gemExport.ts` Service** (`frontend/services/gemExport.ts`):
+   - `exportGemPDF(gemId)` - Exports individual gem with intent, logs, and audit trail
+   - `exportMonthlyCalendarPDF(gemId, year, month)` - Exports monthly calendar view with log details
+   - `exportAnalyticsPDF(gemId, chartData, stats)` - Exports analytics with charts and financial summary
+   - `captureAndShareImage(viewRef, filename)` - Captures view as PNG for sharing
+   - All exports use native share sheet via `expo-sharing`
+   - Locale-aware date/number formatting
+
+2. **Updated FinancialAnalytics Component**:
+   - Added "Export PDF" button alongside existing "Share Text" button
+   - Exports 7-day sparkline, 30-day trend, and monthly comparison data
+
+3. **Updated CalendarAudit Component**:
+   - Added "Export" button in calendar header
+   - Exports current month's calendar view as PDF
+
+4. **Updated OriginalIntent Component**:
+   - Added "Export Gem as PDF" button at bottom of intent section
+   - Exports full gem details with log history and audit trail
+
+**Files Created/Modified:**
+- `frontend/services/gemExport.ts` - NEW: Export service with 4 export functions
+- `frontend/components/gem/FinancialAnalytics.tsx` - Added export PDF button
+- `frontend/components/gem/CalendarAudit.tsx` - Added export calendar button
+- `frontend/components/gem/OriginalIntent.tsx` - Added export gem button
+
+---

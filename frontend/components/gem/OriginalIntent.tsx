@@ -1,11 +1,12 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem, House } from '../../services/database';
 import { formatDateWith12h, formatTimestamp12h } from '../../utils/periodUtils';
 import { ALARM_SOUNDS } from '../../constants/FrequencyTypes';
 import { roundCurrency, getCurrencySymbol } from '../../utils/currency';
 import { THEMES } from '../../constants/Themes';
+import { exportGemPDF } from '../../services/gemExport';
 
 interface Props { gem: Gem; accent: string; house?: House | null; }
 
@@ -49,6 +50,13 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
   // House theme info
   const houseTheme = house != null ? (THEMES[house.theme_index] ?? THEMES[0]) : null;
 
+  const handleExportGem = async () => {
+    const result = await exportGemPDF(gem.id);
+    if (!result.success) {
+      Alert.alert('Export Failed', result.message);
+    }
+  };
+
   return (
     <View style={styles.container} testID="original-intent">
       {/* House Info Banner */}
@@ -88,6 +96,15 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
           <Text style={[styles.notesText, { color: colors.text.primary, fontWeight: '700' }]}>{gem.notes}</Text>
         </View>
       ) : null}
+      
+      {/* Export Gem Button */}
+      <TouchableOpacity 
+        testID="export-gem-pdf-btn"
+        style={[styles.exportBtn, { backgroundColor: accent }]}
+        onPress={handleExportGem}
+      >
+        <Text style={styles.exportBtnText}>Export Gem as PDF</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -120,4 +137,15 @@ const styles = StyleSheet.create({
   },
   notesLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 },
   notesText: { fontSize: 14, fontWeight: '600', lineHeight: 21 },
+  exportBtn: { 
+    marginTop: 16, 
+    borderRadius: 10, 
+    paddingVertical: 12, 
+    alignItems: 'center' 
+  },
+  exportBtnText: { 
+    color: '#000', 
+    fontWeight: '700', 
+    fontSize: 14 
+  },
 });

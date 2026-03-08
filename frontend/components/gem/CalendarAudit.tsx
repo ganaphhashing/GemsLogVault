@@ -9,6 +9,7 @@ import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, deleteGemLogFor
 import { formatTimestamp12h } from '../../utils/periodUtils';
 import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } from '../../utils/currency';
 import { cancelGemAlarmById } from '../../services/alarmService';
+import { exportMonthlyCalendarPDF } from '../../services/gemExport';
 
 interface Props {
   gemId: number;
@@ -219,6 +220,15 @@ export default function CalendarAudit({
     }
   };
 
+  const handleExportCalendar = async () => {
+    const year = currentMonth.getFullYear();
+    const month = currentMonth.getMonth() + 1;
+    const result = await exportMonthlyCalendarPDF(gemId, year, month);
+    if (!result.success) {
+      Alert.alert('Export Failed', result.message);
+    }
+  };
+
   // Calendar navigation bounds: ±1 month from current month
   const minMonth = subMonths(startOfMonth(today), 1);
   const maxMonth = addMonths(startOfMonth(today), 1);
@@ -260,6 +270,13 @@ export default function CalendarAudit({
           {format(currentMonth, 'MMMM yyyy')}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <TouchableOpacity
+            testID="export-calendar-btn"
+            style={[styles.bulkBtn, { backgroundColor: accent, borderColor: accent }]}
+            onPress={handleExportCalendar}
+          >
+            <Text style={[styles.bulkBtnText, { color: '#000' }]}>Export</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             testID="bulk-fill-btn"
             style={[styles.bulkBtn, { borderColor: accent }]}

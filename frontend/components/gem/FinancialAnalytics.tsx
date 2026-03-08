@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Share, TextInput, Modal, useWindowDimensions } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Share, TextInput, Modal, useWindowDimensions, Alert } from 'react-native';
 import { format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { getLogsForRange, GemLog } from '../../services/database';
+import { getLogsForRange, getLogsForGem, GemLog } from '../../services/database';
+import { exportAnalyticsPDF } from '../../services/gemExport';
 import SparklineChart from '../charts/SparklineChart';
 import TrendLineChart from '../charts/TrendLineChart';
 
@@ -143,6 +144,26 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
       `Legacy Balance: ₹${legacyBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
     ].join('\n');
     await Share.share({ message: text, title: `${gemName} Analytics` });
+  };
+
+  const handleExportPDF = async () => {
+    // Calculate total logged from all gem logs
+    const allLogs = await getLogsForGem(gemId);
+    const totalLogged = allLogs.reduce((s, l) => s + l.amount, 0);
+    
+    const result = await exportAnalyticsPDF(gemId, {
+      sparkline: sparkData,
+      trend: trendData,
+    }, {
+      thisMonth: thisMonthTotal,
+      lastMonth: lastMonthTotal,
+      totalLogged,
+      legacyBalance,
+    });
+    
+    if (!result.success) {
+      Alert.alert('Export Failed', result.message);
+    }
   };
 
   return (
@@ -300,9 +321,14 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
         </View>
       )}
 
-      <TouchableOpacity testID="share-analytics-btn" style={[styles.shareBtn, { borderColor: accent }]} onPress={handleShare}>
-        <Text style={[styles.shareBtnText, { color: accent }]}>Share Analytics</Text>
-      </TouchableOpacity>
+      <View style={styles.buttonRow}>
+        <TouchableOpacity testID="share-analytics-btn" style={[styles.shareBtn, { borderColor: accent }]} onPress={handleShare}>
+          <Text style={[styles.shareBtnText, { color: accent }]}>Share Text</Text>
+        </TouchableOpacity>
+        <TouchableOpacity testID="export-analytics-pdf-btn" style={[styles.exportBtn, { backgroundColor: accent }]} onPress={handleExportPDF}>
+          <Text style={styles.exportBtnText}>Export PDF</Text>
+        </TouchableOpacity>
+      </View>
 
       <Modal visible={showCustom} transparent animationType="slide">
         <View style={styles.modalBg}>
@@ -362,8 +388,11 @@ const styles = StyleSheet.create({
   },
   legacyLabel: { fontSize: 13 },
   legacyValue: { fontSize: 15, fontWeight: '700' },
-  shareBtn: { borderWidth: 1.5, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  shareBtn: { flex: 1, borderWidth: 1.5, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
   shareBtnText: { fontWeight: '600', fontSize: 14 },
+  buttonRow: { flexDirection: 'row', gap: 12 },
+  exportBtn: { flex: 1, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  exportBtnText: { color: '#000', fontWeight: '700', fontSize: 14 },
   comparisonCard: {
     borderRadius: 14, padding: 14, borderWidth: 1,
   },
