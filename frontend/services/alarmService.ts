@@ -1,10 +1,24 @@
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import * as Notifications from 'expo-notifications';
 import { ALARM_SOUNDS, freqDescription } from '../constants/FrequencyTypes';
 import type { FrequencyType } from '../constants/FrequencyTypes';
 import { getNextPeriodStart } from '../utils/periodUtils';
 import type { Gem } from '../services/database';
+
+// Lazy-load expo-notifications to prevent crash in Expo Go SDK 53
+let Notifications: typeof import('expo-notifications') | null = null;
+
+async function getNotifications() {
+  if (Notifications) return Notifications;
+  if (Platform.OS === 'web') return null;
+  try {
+    Notifications = await import('expo-notifications');
+    return Notifications;
+  } catch (e) {
+    console.warn('[AlarmService] expo-notifications not available:', e);
+    return null;
+  }
+}
 
 // ── Sound Playback ─────────────────────────────────────────────────────────────
 
@@ -58,15 +72,28 @@ export function getAlarmSoundName(soundIndex: number): string {
 
 // ── Notification Scheduling ────────────────────────────────────────────────────
 
-// Configure notification handler for foreground notifications
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
+// Initialize notification handler (called lazily)
+let notificationHandlerInitialized = false;
+
+async function initNotificationHandler() {
+  if (notificationHandlerInitialized) return;
+  const N = await getNotifications();
+  if (!N) return;
+  
+  try {
+    N.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      }),
+    });
+    notificationHandlerInitialized = true;
+  } catch (e) {
+    console.warn('[AlarmService] Failed to set notification handler:', e);
+  }
+}
 
 /**
  * Set up Android notification channel with HIGH importance.
@@ -74,23 +101,29 @@ Notifications.setNotificationHandler({
  * Must be called once at app startup.
  */
 export async function setupNotificationChannel(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  
+  await initNotificationHandler();
+  const N = await getNotifications();
+  if (!N) return;
+  
   if (Platform.OS !== 'android') return;
   
   try {
-    await Notifications.setNotificationChannelAsync('gem-alarms', {
+    await N.setNotificationChannelAsync('gem-alarms', {
       name: 'Gem Alarms',
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: N.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#FFD700',
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      lockscreenVisibility: N.AndroidNotificationVisibility.PUBLIC,
       bypassDnd: false, // Respect Do Not Disturb
       sound: 'default',
     });
     
     // Separate channel for overdue notifications (lower priority)
-    await Notifications.setNotificationChannelAsync('overdue-reminders', {
+    await N.setNotificationChannelAsync('overdue-reminders', {
       name: 'Overdue Reminders',
-      importance: Notifications.AndroidImportance.DEFAULT,
+      importance: N.AndroidImportance.DEFAULT,
       vibrationPattern: [0, 100],
       sound: 'default',
     });
@@ -101,8 +134,15 @@ export async function setupNotificationChannel(): Promise<void> {
 
 export async function requestNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
-  const { status } = await Notifications.requestPermissionsAsync();
-  return status === 'granted';
+  const N = await getNotifications();
+  if (!N) return false;
+  
+  try {
+    const { status } = await N.requestPermissionsAsync();
+    return status === 'granted';
+  } catch {
+    return false;
+  }
 }
 
 export async function scheduleGemAlarm(params: {
@@ -115,6 +155,9 @@ export async function scheduleGemAlarm(params: {
   soundIndex: number;
 }): Promise<string | null> {
   if (Platform.OS === 'web') return null;
+
+  const N = await getNotifications();
+  if (!N) return null;
 
   const { gemId, gemName, startDate, startTime, frequencyType, customIntervalDays, soundIndex } = params;
   const hasPermission = await requestNotificationPermission();
@@ -133,16 +176,16 @@ export async function scheduleGemAlarm(params: {
   const soundName = getAlarmSoundName(soundIndex);
 
   try {
-    const id = await Notifications.scheduleNotificationAsync({
+    const id = await N.scheduleNotificationAsync({
       content: {
         title: `Gem Reminder: ${gemName}`,
         body: `Scheduled: ${freqLabel} — Sound: ${soundName}`,
         data: { gemId, type: 'gem-alarm' }, // Tag for identification
         sound: true,
-        priority: Notifications.AndroidNotificationPriority.HIGH,
+        priority: N.AndroidNotificationPriority.HIGH,
       },
       trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        type: N.SchedulableTriggerInputTypes.DATE,
         date: triggerDate,
         channelId: Platform.OS === 'android' ? 'gem-alarms' : undefined,
       },
@@ -155,12 +198,16 @@ export async function scheduleGemAlarm(params: {
 
 export async function cancelGemAlarm(gemId: number): Promise<void> {
   if (Platform.OS === 'web') return;
+  
+  const N = await getNotifications();
+  if (!N) return;
+  
   try {
-    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    const scheduled = await N.getAllScheduledNotificationsAsync();
     let cancelledCount = 0;
     for (const n of scheduled) {
       if (n.content.data?.gemId === gemId) {
-        await Notifications.cancelScheduledNotificationAsync(n.identifier);
+        await N.cancelScheduledNotificationAsync(n.identifier);
         cancelledCount++;
       }
     }

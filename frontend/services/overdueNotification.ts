@@ -10,9 +10,22 @@
  * will NOT receive an overdue notification.
  */
 import { Platform } from 'react-native';
-import * as Notifications from 'expo-notifications';
 import { Gem } from './database';
 import { getPeriodBounds } from '../utils/periodUtils';
+
+// Lazy-load expo-notifications to prevent crash in Expo Go SDK 53
+let Notifications: typeof import('expo-notifications') | null = null;
+
+async function getNotifications() {
+  if (Notifications) return Notifications;
+  if (Platform.OS === 'web') return null;
+  try {
+    Notifications = await import('expo-notifications');
+    return Notifications;
+  } catch {
+    return null;
+  }
+}
 
 /** Determine which active gems are overdue (period started but not logged today) */
 function countOverdueGems(
@@ -36,8 +49,11 @@ async function getGemsWithPendingAlarms(): Promise<Set<number>> {
   const gemIds = new Set<number>();
   if (Platform.OS === 'web') return gemIds;
   
+  const N = await getNotifications();
+  if (!N) return gemIds;
+  
   try {
-    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    const scheduled = await N.getAllScheduledNotificationsAsync();
     for (const n of scheduled) {
       const data = n.content.data;
       if (data?.type === 'gem-alarm' && typeof data.gemId === 'number') {
@@ -57,20 +73,24 @@ export async function updateOverdueBadge(
   periodStatuses: Record<number, 'completed' | 'missed' | null>
 ): Promise<void> {
   if (Platform.OS === 'web') return;
+  
+  const N = await getNotifications();
+  if (!N) return;
+  
   try {
     const count = countOverdueGems(gems, periodStatuses);
     // Update app icon badge count (iOS)
-    await Notifications.setBadgeCountAsync(count);
+    await N.setBadgeCountAsync(count);
 
     const today = new Date().toISOString().split('T')[0];
     // Rate-limit: only fire once per calendar day to avoid notification spam
     if (_lastOverdueNotifDate === today) return;
 
     // Cancel only previous overdue notifications, not gem alarms
-    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    const scheduled = await N.getAllScheduledNotificationsAsync();
     for (const n of scheduled) {
       if (n.content.data?.type === 'overdue') {
-        await Notifications.cancelScheduledNotificationAsync(n.identifier);
+        await N.cancelScheduledNotificationAsync(n.identifier);
       }
     }
 
@@ -89,13 +109,13 @@ export async function updateOverdueBadge(
       // Only send overdue notification if there are gems without pending alarms
       if (overdueWithoutAlarms > 0) {
         _lastOverdueNotifDate = today;
-        await Notifications.scheduleNotificationAsync({
+        await N.scheduleNotificationAsync({
           content: {
             title: 'GemsLogVault — Overdue Gems',
             body: `${overdueWithoutAlarms} gem${overdueWithoutAlarms === 1 ? '' : 's'} need${overdueWithoutAlarms === 1 ? 's' : ''} to be logged today.`,
             badge: count,
             data: { type: 'overdue' },
-            priority: Notifications.AndroidNotificationPriority.DEFAULT,
+            priority: N.AndroidNotificationPriority.DEFAULT,
           },
           trigger: Platform.OS === 'android' 
             ? { channelId: 'overdue-reminders' } as any

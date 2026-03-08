@@ -5,7 +5,6 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { useTranslation } from 'react-i18next';
 import i18n, { SUPPORTED_LANGUAGES, type LanguageCode, applyRTL } from '../../i18n/index';
@@ -13,6 +12,17 @@ import { exportBackup, importBackup } from '../../services/backup';
 import { getHouses, getGems, getLastLogDates } from '../../services/database';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { useThemeColors } from '../../hooks/useThemeColors';
+
+// Lazy-load expo-notifications to prevent crash in Expo Go SDK 53
+let Notifications: typeof import('expo-notifications') | null = null;
+async function getNotifications() {
+  if (Notifications) return Notifications;
+  if (Platform.OS === 'web') return null;
+  try {
+    Notifications = await import('expo-notifications');
+    return Notifications;
+  } catch { return null; }
+}
 
 const CONSENT_KEY = 'legal_consent_v1';
 const LANG_KEY    = 'app_language';
@@ -32,8 +42,10 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
   const loadAlarms = async () => {
     setLoading(true);
     if (Platform.OS === 'web') { setLoading(false); return; }
+    const N = await getNotifications();
+    if (!N) { setLoading(false); return; }
     try {
-      const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+      const scheduled = await N.getAllScheduledNotificationsAsync();
       setAlarms(scheduled.map(n => {
         const trigger = n.trigger as any;
         const dateVal = trigger?.date ?? trigger?.value ?? 0;
@@ -52,11 +64,13 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
 
   useEffect(() => { loadAlarms(); }, []);
 
-  const cancelAlarm = (id: string) => {
+  const cancelAlarm = async (id: string) => {
+    const N = await getNotifications();
+    if (!N) return;
     Alert.alert('Cancel Alarm', `Cancel this gem alarm?`, [
       { text: 'Keep', style: 'cancel' },
       { text: 'Cancel Alarm', style: 'destructive', onPress: async () => {
-        await Notifications.cancelScheduledNotificationAsync(id);
+        await N.cancelScheduledNotificationAsync(id);
         setAlarms(prev => prev.filter(a => a.id !== id));
       }},
     ]);
