@@ -39,11 +39,10 @@ const SORT_OPTIONS: { key: SortField; label: string }[] = [
 ];
 
 function GemCard({
-  gem, themeIndex, onPress, periodStatus, onCycle, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, timeNow, lastLogDate,
+  gem, themeIndex, onPress, periodStatus, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, timeNow, lastLogDate,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   periodStatus: 'completed' | 'missed' | null;
-  onCycle: (gem: Gem) => void;
   isOverdue: boolean; colors: ReturnType<typeof useThemeColors>;
   inEditMode: boolean;
   onPin: (gem: Gem) => void;
@@ -57,12 +56,10 @@ function GemCard({
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const scale = useRef(new Animated.Value(1)).current;
   const checkProgressInterval = useRef<ReturnType<typeof setInterval>>();
-  const penProgressInterval = useRef<ReturnType<typeof setInterval>>();
   const [checkProgress, setCheckProgress] = useState(0);
-  const [penProgress, setPenProgress] = useState(0);
   const longPressJustFired = useRef(false);
 
-  // Tri-state checkbox: 1s hold to advance state — with fill bar progress
+  // Checkbox: 1s hold → opens Log Entry modal (full log with notes, amounts)
   const handleCheckPressIn = (e: any) => {
     e.stopPropagation?.();
     const start = Date.now();
@@ -78,7 +75,7 @@ function GemCard({
           Animated.spring(scale, { toValue: 1.05, useNativeDriver: true, speed: 60 }),
           Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 40 }),
         ]).start();
-        onCycle(gem);
+        onPenPress(gem.id);
       }
     }, 32);
   };
@@ -87,27 +84,6 @@ function GemCard({
     if (checkProgressInterval.current) clearInterval(checkProgressInterval.current);
     setCheckProgress(0);
     setTimeout(() => { longPressJustFired.current = false; }, 100);
-  };
-
-  // Pen icon: 1s hold → open today's Log Entry modal with fill-bar progress
-  const handlePenPressIn = (e: any) => {
-    e.stopPropagation?.();
-    const start = Date.now();
-    penProgressInterval.current = setInterval(() => {
-      const p = Math.min((Date.now() - start) / 1000, 1);
-      setPenProgress(p);
-      if (p >= 1) {
-        clearInterval(penProgressInterval.current!);
-        setPenProgress(0);
-        if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onPenPress(gem.id);
-      }
-    }, 32);
-  };
-  const handlePenPressOut = (e: any) => {
-    e.stopPropagation?.();
-    if (penProgressInterval.current) clearInterval(penProgressInterval.current);
-    setPenProgress(0);
   };
 
   // Due indicator text — with countdown if due today
@@ -166,7 +142,7 @@ function GemCard({
   const checkBg = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'transparent';
   const checkBorder = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'rgba(255,255,255,0.35)';
   const checkSymbol = periodStatus === 'completed' ? '✓' : periodStatus === 'missed' ? '✕' : '';
-  const checkLabel = periodStatus === 'completed' ? 'Done' : periodStatus === 'missed' ? 'Missed' : 'Mark Status';
+  const checkLabel = periodStatus === 'completed' ? 'Done' : periodStatus === 'missed' ? 'Missed' : 'Hold to Log';
   const checkLabelColor = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'rgba(255,255,255,0.4)';
 
   // Frequency display
@@ -223,30 +199,13 @@ function GemCard({
             {/* Gem name */}
             <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1} ellipsizeMode="tail">{gem.name}</Text>
 
-            {/* Bottom row: amount + pen + checkbox */}
+            {/* Bottom row: amount + checkbox */}
             <View style={styles.gemBottom}>
               <View style={styles.priceRow}>
                 <Text style={[styles.gemAmount, { color: theme.accent }]}>
                   {getCurrencySymbol()}{roundCurrency(gem.amount).toFixed(2)}
                   <Text style={styles.gemFreq}>{gem.is_frequency_on ? ` / ${freqLabel}` : ` · ${freqLabel}`}</Text>
                 </Text>
-                {/* Pen icon: 1s hold → today's Log Entry modal */}
-                {gem.status === 'active' && (
-                  <TouchableOpacity
-                    testID={`pen-icon-${gem.id}`}
-                    onPressIn={handlePenPressIn}
-                    onPressOut={handlePenPressOut}
-                    hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                    style={styles.penBtn}
-                  >
-                    <Feather name="edit-2" size={14} color={penProgress > 0 ? theme.accent : theme.accent + 'BB'} />
-                    {penProgress > 0 && (
-                      <View style={{ height: 2, marginTop: 2, borderRadius: 1, overflow: 'hidden', backgroundColor: theme.accent + '30', width: 14 }}>
-                        <View style={{ width: `${penProgress * 100}%`, height: '100%', backgroundColor: theme.accent, borderRadius: 1 }} />
-                      </View>
-                    )}
-                  </TouchableOpacity>
-                )}
               </View>
 
               {/* 90-day sparkline trend — only if is_trend_on is enabled */}
@@ -394,34 +353,6 @@ export default function HouseDashboard() {
     }
   }, [selectedHouseId, gems]);
 
-  const handleCheckboxCycle = useCallback(async (gem: Gem) => {
-    const current = periodStatuses[gem.id] ?? null;
-    const next: 'completed' | 'missed' | null =
-      current === null ? 'completed' : current === 'completed' ? 'missed' : null;
-
-    // Optimistic UI update
-    setPeriodStatuses(prev => ({ ...prev, [gem.id]: next }));
-    const period = getPeriodBounds(gem);
-
-    if (next === 'completed') {
-      await upsertGemLog(gem.id, period.start, gem.amount, 'Marked done', 'completed', gem.quantity ?? 1);
-      const today = new Date().toISOString().split('T')[0];
-      setLastLogDates(prev => ({ ...prev, [gem.id]: today }));
-      if (gem.is_alarm_on) scheduleNextOccurrence(gem);
-    } else if (next === 'missed') {
-      // Penalty calculation using standardized formula: (PenaltyAmount × PenaltyQuantity)
-      const pAmt = gem.penalty_amount ?? 0;
-      const pQty = gem.penalty_quantity ?? 0;
-      const totalPenalty = multiplyAndRound(pAmt, pQty);
-      await upsertGemLog(gem.id, period.start, totalPenalty, 'Marked missed', 'missed',
-        0, pAmt, pQty);
-      if (gem.is_alarm_on) scheduleNextOccurrence(gem);
-    } else {
-      // Clear → delete the log for this period
-      await deleteGemLogForDate(gem.id, period.start);
-    }
-  }, [periodStatuses]);
-
   const handleExportAll = async () => {
     setExportingAll(true);
     try {
@@ -524,12 +455,14 @@ export default function HouseDashboard() {
     setQlPenaltyQuantity(String(gem.penalty_quantity ?? 0));
     setQlAdjustment('0');
     setQlNotes('');
-    setQlStatus(null);
+    // Pre-fill current period status so user sees what was already logged
+    setQlStatus(periodStatuses[gemId] ?? null);
     setShowQuickLog(true);
-  }, [localGems]);
+  }, [localGems, periodStatuses]);
 
   const handleQuickLogSave = async () => {
     if (!qlGemId) return;
+    const gem = localGems.find(g => g.id === qlGemId);
     const today = format(new Date(), 'yyyy-MM-dd');
     if (qlStatus === null) {
       await deleteGemLogForDate(qlGemId, today);
@@ -538,6 +471,7 @@ export default function HouseDashboard() {
       const qty = parseFloat(qlQuantity) || 1;
       const adj = parseFloat(qlAdjustment) || 0;
       await upsertGemLog(qlGemId, today, amount, qlNotes, qlStatus, qty, 0, 0, adj);
+      if (gem?.is_alarm_on) scheduleNextOccurrence(gem);
     } else {
       // missed — use penalty values
       const pAmt = parseFloat(qlPenaltyAmount) || 0;
@@ -545,6 +479,7 @@ export default function HouseDashboard() {
       const adj = parseFloat(qlAdjustment) || 0;
       const totalPenalty = multiplyAndRound(pAmt, pQty);
       await upsertGemLog(qlGemId, today, totalPenalty, qlNotes, qlStatus, 0, pAmt, pQty, adj);
+      if (gem?.is_alarm_on) scheduleNextOccurrence(gem);
     }
     setShowQuickLog(false);
     if (selectedHouseId) loadHouseData(selectedHouseId);
@@ -864,7 +799,6 @@ export default function HouseDashboard() {
               themeIndex={selectedHouse?.theme_index ?? 0}
               onPress={() => router.push(`/gem/${item.id}`)}
               periodStatus={periodStatuses[item.id] ?? null}
-              onCycle={handleCheckboxCycle}
               isOverdue={isGemOverdue(item, lastLogDates[item.id] ?? null)}
               colors={colors}
               inEditMode={gemEditMode}
