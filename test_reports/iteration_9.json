@@ -46,7 +46,7 @@
   "seed_data_creation": "Multiple test houses created (data resets on page refresh - in-memory SQLite). Houses: 'Main Test House', 'Custom Freq House', 'Time Test House'.",
   "retest_needed": false,
   "should_main_agent_self_test": false,
-  "context_for_next_testing_agent": "All visual and functional tests pass. The accent color fix (Colors.ts) resolved all visual regressions from iteration_8. Key things to know: (1) App starts fresh (in-memory SQLite) on each page load, always create a house first. (2) data-testid selectors all work correctly. (3) Test URL: https://gems-log-vault.preview.emergentagent.com. (4) Wallet starts at 50 bars. (5) All tested flows work end-to-end.",
+  "context_for_next_testing_agent": "All visual and functional tests pass. The accent color fix (Colors.ts) resolved all visual regressions from iteration_8. Key things to know: (1) App starts fresh (in-memory SQLite) on each page load, always create a house first. (2) data-testid selectors all work correctly. (3) Test URL: https://export-share-test.preview.emergentagent.com. (4) Wallet starts at 50 bars. (5) All tested flows work end-to-end.",
   "rca_of_the_issue": {
     "bug_fixed": "colors.accent=undefined in useThemeColors()",
     "fix_applied": "Added accent property to LightColors and DarkColors in /app/frontend/constants/Colors.ts: DarkColors.accent='#34D399', LightColors.accent='#059669'",

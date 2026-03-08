@@ -20,7 +20,7 @@ import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForD
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h } from '../../utils/periodUtils';
-import { scheduleNextOccurrence } from '../../services/alarmService';
+import { handleGemLogged } from '../../services/alarmService';
 import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiplyAndRound, maskAmountInput } from '../../utils/currency';
 import MiniTrendLine from '../../components/charts/MiniTrendLine';
 import { updateOverdueBadge } from '../../services/overdueNotification';
@@ -529,7 +529,8 @@ export default function HouseDashboard() {
       // Done Total = (Amount × Qty) + Adjustment
       const total = roundCurrency(multiplyAndRound(amount, qty) + adj);
       await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, qty, 0, 0, adj);
-      if (gem?.is_alarm_on) scheduleNextOccurrence(gem);
+      // Handle alarm: cancel current + schedule next occurrence
+      if (gem) await handleGemLogged(gem);
     } else {
       // missed — Missed Total = (Penalty Amount × Penalty Qty) + Adjustment
       const pAmt = parseFloat(qlPenaltyAmount) || 0;
@@ -537,7 +538,8 @@ export default function HouseDashboard() {
       const adj = parseFloat(qlAdjustment) || 0;
       const total = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, 0, pAmt, pQty, adj);
-      if (gem?.is_alarm_on) scheduleNextOccurrence(gem);
+      // Handle alarm: cancel current + schedule next occurrence
+      if (gem) await handleGemLogged(gem);
     }
     setShowQuickLog(false);
     if (selectedHouseId) loadHouseData(selectedHouseId);

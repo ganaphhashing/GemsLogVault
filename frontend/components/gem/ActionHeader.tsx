@@ -6,6 +6,7 @@ import HoldButton from '../ui/HoldButton';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem } from '../../services/database';
 import { stopGem, deleteGem } from '../../services/database';
+import { cancelGemAlarmById } from '../../services/alarmService';
 import { useApp } from '../../store/AppContext';
 
 interface Props {
@@ -30,7 +31,10 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
     } finally { setBusy(false); }
   }, [onRefresh, refreshWallet, refreshGems, gem.house_id]);
 
-  const handleStop = () => run(() => stopGem(gem.id));
+  const handleStop = () => run(async () => {
+    await cancelGemAlarmById(gem.id); // Cancel any pending alarm
+    await stopGem(gem.id);
+  });
   // Hold to Edit: navigate to edit screen (no auto-renew)
   const handleGoEdit = () => router.push(`/gem/new?gemId=${gem.id}&houseId=${gem.house_id}`);
   const handleDelete = () =>
@@ -39,6 +43,7 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
       { text: 'Delete', style: 'destructive', onPress: async () => {
         setBusy(true);
         try {
+          await cancelGemAlarmById(gem.id); // Cancel any pending alarm
           await deleteGem(gem.id);
           await refreshWallet();
           await refreshGems(gem.house_id);

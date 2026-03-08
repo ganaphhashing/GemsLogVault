@@ -3,6 +3,31 @@ import * as Sharing from 'expo-sharing';
 import { getHouses, getGems, getLogsForGem, getAudit } from './database';
 import { getDeviceFingerprint } from './crypto';
 import { THEMES } from '../constants/Themes';
+import i18n from '../i18n/index';
+
+// Get the current locale for formatting dates and numbers
+function getCurrentLocale(): string {
+  const lang = i18n.language;
+  // Map language codes to appropriate locale strings
+  const localeMap: Record<string, string> = {
+    en: 'en-IN',  // Default to Indian English for currency
+    hi: 'hi-IN',
+    zh: 'zh-CN',
+    es: 'es-ES',
+    ar: 'ar-SA',
+    fr: 'fr-FR',
+    bn: 'bn-IN',
+    pt: 'pt-BR',
+    ru: 'ru-RU',
+    de: 'de-DE',
+    ja: 'ja-JP',
+    ko: 'ko-KR',
+    te: 'te-IN',
+    ta: 'ta-IN',
+    mr: 'mr-IN',
+  };
+  return localeMap[lang] || 'en-IN';
+}
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function formatGemFreq(g: { frequency: string; frequency_details?: string }): string {
@@ -15,7 +40,8 @@ function formatGemFreq(g: { frequency: string; frequency_details?: string }): st
 function formatPdfDateTime(tsOrStr: number | string): string {
   const d = typeof tsOrStr === 'number' ? new Date(tsOrStr) : new Date(String(tsOrStr));
   if (isNaN(d.getTime())) return String(tsOrStr);
-  const dateLabel = d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
+  const locale = getCurrentLocale();
+  const dateLabel = d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
   const h = d.getHours(); const m = d.getMinutes();
   const period = h >= 12 ? 'PM' : 'AM';
   const hour12 = h % 12 || 12;
@@ -26,7 +52,8 @@ export async function exportAllHousesPDF(): Promise<{ success: boolean; message:
   try {
     const fp = await getDeviceFingerprint();
     const maskedId = fp.length >= 8 ? `${fp.slice(0, 4)}****${fp.slice(-4)}` : '****';
-    const timestamp = new Date().toLocaleString('en-IN');
+    const locale = getCurrentLocale();
+    const timestamp = new Date().toLocaleString(locale);
     const houses = await getHouses();
 
     let houseBlocks = '';
@@ -40,20 +67,20 @@ export async function exportAllHousesPDF(): Promise<{ success: boolean; message:
       if (gems.length === 0) continue;
 
       const intentRows = gems.map(g =>
-        `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>₹${g.amount.toLocaleString('en-IN')}</td><td>${formatGemFreq(g)}</td><td>${g.start_date || '—'}</td></tr>`
+        `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>₹${g.amount.toLocaleString(locale)}</td><td>${formatGemFreq(g)}</td><td>${g.start_date || '—'}</td></tr>`
       ).join('');
 
       const execRows = await Promise.all(gems.map(async g => {
         const logs = await getLogsForGem(g.id);
         const total = logs.reduce((s, l) => s + l.amount, 0);
-        return `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>${logs.length}</td><td>₹${total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td></tr>`;
+        return `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>${logs.length}</td><td>₹${total.toLocaleString(locale, { maximumFractionDigits: 0 })}</td></tr>`;
       }));
 
       const finRows = await Promise.all(gems.map(async g => {
         const logs = await getLogsForGem(g.id);
         const logged = logs.reduce((s, l) => s + l.amount, 0);
         const lifetime = logged + g.legacy_balance;
-        return `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>₹${logged.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td><td>₹${g.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td><td>₹${lifetime.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td></tr>`;
+        return `<tr><td>#${String(g.gem_index).padStart(2, '0')} ${g.name}</td><td>₹${logged.toLocaleString(locale, { maximumFractionDigits: 0 })}</td><td>₹${g.legacy_balance.toLocaleString(locale, { maximumFractionDigits: 0 })}</td><td>₹${lifetime.toLocaleString(locale, { maximumFractionDigits: 0 })}</td></tr>`;
       }));
 
       const actRows = (await Promise.all(gems.map(async g => {

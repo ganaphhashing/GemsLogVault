@@ -1,9 +1,25 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import en from './locales/en';
+import { I18nManager, Platform } from 'react-native';
 
-// All supported language codes — only 'en' is populated now.
-// Others are empty objects and will fall back to English until translated.
+// Import all language translation files
+import en from './locales/en';
+import hi from './locales/hi';
+import zh from './locales/zh';
+import es from './locales/es';
+import ar from './locales/ar';
+import fr from './locales/fr';
+import bn from './locales/bn';
+import pt from './locales/pt';
+import ru from './locales/ru';
+import de from './locales/de';
+import ja from './locales/ja';
+import ko from './locales/ko';
+import te from './locales/te';
+import ta from './locales/ta';
+import mr from './locales/mr';
+
+// All supported language codes with their translations
 export const SUPPORTED_LANGUAGES = [
   { code: 'en',  name: 'English',               rtl: false },
   { code: 'hi',  name: 'हिन्दी (Hindi)',          rtl: false },
@@ -24,21 +40,43 @@ export const SUPPORTED_LANGUAGES = [
 
 export type LanguageCode = typeof SUPPORTED_LANGUAGES[number]['code'];
 
-// Build an empty-translation resource map for all non-English languages.
-// When a translation key is missing, i18next falls back to English.
-const emptyLocales: Record<string, { translation: Record<string, never> }> = {};
-for (const lang of SUPPORTED_LANGUAGES) {
-  if (lang.code !== 'en') {
-    emptyLocales[lang.code] = { translation: {} };
+// Helper function to check if a language is RTL
+export const isRTL = (code: LanguageCode): boolean => {
+  const lang = SUPPORTED_LANGUAGES.find(l => l.code === code);
+  return lang?.rtl ?? false;
+};
+
+// Apply RTL layout direction (requires app restart on native)
+export const applyRTL = (code: LanguageCode): void => {
+  const shouldBeRTL = isRTL(code);
+  if (Platform.OS !== 'web') {
+    // On native, I18nManager.forceRTL requires an app reload to take effect
+    if (I18nManager.isRTL !== shouldBeRTL) {
+      I18nManager.allowRTL(shouldBeRTL);
+      I18nManager.forceRTL(shouldBeRTL);
+    }
   }
-}
+};
 
 i18n
   .use(initReactI18next)
   .init({
     resources: {
       en: { translation: en },
-      ...emptyLocales,
+      hi: { translation: hi },
+      zh: { translation: zh },
+      es: { translation: es },
+      ar: { translation: ar },
+      fr: { translation: fr },
+      bn: { translation: bn },
+      pt: { translation: pt },
+      ru: { translation: ru },
+      de: { translation: de },
+      ja: { translation: ja },
+      ko: { translation: ko },
+      te: { translation: te },
+      ta: { translation: ta },
+      mr: { translation: mr },
     },
     lng: 'en',
     fallbackLng: 'en',

@@ -8,7 +8,7 @@ import { Feather } from '@expo/vector-icons';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { useTranslation } from 'react-i18next';
-import i18n, { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
+import i18n, { SUPPORTED_LANGUAGES, type LanguageCode, applyRTL } from '../../i18n/index';
 import { exportBackup, importBackup } from '../../services/backup';
 import { getHouses, getGems, getLastLogDates } from '../../services/database';
 import { isGemOverdue } from '../../utils/overdueUtils';
@@ -122,6 +122,7 @@ export default function SettingsScreen() {
       if (code) {
         setCurrentLang(code as LanguageCode);
         i18n.changeLanguage(code);
+        applyRTL(code as LanguageCode); // Apply RTL if needed
       }
     }).catch(() => {});
   }, []);
@@ -129,6 +130,7 @@ export default function SettingsScreen() {
   const handleLanguageChange = async (code: LanguageCode) => {
     setCurrentLang(code);
     i18n.changeLanguage(code);
+    applyRTL(code); // Apply RTL layout for Arabic
     setLangPickerOpen(false);
     try { await SecureStore.setItemAsync(LANG_KEY, code); } catch { /* web */ }
   };
@@ -310,7 +312,7 @@ export default function SettingsScreen() {
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
           <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>Language & Region</Text>
           <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
-            Only English is available now. More languages coming soon.
+            Select your preferred language. Arabic (العربية) uses right-to-left layout.
           </Text>
           <TouchableOpacity
             testID="language-picker-settings-btn"

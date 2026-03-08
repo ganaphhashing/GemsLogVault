@@ -1,6 +1,6 @@
 # GemsLogVault — Product Requirements Document
 
-## Last Updated: March 2026 — Legal Gate, i18n, About Page, Input Validation Complete
+## Last Updated: December 2025 — Multi-Language, RTL, Notification Audit Complete
 
 ## Original Problem Statement
 Build a high-end, local-first domestic ledger app called GemsLogVault. Core mission: data sovereignty and extreme privacy. Use Expo SQLite for all data storage. Strictly NO cloud, NO Firebase, and NO external APIs for user data.
@@ -541,3 +541,68 @@ Build a high-end, local-first domestic ledger app called GemsLogVault. Core miss
 - Passcode/biometric lock screen (deferred per user instruction)
 - CSV/Excel data import
 - Advanced analytics: streak tracking, spending velocity
+
+---
+
+## December 2025 — Multi-Language, RTL, Notification Audit
+
+### Multi-Language & RTL Expansion (P0) ✅ COMPLETED
+**Changes:**
+1. **Populated 15 Language Translation Files**: All translation files now have complete content:
+   - English (en), Hindi (hi), Mandarin (zh), Spanish (es), Arabic (ar), French (fr)
+   - Bengali (bn), Portuguese (pt), Russian (ru), German (de), Japanese (ja), Korean (ko)
+   - Telugu (te), Tamil (ta), Marathi (mr)
+
+2. **RTL Support for Arabic**: 
+   - Added `applyRTL()` function in `i18n/index.ts` using `I18nManager.forceRTL()`
+   - RTL is applied on app startup and when language changes
+   - Settings screen updated to note RTL behavior for Arabic
+
+3. **Export Language Sync**:
+   - `pdfExport.ts` now uses `getCurrentLocale()` based on `i18n.language`
+   - Date/number formatting respects selected app language
+
+4. **i18n Configuration Updated**:
+   - All 15 language modules now properly imported and registered
+   - Removed empty placeholder logic
+
+**Files Modified:**
+- `frontend/i18n/index.ts` - Full language registration + RTL helpers
+- `frontend/app/_layout.tsx` - RTL + language applied on startup
+- `frontend/app/(tabs)/settings.tsx` - RTL applied on language change
+- `frontend/components/LegalConsentModal.tsx` - RTL on language selection
+- `frontend/services/pdfExport.ts` - Locale-aware formatting
+
+### Deep Notification & Alarm Audit (P0) ✅ COMPLETED
+**Issue**: Ensure alarms fire exactly once, are suppressed if already logged, and no duplicate reminders.
+
+**Changes:**
+1. **Added `handleGemLogged()` function** (`alarmService.ts`):
+   - Cancels any pending alarm for the gem (suppression)
+   - Schedules the NEXT period's alarm if recurrence is enabled
+   - Single-point-of-truth for alarm lifecycle
+
+2. **Updated Quick-Log Modal** (`index.tsx`):
+   - Uses `handleGemLogged()` for both completed and missed logs
+   - Ensures alarm cancellation + rescheduling in one call
+
+3. **Updated CalendarAudit** (`CalendarAudit.tsx`):
+   - Cancels alarms when logging TODAY's entry
+   - Historical logs don't trigger alarm changes
+
+4. **Updated ActionHeader** (`ActionHeader.tsx`):
+   - Cancels alarms when gem is stopped
+   - Cancels alarms when gem is deleted
+
+5. **Existing Safeguards Verified**:
+   - `scheduleGemAlarm()` already cancels existing alarms before scheduling new ones
+   - `overdueNotification` rate-limits to once per day
+   - Only cancels `type==='overdue'` notifications, preserving gem alarms
+
+**Files Modified:**
+- `frontend/services/alarmService.ts` - Added `handleGemLogged()`, `cancelGemAlarmById()`
+- `frontend/app/(tabs)/index.tsx` - Uses `handleGemLogged()` instead of direct calls
+- `frontend/components/gem/CalendarAudit.tsx` - Alarm suppression for today's logs
+- `frontend/components/gem/ActionHeader.tsx` - Alarm cancellation on stop/delete
+
+---

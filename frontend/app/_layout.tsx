@@ -1,21 +1,34 @@
 import '../i18n/index'; // must be first — initializes i18next before any component renders
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SecureStore from 'expo-secure-store';
 import { AppProvider } from '../store/AppContext';
 import WelcomeSplash from '../components/WelcomeSplash';
 import LegalConsentModal from '../components/LegalConsentModal';
+import { applyRTL, type LanguageCode } from '../i18n/index';
+import i18n from '../i18n/index';
 
 const CONSENT_KEY = 'legal_consent_v1';
+const LANG_KEY = 'app_language';
 
 export default function RootLayout() {
   const scheme = useColorScheme();
   const bgColor = scheme === 'light' ? '#F4F4F5' : '#050505';
   const [showSplash, setShowSplash] = useState(true);
   const [showLegal, setShowLegal] = useState(false);
+
+  // Apply RTL layout & language on app startup
+  useEffect(() => {
+    SecureStore.getItemAsync(LANG_KEY).then(code => {
+      if (code) {
+        i18n.changeLanguage(code);
+        applyRTL(code as LanguageCode);
+      }
+    }).catch(() => {});
+  }, []);
 
   // Called when the 2.4s splash animation completes
   const hideSplash = useCallback(async () => {

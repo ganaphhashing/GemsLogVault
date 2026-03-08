@@ -121,12 +121,45 @@ export async function cancelGemAlarm(gemId: number): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
     const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    let cancelledCount = 0;
     for (const n of scheduled) {
       if (n.content.data?.gemId === gemId) {
         await Notifications.cancelScheduledNotificationAsync(n.identifier);
+        cancelledCount++;
       }
     }
+    // Debug: uncomment to verify cancellation
+    // console.log(`[Alarm] Cancelled ${cancelledCount} alarm(s) for gem ${gemId}`);
   } catch { /* silent */ }
+}
+
+/**
+ * Called when a gem is logged (completed or missed) to:
+ * 1. Cancel any pending alarm for the current period
+ * 2. Schedule the NEXT period's alarm (if recurrence is enabled)
+ * 
+ * This ensures alarms fire exactly once per period and are suppressed
+ * if the task is already logged.
+ */
+export async function handleGemLogged(gem: Gem): Promise<void> {
+  if (Platform.OS === 'web') return;
+  
+  // Always cancel any existing alarm first (suppression logic)
+  await cancelGemAlarm(gem.id);
+  
+  // If alarm is enabled and recurrence is on, schedule the next occurrence
+  if (gem.is_alarm_on && gem.is_frequency_on) {
+    await scheduleNextOccurrence(gem);
+  }
+}
+
+/**
+ * Lightweight version: just cancel the alarm for a gem when any log is made.
+ * Used when we don't have the full Gem object (e.g., in CalendarAudit).
+ * This ensures suppression even for today's logs made from historical views.
+ */
+export async function cancelGemAlarmById(gemId: number): Promise<void> {
+  await cancelGemAlarm(gemId);
 }
 
 /**

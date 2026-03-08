@@ -8,6 +8,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
 import { formatTimestamp12h } from '../../utils/periodUtils';
 import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } from '../../utils/currency';
+import { cancelGemAlarmById } from '../../services/alarmService';
 
 interface Props {
   gemId: number;
@@ -102,6 +103,8 @@ export default function CalendarAudit({
 
   const saveLog = async () => {
     if (!selectedDate) return;
+    const today = format(new Date(), 'yyyy-MM-dd');
+    
     if (modalStatus === null) {
       // Clear action: delete the log entry entirely
       await deleteGemLogForDate(gemId, selectedDate);
@@ -112,6 +115,8 @@ export default function CalendarAudit({
       // Penalty Total = (Penalty Amount × Penalty Qty) + Adjustment
       const totalPenalty = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(gemId, selectedDate, totalPenalty, modalNotes, 'missed', 0, pAmt, pQty, adj);
+      // Cancel alarm if logging today's entry (suppress notification)
+      if (selectedDate === today) await cancelGemAlarmById(gemId);
     } else {
       const amount = roundCurrency(parseFloat(modalAmount) || 0);
       const qty = roundCurrency(parseFloat(modalQuantity) || 0);
@@ -119,6 +124,8 @@ export default function CalendarAudit({
       // Done Total = (Amount × Qty) + Adjustment
       const totalAmount = roundCurrency(multiplyAndRound(amount, qty) + adj);
       await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, modalStatus, qty, 0, 0, adj);
+      // Cancel alarm if logging today's entry (suppress notification)
+      if (selectedDate === today) await cancelGemAlarmById(gemId);
     }
     setModalVisible(false);
     loadData();
