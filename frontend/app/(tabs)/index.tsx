@@ -1013,7 +1013,7 @@ export default function HouseDashboard() {
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
                         -{getCurrencySymbol()}{absPA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${getCurrencySymbol()}${Math.abs(adj).toFixed(2)}` : ''}
                       </Text>
-                      <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {getCurrencySymbol()}{total.toFixed(2)}</Text>
+                      <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(total).toFixed(2)}</Text>
                     </View>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>Penalty Amt × Penalty Qty {adj !== 0 ? '+ Adj' : ''}  →  Total penalty</Text>
                   </View>

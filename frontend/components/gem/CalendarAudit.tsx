@@ -353,11 +353,7 @@ export default function CalendarAudit({
                           <View style={{ marginTop: 2, gap: 2 }}>
                             {/* Total (stored in log.amount) */}
                             <Text style={{ color: isDone ? '#22C55E' : '#EF4444', fontSize: 15, fontWeight: '800' }}>
-                              {log.amount > 0
-                                ? `${currencySymbol}${roundCurrency(log.amount).toFixed(2)}`
-                                : log.amount < 0
-                                  ? `${currencySymbol}${roundCurrency(log.amount).toFixed(2)}`
-                                  : `${currencySymbol}0.00`}
+                              {log.amount < 0 ? '-' : ''}{currencySymbol}{Math.abs(roundCurrency(log.amount)).toFixed(2)}
                             </Text>
                             {/* Formula breakdown */}
                             {isDone && (log.quantity ?? 0) > 0 && (
@@ -590,7 +586,7 @@ export default function CalendarAudit({
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
                         -{currencySymbol}{absPA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)}` : ''}
                       </Text>
-                      <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {currencySymbol}{total.toFixed(2)}</Text>
+                      <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{currencySymbol}{Math.abs(total).toFixed(2)}</Text>
                     </View>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>Penalty Amt × Penalty Qty {adj !== 0 ? '+ Adj' : ''}  →  Total penalty</Text>
                   </View>
