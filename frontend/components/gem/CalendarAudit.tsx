@@ -373,11 +373,13 @@ export default function CalendarAudit({
                                 })()}
                               </Text>
                             )}
-                            {isMissed && (log.penalty_amount ?? 0) > 0 && (
+                            {isMissed && Math.abs(log.penalty_amount ?? 0) > 0 && (
                               <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
                                 {(() => {
                                   const adj = log.adjustment ?? 0;
-                                  const parts = [`${currencySymbol}${roundCurrency(log.penalty_amount ?? 0).toFixed(2)} × ${roundCurrency(log.penalty_quantity ?? 0)}`];
+                                  const pAmt = log.penalty_amount ?? 0;
+                                  const absPAmt = Math.abs(pAmt);
+                                  const parts = [`-${currencySymbol}${absPAmt.toFixed(2)} × ${roundCurrency(log.penalty_quantity ?? 0)}`];
                                   if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} adj`);
                                   return parts.join('  ');
                                 })()}
@@ -514,21 +516,25 @@ export default function CalendarAudit({
               )}
               {modalStatus === 'missed' && (
                 <>
-                  <Text style={[styles.inputLabel, { color: '#EF4444' }]}>Penalty Amount</Text>
+                  <Text style={[styles.inputLabel, { color: '#EF4444' }]}>Penalty Amount (negative cost)</Text>
                   <TextInput
                     testID="log-penalty-amount-input"
-                    style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: colors.text.primary }]}
-                    placeholder="Penalty Amount"
+                    style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: '#EF4444' }]}
+                    placeholder="-100.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={modalPenaltyAmount}
-                    onChangeText={setModalPenaltyAmount}
-                    keyboardType="decimal-pad"
+                    onChangeText={(text) => {
+                      const cleaned = text.replace(/[^0-9.\-]/g, '');
+                      const num = parseFloat(cleaned);
+                      setModalPenaltyAmount(!isNaN(num) && num > 0 ? String(-num) : cleaned);
+                    }}
+                    keyboardType="numbers-and-punctuation"
                   />
                   <Text style={[styles.inputLabel, { color: '#EF4444' }]}>Penalty Quantity {unitLabel ? `(${unitLabel})` : ''}</Text>
                   <TextInput
                     testID="log-penalty-quantity-input"
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: colors.text.primary }]}
-                    placeholder="Penalty Qty"
+                    placeholder="1"
                     placeholderTextColor={colors.text.tertiary}
                     value={modalPenaltyQuantity}
                     onChangeText={setModalPenaltyQuantity}
@@ -576,12 +582,13 @@ export default function CalendarAudit({
                 const pQ = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
                 const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
                 const total = roundCurrency(multiplyAndRound(pA, pQ) + adj);
+                const absPA = Math.abs(pA);
                 return (
                   <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>PENALTY PREVIEW</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
-                        {currencySymbol}{pA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)}` : ''}
+                        -{currencySymbol}{absPA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)}` : ''}
                       </Text>
                       <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {currencySymbol}{total.toFixed(2)}</Text>
                     </View>

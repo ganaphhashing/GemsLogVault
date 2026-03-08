@@ -1,0 +1,54 @@
+{
+  "summary": "Iteration 25: Tested all 6 penalty-negative-default features. ALL 6 TESTS PASS. Features verified: (1) Gem creation penalty default '-0', (2) Force-negative on positive input, (3) totalPenalty calculation shows -₹200.00, (4) Quick-log Missed pre-fills -100, (5) PENALTY PREVIEW shows '-₹100.00 × 2 = ₹-200.00', (6) Logs & History shows ₹-200.00 in red with '-₹100.00 × 2' breakdown.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "PENALTY PREVIEW (Quick-log & CalendarAudit)",
+        "issues": [
+          "Minor format inconsistency: Total penalty shows '= ₹-200.00' (₹ before minus sign) instead of '= -₹200.00' (minus before ₹). The formula breakdown '-₹100.00 × 2' correctly uses minus-before-₹ format. Inconsistency is only in the '= total' part on the right side."
+        ]
+      },
+      {
+        "screen": "Logs & History total amount",
+        "issues": [
+          "Missed total shows '₹-200.00' (₹ before minus) instead of '-₹200.00' (minus before ₹). The breakdown correctly shows '-₹100.00 × 2'. Value is correct (-200), only currency symbol placement differs from spec."
+        ]
+      }
+    ]
+  },
+  "test_results": {
+    "test_1_penalty_default_minus_zero": "PASS — Gem creation form: gem-penalty-amount-input defaults to '-0'",
+    "test_2_force_negative_positive_input": "PASS — Typing '100' in penalty amount field auto-corrects to '-100'",
+    "test_3_total_penalty_negative": "PASS — penalty_amount=-100, penalty_qty=2 → penalty-total-display shows '= ₹-200.00'",
+    "test_4_missed_modal_penalty_prefill": "PASS — Quick-log modal: clicking Missed shows ql-penalty-amount-input pre-filled with '-100' in red text",
+    "test_5_penalty_preview_formula": "PASS — Quick-log PENALTY PREVIEW shows '-₹100.00 × 2 = ₹-200.00' (minor: total format ₹-200 vs -₹200)",
+    "test_6_logs_history_breakdown": "PASS — Logs & History shows MISSED badge + ₹-200.00 total in red + '-₹100.00 × 2' breakdown"
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: Standardize negative total display format — change '= ₹-200.00' and 'TOTAL: ₹-200.00' to '= -₹200.00' and '-₹200.00' (put minus sign BEFORE currency symbol) for consistency with the breakdown line format '-₹100.00 × 2'. Currently the left side uses '-₹100.00' format but the right side total uses '₹-200.00' format."
+  ],
+  "critical_code_review_comments": [
+    "Penalty default '-0' is saved as 0 in DB (parseFloat('-0') || 0 = 0 in JS, since -0 is falsy). This means the default '-0' renders correctly in the form but saves as 0. Gems with default penalty (0) will show '0' in quick-log, which is expected behavior.",
+    "handlePenaltyQtyChange sets penaltyAmount to '-1' (not '-0') when qty is non-zero and penalty amount is 0 — this is the correct auto-fill behavior as per spec.",
+    "totalPenalty formula correctly uses (amt !== 0 && qty !== 0) condition: multiplyAndRound(-100, 2) = -200 ✅",
+    "CalendarAudit openDay pre-fill: uses existing log penalty_amount or gem defaultPenaltyAmount — verified working correctly for negative values.",
+    "All 3 penalty input fields (new.tsx, index.tsx, CalendarAudit.tsx) correctly enforce negative values via the same pattern: !isNaN(num) && num > 0 ? String(-num) : cleaned"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (local-first app)",
+    "frontend": "100% — 6/6 tests passing"
+  },
+  "seed_data_creation": "Test house ('Test House') and gem ('Penalty Test Gem': amount=200, penalty_amount=-100, penalty_qty=2) created and Missed log entry saved (penalty=-100×2=-200)",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All 6 penalty-negative features verified working. Key findings: (1) '-0' default displays but saves as 0, (2) force-negative works for all 3 penalty inputs, (3) total penalty = -200 correctly computed, (4) quick-log pre-fills from gem.penalty_amount, (5) PENALTY PREVIEW: left side '-₹100×2' uses correct format, right side total shows '₹-200.00' (minor: ₹ before minus). Key testIDs: gem-penalty-amount-input, gem-penalty-quantity-input, penalty-total-display, ql-penalty-amount-input, ql-status-missed, log-penalty-amount-input (CalendarAudit).",
+  "rca_of_issue": null
+}

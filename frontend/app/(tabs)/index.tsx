@@ -935,24 +935,28 @@ export default function HouseDashboard() {
                 </>
               )}
 
-              {/* Missed fields: Penalty Amount + Penalty Quantity */}
+              {/* Missed fields: Penalty Amount (negative) + Penalty Quantity */}
               {qlStatus === 'missed' && (
                 <>
-                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>Penalty Amount</Text>
+                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>Penalty Amount (negative cost)</Text>
                   <TextInput
                     testID="ql-penalty-amount-input"
-                    style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
-                    placeholder="Penalty Amount"
+                    style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#EF4444', fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
+                    placeholder="-100.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlPenaltyAmount}
-                    onChangeText={setQlPenaltyAmount}
-                    keyboardType="decimal-pad"
+                    onChangeText={(text) => {
+                      const cleaned = maskAmountInput(text);
+                      const num = parseFloat(cleaned);
+                      setQlPenaltyAmount(!isNaN(num) && num > 0 ? String(-num) : cleaned);
+                    }}
+                    keyboardType="numbers-and-punctuation"
                   />
                   <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>Penalty Quantity</Text>
                   <TextInput
                     testID="ql-penalty-quantity-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
-                    placeholder="Penalty Qty"
+                    placeholder="1"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlPenaltyQuantity}
                     onChangeText={setQlPenaltyQuantity}
@@ -1001,12 +1005,13 @@ export default function HouseDashboard() {
                 const pQ = parseFloat(qlPenaltyQuantity) || 0;
                 const adj = parseFloat(qlAdjustment) || 0;
                 const total = roundCurrency(multiplyAndRound(pA, pQ) + adj);
+                const absPA = Math.abs(pA);
                 return (
                   <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>PENALTY PREVIEW</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
-                        {getCurrencySymbol()}{pA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${getCurrencySymbol()}${Math.abs(adj).toFixed(2)}` : ''}
+                        -{getCurrencySymbol()}{absPA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${getCurrencySymbol()}${Math.abs(adj).toFixed(2)}` : ''}
                       </Text>
                       <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {getCurrencySymbol()}{total.toFixed(2)}</Text>
                     </View>

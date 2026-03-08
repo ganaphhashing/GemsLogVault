@@ -166,7 +166,7 @@ export default function NewGemScreen() {
   // Phase 10 — quantity & penalty
   const [quantity, setQuantity] = useState('1');
   const [unitLabel, setUnitLabel] = useState('');
-  const [penaltyAmount, setPenaltyAmount] = useState('0');
+  const [penaltyAmount, setPenaltyAmount] = useState('-0');
   const [penaltyQuantity, setPenaltyQuantity] = useState('0');
   // Phase 10.1 — Trend Line toggle
   const [isTrendOn, setIsTrendOn] = useState(true);
@@ -190,7 +190,9 @@ export default function NewGemScreen() {
           setAlarmSoundIndex(g.alarm_sound_index || 1);
           setQuantity(String(g.quantity ?? 1));
           setUnitLabel(g.unit_label ?? '');
-          setPenaltyAmount(String(g.penalty_amount ?? 0));
+          setPenaltyAmount(g.penalty_amount != null && g.penalty_amount > 0
+            ? String(-g.penalty_amount)  // negate old positive DB values
+            : String(g.penalty_amount ?? '-0'));
           setPenaltyQuantity(String(g.penalty_quantity ?? 0));
           setIsTrendOn(g.is_trend_on !== 0);
         }
@@ -229,8 +231,11 @@ export default function NewGemScreen() {
 
   const handlePenaltyAmountChange = (text: string) => {
     const cleaned = maskAmountInput(text);
-    setPenaltyAmount(cleaned);
-    if (Math.abs(parseFloat(cleaned)) > 0 && (parseFloat(penaltyQuantity) === 0 || penaltyQuantity === '')) {
+    // Penalty is always a cost (negative) — force negative if user enters positive
+    const num = parseFloat(cleaned);
+    const enforced = !isNaN(num) && num > 0 ? String(-num) : cleaned;
+    setPenaltyAmount(enforced);
+    if (Math.abs(parseFloat(enforced) || 0) > 0 && (parseFloat(penaltyQuantity) === 0 || penaltyQuantity === '')) {
       setPenaltyQuantity('1');
     }
   };
@@ -238,8 +243,8 @@ export default function NewGemScreen() {
   const handlePenaltyQtyChange = (text: string) => {
     const cleaned = maskAmountInput(text);
     setPenaltyQuantity(cleaned);
-    if (Math.abs(parseFloat(cleaned)) > 0 && (parseFloat(penaltyAmount) === 0 || penaltyAmount === '')) {
-      setPenaltyAmount('1');
+    if (Math.abs(parseFloat(cleaned) || 0) > 0 && (parseFloat(penaltyAmount) === 0 || penaltyAmount === '-0' || penaltyAmount === '')) {
+      setPenaltyAmount('-1');
     }
   };
 
@@ -250,11 +255,11 @@ export default function NewGemScreen() {
     return multiplyAndRound(amt, qty);
   })();
 
-  // Penalty: if BOTH non-zero → multiply; otherwise → add (so either alone counts)
+  // Penalty: multiply if both non-zero; penalty_amount is always negative
   const totalPenalty = (() => {
     const amt = parseFloat(penaltyAmount) || 0;
     const qty = parseFloat(penaltyQuantity) || 0;
-    return (amt > 0 && qty > 0) ? multiplyAndRound(amt, qty) : (amt + qty);
+    return (amt !== 0 && qty !== 0) ? multiplyAndRound(amt, qty) : (amt + qty);
   })();
 
   // Check if values exceed 10^9 limit
