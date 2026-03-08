@@ -1,0 +1,52 @@
+{
+  "summary": "Iteration 26 — Input validation fix testing for Quick-Log and CalendarAudit modals. Tested all 6 input fields (Amount, Quantity, Adjustment in Done section + PenaltyAmount, PenaltyQuantity, Adjustment in Missed section) in both modals. All 15 test groups PASS (35+ individual assertions). maskAmountInput validation, 10^9 cap, forced-negative penalty, mutual dependency, and calculation preview all verified working correctly.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "ql_amount_validation": "PASS — 7/7: letters stripped, garbage+digits filtered, multi-decimal → '1.23', negative allowed, max 2 decimals, 1.5B capped to 1B, valid decimal preserved",
+    "ql_quantity_validation": "PASS — 5/5: letters stripped, mixed→digits, multi-decimal filtered, 5B capped, negative allowed",
+    "ql_adjustment_validation": "PASS — 3/3: letters stripped, negative adj allowed, max 2 decimals",
+    "ql_penalty_amount_validation": "PASS — 5/5: letters stripped, positive→forced negative, negative stays, 2B→-1B cap, multi-decimal+negative",
+    "ql_penalty_quantity_validation": "PASS — 2/2: letters stripped, valid quantity",
+    "ql_mutual_dependency_done": "PASS — Amount>0 with empty Qty → Qty auto-sets to '1'; Qty>0 with empty Amount → Amount auto-sets to '1'",
+    "ql_mutual_dependency_missed": "PASS — PenaltyAmt>0 with empty PenaltyQty → PenaltyQty auto-sets to '1'; PenaltyQty>0 with empty PenaltyAmt → PenaltyAmt auto-sets to '-1'",
+    "cal_audit_amount_validation": "PASS — 5/5: letters filtered, mixed input, multi-decimal, 9.9B→1B cap, negative accepted",
+    "cal_audit_quantity_validation": "PASS — 2/2: letters stripped, max 2 decimal places",
+    "cal_audit_mutual_dependency_done": "PASS — Amount=200 with empty Qty → Qty auto-sets to '1'",
+    "cal_audit_penalty_amount_validation": "PASS — 4/4: letters stripped, positive→-50, negative stays, multi-decimal+forced-negative",
+    "cal_audit_penalty_quantity_validation": "PASS — letters stripped from penalty qty",
+    "cal_audit_mutual_dependency_missed": "PASS — PenaltyAmt='-50' → PenaltyQty='1'; PenaltyQty='4' → PenaltyAmt='-1'",
+    "ql_calculation_preview": "PASS — Amount=50, Qty=3, Adj=5 → Total=₹155.00 (50×3+5=155)",
+    "cal_audit_calculation_preview": "PASS — Amount=100, Qty=2, Adj=10 → Total=₹210.00 (100×2+10=210); PenaltyAmt=-1, PenaltyQty=4 → =-₹4.00"
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "maskAmountInput in currency.ts is correctly implemented: strips all non-numeric chars, allows single leading minus, single decimal point, max 2 decimal places.",
+    "All 6 handler functions (handleQlAmountChange, handleQlQuantityChange, handleQlAdjustmentChange, handleQlPenaltyAmountChange, handleQlPenaltyQuantityChange in index.tsx + their counterparts in CalendarAudit.tsx) are correctly wired and use maskAmountInput.",
+    "Penalty amount forced-negative logic is correct: !isNaN(num) && num > 0 → String(-num). Edge case '-0' (empty minus) handled in mutual dependency check.",
+    "10^9 cap logic is correct for all fields. Penalty amount cap correctly clamps to String(-MAX_LOG_AMOUNT) since penalty is always negative.",
+    "Mutual dependency logic correctly uses || conditions to detect 0 or empty string before auto-setting."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A - frontend only testing",
+    "frontend": "100% - 15/15 test groups PASS, 35+ individual assertions all PASS"
+  },
+  "seed_data_creation": "Test data created in-memory SQLite per test run (resets on each page load): house 'Test House', gem 'Test Gem' / 'Rent Payment' (₹100-500/monthly).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Input validation fix fully tested and working. Key selectors for testing: Quick-Log modal opens via long-press (1.2s mouse down/up) on data-testid='checkbox-{gemId}'. CalendarAudit opens via data-testid='segment-calendar' tab then click data-testid='day-YYYY-MM-DD'. Use page.fill() for React Native Web inputs (not keyboard.type). Use page.mouse.click(x,y) via bounding box (not force=True click) for React Native Web TouchableOpacity elements. App resets on each page load (in-memory SQLite). Always create house+gem first in test setup.",
+  "rca_of_the_issue": {
+    "bug_fixed": "Quick-log and calendar-log modals were accepting garbage/non-numeric input (e.g., 'gatwywyh716', '1.23.45')",
+    "fix_applied": "Added maskAmountInput() + 10^9 cap + mutual dependency auto-fill to all 6 input handlers in both modals (index.tsx lines 468-514 and CalendarAudit.tsx lines 131-177), mirroring behavior from Create New Gem screen.",
+    "verification": "All 35+ assertions pass: letters/special chars stripped, max 2 decimal places, cap at 10^9, positive penalty amount forced negative, mutual dependency auto-sets sibling field to 1/-1, calculation preview shows correct totals."
+  }
+}

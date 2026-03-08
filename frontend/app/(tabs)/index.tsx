@@ -21,7 +21,7 @@ import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h } from '../../utils/periodUtils';
 import { scheduleNextOccurrence } from '../../services/alarmService';
-import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiplyAndRound } from '../../utils/currency';
+import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiplyAndRound, maskAmountInput } from '../../utils/currency';
 import MiniTrendLine from '../../components/charts/MiniTrendLine';
 import { updateOverdueBadge } from '../../services/overdueNotification';
 
@@ -462,6 +462,56 @@ export default function HouseDashboard() {
     setQlStatus(periodStatuses[gemId] ?? null);
     setShowQuickLog(true);
   }, [localGems, periodStatuses]);
+
+  const MAX_LOG_AMOUNT = 1_000_000_000;
+
+  const handleQlAmountChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
+    setQlAmount(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(qlQuantity) === 0 || qlQuantity === '')) {
+      setQlQuantity('1');
+    }
+  };
+
+  const handleQlQuantityChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
+    setQlQuantity(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(qlAmount) === 0 || qlAmount === '')) {
+      setQlAmount('1');
+    }
+  };
+
+  const handleQlPenaltyAmountChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned);
+    const enforced = !isNaN(num) && num > 0 ? String(-num) : cleaned;
+    const capped = Math.abs(parseFloat(enforced) || 0) > MAX_LOG_AMOUNT ? String(-MAX_LOG_AMOUNT) : enforced;
+    setQlPenaltyAmount(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(qlPenaltyQuantity) === 0 || qlPenaltyQuantity === '')) {
+      setQlPenaltyQuantity('1');
+    }
+  };
+
+  const handleQlPenaltyQuantityChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
+    setQlPenaltyQuantity(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(qlPenaltyAmount) === 0 || qlPenaltyAmount === '-0' || qlPenaltyAmount === '')) {
+      setQlPenaltyAmount('-1');
+    }
+  };
+
+  const handleQlAdjustmentChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
+    setQlAdjustment(capped);
+  };
 
   const handleQuickLogSave = async () => {
     if (!qlGemId) return;
@@ -919,7 +969,7 @@ export default function HouseDashboard() {
                     placeholder={`Amount ${getCurrencySymbol()} (negative for refunds)`}
                     placeholderTextColor={colors.text.tertiary}
                     value={qlAmount}
-                    onChangeText={setQlAmount}
+                    onChangeText={handleQlAmountChange}
                     keyboardType="numbers-and-punctuation"
                   />
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>Quantity</Text>
@@ -929,8 +979,8 @@ export default function HouseDashboard() {
                     placeholder="Quantity"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlQuantity}
-                    onChangeText={setQlQuantity}
-                    keyboardType="decimal-pad"
+                    onChangeText={handleQlQuantityChange}
+                    keyboardType="numbers-and-punctuation"
                   />
                 </>
               )}
@@ -945,11 +995,7 @@ export default function HouseDashboard() {
                     placeholder="-100.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlPenaltyAmount}
-                    onChangeText={(text) => {
-                      const cleaned = maskAmountInput(text);
-                      const num = parseFloat(cleaned);
-                      setQlPenaltyAmount(!isNaN(num) && num > 0 ? String(-num) : cleaned);
-                    }}
+                    onChangeText={handleQlPenaltyAmountChange}
                     keyboardType="numbers-and-punctuation"
                   />
                   <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>Penalty Quantity</Text>
@@ -959,8 +1005,8 @@ export default function HouseDashboard() {
                     placeholder="1"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlPenaltyQuantity}
-                    onChangeText={setQlPenaltyQuantity}
-                    keyboardType="decimal-pad"
+                    onChangeText={handleQlPenaltyQuantityChange}
+                    keyboardType="numbers-and-punctuation"
                   />
                 </>
               )}
@@ -975,7 +1021,7 @@ export default function HouseDashboard() {
                     placeholder="+0.00 or -0.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlAdjustment}
-                    onChangeText={setQlAdjustment}
+                    onChangeText={handleQlAdjustmentChange}
                     keyboardType="numbers-and-punctuation"
                   />
                 </>

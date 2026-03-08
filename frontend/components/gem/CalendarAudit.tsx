@@ -126,6 +126,56 @@ export default function CalendarAudit({
     getLogsForGem(gemId).then(setAllLogs);
   };
 
+  const MAX_LOG_AMOUNT = 1_000_000_000;
+
+  const handleModalAmountChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
+    setModalAmount(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(modalQuantity) === 0 || modalQuantity === '')) {
+      setModalQuantity('1');
+    }
+  };
+
+  const handleModalQuantityChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
+    setModalQuantity(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(modalAmount) === 0 || modalAmount === '')) {
+      setModalAmount('1');
+    }
+  };
+
+  const handleModalPenaltyAmountChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned);
+    const enforced = !isNaN(num) && num > 0 ? String(-num) : cleaned;
+    const capped = Math.abs(parseFloat(enforced) || 0) > MAX_LOG_AMOUNT ? String(-MAX_LOG_AMOUNT) : enforced;
+    setModalPenaltyAmount(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(modalPenaltyQuantity) === 0 || modalPenaltyQuantity === '')) {
+      setModalPenaltyQuantity('1');
+    }
+  };
+
+  const handleModalPenaltyQuantityChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
+    setModalPenaltyQuantity(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(modalPenaltyAmount) === 0 || modalPenaltyAmount === '-0' || modalPenaltyAmount === '')) {
+      setModalPenaltyAmount('-1');
+    }
+  };
+
+  const handleModalAdjustmentChange = (text: string) => {
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
+    setModalAdjustment(capped);
+  };
+
   const handleBulkFill = async () => {
     if (!bulkStartDate || !bulkEndDate) {
       Alert.alert('Required', 'Please enter both start and end dates.');
@@ -495,7 +545,7 @@ export default function CalendarAudit({
                     placeholder="Amount (negative for refunds)"
                     placeholderTextColor={colors.text.tertiary}
                     value={modalAmount}
-                    onChangeText={setModalAmount}
+                    onChangeText={handleModalAmountChange}
                     keyboardType="numbers-and-punctuation"
                   />
                   <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>Quantity {unitLabel ? `(${unitLabel})` : ''}</Text>
@@ -505,8 +555,8 @@ export default function CalendarAudit({
                     placeholder="Quantity"
                     placeholderTextColor={colors.text.tertiary}
                     value={modalQuantity}
-                    onChangeText={setModalQuantity}
-                    keyboardType="decimal-pad"
+                    onChangeText={handleModalQuantityChange}
+                    keyboardType="numbers-and-punctuation"
                   />
                 </>
               )}
@@ -519,11 +569,7 @@ export default function CalendarAudit({
                     placeholder="-100.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={modalPenaltyAmount}
-                    onChangeText={(text) => {
-                      const cleaned = text.replace(/[^0-9.\-]/g, '');
-                      const num = parseFloat(cleaned);
-                      setModalPenaltyAmount(!isNaN(num) && num > 0 ? String(-num) : cleaned);
-                    }}
+                    onChangeText={handleModalPenaltyAmountChange}
                     keyboardType="numbers-and-punctuation"
                   />
                   <Text style={[styles.inputLabel, { color: '#EF4444' }]}>Penalty Quantity {unitLabel ? `(${unitLabel})` : ''}</Text>
@@ -533,8 +579,8 @@ export default function CalendarAudit({
                     placeholder="1"
                     placeholderTextColor={colors.text.tertiary}
                     value={modalPenaltyQuantity}
-                    onChangeText={setModalPenaltyQuantity}
-                    keyboardType="decimal-pad"
+                    onChangeText={handleModalPenaltyQuantityChange}
+                    keyboardType="numbers-and-punctuation"
                   />
                 </>
               )}
@@ -548,7 +594,7 @@ export default function CalendarAudit({
                     placeholder="+0.00 or -0.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={modalAdjustment}
-                    onChangeText={setModalAdjustment}
+                    onChangeText={handleModalAdjustmentChange}
                     keyboardType="numbers-and-punctuation"
                   />
                 </>
