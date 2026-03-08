@@ -330,6 +330,13 @@ export async function editGem(
      quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn, id]
   );
   await updateWallet(wallet.balance - 1, wallet.reserved);
+  // System log: record the reactivation event with timestamp
+  const today = new Date().toISOString().split('T')[0];
+  const db2 = await getDB();
+  await db2.runAsync(
+    'INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [id, today, 0, `Gem edited & reactivated — ${name}`, 'system', 0, 0, 0, 0, Date.now()]
+  );
   await addAudit(id, 'edited', `Name: ${name}, Amount: ₹${amount}, Qty: ${quantity}, Freq: ${frequencyType}`);
   await signDB();
   return { success: true };
@@ -351,7 +358,12 @@ export async function updateGemSortOrders(updates: { id: number; sortOrder: numb
 
 export async function stopGem(id: number): Promise<void> {
   const db = await getDB();
+  const today = new Date().toISOString().split('T')[0];
   await db.runAsync(`UPDATE gems SET status='stopped', updated_at=? WHERE id=?`, [Date.now(), id]);
+  await db.runAsync(
+    'INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [id, today, 0, 'Gem paused / stopped', 'system', 0, 0, 0, 0, Date.now()]
+  );
   await addAudit(id, 'stopped', 'Gem stopped');
   await signDB();
 }
@@ -437,7 +449,8 @@ export async function getRecentLogs(gem_id: number, limit = 90): Promise<GemLog[
 export async function getPeriodLogStatus(gem_id: number, startDate: string, endDate: string): Promise<'completed' | 'missed' | null> {
   const db = await getDB();
   const row = await db.getFirstAsync<{ log_status: string }>(
-    'SELECT log_status FROM gem_logs WHERE gem_id = ? AND log_date >= ? AND log_date <= ? ORDER BY created_at DESC LIMIT 1',
+    `SELECT log_status FROM gem_logs WHERE gem_id = ? AND log_date >= ? AND log_date <= ?
+     AND log_status != 'system' ORDER BY created_at DESC LIMIT 1`,
     [gem_id, startDate, endDate]
   );
   if (!row) return null;

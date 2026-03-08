@@ -330,15 +330,16 @@ export default function CalendarAudit({
 
                   {/* Log entries for this month */}
                   {monthLogs.map(log => {
+                    const isSystem = log.log_status === 'system';
                     const isDone = log.log_status === 'completed';
                     const isMissed = log.log_status === 'missed';
-                    const statusColor = isDone ? '#22C55E' : isMissed ? '#EF4444' : '#888';
-                    const statusLabel = isDone ? 'DONE' : isMissed ? 'MISSED' : 'CLEARED';
+                    const statusColor = isSystem ? '#60A5FA' : isDone ? '#22C55E' : isMissed ? '#EF4444' : '#888';
+                    const statusLabel = isSystem ? 'EVENT' : isDone ? 'DONE' : isMissed ? 'MISSED' : 'CLEARED';
                     const [logYr, logMo, logDy] = log.log_date.split('-');
                     const logDateStr = new Date(Number(logYr), Number(logMo) - 1, Number(logDy)).toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' });
 
                     return (
-                      <View key={log.id} style={[styles.logEntry, { borderLeftColor: statusColor, backgroundColor: colors.bg.card }]} testID={`log-entry-${log.id}`}>
+                      <View key={log.id} style={[styles.logEntry, { borderLeftColor: statusColor, backgroundColor: isSystem ? statusColor + '10' : colors.bg.card }]} testID={`log-entry-${log.id}`}>
                         <View style={styles.logEntryTop}>
                           <View style={[styles.logBadge, { backgroundColor: statusColor + '22', borderColor: statusColor + '55' }]}>
                             <Text style={[styles.logBadgeText, { color: statusColor }]}>{statusLabel}</Text>
@@ -348,7 +349,7 @@ export default function CalendarAudit({
                             {log.created_at ? formatTimestamp12h(log.created_at) : ''}
                           </Text>
                         </View>
-                        {(log.amount > 0 || (log.quantity ?? 0) > 0) && (
+                        {!isSystem && (log.amount > 0 || (log.quantity ?? 0) > 0) && (
                           <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
                             {log.amount > 0 ? `${currencySymbol}${roundCurrency(log.amount).toFixed(2)}` : ''}
                             {(log.quantity ?? 0) > 0 ? `  ·  Qty: ${roundCurrency(log.quantity ?? 0).toFixed(2)}` : ''}
@@ -356,7 +357,9 @@ export default function CalendarAudit({
                           </Text>
                         )}
                         {log.notes ? (
-                          <Text style={[styles.logNotes, { color: colors.text.tertiary }]}>"{log.notes}"</Text>
+                          <Text style={[styles.logNotes, { color: isSystem ? statusColor : colors.text.tertiary }]}>
+                            {isSystem ? log.notes : `"${log.notes}"`}
+                          </Text>
                         ) : null}
                       </View>
                     );

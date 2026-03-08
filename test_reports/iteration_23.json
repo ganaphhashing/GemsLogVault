@@ -1,0 +1,47 @@
+{
+  "summary": "Iteration 23: Tested all 7 checkbox visual update and system event logging features. All 7 tests PASS after clearing stale metro bundle cache and restarting expo. Root cause of initial test failure: expo running in CI mode (no hot reload) — source file index.tsx was updated at 03:33 but metro cache was from 03:17 with old 'Today (...)' code.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "test_1_checkbox_done": "PASS — Green ✓ and 'Done' label appear immediately after save without page refresh (optimistic setPeriodStatuses working)",
+    "test_2_checkbox_missed": "PASS — Red ✕ and 'Missed' label appear immediately after save",
+    "test_3_clear": "PASS — After Clear → Save, checkbox reverts to 'Hold to Log' immediately",
+    "test_4_stop_event": "PASS — 'EVENT - Mar 8, 2026 - Gem paused / stopped' blue badge appears in Logs & History",
+    "test_5_edit_event": "PASS — 'EVENT - Gem edited & reactivated — <gem name>' badge appears in Logs & History (2 total: stop + edit)",
+    "test_6_log_date": "PASS — Modal header shows '1 Mar 2026' (period start = March 1, 2026 for monthly gem), NOT 'Today (Mar 8)' format",
+    "test_7_system_excluded": "PASS — After stop+edit (system events created), dashboard still shows 'Hold to Log' — system events correctly excluded from period status"
+  },
+  "test_report_links": [
+    "/app/test_reports/test_iteration_23.py"
+  ],
+  "action_items": [
+    "IMPORTANT: Expo runs in CI mode (CI=true) which disables hot reload. After every code change, main agent MUST restart expo AND clear metro cache: `sudo supervisorctl stop expo && rm -rf /app/frontend/.metro-cache/cache/ && sudo supervisorctl start expo`. Otherwise old compiled bundles are served.",
+    "Consider adding a deploy script that auto-clears cache on expo restart to prevent future stale bundle issues."
+  ],
+  "critical_code_review_comments": [
+    "Metro CI mode issue: Source file changes don't hot-reload. The index.tsx was modified at 03:33 but cache was from 03:17 — required manual cache clear + restart to deploy fix. This is a recurring risk for future changes.",
+    "All three checkbox fixes are working correctly: (a) qlDate set to period.start, (b) handleQuickLogSave uses qlDate, (c) optimistic setPeriodStatuses for instant UI feedback.",
+    "System event logging in database.web.ts (in-memory) correctly: stopGem() and editGem() push log_status='system' entries; getPeriodLogStatus filters them out."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (local-first app)",
+    "frontend": "100% — 7/7 tests passing"
+  },
+  "seed_data_creation": "Test gems/houses created in-memory only (no persistence)",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All 7 features verified working. Key operational note: expo runs in CI mode — must clear metro cache (/app/frontend/.metro-cache/cache/) and restart expo supervisor after code changes. The testing uncovered that a stale metro bundle was served — once cache was cleared and expo restarted, all fixes compiled and all tests passed.",
+  "rca_of_issue": {
+    "root_cause": "Expo metro bundler runs with CI=true (no watch mode/hot reload). Source file /app/frontend/app/(tabs)/index.tsx was modified at Mar 8 03:33 but metro cache was last compiled at 03:17 with OLD code (hardcoded 'Today (' format, no qlDate state, no period.start fix). The live bundle was serving pre-fix code.",
+    "reproduction": "1. Modify any .tsx source file. 2. Reload browser without restarting expo. 3. Old bundle is served from cache.",
+    "mitigation": "Run: sudo supervisorctl stop expo && rm -rf /app/frontend/.metro-cache/cache/ && sudo supervisorctl start expo after every code change. Then wait ~20s for bundling to complete."
+  }
+}

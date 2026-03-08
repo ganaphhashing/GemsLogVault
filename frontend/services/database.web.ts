@@ -153,6 +153,8 @@ export async function editGem(
     });
   }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
+  const today3 = new Date().toISOString().split('T')[0];
+  _logs.push({ id: _nextLogId++, gem_id: id, log_date: today3, amount: 0, notes: `Gem edited & reactivated — ${name}`, log_status: 'system', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, created_at: Date.now() });
   _audit.push({ id: _nextAuditId++, gem_id: id, action: 'edited', details: `Name: ${name}, Amount: ₹${amount}, Qty: ${quantity}`, timestamp: Date.now() });
   return { success: true };
 }
@@ -169,6 +171,8 @@ export async function updateGemSortOrders(updates: { id: number; sortOrder: numb
 export async function stopGem(id: number): Promise<void> {
   const g = _gems.find(g => g.id === id);
   if (g) { g.status = 'stopped'; g.updated_at = Date.now(); }
+  const today = new Date().toISOString().split('T')[0];
+  _logs.push({ id: _nextLogId++, gem_id: id, log_date: today, amount: 0, notes: 'Gem paused / stopped', log_status: 'system', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, created_at: Date.now() });
 }
 export async function renewGem(id: number): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
@@ -210,7 +214,7 @@ export async function getRecentLogs(gem_id: number, limit = 90): Promise<GemLog[
   return _logs.filter(l => l.gem_id === gem_id).sort((a, b) => b.log_date.localeCompare(a.log_date)).slice(0, limit);
 }
 export async function getPeriodLogStatus(gem_id: number, startDate: string, endDate: string): Promise<'completed' | 'missed' | null> {
-  const rows = _logs.filter(l => l.gem_id === gem_id && l.log_date >= startDate && l.log_date <= endDate);
+  const rows = _logs.filter(l => l.gem_id === gem_id && l.log_date >= startDate && l.log_date <= endDate && l.log_status !== 'system');
   if (rows.length === 0) return null;
   return rows[rows.length - 1].log_status === 'missed' ? 'missed' : 'completed';
 }

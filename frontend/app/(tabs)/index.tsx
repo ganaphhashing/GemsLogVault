@@ -293,6 +293,7 @@ export default function HouseDashboard() {
   // Quick-Log (gem-card pencil — 1s hold)
   const [showQuickLog, setShowQuickLog] = useState(false);
   const [qlGemId, setQlGemId] = useState<number | null>(null);
+  const [qlDate, setQlDate] = useState<string>('');
   const [qlAmount, setQlAmount] = useState('');
   const [qlQuantity, setQlQuantity] = useState('1');
   const [qlPenaltyAmount, setQlPenaltyAmount] = useState('0');
@@ -448,7 +449,9 @@ export default function HouseDashboard() {
   const handlePenPress = useCallback((gemId: number) => {
     const gem = localGems.find(g => g.id === gemId);
     if (!gem) return;
+    const period = getPeriodBounds(gem);
     setQlGemId(gemId);
+    setQlDate(period.start);
     setQlAmount(String(gem.amount));
     setQlQuantity(String(gem.quantity ?? 1));
     setQlPenaltyAmount(String(gem.penalty_amount ?? 0));
@@ -463,14 +466,17 @@ export default function HouseDashboard() {
   const handleQuickLogSave = async () => {
     if (!qlGemId) return;
     const gem = localGems.find(g => g.id === qlGemId);
-    const today = format(new Date(), 'yyyy-MM-dd');
+    // Save to period.start (set in handlePenPress) — consistent with getPeriodLogStatus queries
+    const logDate = qlDate || format(new Date(), 'yyyy-MM-dd');
+    // Optimistic update — instant visual feedback on checkbox
+    setPeriodStatuses(prev => ({ ...prev, [qlGemId]: qlStatus }));
     if (qlStatus === null) {
-      await deleteGemLogForDate(qlGemId, today);
+      await deleteGemLogForDate(qlGemId, logDate);
     } else if (qlStatus === 'completed') {
       const amount = parseFloat(qlAmount) || 0;
       const qty = parseFloat(qlQuantity) || 1;
       const adj = parseFloat(qlAdjustment) || 0;
-      await upsertGemLog(qlGemId, today, amount, qlNotes, qlStatus, qty, 0, 0, adj);
+      await upsertGemLog(qlGemId, logDate, amount, qlNotes, qlStatus, qty, 0, 0, adj);
       if (gem?.is_alarm_on) scheduleNextOccurrence(gem);
     } else {
       // missed — use penalty values
@@ -478,7 +484,7 @@ export default function HouseDashboard() {
       const pQty = parseFloat(qlPenaltyQuantity) || 0;
       const adj = parseFloat(qlAdjustment) || 0;
       const totalPenalty = multiplyAndRound(pAmt, pQty);
-      await upsertGemLog(qlGemId, today, totalPenalty, qlNotes, qlStatus, 0, pAmt, pQty, adj);
+      await upsertGemLog(qlGemId, logDate, totalPenalty, qlNotes, qlStatus, 0, pAmt, pQty, adj);
       if (gem?.is_alarm_on) scheduleNextOccurrence(gem);
     }
     setShowQuickLog(false);
@@ -866,7 +872,7 @@ export default function HouseDashboard() {
               keyboardShouldPersistTaps="handled"
             >
               <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700' }}>
-                Log Entry — Today ({format(new Date(), 'MMM d, yyyy')})
+                Log Entry — {qlDate ? formatDateWith12h(qlDate) : format(new Date(), 'MMM d, yyyy')}
               </Text>
               {qlGemId && (() => {
                 const g = localGems.find(x => x.id === qlGemId);
