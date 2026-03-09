@@ -243,7 +243,7 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
         </TouchableOpacity>
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.headerTitle, { color: colors.text.primary }]}>House #{String(houseIdNum).padStart(2, '0')}{house?.name ? ` · ${house.name}` : ''}</Text>
+            <Text style={[styles.headerTitle, { color: colors.text.primary }]}>{t('gn.house_badge', { n: String(houseIdNum).padStart(2, '0') })}{house?.name ? ` · ${house.name}` : ''}</Text>
             <Text style={[styles.headerSub, { color: colors.text.tertiary }]}>{t('rp.active_gems', { n: gems.length })}</Text>
             {house?.description && (
               <Text style={[styles.headerDesc, { color: colors.text.secondary }]}>{house.description}</Text>

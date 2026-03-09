@@ -261,6 +261,21 @@ const en = {
     missed_date: 'Missed: {{date}}',
     next_label: 'Next: {{date}}',
     legacy: 'Legacy',
+    theme_0: 'Emerald',
+    theme_1: 'Sapphire',
+    theme_2: 'Ruby',
+    theme_3: 'Gold',
+    theme_4: 'Amethyst',
+    theme_5: 'Topaz',
+    theme_6: 'Jade',
+    theme_7: 'Onyx',
+    theme_8: 'Coral',
+    theme_9: 'Teal',
+    theme_10: 'Rose',
+    theme_11: 'Cobalt',
+    theme_12: 'Obsidian',
+    theme_13: 'Bronze',
+    theme_14: 'Crimson',
   },
 
   // ── Gem New/Edit Form ──────────────────────────────────────────────────────
@@ -333,6 +348,9 @@ const en = {
     month_short_0: 'Jan', month_short_1: 'Feb', month_short_2: 'Mar', month_short_3: 'Apr',
     month_short_4: 'May', month_short_5: 'Jun', month_short_6: 'Jul', month_short_7: 'Aug',
     month_short_8: 'Sep', month_short_9: 'Oct', month_short_10: 'Nov', month_short_11: 'Dec',
+    master_report: 'Master Report',
+    gem_badge: 'Gem #{{n}}',
+    house_badge: 'House #{{n}}',
   },
 
   // ── Gem Review Screen ──────────────────────────────────────────────────────

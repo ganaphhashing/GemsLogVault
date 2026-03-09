@@ -698,7 +698,7 @@ export default function HouseDashboard() {
             >
               {exportingAll
                 ? <ActivityIndicator size="small" color={colors.text.tertiary} />
-                : <Text style={styles.masterReportText}>Master Report</Text>
+                : <Text style={styles.masterReportText}>{t('gn.master_report')}</Text>
               }
             </TouchableOpacity>
           )}
@@ -1095,7 +1095,7 @@ export default function HouseDashboard() {
               {/* House Index Badge */}
               <View style={styles.houseIndexBadge}>
                 <LinearGradient colors={[THEMES[houseTheme].gradientStart, THEMES[houseTheme].gradientEnd]} style={styles.houseIndexGrad}>
-                  <Text style={styles.houseIndexText}>House #{String(getNextHouseId()).padStart(2, '0')}</Text>
+                  <Text style={styles.houseIndexText}>{t('gn.house_badge', { n: String(getNextHouseId()).padStart(2, '0') })}</Text>
                 </LinearGradient>
               </View>
               <Text style={dynamicStyles.modalTitle}>{t('dp.new_house')}</Text>
@@ -1129,15 +1129,15 @@ export default function HouseDashboard() {
               <Text style={dynamicStyles.themeLabel}>{t('dp.choose_theme')}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {THEMES.map(t => (
+                  {THEMES.map(th => (
                     <TouchableOpacity
-                      key={t.id}
-                      testID={`theme-${t.id}`}
-                      onPress={() => setHouseTheme(t.id)}
-                      style={[styles.themeChip, houseTheme === t.id && styles.themeChipSelected]}
+                      key={th.id}
+                      testID={`theme-${th.id}`}
+                      onPress={() => setHouseTheme(th.id)}
+                      style={[styles.themeChip, houseTheme === th.id && styles.themeChipSelected]}
                     >
-                      <LinearGradient colors={[t.gradientStart, t.gradientEnd]} style={styles.themeChipGrad}>
-                        <Text style={styles.themeChipText}>{t.name}</Text>
+                      <LinearGradient colors={[th.gradientStart, th.gradientEnd]} style={styles.themeChipGrad}>
+                        <Text style={styles.themeChipText}>{t(`dp.theme_${th.id}`, { defaultValue: th.name })}</Text>
                       </LinearGradient>
                     </TouchableOpacity>
                   ))}
@@ -1173,7 +1173,7 @@ export default function HouseDashboard() {
                       colors={[THEMES[editMode ? editTheme : infoHouse.theme_index].gradientStart, THEMES[editMode ? editTheme : infoHouse.theme_index].gradientEnd]} 
                       style={styles.houseIndexGrad}
                     >
-                      <Text style={styles.houseIndexText}>House #{String(infoHouse.id).padStart(2, '0')}</Text>
+                      <Text style={styles.houseIndexText}>{t('gn.house_badge', { n: String(infoHouse.id).padStart(2, '0') })}</Text>
                     </LinearGradient>
                   </View>
                   
@@ -1224,15 +1224,15 @@ export default function HouseDashboard() {
                           <Text style={dynamicStyles.infoLabel}>{t('dp.theme')}</Text>
                           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
                             <View style={{ flexDirection: 'row', gap: 8 }}>
-                              {THEMES.map(t => (
+                              {THEMES.map(th => (
                                 <TouchableOpacity
-                                  key={t.id}
-                                  testID={`edit-theme-${t.id}`}
-                                  onPress={() => setEditTheme(t.id)}
-                                  style={[styles.themeChip, editTheme === t.id && styles.themeChipSelected]}
+                                  key={th.id}
+                                  testID={`edit-theme-${th.id}`}
+                                  onPress={() => setEditTheme(th.id)}
+                                  style={[styles.themeChip, editTheme === th.id && styles.themeChipSelected]}
                                 >
-                                  <LinearGradient colors={[t.gradientStart, t.gradientEnd]} style={styles.themeChipGrad}>
-                                    <Text style={styles.themeChipText}>{t.name}</Text>
+                                  <LinearGradient colors={[th.gradientStart, th.gradientEnd]} style={styles.themeChipGrad}>
+                                    <Text style={styles.themeChipText}>{t(`dp.theme_${th.id}`, { defaultValue: th.name })}</Text>
                                   </LinearGradient>
                                 </TouchableOpacity>
                               ))}
@@ -1276,7 +1276,7 @@ export default function HouseDashboard() {
                         </View>
                         <View>
                           <Text style={dynamicStyles.infoLabel}>{t('dp.theme')}</Text>
-                          <Text style={dynamicStyles.infoValue}>{THEMES[infoHouse.theme_index]?.name ?? 'Unknown'}</Text>
+                          <Text style={dynamicStyles.infoValue}>{t(`dp.theme_${THEMES[infoHouse.theme_index]?.id ?? 0}`, { defaultValue: THEMES[infoHouse.theme_index]?.name ?? '' })}</Text>
                         </View>
                         <TouchableOpacity
                           testID="edit-house-btn"

@@ -103,7 +103,7 @@ export default function GemDetailScreen() {
           {/* Gem Index Badge - Prominent Display */}
           <View style={styles.gemIndexBadge}>
             <Text style={[styles.gemIndexBadgeText, { color: theme.accent }]}>
-              Gem #{String(gem.gem_index).padStart(2, '0')}
+              {t('gn.gem_badge', { n: String(gem.gem_index).padStart(2, '0') })}
             </Text>
           </View>
           <View style={styles.heroTop}>

@@ -72,7 +72,7 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
           </View>
           <View style={styles.houseBannerRight}>
             <Text style={[styles.houseName, { color: colors.text.primary }]}>{house.name}</Text>
-            <Text style={[styles.houseIndex, { color: colors.text.tertiary }]}>House #{String(house.id).padStart(2, '0')}</Text>
+            <Text style={[styles.houseIndex, { color: colors.text.tertiary }]}>{t('gn.house_badge', { n: String(house.id).padStart(2, '0') })}</Text>
           </View>
         </View>
       )}

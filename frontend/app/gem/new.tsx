@@ -326,7 +326,7 @@ export default function NewGemScreen() {
         <View style={styles.headerCenter}>
           <View style={[styles.gemBadge, { backgroundColor: colors.accent + '20', borderColor: colors.accent + '50' }]}>
             <Text style={[styles.gemBadgeText, { color: colors.accent }]}>
-              Gem #{String(nextGemIndex).padStart(2, '0')}
+              {t('gn.gem_badge', { n: String(nextGemIndex).padStart(2, '0') })}
             </Text>
           </View>
           <Text style={[styles.headerTitle, { color: colors.text.primary }]}>

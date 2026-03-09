@@ -145,7 +145,7 @@ export default function ReviewScreen() {
         <View style={styles.badgeRow}>
           <View style={[styles.gemBadge, { backgroundColor: colors.accent + '20', borderColor: colors.accent + '50' }]}>
             <Text style={[styles.gemBadgeText, { color: colors.accent }]}>
-              Gem #{String(gemIndex).padStart(2, '0')}
+              {t('gn.gem_badge', { n: String(gemIndex).padStart(2, '0') })}
             </Text>
           </View>
           <View style={[styles.actionBadge, { backgroundColor: isEdit ? '#2196F320' : '#4CAF5020', borderColor: isEdit ? '#2196F350' : '#4CAF5050' }]}>
