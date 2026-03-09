@@ -573,27 +573,40 @@ export default function NewGemScreen() {
           {isFrequencyOn && (
             <>
               <View style={styles.freqGrid}>
-                {FREQ_OPTIONS.filter(f => f.key !== 'custom').map(opt => (
-                  <TouchableOpacity
-                    key={opt.key}
-                    testID={`freq-opt-${opt.key}`}
-                    style={[
-                      styles.freqChip,
-                      {
-                        backgroundColor: frequencyType === opt.key ? colors.accent : colors.bg.card,
-                        borderColor: frequencyType === opt.key ? colors.accent : colors.border.base,
-                      },
-                    ]}
-                    onPress={() => setFrequencyType(opt.key)}
-                  >
-                    <Text style={[styles.freqChipText, { color: frequencyType === opt.key ? '#fff' : colors.text.secondary }]}>
-                      {opt.label}
-                    </Text>
-                    <Text style={[styles.freqChipSub, { color: frequencyType === opt.key ? '#ffffff99' : colors.text.tertiary }]}>
-                      {opt.description}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                {FREQ_OPTIONS.filter(f => f.key !== 'custom').map(opt => {
+                  const keyMap: Record<string, { label: string; desc: string }> = {
+                    day: { label: t('gn.freq_day'), desc: t('gn.freq_day_desc') },
+                    week: { label: t('gn.freq_week'), desc: t('gn.freq_week_desc') },
+                    fortnight: { label: t('gn.freq_fortnight'), desc: t('gn.freq_fortnight_desc') },
+                    month: { label: t('gn.freq_month'), desc: t('gn.freq_month_desc') },
+                    quarter: { label: t('gn.freq_quarter'), desc: t('gn.freq_quarter_desc') },
+                    'half-year': { label: t('gn.freq_halfyear'), desc: t('gn.freq_halfyear_desc') },
+                    year: { label: t('gn.freq_year'), desc: t('gn.freq_year_desc') },
+                    'two-years': { label: t('gn.freq_twoyears'), desc: t('gn.freq_twoyears_desc') },
+                  };
+                  const chip = keyMap[opt.key] ?? { label: opt.label, desc: opt.description };
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      testID={`freq-opt-${opt.key}`}
+                      style={[
+                        styles.freqChip,
+                        {
+                          backgroundColor: frequencyType === opt.key ? colors.accent : colors.bg.card,
+                          borderColor: frequencyType === opt.key ? colors.accent : colors.border.base,
+                        },
+                      ]}
+                      onPress={() => setFrequencyType(opt.key)}
+                    >
+                      <Text style={[styles.freqChipText, { color: frequencyType === opt.key ? '#fff' : colors.text.secondary }]}>
+                        {chip.label}
+                      </Text>
+                      <Text style={[styles.freqChipSub, { color: frequencyType === opt.key ? '#ffffff99' : colors.text.tertiary }]}>
+                        {chip.desc}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
                 {/* Custom chip */}
                 <TouchableOpacity
                   testID="freq-opt-custom"

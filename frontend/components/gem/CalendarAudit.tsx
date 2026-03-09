@@ -37,7 +37,7 @@ export default function CalendarAudit({
   defaultQuantity = 1, defaultPenaltyAmount = 0, defaultPenaltyQuantity = 0, unitLabel = '',
 }: Props) {
   const colors = useThemeColors();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today);
   const [logs, setLogs] = useState<GemLog[]>([]);
@@ -276,7 +276,7 @@ export default function CalendarAudit({
           <Text style={[styles.navText, { color: colors.text.primary }]}>‹</Text>
         </TouchableOpacity>
         <Text style={[styles.monthLabel, { color: colors.text.primary }]}>
-          {format(currentMonth, 'MMMM yyyy')}
+          {new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric' }).format(currentMonth)}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <TouchableOpacity
@@ -309,11 +309,16 @@ export default function CalendarAudit({
         </View>
       </View>
 
-      {/* Day of week headers - HIGH CONTRAST */}
+      {/* Day of week headers */}
       <View style={styles.dowRow}>
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-          <Text key={i} style={[styles.dowText, { color: colors.text.secondary, fontWeight: '700' }]}>{d}</Text>
-        ))}
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = new Date(2024, 0, 7 + i); // 2024-01-07 is Sunday
+          return (
+            <Text key={i} style={[styles.dowText, { color: colors.text.secondary, fontWeight: '700' }]}>
+              {new Intl.DateTimeFormat(i18n.language, { weekday: 'narrow' }).format(d)}
+            </Text>
+          );
+        })}
       </View>
 
       {/* Calendar Grid */}
@@ -388,7 +393,7 @@ export default function CalendarAudit({
               const missedCount = monthLogs.filter(l => l.log_status === 'missed').length;
               const totalAmt = roundCurrency(monthLogs.reduce((s, l) => s + (l.amount ?? 0), 0));
               const [yr, mo] = monthKey.split('-');
-              const monthLabel = new Date(Number(yr), Number(mo) - 1).toLocaleString('default', { month: 'long', year: 'numeric' });
+              const monthLabel = new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric' }).format(new Date(Number(yr), Number(mo) - 1));
 
               return (
                 <View key={monthKey} testID={`month-group-${monthKey}`}>
@@ -487,7 +492,9 @@ export default function CalendarAudit({
                 <View key={entry.id} style={[styles.auditRow, { borderBottomColor: colors.border.subtle }]} testID={`audit-${entry.id}`}>
                   <View style={[styles.auditDot, { backgroundColor: accent }]} />
                   <View style={styles.auditContent}>
-                    <Text style={[styles.auditAction, { color: colors.text.primary, fontWeight: '800' }]}>{entry.action.toUpperCase()}</Text>
+                    <Text style={[styles.auditAction, { color: colors.text.primary, fontWeight: '800' }]}>
+                      {t('ca.' + entry.action.toLowerCase(), { defaultValue: entry.action.toUpperCase() }).toUpperCase()}
+                    </Text>
                     <Text style={[styles.auditDetails, { color: colors.text.primary, fontWeight: '500' }]}>{entry.details}</Text>
                   </View>
                   <Text style={[styles.auditTime, { color: colors.text.secondary, fontWeight: '600' }]}>

@@ -128,6 +128,10 @@ const ta = {
     days_range: 'நாட்கள் (1–365)',
     alarm_web_note: 'வலை முன்னோட்டத்தில் நேட்டிவ் அலாரம் திட்டமிடல் ஆதரிக்கப்படவில்லை.',
     time_hint: 'அனைத்து எதிர்கால அலாரங்களுக்கும் அடிப்படை நேரம்',
+    freq_day: 'நாள்', freq_day_desc: 'ஒவ்வொரு நாளும்', freq_week: 'வாரம்', freq_week_desc: 'ஒவ்வொரு வாரமும்',
+    freq_fortnight: 'பதினைந்து நாட்கள்', freq_fortnight_desc: 'ஒவ்வொரு 2 வாரங்களுக்கும்', freq_month: 'மாதம்', freq_month_desc: 'ஒவ்வொரு மாதமும்',
+    freq_quarter: 'காலாண்டு', freq_quarter_desc: 'ஒவ்வொரு 3 மாதங்களுக்கும்', freq_halfyear: 'அரையாண்டு', freq_halfyear_desc: 'ஒவ்வொரு 6 மாதங்களுக்கும்',
+    freq_year: 'ஆண்டு', freq_year_desc: 'ஒவ்வொரு வருடமும்', freq_twoyears: '2 ஆண்டுகள்', freq_twoyears_desc: 'ஒவ்வொரு 2 வருடங்களுக்கும்',
     custom: 'தனிப்பயன்',
     custom_desc: 'ஒவ்வொரு N நாட்களும்',
     total: 'மொத்தம்',
@@ -169,6 +173,7 @@ const ta = {
     analytics: 'பகுப்பாய்வு',
     intent: 'நோக்கம்',
     calendar: 'பதிவுகள் & வரலாறு',
+    active: 'செயலில்',
   },
   ah: {
     edit: 'திருத்து',

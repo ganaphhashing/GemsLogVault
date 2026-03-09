@@ -128,6 +128,10 @@ const te = {
     days_range: 'రోజులు (1–365)',
     alarm_web_note: 'వెబ్ ప్రివ్యూలో నేటివ్ అలారం షెడ్యూలింగ్ మద్దతు లేదు.',
     time_hint: 'అన్ని భవిష్యత్తు అలారాలకు బేస్ సమయం',
+    freq_day: 'రోజు', freq_day_desc: 'ప్రతి రోజు', freq_week: 'వారం', freq_week_desc: 'ప్రతి వారం',
+    freq_fortnight: 'పక్షం', freq_fortnight_desc: 'ప్రతి 2 వారాలు', freq_month: 'నెల', freq_month_desc: 'ప్రతి నెల',
+    freq_quarter: 'త్రైమాసికం', freq_quarter_desc: 'ప్రతి 3 నెలలు', freq_halfyear: 'అర్ధ సంవత్సరం', freq_halfyear_desc: 'ప్రతి 6 నెలలు',
+    freq_year: 'సంవత్సరం', freq_year_desc: 'ప్రతి సంవత్సరం', freq_twoyears: '2 సంవత్సరాలు', freq_twoyears_desc: 'ప్రతి 2 సంవత్సరాలు',
     custom: 'అనుకూల',
     custom_desc: 'ప్రతి N రోజులు',
     total: 'మొత్తం',
@@ -169,6 +173,7 @@ const te = {
     analytics: 'విశ్లేషణలు',
     intent: 'ఉద్దేశం',
     calendar: 'లాగ్‌లు & చరిత్ర',
+    active: 'యాక్టివ్',
   },
   ah: {
     edit: 'సవరించు',

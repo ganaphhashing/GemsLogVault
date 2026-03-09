@@ -584,6 +584,34 @@ Completed comprehensive app-wide localization across all user-facing screens and
 - `frontend/i18n/locales/` — All 15 files updated (en.ts: 408 lines, others: ~270-330 lines)
 - `/app/update_locales.py` — 2928-line pre-translated content script
 
+---
+
+## March 2026 — Screenshot-Driven Localization Fixes (Round 2)
+
+### Issues Identified from User Screenshots (Hindi & Chinese)
+
+1. **Frequency chip labels/descriptions untranslated** — Chips showed "Day/Every Day", "Week/Every Week" etc. in English
+2. **Trend line "On"/"Off" in Intent tab** — English only
+3. **Frequency value in Review screen** — "Every Day" in English
+4. **"← Back to Edit" button** — English only  
+5. **"ACTIVE" status badge in [gemId].tsx** — English only
+6. **Legacy frequency value (`/ daily`)** — English only in gem detail hero
+7. **Calendar month header** — "March 2026" in English  
+8. **Calendar day abbreviations (S/M/T/W/T/F/S)** — English only
+9. **Audit trail "EDITED" badge** — English only
+
+### Fixes Applied
+
+| File | Fix |
+|------|-----|
+| `en.ts` | Added 16 new `gn.freq_*` keys (chip labels & descriptions) + `gd.active` |
+| All 14 locale files | Added translations for new keys via Python translation script + `update_locales.py` |
+| `new.tsx` | Frequency chips use `t('gn.freq_*')` and `t('gn.freq_*_desc')` via key map |
+| `OriginalIntent.tsx` | `FREQ_T_MAP` replaces hardcoded `FREQ_LABELS`; `trendLineDisplay` uses `t('gn.on'/'off')` |
+| `review.tsx` | Frequency description uses `t('gn.freq_*_desc')` map; removed `freqDescription()`; `MONTHS/DAYS` → `Intl.DateTimeFormat`; "← Back to Edit" → `t('gr.back_edit')` |
+| `CalendarAudit.tsx` | Month header uses `Intl.DateTimeFormat(i18n.language, {month: 'long', year: 'numeric'})`; day headers use `Intl.DateTimeFormat` with `weekday: 'narrow'`; "EDITED" badge uses `t('ca.edited', {defaultValue: ...})` |
+| `[gemId].tsx` | ACTIVE badge: `t('gd.active')`; Frequency: `FREQ_MAP` with `t('gn.freq_*')`; Day labels: `Intl.DateTimeFormat(i18n.language, {weekday: 'short'})` |
+
 ## December 2025 — Multi-Language, RTL, Notification Audit
 
 ### Multi-Language & RTL Expansion (P0) ✅ COMPLETED

@@ -8,16 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { createActiveGem, editGem } from '../../services/database';
 import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { freqDescription, ALARM_SOUNDS } from '../../constants/FrequencyTypes';
+import { ALARM_SOUNDS } from '../../constants/FrequencyTypes';
 import { scheduleGemAlarm, cancelGemAlarm } from '../../services/alarmService';
 import { getCurrencySymbol, roundCurrency } from '../../utils/currency';
 
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-
-function formatDate(dateStr: string): string {
+function formatDate(dateStr: string, lang: string): string {
   const d = new Date(dateStr + 'T12:00:00');
-  return `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  return new Intl.DateTimeFormat(lang, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(d);
 }
 
 function formatAmount(amt: number): string {
@@ -27,7 +24,7 @@ function formatAmount(amt: number): string {
 
 export default function ReviewScreen() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { pendingGemData, setPendingGemData, refreshWallet, refreshGems, wallet } = useApp();
   const colors = useThemeColors();
   const [busy, setBusy] = useState(false);
@@ -51,7 +48,14 @@ export default function ReviewScreen() {
     isTrendOn = 1,
   } = pendingGemData;
 
-  const freqLabel = isFrequencyOn ? freqDescription(frequencyType, customIntervalDays) : t('gr.freq_off');
+  const FREQ_DESC_MAP: Record<string, string> = {
+    day: t('gn.freq_day_desc'), week: t('gn.freq_week_desc'),
+    fortnight: t('gn.freq_fortnight_desc'), month: t('gn.freq_month_desc'),
+    quarter: t('gn.freq_quarter_desc'), 'half-year': t('gn.freq_halfyear_desc'),
+    year: t('gn.freq_year_desc'), 'two-years': t('gn.freq_twoyears_desc'),
+    custom: t('gn.custom_desc').replace('N', String(customIntervalDays)),
+  };
+  const freqLabel = isFrequencyOn ? (FREQ_DESC_MAP[frequencyType] ?? frequencyType) : t('gr.freq_off');
   const soundName = ALARM_SOUNDS.find(s => s.id === alarmSoundIndex)?.name ?? `Sound ${alarmSoundIndex}`;
   const alarmLabel = isAlarmOn ? soundName : t('gr.alarm_off');
 
@@ -164,7 +168,7 @@ export default function ReviewScreen() {
           {(penaltyAmount > 0 || penaltyQuantity > 0) && (
             <ReviewRow label={t('gr.missed_penalty')} value={`${formatAmount(penaltyAmount)} × ${penaltyQuantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />
           )}
-          <ReviewRow label={t('gr.start_date')} value={formatDate(startDate)} colors={colors} />
+          <ReviewRow label={t('gr.start_date')} value={formatDate(startDate, i18n.language)} colors={colors} />
           <ReviewRow label={t('gr.start_time')} value={startTime} colors={colors} />
           <ReviewRow label={t('gr.frequency')} value={freqLabel} colors={colors} highlight={isFrequencyOn} />
           <ReviewRow label={t('gr.alarm')} value={alarmLabel} colors={colors} highlight={isAlarmOn} />
@@ -204,7 +208,7 @@ export default function ReviewScreen() {
           onPress={() => router.back()}
           disabled={busy}
         >
-          <Text style={[styles.backEditBtnText, { color: colors.text.secondary }]}>← Back to Edit</Text>
+          <Text style={[styles.backEditBtnText, { color: colors.text.secondary }]}>{t('gr.back_edit')}</Text>
         </TouchableOpacity>
 
         <View style={{ height: 40 }} />

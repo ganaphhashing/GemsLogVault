@@ -11,12 +11,6 @@ import { exportGemPDF } from '../../services/gemExport';
 
 interface Props { gem: Gem; accent: string; house?: House | null; }
 
-const FREQ_LABELS: Record<string, string> = {
-  daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly',
-  day: 'Daily', week: 'Weekly', fortnight: 'Fortnightly', month: 'Monthly',
-  quarter: 'Quarterly', 'half-year': 'Half-Yearly', year: 'Yearly', 'two-years': 'Every 2 Years',
-};
-
 function Row({ label, value, accent, textColor, borderColor }: {
   label: string; value: string; accent: string; textColor: string; borderColor: string;
 }) {
@@ -30,12 +24,20 @@ function Row({ label, value, accent, textColor, borderColor }: {
 
 export default function OriginalIntent({ gem, accent, house }: Props) {
   const colors = useThemeColors();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const currencySymbol = getCurrencySymbol();
   const alarmSoundName = ALARM_SOUNDS.find(s => s.id === (gem.alarm_sound_index || 1))?.name ?? 'Default';
   const alarmStatus = gem.is_alarm_on ? t('oi.enabled') : t('oi.off');
+
+  const FREQ_T_MAP: Record<string, string> = {
+    daily: t('gn.freq_day'), weekly: t('gn.freq_week'), monthly: t('gn.freq_month'),
+    day: t('gn.freq_day'), week: t('gn.freq_week'), fortnight: t('gn.freq_fortnight'),
+    month: t('gn.freq_month'), quarter: t('gn.freq_quarter'),
+    'half-year': t('gn.freq_halfyear'), year: t('gn.freq_year'), 'two-years': t('gn.freq_twoyears'),
+  };
+
   const freqLabel = gem.is_frequency_on
-    ? (FREQ_LABELS[gem.frequency_type || gem.frequency] ?? gem.frequency)
+    ? (FREQ_T_MAP[gem.frequency_type || gem.frequency] ?? gem.frequency)
     : t('oi.one_time_event');
 
   const amtDisplay = `${currencySymbol}${roundCurrency(gem.amount).toFixed(2)}`;
@@ -45,7 +47,7 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
   const penaltyDisplay = (gem.penalty_amount ?? 0) > 0
     ? `${currencySymbol}${roundCurrency(gem.penalty_amount).toFixed(2)} × ${roundCurrency(gem.penalty_quantity ?? 0).toFixed(2)}${gem.unit_label ? ` ${gem.unit_label}` : ''}`
     : '—';
-  const trendLineDisplay = (gem.is_trend_on ?? 1) !== 0 ? 'On' : 'Off';
+  const trendLineDisplay = (gem.is_trend_on ?? 1) !== 0 ? t('gn.on') : t('gn.off');
 
   const rowProps = { accent, textColor: colors.text.primary, borderColor: colors.border.subtle };
 

@@ -21,7 +21,7 @@ const SEGMENT_KEYS: Segment[] = ['action', 'analytics', 'intent', 'calendar'];
 
 export default function GemDetailScreen() {
   const colors = useThemeColors();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { gemId } = useLocalSearchParams<{ gemId: string }>();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const router = useRouter();
@@ -109,7 +109,7 @@ export default function GemDetailScreen() {
           <View style={styles.heroTop}>
             <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[gem.status] + '30', borderColor: STATUS_COLORS[gem.status] }]}>
               <Text style={[styles.statusText, { color: STATUS_COLORS[gem.status] }]}>
-                {gem.status.toUpperCase()}
+                {t('gd.' + gem.status, { defaultValue: gem.status.toUpperCase() })}
               </Text>
             </View>
           </View>
@@ -117,9 +117,26 @@ export default function GemDetailScreen() {
           <Text style={[styles.gemAmt, { color: theme.accent }]}>
             ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             <Text style={styles.gemFreq}>
-              {gem.frequency === 'select_days' && gem.frequency_details
-                ? ` / ${gem.frequency_details.split(',').map(d => DAY_LABELS_SHORT[Number(d)]).filter(Boolean).join(', ')}`
-                : ` / ${gem.frequency}`}
+              {(() => {
+                const FREQ_MAP: Record<string, string> = {
+                  daily: t('gn.freq_day'), weekly: t('gn.freq_week'),
+                  monthly: t('gn.freq_month'), quarterly: t('gn.freq_quarter'),
+                  'bi-annual': t('gn.freq_halfyear'), yearly: t('gn.freq_year'),
+                  '2-yearly': t('gn.freq_twoyears'),
+                  day: t('gn.freq_day'), week: t('gn.freq_week'),
+                  fortnight: t('gn.freq_fortnight'), month: t('gn.freq_month'),
+                  quarter: t('gn.freq_quarter'), 'half-year': t('gn.freq_halfyear'),
+                  year: t('gn.freq_year'), 'two-years': t('gn.freq_twoyears'),
+                };
+                if (gem.frequency === 'select_days' && gem.frequency_details) {
+                  const days = gem.frequency_details.split(',').map(d => {
+                    const date = new Date(2024, 0, 7 + Number(d));
+                    return new Intl.DateTimeFormat(i18n.language, { weekday: 'short' }).format(date);
+                  }).filter(Boolean).join(', ');
+                  return ` / ${days}`;
+                }
+                return ` / ${FREQ_MAP[gem.frequency] ?? gem.frequency}`;
+              })()}
             </Text>
           </Text>
         </View>

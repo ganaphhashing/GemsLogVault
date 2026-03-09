@@ -174,6 +174,10 @@ const es = {
     days_range: 'Días (1–365)',
     alarm_web_note: 'La programación de alarmas nativas no está disponible en la vista web.',
     time_hint: 'Hora base para todas las alarmas y recurrencias futuras',
+    freq_day: 'D\u00eda', freq_day_desc: 'Cada d\u00eda', freq_week: 'Semana', freq_week_desc: 'Cada semana',
+    freq_fortnight: 'Quincena', freq_fortnight_desc: 'Cada 2 semanas', freq_month: 'Mes', freq_month_desc: 'Cada mes',
+    freq_quarter: 'Trimestre', freq_quarter_desc: 'Cada 3 meses', freq_halfyear: 'Semestre', freq_halfyear_desc: 'Cada 6 meses',
+    freq_year: 'A\u00f1o', freq_year_desc: 'Cada a\u00f1o', freq_twoyears: '2 a\u00f1os', freq_twoyears_desc: 'Cada 2 a\u00f1os',
     custom: 'Personalizado',
     custom_desc: 'Cada N días',
     total: 'Total',
@@ -215,6 +219,7 @@ const es = {
     analytics: 'Análisis',
     intent: 'Intención',
     calendar: 'Registros e Historial',
+    active: 'ACTIVO',
   },
   ah: {
     edit: 'Editar',

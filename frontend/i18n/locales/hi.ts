@@ -181,6 +181,10 @@ const hi = {
     days_range: 'दिन (1–365)',
     alarm_web_note: 'वेब पर नेटिव अलार्म शेड्यूलिंग समर्थित नहीं।',
     time_hint: 'सभी भविष्य के अलार्म के लिए आधार समय',
+    freq_day: 'दिन', freq_day_desc: 'हर दिन', freq_week: 'सप्ताह', freq_week_desc: 'हर सप्ताह',
+    freq_fortnight: 'पखवाड़ा', freq_fortnight_desc: 'हर 2 सप्ताह', freq_month: 'महीना', freq_month_desc: 'हर महीने',
+    freq_quarter: 'तिमाही', freq_quarter_desc: 'हर 3 महीने', freq_halfyear: 'आधा साल', freq_halfyear_desc: 'हर 6 महीने',
+    freq_year: 'वर्ष', freq_year_desc: 'हर वर्ष', freq_twoyears: '2 साल', freq_twoyears_desc: 'हर 2 साल',
     custom: 'कस्टम',
     custom_desc: 'हर N दिन',
     total: 'कुल',
@@ -222,6 +226,7 @@ const hi = {
     analytics: 'विश्लेषण',
     intent: 'इरादा',
     calendar: 'लॉग और इतिहास',
+    active: 'सक्रिय',
   },
   ah: {
     edit: 'संपादित करें',

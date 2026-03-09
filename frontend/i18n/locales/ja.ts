@@ -127,6 +127,10 @@ const ja = {
     days_range: '日 (1–365)',
     alarm_web_note: 'Webプレビューではネイティブアラームのスケジューリングはサポートされていません。',
     time_hint: 'すべての将来のアラームと繰り返しの基準時間',
+    freq_day: '日', freq_day_desc: '毎日', freq_week: '週', freq_week_desc: '毎週',
+    freq_fortnight: '2週間', freq_fortnight_desc: '2週間ごと', freq_month: '月', freq_month_desc: '毎月',
+    freq_quarter: '四半期', freq_quarter_desc: '3か月ごと', freq_halfyear: '半年', freq_halfyear_desc: '6か月ごと',
+    freq_year: '年', freq_year_desc: '毎年', freq_twoyears: '2年', freq_twoyears_desc: '2年ごと',
     custom: 'カスタム',
     custom_desc: 'N日ごと',
     total: '合計',
@@ -168,6 +172,7 @@ const ja = {
     analytics: '分析',
     intent: 'インテント',
     calendar: 'ログと履歴',
+    active: 'アクティブ',
   },
   ah: {
     edit: '編集',

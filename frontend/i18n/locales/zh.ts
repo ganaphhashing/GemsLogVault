@@ -176,6 +176,10 @@ const zh = {
     days_range: '天 (1–365)',
     alarm_web_note: 'Web预览不支持原生闹钟调度。',
     time_hint: '所有未来闹钟和循环的基础时间',
+    freq_day: '天', freq_day_desc: '每天', freq_week: '周', freq_week_desc: '每周',
+    freq_fortnight: '两周', freq_fortnight_desc: '每两周', freq_month: '月', freq_month_desc: '每月',
+    freq_quarter: '季度', freq_quarter_desc: '每三个月', freq_halfyear: '半年', freq_halfyear_desc: '每六个月',
+    freq_year: '年', freq_year_desc: '每年', freq_twoyears: '2年', freq_twoyears_desc: '每两年',
     custom: '自定义',
     custom_desc: '每N天',
     total: '总计',
@@ -217,6 +221,7 @@ const zh = {
     analytics: '分析',
     intent: '意图',
     calendar: '日志与历史',
+    active: '活跃',
   },
   ah: {
     edit: '编辑',

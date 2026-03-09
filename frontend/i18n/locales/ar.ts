@@ -185,6 +185,10 @@ const ar = {
     days_range: 'أيام (1–365)',
     alarm_web_note: 'جدولة التنبيهات الأصلية غير مدعومة في معاينة الويب.',
     time_hint: 'وقت الأساس لجميع التنبيهات والتكرارات المستقبلية',
+    freq_day: 'يوم', freq_day_desc: 'كل يوم', freq_week: 'أسبوع', freq_week_desc: 'كل أسبوع',
+    freq_fortnight: 'أسبوعين', freq_fortnight_desc: 'كل أسبوعين', freq_month: 'شهر', freq_month_desc: 'كل شهر',
+    freq_quarter: 'ربع', freq_quarter_desc: 'كل 3 أشهر', freq_halfyear: 'نصف سنة', freq_halfyear_desc: 'كل 6 أشهر',
+    freq_year: 'سنة', freq_year_desc: 'كل عام', freq_twoyears: 'سنتان', freq_twoyears_desc: 'كل سنتين',
     custom: 'مخصص',
     custom_desc: 'كل N أيام',
     total: 'المجموع',
@@ -226,6 +230,7 @@ const ar = {
     analytics: 'التحليلات',
     intent: 'القصد',
     calendar: 'السجلات والتاريخ',
+    active: 'نشيط',
   },
   ah: {
     edit: 'تعديل',
