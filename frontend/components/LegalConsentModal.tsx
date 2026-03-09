@@ -183,7 +183,7 @@ export default function LegalConsentModal({ visible, onAccept }: Props) {
         <View style={styles.topBar}>
           <View style={styles.logoRow}>
             <Text style={styles.logoIcon}>◆</Text>
-            <Text style={styles.logoName}>GemsLogVault</Text>
+            <Text style={styles.logoName}>{t('gn.app_name')}</Text>
           </View>
           <LanguagePicker />
         </View>

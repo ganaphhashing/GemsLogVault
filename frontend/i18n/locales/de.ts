@@ -239,6 +239,8 @@ const de = {
     master_report: 'Hauptbericht',
     gem_badge: 'Edelstein #{{n}}',
     house_badge: 'Haus #{{n}}',
+    export_complete: '✓ Export abgeschlossen',
+    app_name: 'GemsLogVault',
   },
   gr: {
     title: 'Edelstein überprüfen',
@@ -381,4 +383,33 @@ const de = {
     one_time_event: 'Einmaliges Ereignis',
   },
 };
-export default de;
+export default de
+  rp: {
+    back: '‹ Zurück',
+    active_gems: '{{n}} aktive(s) Edelstein(e) · Entwürfe ausgeschlossen',
+    no_active_gems: 'Keine aktiven Edelsteine.',
+    no_data: 'Keine Daten.',
+    no_activity: 'Keine Aktivität.',
+    col_gem_name: 'Edelstein-Name',
+    col_amount: 'Betrag',
+    col_frequency: 'Häufigkeit',
+    col_start_date: 'Startdatum',
+    col_entries: 'Einträge',
+    col_total: 'Gesamt (₹)',
+    col_logged: 'Eingetragen',
+    col_legacy: 'Vorherig',
+    col_lifetime: 'Gesamtlaufzeit',
+    col_gem: 'Edelstein',
+    col_action: 'Aktion',
+    col_date: 'Datum',
+    section_intent: '1. Absichtstabelle',
+    section_execution: '2. Ausführungstabelle',
+    section_financial: '3. Finanzübersicht',
+    section_activity: '4. Aktivitätsprotokoll',
+    footer: 'Bericht erstellt {{time}} · Alle Beträge in INR',
+    saved: 'Gespeichert',
+    export_failed: 'Export fehlgeschlagen',
+    no_data_title: 'Keine Daten',
+    no_logs: 'Keine Protokolleinträge gefunden.',
+  },
+};

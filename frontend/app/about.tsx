@@ -91,7 +91,7 @@ export default function AboutScreen() {
           <View style={styles.heroIcon}>
             <Text style={styles.heroIconText}>◆</Text>
           </View>
-          <Text style={styles.heroTitle}>GemsLogVault</Text>
+          <Text style={styles.heroTitle}>{t('gn.app_name')}</Text>
           <Text style={styles.heroSub}>{t('about.tagline')}</Text>
         </View>
 

@@ -356,9 +356,9 @@ export default function HouseDashboard() {
     setExportingAll(true);
     try {
       const result = await exportAllHousesPDF();
-      Alert.alert(result.success ? '✓ Export Complete' : 'Export Failed', result.message);
+      Alert.alert(result.success ? t('gn.export_complete') : t('rp.export_failed'), result.message);
     } catch (e: any) {
-      Alert.alert('Export Failed', e.message || 'Could not generate PDF.');
+      Alert.alert(t('rp.export_failed'), e.message || 'Could not generate PDF.');
     } finally {
       setExportingAll(false);
     }
@@ -688,7 +688,7 @@ export default function HouseDashboard() {
       {/* Header with proper safe area padding - left/right alignment with space-between */}
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8 }]}>
         <View>
-          <Text style={dynamicStyles.appTitle}>GemsLogVault</Text>
+          <Text style={dynamicStyles.appTitle}>{t('gn.app_name')}</Text>
           {houses.length > 0 && (
             <TouchableOpacity
               testID="master-report-btn"

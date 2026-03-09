@@ -138,12 +138,11 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 
   const handleShare = async () => {
     const text = [
-      `GemsLogVault — ${gemName}`,
-      `Period: ${range.charAt(0).toUpperCase() + range.slice(1)}`,
-      `Entries: ${logCount}`,
-      `Total: ₹${total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-      `Avg/Entry: ₹${avg.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-      `Legacy Balance: ₹${legacyBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      `${t('gn.app_name')} — ${gemName}`,
+      `${t(`fa.${range}`)}: ${logCount}`,
+      `${t('fa.total')}: ₹${total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      `${t('fa.avg_entry')}: ₹${avg.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      `${t('fa.legacy')}: ₹${legacyBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
     ].join('\n');
     await Share.share({ message: text, title: `${gemName} Analytics` });
   };

@@ -351,6 +351,8 @@ const en = {
     master_report: 'Master Report',
     gem_badge: 'Gem #{{n}}',
     house_badge: 'House #{{n}}',
+    app_name: 'GemsLogVault',
+    export_complete: '✓ Export Complete',
   },
 
   // ── Gem Review Screen ──────────────────────────────────────────────────────

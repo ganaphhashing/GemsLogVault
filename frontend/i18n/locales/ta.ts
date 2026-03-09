@@ -240,6 +240,8 @@ const ta = {
     master_report: 'முதன்மை அறிக்கை',
     gem_badge: 'ரத்தினம் #{{n}}',
     house_badge: 'வீடு #{{n}}',
+    export_complete: '✓ ஏற்றுமதி முடிந்தது',
+    app_name: 'ஜெம்ஸ்லாக்வால்ட்',
   },
   gr: {
     title: 'ரத்தினம் மதிப்பாய்வு',
@@ -382,4 +384,33 @@ const ta = {
     one_time_event: 'ஒருமுறை நிகழ்வு',
   },
 };
-export default ta;
+export default ta
+  rp: {
+    back: '‹ திரும்பு',
+    active_gems: '{{n}} செயலில் உள்ள ரத்தினங்கள் · வரைவுகள் விலக்கப்பட்டன',
+    no_active_gems: 'செயலில் உள்ள ரத்தினங்கள் இல்லை.',
+    no_data: 'தரவு இல்லை.',
+    no_activity: 'செயல்பாடு இல்லை.',
+    col_gem_name: 'ரத்தினத்தின் பெயர்',
+    col_amount: 'தொகை',
+    col_frequency: 'அதிர்வெண்',
+    col_start_date: 'தொடக்க தேதி',
+    col_entries: 'உள்ளீடுகள்',
+    col_total: 'மொத்தம் (₹)',
+    col_logged: 'பதிவு செய்யப்பட்டது',
+    col_legacy: 'பழைய இருப்பு',
+    col_lifetime: 'ஆயுள்கால மொத்தம்',
+    col_gem: 'ரத்தினம்',
+    col_action: 'செயல்',
+    col_date: 'தேதி',
+    section_intent: '1. நோக்க அட்டவணை',
+    section_execution: '2. செயல்படுத்தல் அட்டவணை',
+    section_financial: '3. நிதி சுருக்கம்',
+    section_activity: '4. செயல்பாட்டு பதிவு',
+    footer: 'அறிக்கை உருவாக்கப்பட்டது {{time}} · அனைத்து தொகைகளும் INR இல்',
+    saved: 'சேமிக்கப்பட்டது',
+    export_failed: 'ஏற்றுமதி தோல்வியடைந்தது',
+    no_data_title: 'தரவு இல்லை',
+    no_logs: 'பதிவு உள்ளீடுகள் எதுவும் கிடைக்கவில்லை.',
+  },
+};

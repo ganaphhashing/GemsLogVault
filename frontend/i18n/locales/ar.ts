@@ -297,6 +297,8 @@ const ar = {
     master_report: 'التقرير الرئيسي',
     gem_badge: 'جوهرة #{{n}}',
     house_badge: 'منزل #{{n}}',
+    export_complete: '✓ التصدير مكتمل',
+    app_name: 'جيمز لوج فولت',
   },
   gr: {
     title: 'مراجعة الجوهرة',
@@ -439,4 +441,33 @@ const ar = {
     one_time_event: 'حدث لمرة واحدة',
   },
 };
-export default ar;
+export default ar
+  rp: {
+    back: '‹ رجوع',
+    active_gems: '{{n}} جوهرة نشطة · المسودات مستبعدة',
+    no_active_gems: 'لا توجد جواهر نشطة.',
+    no_data: 'لا توجد بيانات.',
+    no_activity: 'لا يوجد نشاط.',
+    col_gem_name: 'اسم الجوهرة',
+    col_amount: 'المبلغ',
+    col_frequency: 'التكرار',
+    col_start_date: 'تاريخ البدء',
+    col_entries: 'الإدخالات',
+    col_total: 'المجموع (₹)',
+    col_logged: 'المسجل',
+    col_legacy: 'الموروث',
+    col_lifetime: 'مدى الحياة',
+    col_gem: 'جوهرة',
+    col_action: 'الإجراء',
+    col_date: 'التاريخ',
+    section_intent: '1. جدول النية',
+    section_execution: '2. جدول التنفيذ',
+    section_financial: '3. الملخص المالي',
+    section_activity: '4. سجل النشاط',
+    footer: 'تم إنشاء التقرير {{time}} · جميع المبالغ بالروبية الهندية',
+    saved: 'تم الحفظ',
+    export_failed: 'فشل التصدير',
+    no_data_title: 'لا توجد بيانات',
+    no_logs: 'لم يتم العثور على إدخالات سجل.',
+  },
+};

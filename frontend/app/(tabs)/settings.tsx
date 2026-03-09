@@ -251,8 +251,8 @@ export default function SettingsScreen() {
   const handleShare = async () => {
     try {
       await Share.share({
-        title: 'GemsLogVault — Private Life Ledger',
-        message: `I use GemsLogVault to privately organise, schedule, log and track my financial life events — all stored locally with zero cloud. Try it!\n\n${STORE_URL_ANDROID_WEB}`,
+        title: t('gn.app_name'),
+        message: `${t('sp.share_sub')}\n\n${STORE_URL_ANDROID_WEB}`,
       });
     } catch { /* cancelled */ }
   };
@@ -338,7 +338,7 @@ export default function SettingsScreen() {
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
           <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.about_section')}</Text>
           {[
-            [t('sp.about_app_key'), 'GemsLogVault'],
+            [t('sp.about_app_key'), t('gn.app_name')],
             [t('sp.about_version_key'), '1.0.0'],
             [t('sp.houses_limit_key', { defaultValue: 'Houses' }), t('sp.houses_limit')],
             [t('sp.gems_limit_key', { defaultValue: 'Gems/House' }), t('sp.gems_limit')],
