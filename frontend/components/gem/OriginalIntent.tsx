@@ -26,7 +26,7 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
   const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const currencySymbol = getCurrencySymbol();
-  const alarmSoundName = ALARM_SOUNDS.find(s => s.id === (gem.alarm_sound_index || 1))?.name ?? 'Default';
+  const alarmSoundName = t(`gn.alarm_sound_${gem.alarm_sound_index || 1}`, { defaultValue: ALARM_SOUNDS.find(s => s.id === (gem.alarm_sound_index || 1))?.name ?? 'Default' });
   const alarmStatus = gem.is_alarm_on ? t('oi.enabled') : t('oi.off');
 
   const FREQ_T_MAP: Record<string, string> = {

@@ -56,7 +56,7 @@ export default function ReviewScreen() {
     custom: t('gn.custom_desc').replace('N', String(customIntervalDays)),
   };
   const freqLabel = isFrequencyOn ? (FREQ_DESC_MAP[frequencyType] ?? frequencyType) : t('gr.freq_off');
-  const soundName = ALARM_SOUNDS.find(s => s.id === alarmSoundIndex)?.name ?? `Sound ${alarmSoundIndex}`;
+  const soundName = t(`gn.alarm_sound_${alarmSoundIndex}`, { defaultValue: ALARM_SOUNDS.find(s => s.id === alarmSoundIndex)?.name ?? `Sound ${alarmSoundIndex}` });
   const alarmLabel = isAlarmOn ? soundName : t('gr.alarm_off');
 
   const handleConfirm = async () => {

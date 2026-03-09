@@ -675,7 +675,7 @@ export default function NewGemScreen() {
                 onPress={() => setShowSoundPicker(v => !v)}
               >
                 <Text style={[styles.soundBtnText, { color: colors.text.primary }]}>
-                  {ALARM_SOUNDS.find(s => s.id === alarmSoundIndex)?.name ?? `Sound ${alarmSoundIndex}`}
+                  {t(`gn.alarm_sound_${alarmSoundIndex}`, { defaultValue: ALARM_SOUNDS.find(s => s.id === alarmSoundIndex)?.name ?? `Sound ${alarmSoundIndex}` })}
                 </Text>
                 <Text style={[styles.soundChevron, { color: colors.accent }]}>{showSoundPicker ? '▲' : '▼'}</Text>
               </TouchableOpacity>
@@ -697,7 +697,7 @@ export default function NewGemScreen() {
                       }}
                     >
                       <Text style={[styles.soundOptionText, { color: alarmSoundIndex === s.id ? colors.accent : colors.text.primary }]}>
-                        {s.name}
+                        {t(`gn.alarm_sound_${s.id}`, { defaultValue: s.name })}
                       </Text>
                       {alarmSoundIndex === s.id && (
                         <Text style={{ color: colors.accent, fontSize: 12 }}>✓</Text>

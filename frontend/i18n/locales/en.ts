@@ -27,6 +27,8 @@ const en = {
     title: 'CRITICAL DISCLAIMER & TERMS OF USE',
     subtitle: 'Please read carefully before proceeding',
     scroll_hint: 'Scroll to bottom to enable acceptance',
+    all_reviewed: 'All sections reviewed',
+    keep_scrolling: 'Keep scrolling to review all sections',
 
     section1: {
       title: 'USE AT OWN RISK',
@@ -57,6 +59,7 @@ const en = {
   // ── About This App ───────────────────────────────────────────────────────────
   about: {
     page_title: 'About This App',
+    tagline: 'Local-First Life Ledger',
 
     philosophy: {
       header: 'The GemsLogVault Philosophy',
@@ -313,6 +316,16 @@ const en = {
     required: 'Required',
     required_name: 'Gem name is required.',
     qty_ph: 'Qty',
+    alarm_sound_1: 'Single Beep — Low',
+    alarm_sound_2: 'Single Beep — Mid',
+    alarm_sound_3: 'Single Beep — High',
+    alarm_sound_4: 'Single Beep — Sharp',
+    alarm_sound_5: 'Single Beep — Ultra',
+    alarm_sound_6: 'Double Beep — Low',
+    alarm_sound_7: 'Double Beep — Mid',
+    alarm_sound_8: 'Double Beep — High',
+    alarm_sound_9: 'Double Beep — Sharp',
+    alarm_sound_10: 'Double Beep — Ultra',
   },
 
   // ── Gem Review Screen ──────────────────────────────────────────────────────
@@ -412,6 +425,10 @@ const en = {
     required: 'Required',
     invalid_range_title: 'Invalid Range',
     done_label: 'Done',
+    created: 'Created',
+    updated: 'Updated',
+    deleted: 'Deleted',
+    archived: 'Archived',
   },
 
   // ── Financial Analytics ────────────────────────────────────────────────────
@@ -461,6 +478,35 @@ const en = {
     enabled: 'Enabled',
     off: 'Off',
     one_time_event: 'One-Time Event',
+  },
+  // ── House Report ──────────────────────────────────────────────────────────
+  rp: {
+    back: '‹ Back',
+    active_gems: '{{n}} active gem(s) · Drafts excluded',
+    no_active_gems: 'No active gems.',
+    no_data: 'No data.',
+    no_activity: 'No activity.',
+    col_gem_name: 'Gem Name',
+    col_amount: 'Amount',
+    col_frequency: 'Frequency',
+    col_start_date: 'Start Date',
+    col_entries: 'Entries',
+    col_total: 'Total (₹)',
+    col_logged: 'Logged',
+    col_legacy: 'Legacy',
+    col_lifetime: 'Lifetime',
+    col_gem: 'Gem',
+    col_action: 'Action',
+    col_date: 'Date',
+    section_intent: '1. Intent Table',
+    section_execution: '2. Execution Table',
+    section_financial: '3. Financial Summary',
+    section_activity: '4. Activity Log',
+    footer: 'Report generated {{time}} · All amounts in INR',
+    saved: 'Saved',
+    export_failed: 'Export Failed',
+    no_data_title: 'No Data',
+    no_logs: 'No log entries found.',
   },
 };
 

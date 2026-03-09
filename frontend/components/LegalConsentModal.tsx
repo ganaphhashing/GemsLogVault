@@ -213,7 +213,7 @@ export default function LegalConsentModal({ visible, onAccept }: Props) {
           <View style={styles.bottomMarker} testID="legal-bottom-marker">
             <Feather name="check-circle" size={20} color={scrolledToBottom ? '#22C55E' : BORDER} />
             <Text style={[styles.bottomMarkerText, { color: scrolledToBottom ? '#22C55E' : GOLD }]}>
-              {scrolledToBottom ? 'All sections reviewed' : 'Keep scrolling to review all sections'}
+              {scrolledToBottom ? t('legal.all_reviewed') : t('legal.keep_scrolling')}
             </Text>
           </View>
         </ScrollView>

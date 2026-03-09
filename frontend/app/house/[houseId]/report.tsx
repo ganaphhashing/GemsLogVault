@@ -5,6 +5,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system';
 import * as XLSX from 'xlsx';
+import { useTranslation } from 'react-i18next';
 import { getHouses, getGems, getLogsForGem, getAudit, Gem, GemLog, AuditEntry, House } from '../../../services/database';
 import { getDeviceFingerprint } from '../../../services/crypto';
 import { THEMES } from '../../../constants/Themes';
@@ -33,6 +34,7 @@ export default function HouseReport() {
   const { houseId } = useLocalSearchParams<{ houseId: string }>();
   const router = useRouter();
   const colors = useThemeColors();
+  const { t } = useTranslation();
   const [house, setHouse] = useState<House | null>(null);
   const [gems, setGems] = useState<Gem[]>([]);
   const [allLogs, setAllLogs] = useState<Record<number, GemLog[]>>({});
@@ -237,12 +239,12 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]}>
       <View style={[styles.header, { borderBottomColor: colors.border.subtle }]}>
         <TouchableOpacity testID="report-back-btn" onPress={() => router.back()}>
-          <Text style={[styles.backBtn, { color: theme.accent }]}>‹ Back</Text>
+          <Text style={[styles.backBtn, { color: theme.accent }]}>{t('rp.back')}</Text>
         </TouchableOpacity>
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.headerTitle, { color: colors.text.primary }]}>House #{String(houseIdNum).padStart(2, '0')}{house?.name ? ` · ${house.name}` : ''}</Text>
-            <Text style={[styles.headerSub, { color: colors.text.tertiary }]}>{gems.length} active gems · Drafts excluded</Text>
+            <Text style={[styles.headerSub, { color: colors.text.tertiary }]}>{t('rp.active_gems', { n: gems.length })}</Text>
             {house?.description && (
               <Text style={[styles.headerDesc, { color: colors.text.secondary }]}>{house.description}</Text>
             )}
@@ -282,11 +284,11 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Table 1: Intent */}
-        <SectionTitle title="1. Intent Table" />
+        <SectionTitle title={t('rp.section_intent')} />
         <View style={[styles.table, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]} testID="report-intent-table">
-          <TableRow cols={['Gem Name', 'Amount', 'Frequency', 'Start Date']} header />
+          <TableRow cols={[t('rp.col_gem_name'), t('rp.col_amount'), t('rp.col_frequency'), t('rp.col_start_date')]} header />
           {gems.length === 0 ? (
-            <Text style={[styles.emptyRow, { color: colors.text.tertiary }]}>No active gems.</Text>
+            <Text style={[styles.emptyRow, { color: colors.text.tertiary }]}>{t('rp.no_active_gems')}</Text>
           ) : gems.map(g => (
             <TableRow key={g.id} cols={[
               `#${String(g.gem_index).padStart(2, '0')} ${g.name}`,
@@ -300,9 +302,9 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
         </View>
 
         {/* Table 2: Execution */}
-        <SectionTitle title="2. Execution Table" />
+        <SectionTitle title={t('rp.section_execution')} />
         <View style={[styles.table, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]} testID="report-execution-table">
-          <TableRow cols={['Gem Name', 'Entries', 'Total (₹)']} header />
+          <TableRow cols={[t('rp.col_gem_name'), t('rp.col_entries'), t('rp.col_total')]} header />
           {gems.map(g => {
             const logs = allLogs[g.id] || [];
             const total = roundCurrency(logs.reduce((s, l) => s + (l.amount ?? 0), 0));
@@ -317,9 +319,9 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
         </View>
 
         {/* Table 3: Financials */}
-        <SectionTitle title="3. Financial Summary" />
+        <SectionTitle title={t('rp.section_financial')} />
         <View style={[styles.table, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]} testID="report-financials-table">
-          <TableRow cols={['Gem Name', 'Logged', 'Legacy', 'Lifetime']} header />
+          <TableRow cols={[t('rp.col_gem_name'), t('rp.col_logged'), t('rp.col_legacy'), t('rp.col_lifetime')]} header />
           {gems.map(g => {
             const logs = allLogs[g.id] || [];
             const logged = roundCurrency(logs.reduce((s, l) => s + (l.amount ?? 0), 0));
@@ -336,9 +338,9 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
         </View>
 
         {/* Table 4: Activity */}
-        <SectionTitle title="4. Activity Log" />
+        <SectionTitle title={t('rp.section_activity')} />
         <View style={[styles.table, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]} testID="report-activity-table">
-          <TableRow cols={['Gem', 'Action', 'Date']} header />
+          <TableRow cols={[t('rp.col_gem'), t('rp.col_action'), t('rp.col_date')]} header />
           {gems.flatMap(g => (allAudit[g.id] || []).slice(0, 5).map(a => (
             <TableRow key={a.id} cols={[
               g.name,
@@ -349,7 +351,7 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
         </View>
 
         <Text style={[styles.footer, { color: colors.text.tertiary }]}>
-          Report generated {new Date().toLocaleString('en-IN')} · All amounts in INR
+          {t('rp.footer', { time: new Date().toLocaleString('en-IN') })}
         </Text>
       </ScrollView>
     </SafeAreaView>

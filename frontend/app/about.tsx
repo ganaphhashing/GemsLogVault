@@ -92,7 +92,7 @@ export default function AboutScreen() {
             <Text style={styles.heroIconText}>◆</Text>
           </View>
           <Text style={styles.heroTitle}>GemsLogVault</Text>
-          <Text style={styles.heroSub}>Local-First Life Ledger</Text>
+          <Text style={styles.heroSub}>{t('about.tagline')}</Text>
         </View>
 
         {/* Sections — icon choices: shield, settings, zap, star → map to content */}
