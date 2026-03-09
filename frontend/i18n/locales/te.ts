@@ -329,9 +329,7 @@ const te = {
     off: 'ఆఫ్',
     one_time_event: 'ఒకసారి జరిగే సంఘటన',
   },
-};
-export default te
-  rp: {
+    rp: {
     back: '‹ వెనక్కి',
     active_gems: '{{n}} సక్రియ రత్నాలు · చిత్తుప్రతులు మినహాయించబడ్డాయి',
     no_active_gems: 'సక్రియ రత్నాలు లేవు.',
@@ -360,3 +358,5 @@ export default te
     no_logs: 'లాగ్ ఎంట్రీలు కనుగొనబడలేదు.',
   },
 };
+
+export default te;

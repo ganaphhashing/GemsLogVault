@@ -382,9 +382,7 @@ const de = {
     off: 'Aus',
     one_time_event: 'Einmaliges Ereignis',
   },
-};
-export default de
-  rp: {
+    rp: {
     back: '‹ Zurück',
     active_gems: '{{n}} aktive(s) Edelstein(e) · Entwürfe ausgeschlossen',
     no_active_gems: 'Keine aktiven Edelsteine.',
@@ -413,3 +411,5 @@ export default de
     no_logs: 'Keine Protokolleinträge gefunden.',
   },
 };
+
+export default de;

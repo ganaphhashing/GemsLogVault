@@ -328,9 +328,7 @@ const ko = {
     off: '끄기',
     one_time_event: '일회성 이벤트',
   },
-};
-export default ko
-  rp: {
+    rp: {
     back: '‹ 뒤로',
     active_gems: '{{n}}개 활성 보석 · 초안 제외',
     no_active_gems: '활성 보석이 없습니다.',
@@ -359,3 +357,5 @@ export default ko
     no_logs: '로그 항목을 찾을 수 없습니다.',
   },
 };
+
+export default ko;

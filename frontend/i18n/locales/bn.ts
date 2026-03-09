@@ -353,9 +353,7 @@ const bn = {
     off: 'বন্ধ',
     one_time_event: 'একবারের ঘটনা',
   },
-};
-export default bn
-  rp: {
+    rp: {
     back: '‹ ফিরে',
     active_gems: '{{n}}টি সক্রিয় রত্ন · খসড়া বাদ',
     no_active_gems: 'কোনো সক্রিয় রত্ন নেই।',
@@ -384,3 +382,5 @@ export default bn
     no_logs: 'কোনো লগ এন্ট্রি পাওয়া যায়নি।',
   },
 };
+
+export default bn;

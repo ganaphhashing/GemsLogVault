@@ -328,9 +328,7 @@ const ja = {
     off: 'オフ',
     one_time_event: '一回限りのイベント',
   },
-};
-export default ja
-  rp: {
+    rp: {
     back: '‹ 戻る',
     active_gems: '{{n}}個の有効な宝石 · 下書き除外',
     no_active_gems: '有効な宝石がありません。',
@@ -359,3 +357,5 @@ export default ja
     no_logs: 'ログエントリが見つかりません。',
   },
 };
+
+export default ja;

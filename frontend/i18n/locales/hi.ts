@@ -436,9 +436,7 @@ const hi = {
     off: 'बंद',
     one_time_event: 'एकल घटना',
   },
-};
-export default hi
-  rp: {
+    rp: {
     back: '‹ वापस',
     active_gems: '{{n}} सक्रिय रत्न · मसौदे बाहर',
     no_active_gems: 'कोई सक्रिय रत्न नहीं।',
@@ -467,3 +465,5 @@ export default hi
     no_logs: 'कोई लॉग प्रविष्टियां नहीं मिलीं।',
   },
 };
+
+export default hi;

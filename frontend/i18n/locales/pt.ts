@@ -353,9 +353,7 @@ const pt = {
     off: 'Desativado',
     one_time_event: 'Evento único',
   },
-};
-export default pt
-  rp: {
+    rp: {
     back: '‹ Voltar',
     active_gems: '{{n}} gema(s) ativa(s) · Rascunhos excluídos',
     no_active_gems: 'Nenhuma gema ativa.',
@@ -384,3 +382,5 @@ export default pt
     no_logs: 'Nenhuma entrada de log encontrada.',
   },
 };
+
+export default pt;

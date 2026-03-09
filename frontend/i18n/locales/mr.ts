@@ -335,9 +335,7 @@ const mr = {
     off: 'बंद',
     one_time_event: 'एकवेळ घटना',
   },
-};
-export default mr
-  rp: {
+    rp: {
     back: '‹ मागे',
     active_gems: '{{n}} सक्रिय रत्ने · मसुदे वगळले',
     no_active_gems: 'कोणतेही सक्रिय रत्न नाही.',
@@ -366,3 +364,5 @@ export default mr
     no_logs: 'कोणत्याही लॉग नोंदी आढळल्या नाहीत.',
   },
 };
+
+export default mr;

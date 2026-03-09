@@ -377,9 +377,7 @@ const zh = {
     off: '关闭',
     one_time_event: '一次性事件',
   },
-};
-export default zh
-  rp: {
+    rp: {
     back: '‹ 返回',
     active_gems: '{{n}} 个有效宝石 · 草稿已排除',
     no_active_gems: '无有效宝石。',
@@ -408,3 +406,5 @@ export default zh
     no_logs: '未找到日志条目。',
   },
 };
+
+export default zh;

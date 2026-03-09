@@ -375,9 +375,7 @@ const es = {
     off: 'Desactivado',
     one_time_event: 'Evento único',
   },
-};
-export default es
-  rp: {
+    rp: {
     back: '‹ Atrás',
     active_gems: '{{n}} gema(s) activa(s) · Borradores excluidos',
     no_active_gems: 'No hay gemas activas.',
@@ -406,3 +404,5 @@ export default es
     no_logs: 'No se encontraron entradas de registro.',
   },
 };
+
+export default es;

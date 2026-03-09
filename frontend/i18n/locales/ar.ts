@@ -440,9 +440,7 @@ const ar = {
     off: 'متوقف',
     one_time_event: 'حدث لمرة واحدة',
   },
-};
-export default ar
-  rp: {
+    rp: {
     back: '‹ رجوع',
     active_gems: '{{n}} جوهرة نشطة · المسودات مستبعدة',
     no_active_gems: 'لا توجد جواهر نشطة.',
@@ -471,3 +469,5 @@ export default ar
     no_logs: 'لم يتم العثور على إدخالات سجل.',
   },
 };
+
+export default ar;

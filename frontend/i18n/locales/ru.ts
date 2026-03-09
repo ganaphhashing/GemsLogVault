@@ -353,9 +353,7 @@ const ru = {
     off: 'Выкл',
     one_time_event: 'Разовое событие',
   },
-};
-export default ru
-  rp: {
+    rp: {
     back: '‹ Назад',
     active_gems: '{{n}} активных самоцвет(а/ов) · Черновики исключены',
     no_active_gems: 'Нет активных самоцветов.',
@@ -384,3 +382,5 @@ export default ru
     no_logs: 'Записи журнала не найдены.',
   },
 };
+
+export default ru;

@@ -383,9 +383,7 @@ const ta = {
     off: 'ஆஃப்',
     one_time_event: 'ஒருமுறை நிகழ்வு',
   },
-};
-export default ta
-  rp: {
+    rp: {
     back: '‹ திரும்பு',
     active_gems: '{{n}} செயலில் உள்ள ரத்தினங்கள் · வரைவுகள் விலக்கப்பட்டன',
     no_active_gems: 'செயலில் உள்ள ரத்தினங்கள் இல்லை.',
@@ -414,3 +412,5 @@ export default ta
     no_logs: 'பதிவு உள்ளீடுகள் எதுவும் கிடைக்கவில்லை.',
   },
 };
+
+export default ta;

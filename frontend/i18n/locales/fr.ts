@@ -353,9 +353,7 @@ const fr = {
     off: 'Désactivé',
     one_time_event: 'Événement unique',
   },
-};
-export default fr
-  rp: {
+    rp: {
     back: '‹ Retour',
     active_gems: '{{n}} gemme(s) active(s) · Brouillons exclus',
     no_active_gems: 'Aucune gemme active.',
@@ -384,3 +382,5 @@ export default fr
     no_logs: 'Aucune entrée de journal trouvée.',
   },
 };
+
+export default fr;
