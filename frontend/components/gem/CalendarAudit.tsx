@@ -655,7 +655,7 @@ export default function CalendarAudit({
                       </Text>
                       <Text style={{ color: '#22C55E', fontSize: 17, fontWeight: '800' }}>= {currencySymbol}{total.toFixed(2)}</Text>
                     </View>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>Amount × Qty {adj !== 0 ? '+ Adj' : ''}  →  Total logged</Text>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.calc_formula', { adj: adj !== 0 ? '+ Adj ' : '' })}</Text>
                   </View>
                 );
               })()}
@@ -674,7 +674,7 @@ export default function CalendarAudit({
                       </Text>
                       <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{currencySymbol}{Math.abs(total).toFixed(2)}</Text>
                     </View>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>Penalty Amt × Penalty Qty {adj !== 0 ? '+ Adj' : ''}  →  Total penalty</Text>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.penalty_formula', { adj: adj !== 0 ? '+ Adj ' : '' })}</Text>
                   </View>
                 );
               })()}

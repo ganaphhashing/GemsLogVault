@@ -324,6 +324,8 @@ const ar = {
     required: 'مطلوب',
     invalid_range_title: 'نطاق غير صالح',
     done_label: 'تم',
+    calc_formula: 'المبلغ × الكمية {{adj}}→ إجمالي مُسجَّل',
+    penalty_formula: 'مبلغ الغرامة × الكمية {{adj}}→ إجمالي الغرامة',
   },
   fa: {
     last7: 'آخر 7 أيام',

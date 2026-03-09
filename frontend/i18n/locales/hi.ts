@@ -320,6 +320,8 @@ const hi = {
     required: 'आवश्यक',
     invalid_range_title: 'अमान्य सीमा',
     done_label: 'हो गया',
+    calc_formula: 'राशि × मात्रा {{adj}}→ कुल लॉग',
+    penalty_formula: 'जुर्माना × मात्रा {{adj}}→ कुल जुर्माना',
   },
   fa: {
     last7: 'पिछले 7 दिन',

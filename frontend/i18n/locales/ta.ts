@@ -267,6 +267,8 @@ const ta = {
     required: 'தேவை',
     invalid_range_title: 'தவறான வரம்பு',
     done_label: 'முடிந்தது',
+    calc_formula: 'தொகை × அளவு {{adj}}→ மொத்த பதிவு',
+    penalty_formula: 'அபராதம் × அளவு {{adj}}→ மொத்த அபராதம்',
   },
   fa: {
     last7: 'கடைசி 7 நாட்கள்',

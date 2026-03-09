@@ -314,24 +314,24 @@ export default function LogEntryModal({
               {/* Total Preview */}
               {status === 'completed' && (
                 <View style={[styles.totalBox, { borderColor: '#22C55E40' }]}>
-                  <Text style={{ color: '#22C55E', fontSize: 11, fontWeight: '600' }}>DONE TOTAL</Text>
+                  <Text style={{ color: '#22C55E', fontSize: 11, fontWeight: '600' }}>{t('ca.calc_preview')}</Text>
                   <Text style={{ color: '#22C55E', fontSize: 18, fontWeight: '800' }}>
                     {currencySymbol}{completedTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </Text>
                   <Text style={{ color: colors.text.tertiary, fontSize: 10 }}>
-                    (Amount × Qty) + Adj
+                    {t('ca.calc_formula', { adj: '' })}
                   </Text>
                 </View>
               )}
 
               {status === 'missed' && (
                 <View style={[styles.totalBox, { borderColor: '#EF444440' }]}>
-                  <Text style={{ color: '#EF4444', fontSize: 11, fontWeight: '600' }}>MISSED TOTAL</Text>
+                  <Text style={{ color: '#EF4444', fontSize: 11, fontWeight: '600' }}>{t('ca.penalty_preview')}</Text>
                   <Text style={{ color: '#EF4444', fontSize: 18, fontWeight: '800' }}>
                     {currencySymbol}{missedTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </Text>
                   <Text style={{ color: colors.text.tertiary, fontSize: 10 }}>
-                    (Penalty Amt × Penalty Qty) + Adj
+                    {t('ca.penalty_formula', { adj: '' })}
                   </Text>
                 </View>
               )}

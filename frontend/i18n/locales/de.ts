@@ -266,6 +266,8 @@ const de = {
     required: 'Erforderlich',
     invalid_range_title: 'Ungültiger Bereich',
     done_label: 'Erledigt',
+    calc_formula: 'Betrag × Menge {{adj}}→ Gesamt geloggt',
+    penalty_formula: 'Strafe × Menge {{adj}}→ Gesamtstrafe',
   },
   fa: {
     last7: 'Letzte 7 Tage',

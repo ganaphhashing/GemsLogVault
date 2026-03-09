@@ -158,13 +158,19 @@ export default function SettingsScreen() {
           text: 'OK',
           onPress: async () => {
             try { await SecureStore.setItemAsync(LANG_KEY, code); } catch { /* ignore */ }
+            // Try OTA reload (production), then dev reload (Expo Go), then manual
             try {
               await Updates.reloadAsync();
             } catch {
-              Alert.alert(
-                t('sp.manual_restart_title'),
-                t('sp.manual_restart_msg')
-              );
+              try {
+                const { DevSettings } = require('react-native');
+                DevSettings.reload();
+              } catch {
+                Alert.alert(
+                  t('sp.manual_restart_title'),
+                  t('sp.manual_restart_msg')
+                );
+              }
             }
           },
         },
