@@ -68,8 +68,8 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
   const cancelAlarm = async (id: string) => {
     const N = await getNotifications();
     if (!N) return;
-    Alert.alert(t('sp.alarms_cancel'), `Cancel this gem alarm?`, [
-      { text: 'Keep', style: 'cancel' },
+    Alert.alert(t('sp.alarms_cancel'), t('sp.alarm_cancel_body'), [
+      { text: t('sp.keep'), style: 'cancel' },
       { text: t('sp.alarms_cancel'), style: 'destructive', onPress: async () => {
         await N.cancelScheduledNotificationAsync(id);
         setAlarms(prev => prev.filter(a => a.id !== id));
@@ -140,14 +140,14 @@ export default function SettingsScreen() {
 
   const handleReReadDisclaimer = () => {
     Alert.alert(
-      'Re-read Disclaimer',
-      'This will show the full Legal Disclaimer & Terms of Use. Your acceptance will be reset and you will need to agree again.',
+      t('sp.reread_title'),
+      t('sp.reread_msg'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('dp.cancel'), style: 'cancel' },
         {
-          text: 'Show Disclaimer', onPress: async () => {
+          text: t('sp.show_disclaimer'), onPress: async () => {
             try { await SecureStore.deleteItemAsync(CONSENT_KEY); } catch { /* web */ }
-            Alert.alert('Disclaimer Reset', 'The disclaimer will appear the next time you restart the app.');
+            Alert.alert(t('sp.disclaimer_reset_title'), t('sp.disclaimer_reset_msg'));
           }
         },
       ]
@@ -177,22 +177,22 @@ export default function SettingsScreen() {
     setExporting(true);
     try {
       const result = await exportBackup();
-      Alert.alert(result.success ? '✓ Exported' : 'Export Failed', result.message);
+      Alert.alert(result.success ? t('sp.export_success') : t('sp.export_fail'), result.message);
     } finally { setExporting(false); }
   };
 
   const handleImport = () => {
     Alert.alert(
-      'Restore Backup',
-      'This will REPLACE all current data. This action cannot be undone.',
+      t('sp.restore_title'),
+      t('sp.restore_msg'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('dp.cancel'), style: 'cancel' },
         {
-          text: 'Import', onPress: async () => {
+          text: t('sp.import_confirm'), onPress: async () => {
             setImporting(true);
             try {
               const result = await importBackup();
-              Alert.alert(result.success ? '✓ Restored' : 'Import Failed', result.message);
+              Alert.alert(result.success ? t('sp.restore_success') : t('sp.restore_fail'), result.message);
             } finally { setImporting(false); }
           }
         },
@@ -280,12 +280,12 @@ export default function SettingsScreen() {
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
           <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.security')}</Text>
           {[
-            ['Storage', 'SQLite — Local only'],
-            ['Encryption', 'AES-256 (Device Fingerprint)'],
-            ['Integrity', 'HMAC-SHA256 signing'],
-            ['FIFO Purge', '3-year rolling window'],
-            ['Cloud Sync', 'None — Zero cloud'],
-            ['Analytics', 'None — Zero telemetry'],
+            [t('sp.sec_storage'), t('sp.sec_storage_val')],
+            [t('sp.sec_encryption'), t('sp.sec_encryption_val')],
+            [t('sp.sec_integrity'), t('sp.sec_integrity_val')],
+            [t('sp.sec_fifo'), t('sp.sec_fifo_val')],
+            [t('sp.sec_cloud'), t('sp.sec_cloud_val')],
+            [t('sp.sec_analytics_key'), t('sp.sec_analytics_val')],
           ].map(([k, v]) => (
             <View key={k} style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
               <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{k}</Text>
@@ -298,10 +298,10 @@ export default function SettingsScreen() {
         <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
           <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.about_section')}</Text>
           {[
-            ['App', 'GemsLogVault'],
-            ['Version', '1.0.0'],
-            ['Houses', t('sp.houses_limit')],
-            ['Gems/House', t('sp.gems_limit')],
+            [t('sp.about_app_key'), 'GemsLogVault'],
+            [t('sp.about_version_key'), '1.0.0'],
+            [t('sp.houses_limit_key', { defaultValue: 'Houses' }), t('sp.houses_limit')],
+            [t('sp.gems_limit_key', { defaultValue: 'Gems/House' }), t('sp.gems_limit')],
           ].map(([k, v]) => (
             <View key={k} style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
               <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{k}</Text>

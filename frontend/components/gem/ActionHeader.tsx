@@ -77,8 +77,8 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
 
       {gem.status === 'stopped' && (
         <View style={styles.row}>
-          <HoldButton testID="renew-gem-btn" label="Hold to Edit" color={themeAccent} onHoldComplete={handleGoEdit} />
-          <HoldButton testID="delete-gem-btn" label="Hold to Delete" color={errColor} onHoldComplete={handleDelete} />
+          <HoldButton testID="renew-gem-btn" label={t('ah.hold_edit')} color={themeAccent} onHoldComplete={handleGoEdit} />
+          <HoldButton testID="delete-gem-btn" label={t('ah.hold_delete')} color={errColor} onHoldComplete={handleDelete} />
         </View>
       )}
     </View>
@@ -87,7 +87,7 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
 
 const styles = StyleSheet.create({
   container: { paddingVertical: 12 },
-  row: { flexDirection: 'row', gap: 8, flexWrap: 'nowrap', alignItems: 'stretch' },
+  row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'stretch' },
   primaryBtn: {
     paddingVertical: 12, paddingHorizontal: 24, borderRadius: 10, alignItems: 'center',
   },

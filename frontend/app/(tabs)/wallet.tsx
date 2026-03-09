@@ -14,7 +14,7 @@ export default function WalletScreen() {
 
   const handlePurchase = async (amount: 100 | 200) => {
     const result = await purchaseBars(amount);
-    Alert.alert(result.success ? '✓ Bars Added' : 'Cannot Purchase', result.message);
+    Alert.alert(result.success ? t('wp.bars_added') : t('wp.cannot_purchase'), result.message);
   };
 
   const can100 = total + 100 <= 300;
@@ -44,7 +44,7 @@ export default function WalletScreen() {
           {[
             [t('wp.gem_create'), t('wp.bar_cost')],
             [t('wp.edit_gem'), t('wp.bar_cost')],
-            [t('wp.max_cap'), '300 Bars'],
+            [t('wp.max_cap'), t('wp.max_bars')],
           ].map(([action, cost]) => (
             <View key={action} style={[styles.ruleRow, { borderBottomColor: colors.border.subtle }]}>
               <Text style={[styles.ruleAction, { color: colors.text.primary }]} adjustsFontSizeToFit numberOfLines={1}>{action}</Text>
@@ -61,9 +61,9 @@ export default function WalletScreen() {
           onPress={() => can100 && handlePurchase(100)}
           disabled={!can100}
         >
-          <Text style={[styles.purchaseBtnLabel, { color: can100 ? colors.bar.fill : colors.text.tertiary }]} adjustsFontSizeToFit numberOfLines={1}>+ 100 Bars</Text>
+          <Text style={[styles.purchaseBtnLabel, { color: can100 ? colors.bar.fill : colors.text.tertiary }]} adjustsFontSizeToFit numberOfLines={1}>{t('wp.add_100')}</Text>
           <Text style={[styles.purchaseBtnSub, { color: can100 ? colors.text.secondary : colors.text.tertiary }]} adjustsFontSizeToFit numberOfLines={1}>
-            {can100 ? `After: ${total + 100}/300` : t('wp.exceed')}
+            {can100 ? t('wp.after_total', { n: total + 100 }) : t('wp.exceed')}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -72,9 +72,9 @@ export default function WalletScreen() {
           onPress={() => can200 && handlePurchase(200)}
           disabled={!can200}
         >
-          <Text style={[styles.purchaseBtnLabel, { color: can200 ? '#a855f7' : colors.text.tertiary }]} adjustsFontSizeToFit numberOfLines={1}>+ 200 Bars</Text>
+          <Text style={[styles.purchaseBtnLabel, { color: can200 ? '#a855f7' : colors.text.tertiary }]} adjustsFontSizeToFit numberOfLines={1}>{t('wp.add_200')}</Text>
           <Text style={[styles.purchaseBtnSub, { color: can200 ? colors.text.secondary : colors.text.tertiary }]} adjustsFontSizeToFit numberOfLines={1}>
-            {can200 ? `After: ${total + 200}/300` : t('wp.exceed')}
+            {can200 ? t('wp.after_total', { n: total + 200 }) : t('wp.exceed')}
           </Text>
         </TouchableOpacity>
 

@@ -1,7 +1,7 @@
 import '../i18n/index'; // must be first — initializes i18next before any component renders
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useColorScheme, I18nManager, Platform, Alert } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SecureStore from 'expo-secure-store';
@@ -10,7 +10,7 @@ import * as Updates from 'expo-updates';
 import { AppProvider } from '../store/AppContext';
 import WelcomeSplash from '../components/WelcomeSplash';
 import LegalConsentModal from '../components/LegalConsentModal';
-import { isRTL, type LanguageCode } from '../i18n/index';
+import { isRTL, LANGUAGES, type LanguageCode } from '../i18n/index';
 import i18n from '../i18n/index';
 import { setupNotificationChannel } from '../services/alarmService';
 
@@ -33,27 +33,37 @@ export default function RootLayout() {
   const [showSplash, setShowSplash] = useState(true);
   const [showLegal, setShowLegal] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  // Prevents the restart dialog from appearing on initial load
+  const isInitializingRef = useRef(true);
 
-  // ── Listen for language changes and handle RTL with expo-updates reload ──
-  // Always force RTL and reload on every language change to fix the "sticky RTL" bug
-  // where Arabic layout persists after switching back to an LTR language.
+  // ── Listen for language changes and show restart dialog ──
   useEffect(() => {
     const handleLangChange = (lng: string) => {
       if (Platform.OS === 'web') return;
+      // Skip during app initialization (restoring saved language)
+      if (isInitializingRef.current) return;
+
       const shouldBeRTL = lng === 'ar';
-      // Always explicitly set RTL direction, regardless of previous state
       I18nManager.allowRTL(shouldBeRTL);
       I18nManager.forceRTL(shouldBeRTL);
-      // Always reload to ensure layout engine resets cleanly
-      Updates.reloadAsync().catch(() => {
-        Alert.alert(
-          'Restart Required',
-          shouldBeRTL
-            ? 'Please restart the app to apply right-to-left layout.'
-            : 'Please restart the app to apply the new language.',
-          [{ text: 'OK' }]
-        );
-      });
+
+      const langName = LANGUAGES.find((l: { code: string }) => l.code === lng)?.name ?? lng;
+
+      Alert.alert(
+        'Restart Required',
+        `Language set to ${langName}.\n\nThe app needs to restart to fully apply the new language and layout.`,
+        [
+          { text: 'Later', style: 'cancel' },
+          {
+            text: 'Restart Now',
+            onPress: () => {
+              Updates.reloadAsync().catch(() => {
+                Alert.alert('Manual Restart', 'Please close and reopen the app to apply changes.');
+              });
+            },
+          },
+        ]
+      );
     };
 
     i18n.on('languageChanged', handleLangChange);
@@ -75,6 +85,8 @@ export default function RootLayout() {
           }
         }
       } catch { /* web fallback */ }
+      // Mark initialization complete — future languageChanged events are user-triggered
+      isInitializingRef.current = false;
       setIsReady(true);
     };
     initApp();

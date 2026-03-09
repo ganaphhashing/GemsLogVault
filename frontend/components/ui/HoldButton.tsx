@@ -54,7 +54,7 @@ export default function HoldButton({
           ]}
         />
       )}
-      <Text style={[styles.label, { color }]} numberOfLines={1}>
+      <Text style={[styles.label, { color }]} numberOfLines={2} textBreakStrategy="simple">
         {label}
       </Text>
       {/* Bottom progress bar */}
@@ -69,7 +69,7 @@ export default function HoldButton({
 
 const styles = StyleSheet.create({
   btn: {
-    height: 44,
+    minHeight: 44,
     flex: 1,
     borderRadius: 10,
     borderWidth: 1.5,
@@ -77,6 +77,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     paddingHorizontal: 10,
+    paddingVertical: 8,
   },
   fillOverlay: {
     position: 'absolute',

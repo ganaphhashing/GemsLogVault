@@ -21,11 +21,8 @@ function TabIcon({ icon, label, focused, colors }: {
     <View style={styles.tabIcon}>
       <Feather name={icon} size={22} color={iconColor} />
       <Text
-        style={[styles.tabLabel, { color: iconColor, fontSize: TAB_LABEL_SIZE }]}
+        style={[styles.tabLabel, { color: iconColor, fontSize: 11 }]}
         numberOfLines={1}
-        allowFontScaling
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
       >
         {label}
       </Text>
