@@ -92,8 +92,8 @@ const de = {
     max_bars: '300 Bars',
     add_100: '+ 100 Bars',
     add_200: '+ 200 Bars',
-    after_total: 'After: {{n}}/300',
-    bars_added: '✓ Bars Added',
+    after_total: 'Danach: {{n}}/300',
+    bars_added: '✓ Bars hinzugefügt',
     cannot_purchase: 'Kauf nicht möglich',
   },
   dp: {
