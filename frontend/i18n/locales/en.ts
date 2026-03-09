@@ -326,6 +326,13 @@ const en = {
     alarm_sound_8: 'Double Beep — High',
     alarm_sound_9: 'Double Beep — Sharp',
     alarm_sound_10: 'Double Beep — Ultra',
+    day_0: 'Sun', day_1: 'Mon', day_2: 'Tue', day_3: 'Wed', day_4: 'Thu', day_5: 'Fri', day_6: 'Sat',
+    month_0: 'January', month_1: 'February', month_2: 'March', month_3: 'April',
+    month_4: 'May', month_5: 'June', month_6: 'July', month_7: 'August',
+    month_8: 'September', month_9: 'October', month_10: 'November', month_11: 'December',
+    month_short_0: 'Jan', month_short_1: 'Feb', month_short_2: 'Mar', month_short_3: 'Apr',
+    month_short_4: 'May', month_short_5: 'Jun', month_short_6: 'Jul', month_short_7: 'Aug',
+    month_short_8: 'Sep', month_short_9: 'Oct', month_short_10: 'Nov', month_short_11: 'Dec',
   },
 
   // ── Gem Review Screen ──────────────────────────────────────────────────────

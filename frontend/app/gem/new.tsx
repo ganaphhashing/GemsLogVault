@@ -27,6 +27,8 @@ function todayStr() {
 function MiniCalendar({
   value, onChange, colors,
 }: { value: string; onChange: (d: string) => void; colors: any }) {
+  const { t } = useTranslation();
+  const tDays = DAYS_SHORT.map((_, i) => t(`gn.day_${i}`, { defaultValue: DAYS_SHORT[i] }));
   const [viewDate, setViewDate] = useState(() => {
     const d = value ? new Date(value + 'T12:00:00') : new Date();
     return { year: d.getFullYear(), month: d.getMonth() };
@@ -63,14 +65,14 @@ function MiniCalendar({
           <Text style={[styles.calNavText, { color: colors.text.primary }]}>‹</Text>
         </TouchableOpacity>
         <Text style={[styles.calMonthLabel, { color: colors.text.primary }]}>
-          {MONTHS[viewDate.month]} {viewDate.year}
+          {t(`gn.month_${viewDate.month}`, { defaultValue: MONTHS[viewDate.month] })} {viewDate.year}
         </Text>
         <TouchableOpacity onPress={nextMonth} style={styles.calNavBtn} testID="cal-next-btn">
           <Text style={[styles.calNavText, { color: colors.text.primary }]}>›</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.calDayHeader}>
-        {DAYS_SHORT.map(d => (
+        {tDays.map(d => (
           <Text key={d} style={[styles.calDayLabel, { color: colors.text.tertiary }]}>{d}</Text>
         ))}
       </View>
@@ -206,10 +208,12 @@ export default function NewGemScreen() {
     init();
   }, [isEdit, gemId, houseId]);
 
-  const dayOfWeek = DAYS_SHORT[new Date(startDate + 'T12:00:00').getDay()];
+  const dayOfWeek = t(`gn.day_${new Date(startDate + 'T12:00:00').getDay()}`, { defaultValue: DAYS_SHORT[new Date(startDate + 'T12:00:00').getDay()] });
   const formattedDate = (() => {
     const d = new Date(startDate + 'T12:00:00');
-    return `${DAYS_SHORT[d.getDay()]}, ${MONTHS[d.getMonth()].slice(0,3)} ${d.getDate()}, ${d.getFullYear()}`;
+    const dayStr = t(`gn.day_${d.getDay()}`, { defaultValue: DAYS_SHORT[d.getDay()] });
+    const monthStr = t(`gn.month_short_${d.getMonth()}`, { defaultValue: MONTHS[d.getMonth()].slice(0, 3) });
+    return `${dayStr}, ${monthStr} ${d.getDate()}, ${d.getFullYear()}`;
   })();
 
   const handleAmountChange = (text: string) => {
