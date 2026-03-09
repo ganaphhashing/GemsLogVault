@@ -10,7 +10,7 @@ import * as Updates from 'expo-updates';
 import { AppProvider } from '../store/AppContext';
 import WelcomeSplash from '../components/WelcomeSplash';
 import LegalConsentModal from '../components/LegalConsentModal';
-import { isRTL, LANGUAGES, type LanguageCode } from '../i18n/index';
+import { isRTL, SUPPORTED_LANGUAGES, type LanguageCode } from '../i18n/index';
 import i18n from '../i18n/index';
 import { setupNotificationChannel } from '../services/alarmService';
 
@@ -36,34 +36,15 @@ export default function RootLayout() {
   // Prevents the restart dialog from appearing on initial load
   const isInitializingRef = useRef(true);
 
-  // ── Listen for language changes and show restart dialog ──
+  // ── Listen for language changes — handle RTL direction only ──────────────
   useEffect(() => {
     const handleLangChange = (lng: string) => {
       if (Platform.OS === 'web') return;
-      // Skip during app initialization (restoring saved language)
       if (isInitializingRef.current) return;
-
+      // Apply RTL direction — restart is triggered by settings.tsx confirmation dialog
       const shouldBeRTL = lng === 'ar';
       I18nManager.allowRTL(shouldBeRTL);
       I18nManager.forceRTL(shouldBeRTL);
-
-      const langName = LANGUAGES.find((l: { code: string }) => l.code === lng)?.name ?? lng;
-
-      Alert.alert(
-        'Restart Required',
-        `Language set to ${langName}.\n\nThe app needs to restart to fully apply the new language and layout.`,
-        [
-          { text: 'Later', style: 'cancel' },
-          {
-            text: 'Restart Now',
-            onPress: () => {
-              Updates.reloadAsync().catch(() => {
-                Alert.alert('Manual Restart', 'Please close and reopen the app to apply changes.');
-              });
-            },
-          },
-        ]
-      );
     };
 
     i18n.on('languageChanged', handleLangChange);

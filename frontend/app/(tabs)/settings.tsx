@@ -6,6 +6,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
+import * as Updates from 'expo-updates';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -121,6 +122,8 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
   );
 }
 
+const LANG_KEY = 'app_language';
+
 // ── Main Settings Screen ───────────────────────────────────────────────────────
 export default function SettingsScreen() {
   const colors = useThemeColors();
@@ -134,8 +137,39 @@ export default function SettingsScreen() {
 
   const handleLanguageChange = async (code: LanguageCode) => {
     setLangPickerOpen(false);
-    // changeLanguage persists to SecureStore, calls i18n.changeLanguage(), handles RTL
-    await changeLanguage(code);
+    // No change selected
+    if (code === currentLang) return;
+
+    const langName = SUPPORTED_LANGUAGES.find(l => l.code === code)?.name ?? code;
+
+    // On web: hot-reload works — just change inline
+    if (Platform.OS === 'web') {
+      await changeLanguage(code);
+      return;
+    }
+
+    // On native: show confirmation BEFORE changing anything
+    Alert.alert(
+      t('sp.lang_confirm_title'),
+      t('sp.lang_confirm_msg', { lang: langName }),
+      [
+        { text: t('dp.cancel'), style: 'cancel' },
+        {
+          text: 'OK',
+          onPress: async () => {
+            try { await SecureStore.setItemAsync(LANG_KEY, code); } catch { /* ignore */ }
+            try {
+              await Updates.reloadAsync();
+            } catch {
+              Alert.alert(
+                t('sp.manual_restart_title'),
+                t('sp.manual_restart_msg')
+              );
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleReReadDisclaimer = () => {

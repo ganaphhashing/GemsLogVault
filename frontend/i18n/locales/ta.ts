@@ -74,6 +74,10 @@ const ta = {
     about_version_key: 'பதிப்பு',
     houses_limit_key: 'வீடுகள்',
     gems_limit_key: 'ரத்தினங்கள்/வீடு',
+    lang_confirm_title: 'மொழி மாற்று',
+    lang_confirm_msg: '{{lang}} பயன்படுத்த பயன்பாடு மறுதொடக்கம் செய்யும்.\n\nOK அழுத்தி மறுதொடக்கம் செய்யவும்.',
+    manual_restart_title: 'மறுதொடக்கம் தேவை',
+    manual_restart_msg: 'மொழி மாற்றத்தை பயன்படுத்த பயன்பாட்டை மூடி மீண்டும் திறக்கவும்.',
   },
   wp: {
     title: 'பார் பணப்பை', subtitle: 'ரத்தின செயல்பாடுகளுக்கான உள்ளூர் பொருளாதாரம்',

@@ -74,6 +74,10 @@ const de = {
     about_version_key: 'Version',
     houses_limit_key: 'Häuser',
     gems_limit_key: 'Edelsteine/Haus',
+    lang_confirm_title: 'Sprache ändern',
+    lang_confirm_msg: 'Die App startet neu, um {{lang}} anzuwenden.\n\nTippe OK, um jetzt neu zu starten.',
+    manual_restart_title: 'Neustart erforderlich',
+    manual_restart_msg: 'Bitte schließe die App und öffne sie erneut, um die Sprachänderung anzuwenden.',
   },
   wp: {
     title: 'Balken-Geldbörse', subtitle: 'Lokale Wirtschaft für Edelstein-Operationen',

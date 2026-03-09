@@ -128,6 +128,12 @@ const ar = {
     about_version_key: 'إصدار',
     houses_limit_key: 'منازل',
     gems_limit_key: 'الأحجار الكريمة / البيت',
+    lang_confirm_title: 'تغيير اللغة',
+    lang_confirm_msg: 'سيُعاد تشغيل التطبيق لتطبيق {{lang}}.
+
+اضغط موافق لإعادة التشغيل الآن.',
+    manual_restart_title: 'إعادة التشغيل مطلوبة',
+    manual_restart_msg: 'يرجى إغلاق التطبيق وإعادة فتحه لتطبيق تغيير اللغة.',
   },
 
   wp: {

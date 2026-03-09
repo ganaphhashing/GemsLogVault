@@ -21,8 +21,10 @@ function TabIcon({ icon, label, focused, colors }: {
     <View style={styles.tabIcon}>
       <Feather name={icon} size={22} color={iconColor} />
       <Text
-        style={[styles.tabLabel, { color: iconColor, fontSize: 11 }]}
+        style={[styles.tabLabel, { color: iconColor }]}
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
       >
         {label}
       </Text>
@@ -83,6 +85,6 @@ const styles = StyleSheet.create({
   tabBar: {
     borderTopWidth: 1,
   },
-  tabIcon: { alignItems: 'center', gap: 3, paddingTop: 6 },
-  tabLabel: { fontWeight: '600', letterSpacing: 0.2 },
+  tabIcon: { alignItems: 'center', gap: 3, paddingTop: 6, minWidth: 72, width: Dimensions.get('window').width / 3 - 16 },
+  tabLabel: { fontWeight: '600', letterSpacing: 0.2, fontSize: 11 },
 });

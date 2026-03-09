@@ -124,6 +124,10 @@ const hi = {
     about_version_key: 'संस्करण',
     houses_limit_key: 'मकान',
     gems_limit_key: 'रत्न/मकान',
+    lang_confirm_title: 'भाषा बदलें',
+    lang_confirm_msg: '{{lang}} लागू करने के लिए ऐप पुनः प्रारंभ होगा।\n\nअभी पुनः प्रारंभ करने के लिए OK दबाएँ।',
+    manual_restart_title: 'पुनः प्रारंभ आवश्यक',
+    manual_restart_msg: 'भाषा परिवर्तन लागू करने के लिए कृपया ऐप बंद करके दोबारा खोलें।',
   },
 
   wp: {
