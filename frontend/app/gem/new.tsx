@@ -10,8 +10,8 @@ import { getGem, getSmallestGemIndex } from '../../services/database';
 import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
-import { FREQ_OPTIONS, ALARM_SOUNDS } from '../../constants/FrequencyTypes';
-import { previewAlarmSound } from '../../services/alarmService';
+import { FREQ_OPTIONS } from '../../constants/FrequencyTypes';
+
 import { maskAmountInput, getCurrencySymbol, roundCurrency, multiplyAndRound, isOverLimit, CALC_LIMIT_MSG } from '../../utils/currency';
 import { useTranslation } from 'react-i18next';
 
@@ -163,8 +163,8 @@ export default function NewGemScreen() {
   const [frequencyType, setFrequencyType] = useState<FrequencyType>('month');
   const [customInterval, setCustomInterval] = useState('14');
   const [isAlarmOn, setIsAlarmOn] = useState(false);
-  const [alarmSoundIndex, setAlarmSoundIndex] = useState(1);
-  const [showSoundPicker, setShowSoundPicker] = useState(false);
+  const [alarmSoundIndex] = useState(1); // hardcoded default
+
   const [barHint, setBarHint] = useState(false);
   const [loading, setLoading] = useState(false);
   // Phase 10 — quantity & penalty
@@ -191,7 +191,7 @@ export default function NewGemScreen() {
           setFrequencyType((g.frequency_type as FrequencyType) || 'month');
           setCustomInterval(String(g.custom_interval_days || 14));
           setIsAlarmOn(g.is_alarm_on !== 0);
-          setAlarmSoundIndex(g.alarm_sound_index || 1);
+          // alarm_sound_index no longer used — hardcoded default sound
           setQuantity(String(g.quantity ?? 1));
           setUnitLabel(g.unit_label ?? '');
           setPenaltyAmount(g.penalty_amount != null && g.penalty_amount > 0
@@ -664,53 +664,12 @@ export default function NewGemScreen() {
               <View style={[styles.toggleThumb, { transform: [{ translateX: isAlarmOn ? 18 : 2 }] }]} />
             </TouchableOpacity>
           </View>
-          {isAlarmOn && (
-            <>
-              {Platform.OS === 'web' && (
-                <View style={[styles.webNote, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '40' }]}>
-                  <Text style={[styles.webNoteText, { color: colors.text.secondary }]}>
-                    {t('gn.alarm_web_note')}
-                  </Text>
-                </View>
-              )}
-              <TouchableOpacity
-                testID="sound-picker-btn"
-                style={[styles.soundBtn, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}
-                onPress={() => setShowSoundPicker(v => !v)}
-              >
-                <Text style={[styles.soundBtnText, { color: colors.text.primary }]}>
-                  {t(`gn.alarm_sound_${alarmSoundIndex}`, { defaultValue: ALARM_SOUNDS.find(s => s.id === alarmSoundIndex)?.name ?? `Sound ${alarmSoundIndex}` })}
-                </Text>
-                <Text style={[styles.soundChevron, { color: colors.accent }]}>{showSoundPicker ? '▲' : '▼'}</Text>
-              </TouchableOpacity>
-              {showSoundPicker && (
-                <View style={[styles.soundList, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
-                  {ALARM_SOUNDS.map(s => (
-                    <TouchableOpacity
-                      key={s.id}
-                      testID={`sound-opt-${s.id}`}
-                      style={[
-                        styles.soundOption,
-                        { borderBottomColor: colors.border.base },
-                        alarmSoundIndex === s.id && { backgroundColor: colors.accent + '20' },
-                      ]}
-                      onPress={async () => {
-                        setAlarmSoundIndex(s.id);
-                        setShowSoundPicker(false);
-                        await previewAlarmSound(s.id);
-                      }}
-                    >
-                      <Text style={[styles.soundOptionText, { color: alarmSoundIndex === s.id ? colors.accent : colors.text.primary }]}>
-                        {t(`gn.alarm_sound_${s.id}`, { defaultValue: s.name })}
-                      </Text>
-                      {alarmSoundIndex === s.id && (
-                        <Text style={{ color: colors.accent, fontSize: 12 }}>✓</Text>
-                      )}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-            </>
+          {isAlarmOn && Platform.OS === 'web' && (
+            <View style={[styles.webNote, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '40' }]}>
+              <Text style={[styles.webNoteText, { color: colors.text.secondary }]}>
+                {t('gn.alarm_web_note')}
+              </Text>
+            </View>
           )}
         </View>
 

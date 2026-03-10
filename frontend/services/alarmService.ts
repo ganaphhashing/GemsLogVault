@@ -152,14 +152,13 @@ export async function scheduleGemAlarm(params: {
   startTime: string;
   frequencyType: FrequencyType;
   customIntervalDays: number;
-  soundIndex: number;
 }): Promise<string | null> {
   if (Platform.OS === 'web') return null;
 
   const N = await getNotifications();
   if (!N) return null;
 
-  const { gemId, gemName, startDate, startTime, frequencyType, customIntervalDays, soundIndex } = params;
+  const { gemId, gemName, startDate, startTime, frequencyType, customIntervalDays } = params;
   const hasPermission = await requestNotificationPermission();
   if (!hasPermission) return null;
 
@@ -173,15 +172,19 @@ export async function scheduleGemAlarm(params: {
   if (triggerDate.getTime() <= Date.now()) return null;
 
   const freqLabel = freqDescription(frequencyType, customIntervalDays);
-  const soundName = getAlarmSoundName(soundIndex);
+  // Format alarm time as 12h
+  const h = hours, m = minutes;
+  const period = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  const timeLabel = `${h12}:${String(m).padStart(2, '0')} ${period}`;
 
   try {
     const id = await N.scheduleNotificationAsync({
       content: {
-        title: `Gem Reminder: ${gemName}`,
-        body: `Scheduled: ${freqLabel} — Sound: ${soundName}`,
-        data: { gemId, type: 'gem-alarm' }, // Tag for identification
-        sound: true,
+        title: gemName,
+        body: `${freqLabel} · ${timeLabel}`,
+        data: { gemId, type: 'gem-alarm' },
+        sound: 'gem_alarm.wav',
         priority: N.AndroidNotificationPriority.HIGH,
       },
       trigger: {
@@ -259,6 +262,5 @@ export async function scheduleNextOccurrence(gem: Gem): Promise<void> {
     startTime: gem.start_time || '09:00',
     frequencyType: (gem.frequency_type as FrequencyType) || 'month',
     customIntervalDays: gem.custom_interval_days || 14,
-    soundIndex: gem.alarm_sound_index || 1,
   });
 }

@@ -217,7 +217,7 @@ const bn = {
     gem_badge: 'রত্ন #{{n}}',
     house_badge: 'ঘর #{{n}}',
     export_complete: '✓ রপ্তানি সম্পন্ন',
-    app_name: 'জেমসলগভল্ট',
+    app_name: 'রত্নসলগভল্ট',
   },
   gr: {
     title: 'রত্ন পর্যালোচনা',

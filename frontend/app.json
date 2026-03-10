@@ -43,7 +43,13 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "sounds": ["./assets/sounds/gem_alarm.wav"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

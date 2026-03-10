@@ -394,6 +394,12 @@ const ar = {
     updated: 'تم التحديث',
     deleted: 'تم الحذف',
     archived: 'مؤرشف',
+    sys_deactivated: '{{name}} — تم إلغاء التفعيل',
+    sys_created: '{{name}} — تم الإنشاء',
+    sys_reactivated: '{{name}} — تم التعديل وإعادة التفعيل',
+    deactivated: 'تم إلغاء التفعيل',
+    reactivated: 'تم إعادة التفعيل',
+    edited: 'تم التعديل',
   },
   fa: {
     last7: 'آخر 7 أيام',

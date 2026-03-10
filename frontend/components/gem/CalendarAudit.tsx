@@ -27,6 +27,21 @@ interface Props {
 
 type LogStatus = 'completed' | 'missed' | null;
 
+/** Translate system-generated note messages stored as English in DB */
+function translateSystemNote(notes: string, t: (k: string, opts?: any) => string): string {
+  if (!notes) return notes;
+  // "Gem edited & reactivated — Name"
+  const reactivateMatch = notes.match(/^Gem edited & reactivated — (.+)$/);
+  if (reactivateMatch) return t('ca.sys_reactivated', { name: reactivateMatch[1] });
+  // "Created Active: Name"  or  "Created active: Name"
+  const createdMatch = notes.match(/^Created [Aa]ctive:?\s*(.*)$/);
+  if (createdMatch) return t('ca.sys_created', { name: createdMatch[1] });
+  // "Deactivated: Name" or "Name — deactivated"
+  const deactivateMatch = notes.match(/^Deactivated:?\s*(.*)$/) || notes.match(/^(.+) — deactivated$/i);
+  if (deactivateMatch) return t('ca.sys_deactivated', { name: deactivateMatch[1] });
+  return notes;
+}
+
 // High-contrast primary text color for maximum readability
 const PRIMARY_TEXT = '#1A1A1A';
 
@@ -424,7 +439,7 @@ export default function CalendarAudit({
                     const statusColor = isSystem ? '#60A5FA' : isDone ? '#22C55E' : isMissed ? '#EF4444' : '#888';
                     const statusLabel = isSystem ? t('ca.status_event') : isDone ? t('ca.status_done') : isMissed ? t('ca.status_missed') : t('ca.status_cleared');
                     const [logYr, logMo, logDy] = log.log_date.split('-');
-                    const logDateStr = new Date(Number(logYr), Number(logMo) - 1, Number(logDy)).toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' });
+                    const logDateStr = new Date(Number(logYr), Number(logMo) - 1, Number(logDy)).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' });
 
                     return (
                       <View key={log.id} style={[styles.logEntry, { borderLeftColor: statusColor, backgroundColor: isSystem ? statusColor + '10' : colors.bg.card }]} testID={`log-entry-${log.id}`}>
@@ -473,7 +488,7 @@ export default function CalendarAudit({
                         )}
                         {log.notes ? (
                           <Text style={[styles.logNotes, { color: isSystem ? statusColor : colors.text.tertiary }]}>
-                            {isSystem ? log.notes : `"${log.notes}"`}
+                            {isSystem ? translateSystemNote(log.notes, t) : `"${log.notes}"`}
                           </Text>
                         ) : null}
                       </View>
@@ -493,9 +508,9 @@ export default function CalendarAudit({
                   <View style={[styles.auditDot, { backgroundColor: accent }]} />
                   <View style={styles.auditContent}>
                     <Text style={[styles.auditAction, { color: colors.text.primary, fontWeight: '800' }]}>
-                      {t('ca.' + entry.action.toLowerCase(), { defaultValue: entry.action.toUpperCase() }).toUpperCase()}
+                      {t('ca.' + (entry.action || '').toLowerCase(), { defaultValue: (entry.action || 'UPDATED').toUpperCase() }).toUpperCase()}
                     </Text>
-                    <Text style={[styles.auditDetails, { color: colors.text.primary, fontWeight: '500' }]}>{entry.details}</Text>
+                    <Text style={[styles.auditDetails, { color: colors.text.primary, fontWeight: '500' }]}>{translateSystemNote(entry.details, t)}</Text>
                   </View>
                   <Text style={[styles.auditTime, { color: colors.text.secondary, fontWeight: '600' }]}>
                     {formatTimestamp12h(entry.timestamp)}

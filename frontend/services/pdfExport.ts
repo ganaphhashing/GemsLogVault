@@ -34,7 +34,8 @@ function formatGemFreq(g: { frequency: string; frequency_details?: string }): st
   if (g.frequency === 'select_days' && g.frequency_details) {
     return g.frequency_details.split(',').map(d => DAY_NAMES[Number(d)]).filter(Boolean).join(', ');
   }
-  return g.frequency.charAt(0).toUpperCase() + g.frequency.slice(1);
+  const freq = g.frequency || 'daily';
+  return freq.charAt(0).toUpperCase() + freq.slice(1);
 }
 
 function formatPdfDateTime(tsOrStr: number | string): string {

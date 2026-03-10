@@ -456,6 +456,12 @@ const en = {
     updated: 'Updated',
     deleted: 'Deleted',
     archived: 'Archived',
+    edited: 'Edited',
+    reactivated: 'Reactivated',
+    deactivated: 'Deactivated',
+    sys_reactivated: '{{name}} — edited & reactivated',
+    sys_created: '{{name}} — created active',
+    sys_deactivated: '{{name}} — deactivated',
   },
 
   // ── Financial Analytics ────────────────────────────────────────────────────

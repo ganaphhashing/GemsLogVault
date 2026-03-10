@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { createActiveGem, editGem } from '../../services/database';
 import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { ALARM_SOUNDS } from '../../constants/FrequencyTypes';
+import type { FrequencyType } from '../../constants/FrequencyTypes';
 import { scheduleGemAlarm, cancelGemAlarm } from '../../services/alarmService';
 import { getCurrencySymbol, roundCurrency } from '../../utils/currency';
 
@@ -56,8 +56,7 @@ export default function ReviewScreen() {
     custom: t('gn.custom_desc').replace('N', String(customIntervalDays)),
   };
   const freqLabel = isFrequencyOn ? (FREQ_DESC_MAP[frequencyType] ?? frequencyType) : t('gr.freq_off');
-  const soundName = t(`gn.alarm_sound_${alarmSoundIndex}`, { defaultValue: ALARM_SOUNDS.find(s => s.id === alarmSoundIndex)?.name ?? `Sound ${alarmSoundIndex}` });
-  const alarmLabel = isAlarmOn ? soundName : t('gr.alarm_off');
+  const alarmLabel = isAlarmOn ? t('gn.alarm') : t('gr.alarm_off');
 
   const handleConfirm = async () => {
     if (busy) return;
@@ -106,7 +105,6 @@ export default function ReviewScreen() {
           startTime,
           frequencyType,
           customIntervalDays,
-          soundIndex: alarmSoundIndex,
         });
       } else if (!isAlarmOn && newGemId) {
         await cancelGemAlarm(newGemId);

@@ -336,6 +336,12 @@ const de = {
     updated: 'Aktualisiert',
     deleted: 'Gelöscht',
     archived: 'Archiviert',
+    sys_deactivated: '{{name}} — deaktiviert',
+    sys_created: '{{name}} — erstellt',
+    sys_reactivated: '{{name}} — bearbeitet & reaktiviert',
+    deactivated: 'Deaktiviert',
+    reactivated: 'Reaktiviert',
+    edited: 'Bearbeitet',
   },
   fa: {
     last7: 'Letzte 7 Tage',

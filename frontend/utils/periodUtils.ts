@@ -1,5 +1,13 @@
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter } from 'date-fns';
+import i18n from '../i18n/index';
 import type { Gem } from '../services/database';
+
+const LOCALE_MAP: Record<string, string> = {
+  en: 'en-IN', hi: 'hi-IN', zh: 'zh-CN', es: 'es-ES', ar: 'ar-SA',
+  fr: 'fr-FR', bn: 'bn-IN', pt: 'pt-BR', ru: 'ru-RU', de: 'de-DE',
+  ja: 'ja-JP', ko: 'ko-KR', te: 'te-IN', ta: 'ta-IN', mr: 'mr-IN',
+};
+function getIntlLocale(): string { return LOCALE_MAP[i18n.language] || 'en-IN'; }
 
 function fmt(d: Date): string { return format(d, 'yyyy-MM-dd'); }
 
@@ -10,29 +18,31 @@ export function format12hTime(timeStr?: string): string {
   const parts = timeStr.split(':');
   const h = parseInt(parts[0] ?? '0', 10);
   const m = parseInt(parts[1] ?? '0', 10);
-  const period = h >= 12 ? 'PM' : 'AM';
-  const hour12 = h % 12 || 12;
-  return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
+  try {
+    return new Intl.DateTimeFormat(getIntlLocale(), { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(2000, 0, 1, h, m));
+  } catch {
+    const period = h >= 12 ? 'PM' : 'AM';
+    return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${period}`;
+  }
 }
 
-/** "Mar 3, 2026, 10:30 PM" — always includes year */
+/** Locale-aware "Mar 3, 2026, 10:30 PM" — always includes year */
 export function formatDateWith12h(dateStr: string, timeStr?: string): string {
   if (!dateStr) return '—';
   const d = new Date(dateStr + 'T00:00:00');
-  const dateLabel = d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
+  const locale = getIntlLocale();
+  const dateLabel = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' }).format(d);
   if (!timeStr) return dateLabel;
   return `${dateLabel}, ${format12hTime(timeStr)}`;
 }
 
-/** Format a JS timestamp (ms) as "Mar 3, 2026, 10:30 PM" */
+/** Format a JS timestamp (ms) locale-aware */
 export function formatTimestamp12h(ts: number): string {
   const d = new Date(ts);
-  const dateLabel = d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
-  const h = d.getHours();
-  const m = d.getMinutes();
-  const period = h >= 12 ? 'PM' : 'AM';
-  const hour12 = h % 12 || 12;
-  return `${dateLabel}, ${hour12}:${String(m).padStart(2, '0')} ${period}`;
+  const locale = getIntlLocale();
+  const datePart = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' }).format(d);
+  const timePart = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
+  return `${datePart}, ${timePart}`;
 }
 
 /**

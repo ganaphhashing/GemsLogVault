@@ -25,7 +25,8 @@ function formatFrequency(gem: Gem): string {
   if (gem.frequency === 'select_days' && gem.frequency_details) {
     return gem.frequency_details.split(',').map(d => DAY_NAMES[Number(d)]).filter(Boolean).join(', ');
   }
-  return gem.frequency.charAt(0).toUpperCase() + gem.frequency.slice(1);
+  const freq = gem.frequency || 'daily';
+  return freq.charAt(0).toUpperCase() + freq.slice(1);
 }
 
 function formatDateTime(tsOrStr: number | string): string {
@@ -69,7 +70,7 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
     const logRows = logs.slice(0, 50).map(l => `
       <tr>
         <td>${l.date}</td>
-        <td><span class="status-${l.status}">${l.status.toUpperCase()}</span></td>
+        <td><span class="status-${l.status ?? 'unknown'}">${(l.status || 'unknown').toUpperCase()}</span></td>
         <td>₹${l.amount.toLocaleString(locale, { maximumFractionDigits: 2 })}</td>
         <td>${l.quantity || '-'}</td>
         <td>${l.notes || '-'}</td>
@@ -145,7 +146,7 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
     <div class="intent-item"><div class="intent-label">Quantity</div><div class="intent-value">${gem.quantity ?? 1}${gem.unit_label ? ` ${gem.unit_label}` : ''}</div></div>
     <div class="intent-item"><div class="intent-label">Frequency</div><div class="intent-value">${formatFrequency(gem)}</div></div>
     <div class="intent-item"><div class="intent-label">Start Date</div><div class="intent-value">${gem.start_date || 'Not set'}</div></div>
-    <div class="intent-item"><div class="intent-label">Status</div><div class="intent-value">${gem.status.toUpperCase()}</div></div>
+    <div class="intent-item"><div class="intent-label">Status</div><div class="intent-value">${(gem.status || 'active').toUpperCase()}</div></div>
     <div class="intent-item"><div class="intent-label">Penalty</div><div class="intent-value">₹${(gem.penalty_amount ?? 0).toLocaleString(locale)} × ${gem.penalty_quantity ?? 0}</div></div>
   </div>
 </div>
@@ -308,7 +309,7 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
   ${logs.length > 0 ? logs.map(l => `
     <div class="log-item">
       <span class="log-date">${l.date}</span>
-      <span class="log-status ${l.status}">${l.status.toUpperCase()}</span>
+      <span class="log-status ${l.status ?? 'unknown'}">${(l.status || 'unknown').toUpperCase()}</span>
       <span>₹${l.amount.toLocaleString(locale, { maximumFractionDigits: 2 })}</span>
       <span>${l.notes || '-'}</span>
     </div>
