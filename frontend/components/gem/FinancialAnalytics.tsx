@@ -31,7 +31,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
   const [customEnd, setCustomEnd] = useState('');
   const [showCustom, setShowCustom] = useState(false);
   const [sparkData, setSparkData] = useState<{ date: string; amount: number; label: string }[]>([]);
-  const [trendData, setTrendData] = useState<number[]>([]);
+  const [trendData, setTrendData] = useState<(number | null)[]>([]);
   const [thisMonthTotal, setThisMonthTotal] = useState(0);
   const [lastMonthTotal, setLastMonthTotal] = useState(0);
 
@@ -54,11 +54,12 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
       // 90-day trend — respect gem creation date
       const ninetyDaysAgo = subDays(today, 89);
       // gemFrequency carries start info; we use start_date from gemId context — fall back to 90 days
-      const trend90: number[] = [];
+      const trend90: (number | null)[] = [];
       for (let i = 89; i >= 0; i--) {
         const dateStr = format(subDays(today, i), 'yyyy-MM-dd');
         const dayLogs = await getLogsForRange(gemId, dateStr, dateStr);
-        trend90.push(dayLogs.filter(l => l.log_status !== 'system').reduce((s, l) => s + l.amount, 0));
+        const actuals = dayLogs.filter(l => l.log_status !== 'system');
+        trend90.push(actuals.length === 0 ? null : actuals.reduce((s, l) => s + l.amount, 0));
       }
       setTrendData(trend90);
     };
@@ -199,7 +200,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
         </View>
         <TrendLineChart data={trendData} accent="#D4A843" width={chartWidth} baselineValue={gemAmount > 0 ? gemAmount : undefined} />
         <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-          {trendData.filter(v => v > 0).length} active days · Peak ₹{Math.max(...trendData, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+          {trendData.filter(v => v != null).length} active days · Peak ₹{Math.max(...trendData.filter(v => v != null) as number[], 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
           {gemAmount > 0 ? ` · Target ₹${gemAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : ''}
         </Text>
       </View>

@@ -42,7 +42,7 @@ function GemCard({
   onMoveUp: (gem: Gem) => void;
   onMoveDown: (gem: Gem) => void;
   onPenPress: (gemId: number) => void;
-  sparklineData?: number[];
+  sparklineData?: (number | null)[];
   baselineAmount?: number;
   timeNow?: number;
   lastLogDate?: string | null;
@@ -206,13 +206,6 @@ function GemCard({
                 </Text>
               </View>
 
-              {/* 90-day sparkline trend — only if is_trend_on is enabled */}
-              {gem.is_trend_on !== 0 && sparklineData && sparklineData.length >= 2 && (
-                <View style={styles.sparklineRow}>
-                  <MiniTrendLine data={sparklineData} accent={theme.accent} width={180} height={24} baselineValue={baselineAmount} />
-                </View>
-              )}
-
               {/* Tri-state checkbox — ALL active gems */}
               {gem.status === 'active' && (
                 <View style={styles.checkboxRow}>
@@ -239,6 +232,13 @@ function GemCard({
               )}
             </View>
 
+            {/* 90-day sparkline — full-width row BELOW price+done */}
+            {gem.is_trend_on !== 0 && sparklineData && sparklineData.some(v => v != null) && (
+              <View style={styles.sparklineRow}>
+                <MiniTrendLine data={sparklineData} accent={theme.accent} width={300} height={28} baselineValue={baselineAmount} />
+              </View>
+            )}
+
             {gem.legacy_balance > 0 && (
               <Text style={[styles.legacyBadge, { color: colors.text.tertiary }]}>
                 Legacy {getCurrencySymbol()}{gem.legacy_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -262,7 +262,7 @@ export default function HouseDashboard() {
   const [periodStatuses, setPeriodStatuses] = useState<Record<number, 'completed' | 'missed' | null>>({});
   const [lastLogDates, setLastLogDates] = useState<Record<number, string | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
-  const [sparklineData, setSparklineData] = useState<Record<number, { data: number[]; baseline: number }>>({});
+  const [sparklineData, setSparklineData] = useState<Record<number, { data: (number | null)[]; baseline: number }>>({});
   const [timeNow, setTimeNow] = useState(Date.now());
   
   // New House Modal
@@ -336,12 +336,13 @@ export default function HouseDashboard() {
           dailyMap[log.log_date] = (dailyMap[log.log_date] || 0) + log.amount;
         }
       }
-      const dailyArr: number[] = [];
+      const dailyArr: (number | null)[] = [];
       const cursor = new Date(windowStart + 'T12:00:00');
       const end = new Date(todayStr + 'T12:00:00');
       while (cursor <= end) {
         const ds = cursor.toISOString().slice(0, 10);
-        dailyArr.push(dailyMap[ds] || 0);
+        // null = no log that day (gap), not zero spend
+        dailyArr.push(dailyMap[ds] != null ? dailyMap[ds] : null);
         cursor.setDate(cursor.getDate() + 1);
       }
       sparkMap[gem.id] = { data: dailyArr, baseline: gem.amount ?? 0 };
