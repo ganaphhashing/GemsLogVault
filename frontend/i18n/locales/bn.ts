@@ -194,6 +194,7 @@ const bn = {
     off: 'বন্ধ',
     trend_on_hint: 'ড্যাশবোর্ড কার্ডে ৯০ দিনের ব্যয় ট্রেন্ড দেখায়',
     trend_off_hint: 'ড্যাশবোর্ড থেকে ট্রেন্ড লাইন লুকায়',
+    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
     proceed_review: 'পর্যালোচনায় যান →',
     review_gem: 'রত্ন পর্যালোচনা →',
     insufficient_bars: 'পর্যাপ্ত বার নেই। চালিয়ে যেতে ওয়ালেটে বার কিনুন।',

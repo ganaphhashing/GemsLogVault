@@ -1,6 +1,35 @@
 # GemsLogVault — Product Requirements Document
 
-## Last Updated: March 2026 — Localization Fixes (Wallet/Calendar) + Analytics Baseline Feature
+## Last Updated: March 2026 — Trendline Scale Fix + Eligibility Guard
+
+### March 2026 — Trendline Chart Fixes & Eligibility Guard (Current Session)
+
+**Y-Axis Scale Fix (P0):**
+- Fixed `MiniTrendLine.tsx` and `TrendLineChart.tsx`: when `baselineValue` is set, the **top of the chart = baseline value**, making actual logged amounts render as a visible % of the baseline target.
+- Previous logic: `yMax = max(data, baseline) * 1.25` (baseline floated at 80% height)
+- New logic: `yMax = baseline` (when baseline > 0) so the dashed baseline line sits at the chart top
+- For gems without a baseline: auto-scale falls back to `dataMax * 1.25`
+
+**Trend Toggle Eligibility Guard (New Requirement):**
+- Trendline is only meaningful for 90-day tracking of recurring, sub-monthly, non-zero gems.
+- The trendline toggle in `new.tsx` (Create/Edit Gem screen) is now **disabled + grayed out** (opacity 0.4) when:
+  1. **One-time events** (`is_frequency_on = false`)
+  2. **Frequency > 31 days** (quarter, half-year, year, two-years, or custom interval > 31)
+  3. **Zero planned amount** (`amount <= 0`)
+- When disabled: toggle shows grayed state, `effectiveTrendOn = false`, saves `is_trend_on: 0` to DB
+- Helper text: "Not available: requires recurring frequency ≤ 1 month and planned amount > 0"
+- `isTrendEligibleForGem()` helper added to `index.tsx` — sparkline on GemCard is hidden for ineligible gems even if `is_trend_on = 1` was stored.
+
+**Files Modified:**
+- `frontend/components/charts/MiniTrendLine.tsx` — yMax scale fix (baseline at top)
+- `frontend/components/charts/TrendLineChart.tsx` — yMax scale fix (baseline at top)
+- `frontend/app/gem/new.tsx` — eligibility computation + disabled toggle UI
+- `frontend/app/(tabs)/index.tsx` — `isTrendEligibleForGem()` + sparkline guard
+- `frontend/i18n/locales/*.ts` (all 15) — Added `gn.trend_disabled_hint` key
+
+---
+
+
 
 ## Original Problem Statement
 Build a high-end, local-first domestic ledger app called GemsLogVault. Core mission: data sovereignty and extreme privacy. Use Expo SQLite for all data storage. Strictly NO cloud, NO Firebase, and NO external APIs for user data.

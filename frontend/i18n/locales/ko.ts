@@ -169,6 +169,7 @@ const ko = {
     off: '끄기',
     trend_on_hint: '대시보드 카드에 90일 지출 트렌드 표시',
     trend_off_hint: '대시보드에서 트렌드 라인 숨기기',
+    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
     proceed_review: '검토로 진행 →',
     review_gem: '젬 검토 →',
     insufficient_bars: '바가 부족합니다. 계속하려면 지갑에서 바를 구매하세요.',

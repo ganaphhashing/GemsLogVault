@@ -58,7 +58,8 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
       for (let i = 89; i >= 0; i--) {
         const dateStr = format(subDays(today, i), 'yyyy-MM-dd');
         const dayLogs = await getLogsForRange(gemId, dateStr, dateStr);
-        const actuals = dayLogs.filter(l => l.log_status !== 'system');
+        // Only COMPLETED logs = actual spend. Missed = null (gap), not zero.
+        const actuals = dayLogs.filter(l => l.log_status === 'completed' || l.log_status === 'done');
         trend90.push(actuals.length === 0 ? null : actuals.reduce((s, l) => s + l.amount, 0));      }
       setTrendData(trend90);
     };

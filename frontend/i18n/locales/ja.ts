@@ -169,6 +169,7 @@ const ja = {
     off: 'オフ',
     trend_on_hint: 'ダッシュボードカードに90日間の支出トレンドを表示',
     trend_off_hint: 'ダッシュボードからトレンドラインを非表示',
+    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
     proceed_review: 'レビューへ進む →',
     review_gem: 'ジェムをレビュー →',
     insufficient_bars: 'バーが不足しています。続行するにはウォレットでバーを購入してください。',

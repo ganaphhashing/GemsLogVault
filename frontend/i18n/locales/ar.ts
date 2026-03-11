@@ -234,6 +234,7 @@ const ar = {
     off: 'إيقاف',
     trend_on_hint: 'يعرض اتجاه الإنفاق لـ 90 يوماً على بطاقة لوحة التحكم',
     trend_off_hint: 'يخفي خط الاتجاه من لوحة التحكم',
+    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
     proceed_review: 'المتابعة إلى المراجعة →',
     review_gem: 'مراجعة الجوهرة →',
     insufficient_bars: 'رصيد غير كافٍ. اشترِ بارات من المحفظة للمتابعة.',

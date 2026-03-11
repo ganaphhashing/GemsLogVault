@@ -28,6 +28,16 @@ import { updateOverdueBadge } from '../../services/overdueNotification';
 
 type SortField = 'name' | 'index' | 'amount' | 'newest' | 'frequency' | 'status' | 'due' | 'custom';
 
+// Frequencies with intervals > 31 days — trendline not meaningful
+const INELIGIBLE_TREND_FREQ = ['quarter', 'half-year', 'year', 'two-years'];
+function isTrendEligibleForGem(gem: Gem): boolean {
+  if (!gem.is_frequency_on) return false;       // one-time event
+  if ((gem.amount ?? 0) <= 0) return false;     // zero planned amount
+  if (INELIGIBLE_TREND_FREQ.includes(gem.frequency_type)) return false; // > 1 month freq
+  if (gem.frequency_type === 'custom' && (gem.custom_interval_days ?? 14) > 31) return false;
+  return true;
+}
+
 // SORT_OPTIONS labels are rendered via t() in the component render
 const SORT_KEYS: SortField[] = ['newest', 'name', 'index', 'amount', 'frequency', 'status', 'due', 'custom'];
 
@@ -232,8 +242,8 @@ function GemCard({
               )}
             </View>
 
-            {/* 90-day sparkline — full-width row BELOW price+done */}
-            {gem.is_trend_on !== 0 && sparklineData && sparklineData.some(v => v != null) && (
+            {/* 90-day sparkline — full-width row BELOW price+done (only for eligible recurring gems) */}
+            {gem.is_trend_on !== 0 && isTrendEligibleForGem(gem) && sparklineData && sparklineData.some(v => v != null) && (
               <View style={styles.sparklineRow}>
                 <MiniTrendLine data={sparklineData} accent={theme.accent} width={300} height={28} baselineValue={baselineAmount} />
               </View>
@@ -332,8 +342,8 @@ export default function HouseDashboard() {
       const logs = await getLogsForRange(gem.id, windowStart, todayStr);
       const dailyMap: Record<string, number> = {};
       for (const log of logs) {
-        // Include ALL log types except system — even ₹0 logs count as "logged that day"
-        if (log.log_status !== 'system') {
+        // Only COMPLETED/done logs → actual spend. Missed/skipped = gap (null), not zero.
+        if (log.log_status === 'completed' || log.log_status === 'done') {
           dailyMap[log.log_date] = (dailyMap[log.log_date] || 0) + log.amount;
         }
       }

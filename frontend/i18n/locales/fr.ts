@@ -194,6 +194,7 @@ const fr = {
     off: 'Désactivé',
     trend_on_hint: 'Affiche la tendance des dépenses sur 90 jours sur la carte du tableau de bord',
     trend_off_hint: 'Masque la ligne de tendance du tableau de bord',
+    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
     proceed_review: 'Passer à la révision →',
     review_gem: 'Réviser la gemme →',
     insufficient_bars: 'Barres insuffisantes. Achetez des barres dans le portefeuille pour continuer.',

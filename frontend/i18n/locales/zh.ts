@@ -218,6 +218,7 @@ const zh = {
     off: '关闭',
     trend_on_hint: '在仪表板卡片上显示90天支出趋势',
     trend_off_hint: '从仪表板隐藏趋势线',
+    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
     proceed_review: '继续审核 →',
     review_gem: '审核宝石 →',
     insufficient_bars: '积分不足。请在钱包中购买积分以继续。',

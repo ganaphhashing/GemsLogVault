@@ -175,6 +175,16 @@ export default function NewGemScreen() {
   // Phase 10.1 — Trend Line toggle
   const [isTrendOn, setIsTrendOn] = useState(true);
 
+  // Frequencies with intervals > 31 days — trendline not meaningful for 90-day window
+  const INELIGIBLE_TREND_FREQ: FrequencyType[] = ['quarter', 'half-year', 'year', 'two-years'];
+  const isTrendEligible =
+    isFrequencyOn &&
+    (parseFloat(amount) || 0) > 0 &&
+    !INELIGIBLE_TREND_FREQ.includes(frequencyType) &&
+    !(frequencyType === 'custom' && parseInt(customInterval, 10) > 31);
+  // Effective value sent to DB: always off when ineligible
+  const effectiveTrendOn = isTrendEligible && isTrendOn;
+
   useEffect(() => {
     const init = async () => {
       if (isEdit && gemId) {
@@ -309,7 +319,7 @@ export default function NewGemScreen() {
       unitLabel: unitLabel.trim(),
       penaltyAmount: penaltyAmtNum,
       penaltyQuantity: penaltyQtyNum,
-      isTrendOn: isTrendOn ? 1 : 0,
+      isTrendOn: effectiveTrendOn ? 1 : 0,
     });
     router.push('/gem/review');
   };
@@ -498,17 +508,28 @@ export default function NewGemScreen() {
         {/* Trend Line Toggle - Phase 10.1 */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.trend_line')}</Text>
+            <Text style={[styles.label, { color: isTrendEligible ? colors.text.secondary : colors.text.tertiary }]}>
+              {t('gn.trend_line')}
+            </Text>
             <TouchableOpacity
               testID="trend-line-toggle-btn"
-              style={[styles.toggle, { backgroundColor: isTrendOn ? colors.accent : colors.border.base }]}
-              onPress={() => setIsTrendOn(v => !v)}
+              style={[
+                styles.toggle,
+                {
+                  backgroundColor: effectiveTrendOn ? colors.accent : colors.border.base,
+                  opacity: isTrendEligible ? 1 : 0.4,
+                },
+              ]}
+              onPress={() => { if (isTrendEligible) setIsTrendOn(v => !v); }}
+              disabled={!isTrendEligible}
             >
-              <View style={[styles.toggleThumb, { transform: [{ translateX: isTrendOn ? 18 : 2 }] }]} />
+              <View style={[styles.toggleThumb, { transform: [{ translateX: effectiveTrendOn ? 18 : 2 }] }]} />
             </TouchableOpacity>
           </View>
           <Text style={[styles.helper, { color: colors.text.tertiary }]}>
-            {isTrendOn ? t('gn.trend_on_hint') : t('gn.trend_off_hint')}
+            {!isTrendEligible
+              ? t('gn.trend_disabled_hint', { defaultValue: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0' })
+              : effectiveTrendOn ? t('gn.trend_on_hint') : t('gn.trend_off_hint')}
           </Text>
         </View>
 

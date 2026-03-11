@@ -216,6 +216,7 @@ const es = {
     off: 'Desactivado',
     trend_on_hint: 'Muestra la tendencia de gasto de 90 días en la tarjeta del panel',
     trend_off_hint: 'Oculta la línea de tendencia del panel',
+    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
     proceed_review: 'Proceder a revisión →',
     review_gem: 'Revisar gema →',
     insufficient_bars: 'Barras insuficientes. Compra barras en la billetera para continuar.',
