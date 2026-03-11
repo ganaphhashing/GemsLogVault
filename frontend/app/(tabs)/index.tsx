@@ -332,7 +332,8 @@ export default function HouseDashboard() {
       const logs = await getLogsForRange(gem.id, windowStart, todayStr);
       const dailyMap: Record<string, number> = {};
       for (const log of logs) {
-        if (log.log_status !== 'system' && log.amount > 0) {
+        // Include ALL log types except system — even ₹0 logs count as "logged that day"
+        if (log.log_status !== 'system') {
           dailyMap[log.log_date] = (dailyMap[log.log_date] || 0) + log.amount;
         }
       }

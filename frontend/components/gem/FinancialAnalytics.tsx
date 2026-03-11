@@ -59,8 +59,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
         const dateStr = format(subDays(today, i), 'yyyy-MM-dd');
         const dayLogs = await getLogsForRange(gemId, dateStr, dateStr);
         const actuals = dayLogs.filter(l => l.log_status !== 'system');
-        trend90.push(actuals.length === 0 ? null : actuals.reduce((s, l) => s + l.amount, 0));
-      }
+        trend90.push(actuals.length === 0 ? null : actuals.reduce((s, l) => s + l.amount, 0));      }
       setTrendData(trend90);
     };
     loadCharts();
