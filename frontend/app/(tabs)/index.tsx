@@ -17,7 +17,7 @@ import BarMeter from '../../components/ui/BarMeter';
 import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getRecentLogs } from '../../services/database';
+import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getRecentLogs, getLogsForRange } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h } from '../../utils/periodUtils';
@@ -32,7 +32,7 @@ type SortField = 'name' | 'index' | 'amount' | 'newest' | 'frequency' | 'status'
 const SORT_KEYS: SortField[] = ['newest', 'name', 'index', 'amount', 'frequency', 'status', 'due', 'custom'];
 
 function GemCard({
-  gem, themeIndex, onPress, periodStatus, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, timeNow, lastLogDate,
+  gem, themeIndex, onPress, periodStatus, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, baselineAmount, timeNow, lastLogDate,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   periodStatus: 'completed' | 'missed' | null;
@@ -43,6 +43,7 @@ function GemCard({
   onMoveDown: (gem: Gem) => void;
   onPenPress: (gemId: number) => void;
   sparklineData?: number[];
+  baselineAmount?: number;
   timeNow?: number;
   lastLogDate?: string | null;
 }) {
@@ -208,7 +209,7 @@ function GemCard({
               {/* 90-day sparkline trend — only if is_trend_on is enabled */}
               {gem.is_trend_on !== 0 && sparklineData && sparklineData.length >= 2 && (
                 <View style={styles.sparklineRow}>
-                  <MiniTrendLine data={sparklineData} accent={theme.accent} width={180} height={24} />
+                  <MiniTrendLine data={sparklineData} accent={theme.accent} width={180} height={24} baselineValue={baselineAmount} />
                 </View>
               )}
 
@@ -261,7 +262,7 @@ export default function HouseDashboard() {
   const [periodStatuses, setPeriodStatuses] = useState<Record<number, 'completed' | 'missed' | null>>({});
   const [lastLogDates, setLastLogDates] = useState<Record<number, string | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
-  const [sparklineData, setSparklineData] = useState<Record<number, number[]>>({});
+  const [sparklineData, setSparklineData] = useState<Record<number, { data: number[]; baseline: number }>>({});
   const [timeNow, setTimeNow] = useState(Date.now());
   
   // New House Modal
@@ -319,12 +320,31 @@ export default function HouseDashboard() {
     const activeIds = activeGems.map(gem => gem.id);
     const dates = await getLastLogDates(activeIds);
     setLastLogDates(dates);
-    // Load sparkline data (last 90 logs per gem)
-    const sparkMap: Record<number, number[]> = {};
+    // Load sparkline data — 90-day date window (from gem.start_date or 90 days ago)
+    const sparkMap: Record<number, { data: number[]; baseline: number }> = {};
     await Promise.all(activeGems.map(async (gem) => {
-      const logs = await getRecentLogs(gem.id, 90);
-      // Reverse so oldest first for the trend line
-      sparkMap[gem.id] = logs.reverse().map(l => l.amount ?? 0);
+      const today = new Date();
+      const todayStr = today.toISOString().slice(0, 10);
+      const ninetyAgo = new Date(today);
+      ninetyAgo.setDate(today.getDate() - 89);
+      const ninetyStr = ninetyAgo.toISOString().slice(0, 10);
+      const windowStart = (gem.start_date && gem.start_date > ninetyStr) ? gem.start_date : ninetyStr;
+      const logs = await getLogsForRange(gem.id, windowStart, todayStr);
+      const dailyMap: Record<string, number> = {};
+      for (const log of logs) {
+        if (log.log_status !== 'system' && log.amount > 0) {
+          dailyMap[log.log_date] = (dailyMap[log.log_date] || 0) + log.amount;
+        }
+      }
+      const dailyArr: number[] = [];
+      const cursor = new Date(windowStart + 'T12:00:00');
+      const end = new Date(todayStr + 'T12:00:00');
+      while (cursor <= end) {
+        const ds = cursor.toISOString().slice(0, 10);
+        dailyArr.push(dailyMap[ds] || 0);
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      sparkMap[gem.id] = { data: dailyArr, baseline: gem.amount ?? 0 };
     }));
     setSparklineData(sparkMap);
     // Update overdue badge/notification (best-effort)
@@ -864,7 +884,8 @@ export default function HouseDashboard() {
               onMoveUp={handleMoveUp}
               onMoveDown={handleMoveDown}
               onPenPress={handlePenPress}
-              sparklineData={sparklineData[item.id]}
+              sparklineData={sparklineData[item.id]?.data}
+              baselineAmount={sparklineData[item.id]?.baseline}
               timeNow={timeNow}
               lastLogDate={lastLogDates[item.id] ?? null}
             />

@@ -37,7 +37,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 
   const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
-  // Load 7-day sparkline + 30-day trend (always, independent of range)
+  // Load 7-day sparkline + 90-day trend (always, independent of range)
   useEffect(() => {
     const loadCharts = async () => {
       const today = new Date();
@@ -51,14 +51,16 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
         spark7.push({ date: dateStr, amount: total, label: DAYS[d.getDay()] });
       }
       setSparkData(spark7);
-      // 30-day trend
-      const trend30: number[] = [];
-      for (let i = 29; i >= 0; i--) {
+      // 90-day trend — respect gem creation date
+      const ninetyDaysAgo = subDays(today, 89);
+      // gemFrequency carries start info; we use start_date from gemId context — fall back to 90 days
+      const trend90: number[] = [];
+      for (let i = 89; i >= 0; i--) {
         const dateStr = format(subDays(today, i), 'yyyy-MM-dd');
         const dayLogs = await getLogsForRange(gemId, dateStr, dateStr);
-        trend30.push(dayLogs.reduce((s, l) => s + l.amount, 0));
+        trend90.push(dayLogs.filter(l => l.log_status !== 'system').reduce((s, l) => s + l.amount, 0));
       }
-      setTrendData(trend30);
+      setTrendData(trend90);
     };
     loadCharts();
   }, [gemId]);
@@ -181,7 +183,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
       {/* 30-Day Trend Line */}
       <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.trend30')}</Text>
+          <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.trend30').replace('30', '90')}</Text>
           {gemAmount > 0 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

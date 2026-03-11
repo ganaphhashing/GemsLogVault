@@ -25,11 +25,17 @@ export default function TrendLineChart({ data, accent, width, baselineValue }: P
   const dataMax = Math.max(...data, baselineValue ?? 0, 1);
   const maxVal = dataMax * 1.20;
   const stepX = width / (count - 1);
+  const NUDGE_PX = 3; // nudge actual line up when it's at or above baseline
 
-  const pts = data.map((v, i) => ({
-    x: i * stepX,
-    y: PAD_V + (1 - v / maxVal) * INNER_H,
-  }));
+  const pts = data.map((v, i) => {
+    let y = PAD_V + (1 - v / maxVal) * INNER_H;
+    // If baseline exists and this point is at or above it, nudge upward
+    if (baselineValue != null && baselineValue > 0) {
+      const bY = PAD_V + (1 - baselineValue / maxVal) * INNER_H;
+      if (y <= bY + NUDGE_PX) y = bY - NUDGE_PX;
+    }
+    return { x: i * stepX, y };
+  });
 
   // Build smooth path using cubic bezier curves
   let d = `M ${pts[0].x} ${pts[0].y}`;
