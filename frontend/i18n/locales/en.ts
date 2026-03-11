@@ -301,6 +301,9 @@ const en = {
     trend_on_hint: 'Shows 90-day spending trend on the dashboard card',
     trend_off_hint: 'Hides the trend sparkline from the dashboard',
     trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+
+    on: 'On',
+    off: 'Off',
     proceed_review: 'Proceed to Review →',
     review_gem: 'Review Gem →',
     insufficient_bars: 'Insufficient Bars. Purchase Bars in the Wallet to proceed.',

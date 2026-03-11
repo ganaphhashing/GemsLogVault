@@ -231,6 +231,9 @@ const hi = {
     trend_on_hint: 'डैशबोर्ड कार्ड पर 90-दिन का खर्च ट्रेंड दिखाता है',
     trend_off_hint: 'डैशबोर्ड से ट्रेंड लाइन छुपाता है',
     trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+
+    on: 'चालू',
+    off: 'बंद',
     proceed_review: 'समीक्षा पर जाएं →',
     review_gem: 'रत्न समीक्षा →',
     insufficient_bars: 'पर्याप्त बार नहीं। आगे बढ़ने के लिए वॉलेट में बार खरीदें।',

@@ -177,6 +177,9 @@ const de = {
     trend_on_hint: 'Zeigt den 90-Tage-Ausgabentrend auf der Dashboard-Karte',
     trend_off_hint: 'Verbirgt die Trendlinie vom Dashboard',
     trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+
+    on: 'Ein',
+    off: 'Aus',
     proceed_review: 'Zur Überprüfung →',
     review_gem: 'Edelstein überprüfen →',
     insufficient_bars: 'Unzureichende Balken. Kaufe Balken in der Brieftasche, um fortzufahren.',

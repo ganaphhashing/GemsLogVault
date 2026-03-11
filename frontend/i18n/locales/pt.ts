@@ -195,6 +195,9 @@ const pt = {
     trend_on_hint: 'Mostra tendência de gastos de 90 dias no cartão do painel',
     trend_off_hint: 'Oculta a linha de tendência do painel',
     trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+
+    on: 'Ativado',
+    off: 'Desativado',
     proceed_review: 'Prosseguir para revisão →',
     review_gem: 'Revisar gema →',
     insufficient_bars: 'Barras insuficientes. Compre barras na carteira para continuar.',

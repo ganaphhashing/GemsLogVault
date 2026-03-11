@@ -177,6 +177,9 @@ const mr = {
     trend_on_hint: 'डॅशबोर्ड कार्डवर ९०-दिवसांचा खर्च ट्रेंड दाखवतो',
     trend_off_hint: 'डॅशबोर्डवरून ट्रेंड लाइन लपवतो',
     trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+
+    on: 'चालू',
+    off: 'बंद',
     proceed_review: 'समीक्षेकडे जा →',
     review_gem: 'रत्न समीक्षा →',
     insufficient_bars: 'पुरेसे बार नाहीत। पुढे जाण्यासाठी वॉलेटमध्ये बार खरेदी करा।',

@@ -195,6 +195,9 @@ const ru = {
     trend_on_hint: 'Показывает 90-дневный тренд расходов на карточке панели',
     trend_off_hint: 'Скрывает линию тренда с панели',
     trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+
+    on: 'Вкл',
+    off: 'Выкл',
     proceed_review: 'Перейти к проверке →',
     review_gem: 'Проверить самоцвет →',
     insufficient_bars: 'Недостаточно очков. Купите очки в кошельке для продолжения.',

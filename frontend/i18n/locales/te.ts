@@ -171,6 +171,9 @@ const te = {
     trend_on_hint: 'డాష్‌బోర్డ్ కార్డ్‌పై 90-రోజుల వ్యయ ట్రెండ్ చూపుతుంది',
     trend_off_hint: 'డాష్‌బోర్డ్ నుండి ట్రెండ్ లైన్ దాచుతుంది',
     trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+
+    on: 'ఆన్',
+    off: 'ఆఫ్',
     proceed_review: 'సమీక్షకు వెళ్ళు →',
     review_gem: 'రత్నం సమీక్ష →',
     insufficient_bars: 'తగినంత బార్లు లేవు. కొనసాగించడానికి వాలెట్‌లో బార్లు కొనుగోలు చేయండి.',

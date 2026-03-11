@@ -511,20 +511,22 @@ export default function NewGemScreen() {
             <Text style={[styles.label, { color: isTrendEligible ? colors.text.secondary : colors.text.tertiary }]}>
               {t('gn.trend_line')}
             </Text>
-            <TouchableOpacity
-              testID="trend-line-toggle-btn"
-              style={[
-                styles.toggle,
-                {
-                  backgroundColor: effectiveTrendOn ? colors.accent : colors.border.base,
-                  opacity: isTrendEligible ? 1 : 0.4,
-                },
-              ]}
-              onPress={() => { if (isTrendEligible) setIsTrendOn(v => !v); }}
-              disabled={!isTrendEligible}
-            >
-              <View style={[styles.toggleThumb, { transform: [{ translateX: effectiveTrendOn ? 18 : 2 }] }]} />
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: isTrendEligible ? 1 : 0.4 }}>
+              <Text style={{ fontSize: 12, fontWeight: '600', color: effectiveTrendOn ? colors.accent : colors.text.tertiary }}>
+                {effectiveTrendOn ? t('gn.on', { defaultValue: 'On' }) : t('gn.off', { defaultValue: 'Off' })}
+              </Text>
+              <TouchableOpacity
+                testID="trend-line-toggle-btn"
+                style={[
+                  styles.toggle,
+                  { backgroundColor: effectiveTrendOn ? colors.accent : colors.border.base },
+                ]}
+                onPress={() => { if (isTrendEligible) setIsTrendOn(v => !v); }}
+                disabled={!isTrendEligible}
+              >
+                <View style={[styles.toggleThumb, { transform: [{ translateX: effectiveTrendOn ? 18 : 2 }] }]} />
+              </TouchableOpacity>
+            </View>
           </View>
           <Text style={[styles.helper, { color: colors.text.tertiary }]}>
             {!isTrendEligible

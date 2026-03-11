@@ -178,6 +178,9 @@ const ta = {
     trend_on_hint: 'டாஷ்போர்டு அட்டையில் 90 நாள் செலவு போக்கைக் காட்டும்',
     trend_off_hint: 'டாஷ்போர்டிலிருந்து போக்கு வரையை மறைக்கும்',
     trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+
+    on: 'இயக்கு',
+    off: 'நிறுத்து',
     proceed_review: 'மதிப்பாய்வுக்கு செல் →',
     review_gem: 'ரத்தினம் மதிப்பாய்வு →',
     insufficient_bars: 'போதுமான பார்கள் இல்லை. தொடர பணப்பையில் பார்கள் வாங்கவும்.',
