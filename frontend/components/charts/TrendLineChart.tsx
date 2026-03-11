@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 import Svg, {
   Path, Defs, LinearGradient as SvgGradient, Stop, Line, Circle
 } from 'react-native-svg';
@@ -8,17 +8,20 @@ interface Props {
   data: number[];   // 30 values
   accent: string;
   width: number;
+  /** If provided, render a dashed horizontal baseline at this value */
+  baselineValue?: number;
 }
 
 const CHART_H = 72;
 const PAD_V = 8;
 const INNER_H = CHART_H - PAD_V * 2;
 
-export default function TrendLineChart({ data, accent, width }: Props) {
+export default function TrendLineChart({ data, accent, width, baselineValue }: Props) {
   const count = data.length;
   if (count < 2) return null;
 
-  const maxVal = Math.max(...data, 1);
+  // If baseline is provided, include it in the scale so it's always visible
+  const maxVal = Math.max(...data, baselineValue ?? 0, 1);
   const stepX = width / (count - 1);
 
   const pts = data.map((v, i) => ({
@@ -42,6 +45,11 @@ export default function TrendLineChart({ data, accent, width }: Props) {
   const peakIdx = data.indexOf(Math.max(...data));
   const peak = pts[peakIdx];
 
+  // Baseline Y position
+  const baselineY = baselineValue != null
+    ? PAD_V + (1 - baselineValue / maxVal) * INNER_H
+    : null;
+
   return (
     <View testID="trend-line-chart">
       <Svg width={width} height={CHART_H}>
@@ -51,15 +59,25 @@ export default function TrendLineChart({ data, accent, width }: Props) {
             <Stop offset="1" stopColor={accent} stopOpacity={0} />
           </SvgGradient>
         </Defs>
-        {/* Baseline */}
+        {/* Bottom axis */}
         <Line x1={0} y1={CHART_H - 1} x2={width} y2={CHART_H - 1} stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
         {/* Fill area */}
         <Path d={fill} fill="url(#fillGrad)" />
-        {/* Line */}
+        {/* Trend line */}
         <Path d={d} stroke={accent} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         {/* Peak dot */}
         {data[peakIdx] > 0 && (
           <Circle cx={peak.x} cy={peak.y} r={3.5} fill={accent} />
+        )}
+        {/* Planned amount baseline — dashed neutral line */}
+        {baselineY != null && baselineValue != null && baselineValue > 0 && (
+          <Line
+            x1={0} y1={baselineY}
+            x2={width} y2={baselineY}
+            stroke="rgba(255,255,255,0.55)"
+            strokeWidth={1.5}
+            strokeDasharray="5,4"
+          />
         )}
       </Svg>
     </View>

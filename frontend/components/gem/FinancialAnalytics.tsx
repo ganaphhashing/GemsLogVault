@@ -104,6 +104,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
     loadComparison();
   }, [gemId]);
 
+  const [showBaseline, setShowBaseline] = useState(false);
   const [yoyToggle, setYoyToggle] = useState(false);
   const [yoyThis, setYoyThis] = useState({ total: 0, completed: 0, missed: 0 });
   const [yoyLast, setYoyLast] = useState({ total: 0, completed: 0, missed: 0 });
@@ -180,11 +181,47 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 
       {/* 30-Day Trend Line */}
       <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.trend30')}</Text>
-        <TrendLineChart data={trendData} accent={accent} width={chartWidth} />
-        <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-          {trendData.filter(v => v > 0).length} active days · Peak ₹{Math.max(...trendData, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-        </Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.trend30')}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={[styles.chartLabel, { color: colors.text.secondary, textTransform: 'none', letterSpacing: 0.3 }]}>{t('fa.baseline')}</Text>
+            <View style={styles.baselineToggleRow} testID="baseline-toggle-row">
+              <TouchableOpacity
+                testID="baseline-on-btn"
+                style={[
+                  styles.baselineToggleBtn,
+                  { backgroundColor: showBaseline ? 'rgba(255,255,255,0.85)' : colors.bg.tertiary,
+                    borderColor: showBaseline ? 'rgba(255,255,255,0.85)' : colors.border.base },
+                ]}
+                onPress={() => setShowBaseline(true)}
+              >
+                <Text style={[styles.baselineToggleText, { color: showBaseline ? '#111' : colors.text.secondary }]}>{t('gn.on')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="baseline-off-btn"
+                style={[
+                  styles.baselineToggleBtn,
+                  { backgroundColor: !showBaseline ? colors.text.tertiary : colors.bg.tertiary,
+                    borderColor: !showBaseline ? colors.text.tertiary : colors.border.base },
+                ]}
+                onPress={() => setShowBaseline(false)}
+              >
+                <Text style={[styles.baselineToggleText, { color: !showBaseline ? '#fff' : colors.text.secondary }]}>{t('gn.off')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+        <TrendLineChart data={trendData} accent={accent} width={chartWidth} baselineValue={showBaseline ? gemAmount : undefined} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
+            {trendData.filter(v => v > 0).length} active days · Peak ₹{Math.max(...trendData, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+          </Text>
+          {showBaseline && gemAmount > 0 && (
+            <Text style={[styles.chartSub, { color: 'rgba(255,255,255,0.55)', fontWeight: '600' }]}>
+              — ₹{gemAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })} {t('fa.baseline')}
+            </Text>
+          )}
+        </View>
       </View>
 
       {/* Monthly Comparison Widget */}
@@ -422,4 +459,7 @@ const styles = StyleSheet.create({
   },
   applyBtn: { borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginTop: 4 },
   applyBtnText: { color: '#000', fontWeight: '700', fontSize: 15 },
+  baselineToggleRow: { flexDirection: 'row', gap: 4 },
+  baselineToggleBtn: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1 },
+  baselineToggleText: { fontSize: 11, fontWeight: '700' },
 });

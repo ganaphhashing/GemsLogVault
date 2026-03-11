@@ -489,6 +489,8 @@ const en = {
     completed: 'Completed',
     missed: 'Missed',
     yoy_view: '{{year}} View',
+    baseline: 'Baseline',
+    baseline_hint: 'Shows planned amount as reference on 30-day chart',
   },
 
   // ── Original Intent ────────────────────────────────────────────────────────

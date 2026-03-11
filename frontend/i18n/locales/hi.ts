@@ -420,6 +420,8 @@ const hi = {
     total_spent: 'कुल खर्च',
     completed: 'पूर्ण',
     missed: 'छूट गया',
+    baseline: 'आधार रेखा',
+    baseline_hint: '30-दिन चार्ट पर नियोजित राशि को संदर्भ के रूप में दिखाता है',
     yoy_view: '{{year}} दृश्य',
   },
   oi: {

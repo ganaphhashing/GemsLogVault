@@ -424,6 +424,8 @@ const ar = {
     total_spent: 'إجمالي الإنفاق',
     completed: 'مكتمل',
     missed: 'فاتك',
+    baseline: 'خط الأساس',
+    baseline_hint: 'يعرض المبلغ المخطط كمرجع على مخطط 30 يومًا',
     yoy_view: 'عرض {{year}}',
   },
   oi: {
