@@ -69,12 +69,12 @@ export default function TrendLineChart({ data, accent, width, baselineValue }: P
         {data[peakIdx] > 0 && (
           <Circle cx={peak.x} cy={peak.y} r={3.5} fill={accent} />
         )}
-        {/* Planned amount baseline — dashed neutral line */}
+        {/* Planned amount baseline — dashed golden line */}
         {baselineY != null && baselineValue != null && baselineValue > 0 && (
           <Line
             x1={0} y1={baselineY}
             x2={width} y2={baselineY}
-            stroke="rgba(255,255,255,0.55)"
+            stroke="rgba(212,168,67,0.55)"
             strokeWidth={1.5}
             strokeDasharray="5,4"
           />

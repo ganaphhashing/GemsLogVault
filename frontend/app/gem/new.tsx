@@ -499,33 +499,12 @@ export default function NewGemScreen() {
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.trend_line')}</Text>
-          </View>
-          <View style={styles.trendToggleRow} testID="trend-line-toggle-row">
             <TouchableOpacity
-              testID="trend-line-on-btn"
-              style={[
-                styles.trendToggleOption,
-                { 
-                  backgroundColor: isTrendOn ? colors.accent : colors.bg.card,
-                  borderColor: isTrendOn ? colors.accent : colors.border.base,
-                },
-              ]}
-              onPress={() => setIsTrendOn(true)}
+              testID="trend-line-toggle-btn"
+              style={[styles.toggle, { backgroundColor: isTrendOn ? colors.accent : colors.border.base }]}
+              onPress={() => setIsTrendOn(v => !v)}
             >
-              <Text style={[styles.trendToggleText, { color: isTrendOn ? '#fff' : colors.text.secondary }]}>{t('gn.on')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              testID="trend-line-off-btn"
-              style={[
-                styles.trendToggleOption,
-                { 
-                  backgroundColor: !isTrendOn ? colors.text.tertiary : colors.bg.card,
-                  borderColor: !isTrendOn ? colors.text.tertiary : colors.border.base,
-                },
-              ]}
-              onPress={() => setIsTrendOn(false)}
-            >
-              <Text style={[styles.trendToggleText, { color: !isTrendOn ? '#fff' : colors.text.secondary }]}>{t('gn.off')}</Text>
+              <View style={[styles.toggleThumb, { transform: [{ translateX: isTrendOn ? 18 : 2 }] }]} />
             </TouchableOpacity>
           </View>
           <Text style={[styles.helper, { color: colors.text.tertiary }]}>
