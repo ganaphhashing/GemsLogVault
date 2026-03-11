@@ -836,11 +836,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '600',
   },
-  // Trend Line Toggle
-  trendToggleRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  trendToggleOption: {
-    flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center',
-    borderWidth: 1.5,
-  },
-  trendToggleText: { fontSize: 14, fontWeight: '700' },
 });
