@@ -21,7 +21,9 @@ export default function TrendLineChart({ data, accent, width, baselineValue }: P
   if (count < 2) return null;
 
   // If baseline is provided, include it in the scale so it's always visible
-  const maxVal = Math.max(...data, baselineValue ?? 0, 1);
+  // Add 20% headroom so the baseline never sits flush at the top of the chart
+  const dataMax = Math.max(...data, baselineValue ?? 0, 1);
+  const maxVal = dataMax * 1.20;
   const stepX = width / (count - 1);
 
   const pts = data.map((v, i) => ({
