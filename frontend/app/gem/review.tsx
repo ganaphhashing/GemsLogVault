@@ -56,7 +56,7 @@ export default function ReviewScreen() {
     custom: t('gn.custom_desc').replace('N', String(customIntervalDays)),
   };
   const freqLabel = isFrequencyOn ? (FREQ_DESC_MAP[frequencyType] ?? frequencyType) : t('gr.freq_off');
-  const alarmLabel = isAlarmOn ? t('gn.alarm') : t('gr.alarm_off');
+  const alarmLabel = isAlarmOn ? t('gn.on') : t('gr.alarm_off');
 
   const handleConfirm = async () => {
     if (busy) return;

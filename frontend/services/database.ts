@@ -119,6 +119,8 @@ export async function createDraftGem(house_id: number, name: string, description
     created_at: Date.now(), updated_at: Date.now(),
     is_frequency_on: 1, frequency_type: 'month', custom_interval_days: 14, is_alarm_on: 0, alarm_sound_index: 1,
     is_pinned: 0, sort_order: 0, edit_count: 0,
+    quantity: 1, unit_label: '', penalty_amount: 0, penalty_quantity: 0, is_trend_on: 1,
+    gem_uuid: `web-draft-${_nextGemId}-${Date.now()}`,
   };
   _gems.push(gem);
   return { gem };
