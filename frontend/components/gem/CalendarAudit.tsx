@@ -148,8 +148,8 @@ export default function CalendarAudit({
         // Zero-penalty rule: save missed with val1=0, val2=0, label "No Reading Logged"
         await upsertGemLog(gemId, selectedDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0);
       } else {
-        const v1 = parseInt(modalVal1) || 0;
-        const v2 = parseInt(modalVal2) || 0;
+        const v1 = parseFloat(modalVal1) || 0;
+        const v2 = parseFloat(modalVal2) || 0;
         await upsertGemLog(gemId, selectedDate, 0, modalNotes, 'completed', 0, 0, 0, 0, v1, v2);
       }
       if (selectedDate === today && gemUuid) await cancelGemNotification(gemUuid);
@@ -489,17 +489,17 @@ export default function CalendarAudit({
                               /* Non-financial: show measurement channel values */
                               isDone ? (
                                 <View style={{ gap: 2 }}>
-                                  {ch1Enabled !== 0 && (log.val1 ?? 0) > 0 && (
+                                  {ch1Enabled !== 0 && ch1Label && (log.val1 ?? 0) !== 0 && (
                                     <Text style={{ color: '#22C55E', fontSize: 14, fontWeight: '700' }}>
-                                      {ch1Label || 'Ch1'}: {log.val1}{ch1Target > 0 ? ` / ${ch1Target}` : ''}
+                                      {ch1Label}: {log.val1}{ch1Target ? ` / ${ch1Target}` : ''}
                                     </Text>
                                   )}
-                                  {ch2Enabled !== 0 && (log.val2 ?? 0) > 0 && (
+                                  {ch2Enabled !== 0 && ch2Label && (log.val2 ?? 0) !== 0 && (
                                     <Text style={{ color: '#0891b2', fontSize: 14, fontWeight: '700' }}>
-                                      {ch2Label || 'Ch2'}: {log.val2}{ch2Target > 0 ? ` / ${ch2Target}` : ''}
+                                      {ch2Label}: {log.val2}{ch2Target ? ` / ${ch2Target}` : ''}
                                     </Text>
                                   )}
-                                  {(log.val1 ?? 0) === 0 && (log.val2 ?? 0) === 0 && (
+                                  {((ch1Enabled !== 0 && ch1Label && (log.val1 ?? 0) === 0) || (!ch1Label)) && ((ch2Enabled === 0 || !ch2Label) || (log.val2 ?? 0) === 0) && (
                                     <Text style={{ color: colors.text.tertiary, fontSize: 13 }}>No values recorded</Text>
                                   )}
                                 </View>
@@ -648,31 +648,31 @@ export default function CalendarAudit({
               {/* Non-financial measurement inputs */}
               {isFinancial === 0 && modalStatus === 'completed' && (
                 <>
-                  {ch1Enabled !== 0 && (
+                  {ch1Enabled !== 0 && ch1Label && (
                     <>
-                      <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{ch1Label || 'Channel 1'}</Text>
+                      <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{(ch1Label || 'Channel 1').toUpperCase()}</Text>
                       <TextInput
                         testID="log-val1-input"
                         style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.accent, color: colors.text.primary }]}
-                        placeholder={`Enter ${ch1Label || 'reading'}...`}
+                        placeholder={`Enter ${ch1Label}...`}
                         placeholderTextColor={colors.text.tertiary}
                         value={modalVal1}
-                        onChangeText={v => setModalVal1(v.replace(/[^0-9]/g, '').slice(0, 9))}
-                        keyboardType="numeric"
+                        onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,12}(\.\d{0,2})?$/.test(c)) setModalVal1(c); }}
+                        keyboardType="decimal-pad"
                       />
                     </>
                   )}
-                  {ch2Enabled !== 0 && (
+                  {ch2Enabled !== 0 && ch2Label && (
                     <>
-                      <Text style={[styles.inputLabel, { color: '#0891b2' }]}>{ch2Label || 'Channel 2'}</Text>
+                      <Text style={[styles.inputLabel, { color: '#0891b2' }]}>{(ch2Label || 'Channel 2').toUpperCase()}</Text>
                       <TextInput
                         testID="log-val2-input"
                         style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#0891b2', color: colors.text.primary }]}
-                        placeholder={`Enter ${ch2Label || 'reading'}...`}
+                        placeholder={`Enter ${ch2Label}...`}
                         placeholderTextColor={colors.text.tertiary}
                         value={modalVal2}
-                        onChangeText={v => setModalVal2(v.replace(/[^0-9]/g, '').slice(0, 9))}
-                        keyboardType="numeric"
+                        onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,12}(\.\d{0,2})?$/.test(c)) setModalVal2(c); }}
+                        keyboardType="decimal-pad"
                       />
                     </>
                   )}

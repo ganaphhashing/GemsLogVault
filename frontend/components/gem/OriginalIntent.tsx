@@ -88,15 +88,15 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
           {(gem.ch1_enabled ?? 0) !== 0 && (
             <Row label="Channel 1" value={`${gem.ch1_label || '—'}${gem.ch1_target ? `  ·  target ${gem.ch1_target}` : ''}`} {...rowProps} />
           )}
-          {(gem.ch2_enabled ?? 0) !== 0 && (
-            <Row label="Channel 2" value={`${gem.ch2_label || '—'}${gem.ch2_target ? `  ·  target ${gem.ch2_target}` : ''}`} {...rowProps} />
+          {(gem.ch2_enabled ?? 0) !== 0 && gem.ch2_label && (
+            <Row label="Channel 2" value={`${gem.ch2_label}${gem.ch2_target ? `  ·  target ${gem.ch2_target}` : ''}`} {...rowProps} />
           )}
         </>
       )}
       <Row label={t('oi.trend_line')} value={trendLineDisplay} {...rowProps} />
       <Row label={t('oi.frequency')} value={freqLabel} {...rowProps} />
       <Row label={t('oi.start_date')} value={formatDateWith12h(gem.start_date, gem.start_time)} {...rowProps} />
-      <Row label={t('oi.alarm')} value={`${alarmSoundName} · ${alarmStatus}`} {...rowProps} />
+      <Row label={t('oi.alarm')} value={gem.is_alarm_on ? t('oi.enabled') : t('oi.off')} {...rowProps} />
       <Row label={t('oi.gem_index')} value={`#${String(gem.gem_index).padStart(2, '0')}`} {...rowProps} />
       <Row label={t('oi.created')} value={formatTimestamp12h(gem.created_at)} {...rowProps} />
       <Row label={t('oi.last_edited')} value={gem.updated_at ? formatTimestamp12h(gem.updated_at) : '—'} {...rowProps} />

@@ -602,9 +602,9 @@ export default function NewGemScreen() {
                 placeholder="Target"
                 placeholderTextColor={colors.text.tertiary}
                 value={ch1Target}
-                onChangeText={v => { const c = v.replace(/[^0-9-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,10}$/.test(c)) setCh1Target(c); }}
-                keyboardType="numbers-and-punctuation"
-                maxLength={11}
+                onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,12}(\.\d{0,2})?$/.test(c)) setCh1Target(c); }}
+                keyboardType="decimal-pad"
+                maxLength={15}
                 editable={ch1Enabled}
               />
             </View>
@@ -644,9 +644,9 @@ export default function NewGemScreen() {
                 placeholder="Target"
                 placeholderTextColor={colors.text.tertiary}
                 value={ch2Target}
-                onChangeText={v => { const c = v.replace(/[^0-9-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,10}$/.test(c)) setCh2Target(c); }}
-                keyboardType="numbers-and-punctuation"
-                maxLength={11}
+                onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,12}(\.\d{0,2})?$/.test(c)) setCh2Target(c); }}
+                keyboardType="decimal-pad"
+                maxLength={15}
                 editable={ch2Enabled}
               />
             </View>
@@ -1029,11 +1029,11 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   channelLabelInput: {
-    flex: 1, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7,
+    width: 110, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7,
     fontSize: 13, fontWeight: '500',
   },
   channelTargetInput: {
-    width: 90, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7,
+    flex: 1, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7,
     fontSize: 13, fontWeight: '500', textAlign: 'center',
   },
 });
