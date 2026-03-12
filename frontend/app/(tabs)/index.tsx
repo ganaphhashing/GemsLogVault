@@ -212,8 +212,17 @@ function GemCard({
             <View style={styles.gemBottom}>
               <View style={styles.priceRow}>
                 <Text style={[styles.gemAmount, { color: theme.accent }]}>
-                  {getCurrencySymbol()}{roundCurrency(gem.amount).toFixed(2)}
-                  <Text style={styles.gemFreq}>{gem.is_frequency_on ? ` / ${freqLabel}` : ` · ${freqLabel}`}</Text>
+                  {(gem.is_financial ?? 1) !== 0 ? (
+                    <>
+                      {getCurrencySymbol()}{roundCurrency(gem.amount).toFixed(2)}
+                      <Text style={styles.gemFreq}>{gem.is_frequency_on ? ` / ${freqLabel}` : ` · ${freqLabel}`}</Text>
+                    </>
+                  ) : (
+                    <>
+                      {[gem.ch1_label, gem.ch2_enabled ? gem.ch2_label : null].filter(Boolean).join(' · ') || 'Measure'}
+                      <Text style={styles.gemFreq}>{gem.is_frequency_on ? ` / ${freqLabel}` : ` · ${freqLabel}`}</Text>
+                    </>
+                  )}
                 </Text>
               </View>
 

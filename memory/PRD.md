@@ -21,11 +21,25 @@ Gem: {
   is_alarm_on, alarm_sound_index,
   quantity, unit_label, penalty_amount, penalty_quantity,
   is_trend_on, is_pinned, sort_order, edit_count,
+  // Phase 13 — Universal Measurement & Dual-Channel
+  is_financial: INTEGER DEFAULT 1,   // 1=financial, 0=measurement
+  ch1_enabled: INTEGER DEFAULT 0,
+  ch1_label: TEXT DEFAULT '',
+  ch1_target: INTEGER DEFAULT 0,
+  ch2_enabled: INTEGER DEFAULT 0,
+  ch2_label: TEXT DEFAULT '',
+  ch2_target: INTEGER DEFAULT 0,
   committed_at, created_at, updated_at
 }
 
 House: { id, name, theme_index, description, created_at }
-GemLog: { id, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, created_at }
+GemLog: {
+  id, gem_id, log_date, amount, notes, log_status,
+  quantity, penalty_amount, penalty_quantity, adjustment,
+  val1: INTEGER DEFAULT 0,   // Phase 13 — channel 1 measurement value
+  val2: INTEGER DEFAULT 0,   // Phase 13 — channel 2 measurement value
+  created_at
+}
 AuditLog: { id, gem_id, action, details, timestamp }
 Wallet: { id, balance, reserved }
 ```
@@ -75,7 +89,21 @@ Wallet: { id, balance, reserved }
 - Added missing i18n keys (gn.on, gn.off, trend_disabled_hint)
 - Identified and resolved Metro bundler cache issue (.metro-cache)
 
-### Phase 12 (Feb 2026 — Notification Overhaul)
+### Phase 13 (Feb 2026 — Universal Measurement & Dual-Channel Tracking)
+- Added `is_financial` flag to gems (1=financial/cost, 0=measurement/no-cost)
+- Added dual measurement channels per gem: `ch1_enabled`, `ch1_label`, `ch1_target`, `ch2_enabled`, `ch2_label`, `ch2_target`
+- Added `val1`, `val2` to gem_logs for storing measurement readings
+- **`new.tsx`**: Mode selector toggle ("Things have cost" vs "No cost / Measure"), channel config UI
+- **`review.tsx`**: Passes all Phase 13 fields to database on save
+- **`[gemId].tsx`**: Hero section conditionally shows channel labels (e.g. "Systole · Diastole") instead of `₹0.00` for non-financial gems
+- **`CalendarAudit.tsx`**: Log modal shows channel input fields for non-financial; log history shows val1/val2 with labels; monthly stat shows "readings" count instead of currency; missed logs auto-labelled "No Reading Logged" with zero penalty
+- **`index.tsx`**: House list gem cards show channel labels for non-financial gems
+- **`database.native.ts`**: Schema migration for new fields with backward-compat try/catch
+- **`database.web.ts`**: Web stub updated with all Phase 13 fields (critical fix by testing agent)
+- **`TrendLineChart.tsx`**: Dual-channel trend rendering (ch1/ch2 actual + target lines, null for missed)
+- **`MiniTrendLine.tsx`**: Dashboard sparklines support dual-channel data
+
+
 - Added `gem_uuid` (UUID v4) to database schema with migration + existing-row backfill
 - Complete rewrite of `alarmService.ts`:
   - Removed: `scheduleGemAlarm`, `cancelGemAlarm`, `cancelGemAlarmById`, `handleGemLogged`, `scheduleNextOccurrence`
