@@ -29,6 +29,14 @@ export interface Gem {
   is_trend_on: number;
   // UUID — logical primary key for notifications & future sync
   gem_uuid: string;
+  // Phase 13 — Universal Measurement & Dual-Channel
+  is_financial: number;
+  ch1_enabled: number;
+  ch1_label: string;
+  ch1_target: number;
+  ch2_enabled: number;
+  ch2_label: string;
+  ch2_target: number;
 }
 export interface GemLog {
   id: number; gem_id: number; log_date: string; amount: number; notes: string;
@@ -38,6 +46,9 @@ export interface GemLog {
   penalty_amount: number;
   penalty_quantity: number;
   adjustment: number;
+  // Phase 13 — dual-channel measurement values
+  val1: number;
+  val2: number;
 }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
@@ -146,6 +157,16 @@ async function initDB(db: SQLite.SQLiteDatabase) {
       await db.runAsync(`UPDATE gems SET gem_uuid = ? WHERE id = ?`, [Crypto.randomUUID(), row.id]);
     }
   } catch { /* silent */ }
+  // Phase 13 — Universal Measurement & Dual-Channel
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN is_financial INTEGER NOT NULL DEFAULT 1`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN ch1_enabled INTEGER NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN ch1_label TEXT NOT NULL DEFAULT ''`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN ch1_target INTEGER NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN ch2_enabled INTEGER NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN ch2_label TEXT NOT NULL DEFAULT ''`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN ch2_target INTEGER NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN val1 INTEGER NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN val2 INTEGER NOT NULL DEFAULT 0`); } catch {}
   // Phase 10 — extra log fields
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN quantity REAL NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN penalty_amount REAL NOT NULL DEFAULT 0`); } catch {}
@@ -247,7 +268,9 @@ export async function createActiveGem(
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
-  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1,
+  isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
+  ch2Enabled = 0, ch2Label = '', ch2Target = 0
 ): Promise<{ gem: Gem | null; error?: string }> {
   const db = await getDB();
   const wallet = await getWallet();
@@ -260,12 +283,14 @@ export async function createActiveGem(
     `INSERT INTO gems (house_id, gem_index, name, description, status, amount,
      frequency, frequency_details, start_date, start_time, notes, legacy_balance, committed_at, created_at, updated_at,
      is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index,
-     quantity, unit_label, penalty_amount, penalty_quantity, is_trend_on, gem_uuid)
-     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     quantity, unit_label, penalty_amount, penalty_quantity, is_trend_on, gem_uuid,
+     is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target)
+     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [house_id, gemIndex, name, description, amount, legacyFreq, frequencyDetails,
      startDate, startTime, notes, now, now, now,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex,
-     quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn, gemUuid]
+     quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn, gemUuid,
+     isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target]
   );
   const gem = await getGem(result.lastInsertRowId);
   await addAudit(result.lastInsertRowId, 'created', `Created Active: ${name} | Freq: ${frequencyType} | Alarm: ${isAlarmOn ? 'on' : 'off'}`);
@@ -326,7 +351,9 @@ export async function editGem(
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
-  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1,
+  isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
+  ch2Enabled = 0, ch2Label = '', ch2Target = 0
 ): Promise<{ success: boolean; error?: string }> {
   const wallet = await getWallet();
   if (wallet.balance < 1) return { success: false, error: 'Not enough Bars to edit.' };
@@ -337,10 +364,12 @@ export async function editGem(
     `UPDATE gems SET name=?, description=?, amount=?, frequency=?, frequency_details=?, start_date=?, start_time=?,
      is_frequency_on=?, frequency_type=?, custom_interval_days=?, is_alarm_on=?, alarm_sound_index=?, notes=?, updated_at=?,
      quantity=?, unit_label=?, penalty_amount=?, penalty_quantity=?, is_trend_on=?,
+     is_financial=?, ch1_enabled=?, ch1_label=?, ch1_target=?, ch2_enabled=?, ch2_label=?, ch2_target=?,
      status='active', edit_count = edit_count + 1 WHERE id=?`,
     [name, description, amount, legacyFreq, frequencyDetails, startDate, startTime,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex, notes, now,
-     quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn, id]
+     quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn,
+     isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target, id]
   );
   await updateWallet(wallet.balance - 1, wallet.reserved);
   // System log: record the reactivation event with timestamp
@@ -431,7 +460,8 @@ export async function getLogsForRange(gem_id: number, startDate: string, endDate
 
 export async function upsertGemLog(
   gem_id: number, log_date: string, amount: number, notes: string, log_status = 'completed',
-  quantity = 0, penalty_amount = 0, penalty_quantity = 0, adjustment = 0
+  quantity = 0, penalty_amount = 0, penalty_quantity = 0, adjustment = 0,
+  val1 = 0, val2 = 0
 ): Promise<void> {
   const db = await getDB();
   const existing = await db.getFirstAsync<{ id: number }>(
@@ -440,13 +470,13 @@ export async function upsertGemLog(
   const now = Date.now();
   if (existing) {
     await db.runAsync(
-      'UPDATE gem_logs SET amount = ?, notes = ?, log_status = ?, quantity = ?, penalty_amount = ?, penalty_quantity = ?, adjustment = ? WHERE id = ?',
-      [amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, existing.id]
+      'UPDATE gem_logs SET amount = ?, notes = ?, log_status = ?, quantity = ?, penalty_amount = ?, penalty_quantity = ?, adjustment = ?, val1 = ?, val2 = ? WHERE id = ?',
+      [amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, existing.id]
     );
   } else {
     await db.runAsync(
-      'INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, now]
+      'INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, now]
     );
   }
   await signDB();
@@ -618,13 +648,16 @@ export async function importAllData(data: any): Promise<void> {
     await db.runAsync(
       `INSERT INTO gems (id, house_id, gem_index, name, description, status, amount, frequency, frequency_details,
        start_date, start_time, notes, legacy_balance, committed_at, created_at, updated_at,
-       is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index, gem_uuid)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index, gem_uuid,
+       is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [row.id, row.house_id, row.gem_index, row.name, row.description, row.status,
        row.amount, row.frequency, row.frequency_details || '', row.start_date, row.start_time || '09:00',
        row.notes, row.legacy_balance, row.committed_at, row.created_at, row.updated_at,
        row.is_frequency_on ?? 1, row.frequency_type || 'month', row.custom_interval_days ?? 14,
-       row.is_alarm_on ?? 0, row.alarm_sound_index ?? 1, gemUuid]
+       row.is_alarm_on ?? 0, row.alarm_sound_index ?? 1, gemUuid,
+       row.is_financial ?? 1, row.ch1_enabled ?? 0, row.ch1_label ?? '', row.ch1_target ?? 0,
+       row.ch2_enabled ?? 0, row.ch2_label ?? '', row.ch2_target ?? 0]
     );
   }
   // Restore logs

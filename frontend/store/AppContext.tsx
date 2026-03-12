@@ -29,6 +29,14 @@ export interface PendingGemData {
   penaltyQuantity: number;
   // Phase 10.1 — trend line toggle
   isTrendOn: number;
+  // Phase 13 — Universal Measurement & Dual-Channel
+  isFinancial: number;
+  ch1Enabled: number;
+  ch1Label: string;
+  ch1Target: number;
+  ch2Enabled: number;
+  ch2Label: string;
+  ch2Target: number;
 }
 
 interface AppState {

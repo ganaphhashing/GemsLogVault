@@ -1,0 +1,64 @@
+{
+  "summary": "First test of Universal Measurement & Dual-Channel Tracking feature. Found and fixed critical bug in database.web.ts (missing Phase 13 fields), then validated all 8 test scenarios successfully. Metro CI mode prevented hot reload from picking up the fix - required server restart + cache clear.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "GemDetailHero ([gemId].tsx line 117-141)",
+        "issue": "Non-financial gems always show '₹0.00 / Month' in the hero section. Should show a measurement-appropriate label or hide the amount display for is_financial=0 gems.",
+        "selector": "styles.gemAmt",
+        "priority": "LOW"
+      },
+      {
+        "component": "CalendarAudit - Log History Feed (lines 477-518)",
+        "issue": "Log history entries for completed non-financial logs display '₹0.00' (from log.amount=0). Should show measurement values (val1 and val2) with their labels instead. No conditional check for isFinancial===0 in the history feed.",
+        "selector": "log-entry-{id}",
+        "priority": "MEDIUM"
+      },
+      {
+        "component": "CalendarAudit - Calendar Cell (lines 387-393)",
+        "issue": "Calendar cells for measurement gem logs only show a colored dot. Financial logs show the amount. Measurement logs could show the latest reading value (val1) in the cell.",
+        "selector": "day-{date}",
+        "priority": "LOW"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Gem detail hero for non-financial measurement gems",
+        "issues": ["Shows '₹0.00 / Month' which is misleading for a no-cost measurement gem"]
+      }
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix gem hero in [gemId].tsx: conditionally show measurement label instead of '₹0.00' for is_financial=0 gems",
+    "Fix CalendarAudit log history: show val1/val2 measurement values with labels for non-financial completed logs instead of '₹0.00'",
+    "Optional: Show measurement reading in calendar day cell for non-financial gem logs"
+  ],
+  "critical_code_review_comments": [
+    "database.web.ts was missing ALL Phase 13 fields (is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target, gem_uuid, val1, val2) - FIXED in this iteration",
+    "Metro is running in CI mode (CI=true env var) which disables file watch/hot-reload. Dev changes require server restart + cache clear to take effect. Consider removing CI=true during development.",
+    "The log history feed in CalendarAudit.tsx always renders financial-mode UI (amount in currency) even for non-financial gems. Need to add isFinancial check to the log history entries rendering block."
+  ],
+  "updated_files": [
+    "/app/frontend/services/database.web.ts"
+  ],
+  "success_rate": {
+    "backend": "N/A",
+    "frontend": "90%"
+  },
+  "seed_data_creation": "No persistent seed data - all data is in-memory and cleared on each page reload",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The Universal Measurement & Dual-Channel Tracking feature is now working correctly after fixing database.web.ts (was missing Phase 13 fields). Key verified flows: (1) Financial gem creation with default mode, (2) Non-financial single/dual channel gem creation, (3) Review screen shows correct mode/channel info, (4) CalendarAudit log modal shows ch1/ch2 inputs after clicking Done for non-financial gems, (5) Missed events show 'No Reading Logged' with zero penalty, (6) Analytics shows 'MEASUREMENT TREND (90 DAYS)' with Systole/Diastole labels and targets. Remaining issues: non-financial gem hero shows '₹0.00', log history shows '₹0.00' instead of measurement values. Metro CI mode note: dev changes require server restart + cache clear (rm -rf /app/frontend/.metro-cache).",
+  "rca_of_the_issue": {
+    "bug": "database.web.ts missing Phase 13 fields caused measurement feature to fail silently on web",
+    "root_cause": "The web stub (database.web.ts) was not updated when Phase 13 Universal Measurement fields were added to database.native.ts and database.ts. JavaScript silently ignores extra function parameters, so createActiveGem was called correctly from review.tsx but the gem object was stored without is_financial/ch1_/ch2_ fields. This caused gem.is_financial to be undefined, which defaulted to 1 via '?? 1' in [gemId].tsx, making CalendarAudit render financial inputs instead of channel inputs.",
+    "fix_applied": "Added all Phase 13 fields (is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target) to Gem interface, (val1, val2) to GemLog interface, and updated createActiveGem, editGem, upsertGemLog, stopGem functions to accept and store these fields.",
+    "secondary_issue": "Metro bundler runs in CI mode (CI=true) which disables hot-reload. Required sudo supervisorctl restart expo + rm -rf /app/frontend/.metro-cache to pick up the fix."
+  }
+}

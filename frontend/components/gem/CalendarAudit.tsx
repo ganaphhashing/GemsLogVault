@@ -24,6 +24,14 @@ interface Props {
   defaultPenaltyAmount?: number;
   defaultPenaltyQuantity?: number;
   unitLabel?: string;
+  // Phase 13 — Universal Measurement
+  isFinancial?: number;
+  ch1Enabled?: number;
+  ch1Label?: string;
+  ch1Target?: number;
+  ch2Enabled?: number;
+  ch2Label?: string;
+  ch2Target?: number;
 }
 
 type LogStatus = 'completed' | 'missed' | null;
@@ -51,6 +59,8 @@ function padStart(n: number) { return String(n).padStart(2, '0'); }
 export default function CalendarAudit({
   gemId, gemUuid, gemName, accent, gemFrequency, gemFrequencyDetails, defaultAmount,
   defaultQuantity = 1, defaultPenaltyAmount = 0, defaultPenaltyQuantity = 0, unitLabel = '',
+  isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
+  ch2Enabled = 0, ch2Label = '', ch2Target = 0,
 }: Props) {
   const colors = useThemeColors();
   const { t, i18n } = useTranslation();
@@ -73,6 +83,9 @@ export default function CalendarAudit({
   const [bulkEndDate, setBulkEndDate] = useState('');
   const [bulkAmount, setBulkAmount] = useState('');
   const [bulkFilling, setBulkFilling] = useState(false);
+  // Phase 13 — dual-channel measurement inputs
+  const [modalVal1, setModalVal1] = useState('');
+  const [modalVal2, setModalVal2] = useState('');
 
   const loadData = useCallback(async () => {
     const start = format(startOfMonth(currentMonth), 'yyyy-MM-dd');
@@ -114,6 +127,8 @@ export default function CalendarAudit({
       setModalAmount(existing ? String(existing.amount) : (defaultAmount ? String(defaultAmount) : ''));
       setModalQuantity(String(existing?.quantity ?? defaultQuantity));
     }
+    setModalVal1(existing?.val1 != null && existing.val1 > 0 ? String(existing.val1) : '');
+    setModalVal2(existing?.val2 != null && existing.val2 > 0 ? String(existing.val2) : '');
     setModalVisible(true);
   };
 
@@ -123,32 +138,38 @@ export default function CalendarAudit({
   const saveLog = async () => {
     if (!selectedDate) return;
     const today = format(new Date(), 'yyyy-MM-dd');
-    
+    const nonFinancial = isFinancial === 0;
+
     if (modalStatus === null) {
-      // Clear action: delete the log entry entirely
       await deleteGemLogForDate(gemId, selectedDate);
+    } else if (nonFinancial) {
+      // Measurement gem: no financial penalty logic
+      if (modalStatus === 'missed') {
+        // Zero-penalty rule: save missed with val1=0, val2=0, label "No Reading Logged"
+        await upsertGemLog(gemId, selectedDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0);
+      } else {
+        const v1 = parseInt(modalVal1) || 0;
+        const v2 = parseInt(modalVal2) || 0;
+        await upsertGemLog(gemId, selectedDate, 0, modalNotes, 'completed', 0, 0, 0, 0, v1, v2);
+      }
+      if (selectedDate === today && gemUuid) await cancelGemNotification(gemUuid);
     } else if (modalStatus === 'missed') {
       const pAmt = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
       const pQty = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
-      // Penalty Total = (Penalty Amount × Penalty Qty) + Adjustment
       const totalPenalty = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(gemId, selectedDate, totalPenalty, modalNotes, 'missed', 0, pAmt, pQty, adj);
-      // Cancel alarm if logging today's entry (suppress notification)
       if (selectedDate === today && gemUuid) await cancelGemNotification(gemUuid);
     } else {
       const amount = roundCurrency(parseFloat(modalAmount) || 0);
       const qty = roundCurrency(parseFloat(modalQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
-      // Done Total = (Amount × Qty) + Adjustment
       const totalAmount = roundCurrency(multiplyAndRound(amount, qty) + adj);
       await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, modalStatus, qty, 0, 0, adj);
-      // Cancel alarm if logging today's entry (suppress notification)
       if (selectedDate === today && gemUuid) await cancelGemNotification(gemUuid);
     }
     setModalVisible(false);
     loadData();
-    // Also refresh allLogs so Logs & History feed shows new entries immediately
     getLogsForGem(gemId).then(setAllLogs);
   };
 
@@ -592,7 +613,47 @@ export default function CalendarAudit({
               </View>
 
               {/* Dynamic fields based on status */}
-              {modalStatus === 'completed' && (
+              {/* Non-financial measurement inputs */}
+              {isFinancial === 0 && modalStatus === 'completed' && (
+                <>
+                  {ch1Enabled !== 0 && (
+                    <>
+                      <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{ch1Label || 'Channel 1'}</Text>
+                      <TextInput
+                        testID="log-val1-input"
+                        style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.accent, color: colors.text.primary }]}
+                        placeholder={`Enter ${ch1Label || 'reading'}...`}
+                        placeholderTextColor={colors.text.tertiary}
+                        value={modalVal1}
+                        onChangeText={v => setModalVal1(v.replace(/[^0-9]/g, '').slice(0, 9))}
+                        keyboardType="numeric"
+                      />
+                    </>
+                  )}
+                  {ch2Enabled !== 0 && (
+                    <>
+                      <Text style={[styles.inputLabel, { color: '#0891b2' }]}>{ch2Label || 'Channel 2'}</Text>
+                      <TextInput
+                        testID="log-val2-input"
+                        style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#0891b2', color: colors.text.primary }]}
+                        placeholder={`Enter ${ch2Label || 'reading'}...`}
+                        placeholderTextColor={colors.text.tertiary}
+                        value={modalVal2}
+                        onChangeText={v => setModalVal2(v.replace(/[^0-9]/g, '').slice(0, 9))}
+                        keyboardType="numeric"
+                      />
+                    </>
+                  )}
+                </>
+              )}
+              {isFinancial === 0 && modalStatus === 'missed' && (
+                <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430', marginBottom: 8 }}>
+                  <Text style={{ color: '#EF4444', fontWeight: '700', textAlign: 'center' }}>No Reading Logged</Text>
+                  <Text style={{ color: colors.text.tertiary, fontSize: 11, textAlign: 'center', marginTop: 4 }}>Saved as missed with no data value.</Text>
+                </View>
+              )}
+              {/* Financial mode: amount/quantity inputs */}
+              {isFinancial !== 0 && modalStatus === 'completed' && (
                 <>
                   <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.amount')}</Text>
                   <TextInput
@@ -616,7 +677,7 @@ export default function CalendarAudit({
                   />
                 </>
               )}
-              {modalStatus === 'missed' && (
+              {isFinancial !== 0 && modalStatus === 'missed' && (
                 <>
                   <Text style={[styles.inputLabel, { color: '#EF4444' }]}>{t('ca.penalty_amt')}</Text>
                   <TextInput
@@ -640,8 +701,8 @@ export default function CalendarAudit({
                   />
                 </>
               )}
-              {/* Adjustment — always shown when a status is selected */}
-              {modalStatus !== null && (
+              {/* Adjustment — financial mode only */}
+              {isFinancial !== 0 && modalStatus !== null && (
                 <>
                   <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.adjustment')}</Text>
                   <TextInput
@@ -656,8 +717,8 @@ export default function CalendarAudit({
                 </>
               )}
 
-              {/* Live formula preview */}
-              {modalStatus === 'completed' && (() => {
+              {/* Live formula preview — Financial only */}
+              {isFinancial !== 0 && modalStatus === 'completed' && (() => {
                 const a = roundCurrency(parseFloat(modalAmount) || 0);
                 const q = roundCurrency(parseFloat(modalQuantity) || 0);
                 const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
@@ -675,7 +736,7 @@ export default function CalendarAudit({
                   </View>
                 );
               })()}
-              {modalStatus === 'missed' && (() => {
+              {isFinancial !== 0 && modalStatus === 'missed' && (() => {
                 const pA = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
                 const pQ = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
                 const adj = roundCurrency(parseFloat(modalAdjustment) || 0);

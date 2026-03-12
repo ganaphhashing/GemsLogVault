@@ -53,6 +53,7 @@ function GemCard({
   onMoveDown: (gem: Gem) => void;
   onPenPress: (gemId: number) => void;
   sparklineData?: (number | null)[];
+  sparklineData2?: (number | null)[];
   baselineAmount?: number;
   timeNow?: number;
   lastLogDate?: string | null;
@@ -245,7 +246,7 @@ function GemCard({
             {/* 90-day sparkline — full-width row BELOW price+done (only for eligible recurring gems) */}
             {gem.is_trend_on !== 0 && isTrendEligibleForGem(gem) && sparklineData && sparklineData.some(v => v != null) && (
               <View style={styles.sparklineRow}>
-                <MiniTrendLine data={sparklineData} accent={theme.accent} width={300} height={28} baselineValue={baselineAmount} />
+                <MiniTrendLine data={sparklineData} accent={theme.accent} width={300} height={28} baselineValue={baselineAmount} data2={sparklineData2} />
               </View>
             )}
 
@@ -310,6 +311,9 @@ export default function HouseDashboard() {
   const [qlAdjustment, setQlAdjustment] = useState('0');
   const [qlNotes, setQlNotes] = useState('');
   const [qlStatus, setQlStatus] = useState<'completed' | 'missed' | null>(null);
+  // Phase 13 — dual-channel quick-log
+  const [qlVal1, setQlVal1] = useState('');
+  const [qlVal2, setQlVal2] = useState('');
 
   const loadHouseData = useCallback(async (houseId: number) => {
     const g = await getGems(houseId);
@@ -331,7 +335,7 @@ export default function HouseDashboard() {
     const dates = await getLastLogDates(activeIds);
     setLastLogDates(dates);
     // Load sparkline data — 90-day date window (from gem.start_date or 90 days ago)
-    const sparkMap: Record<number, { data: number[]; baseline: number }> = {};
+    const sparkMap: Record<number, { data: (number | null)[]; data2?: (number | null)[]; baseline: number }> = {};
     await Promise.all(activeGems.map(async (gem) => {
       const today = new Date();
       const todayStr = today.toISOString().slice(0, 10);
@@ -340,23 +344,29 @@ export default function HouseDashboard() {
       const ninetyStr = ninetyAgo.toISOString().slice(0, 10);
       const windowStart = (gem.start_date && gem.start_date > ninetyStr) ? gem.start_date : ninetyStr;
       const logs = await getLogsForRange(gem.id, windowStart, todayStr);
-      const dailyMap: Record<string, number> = {};
-      for (const log of logs) {
-        // Only COMPLETED/done logs → actual spend. Missed/skipped = gap (null), not zero.
-        if (log.log_status === 'completed' || log.log_status === 'done') {
-          dailyMap[log.log_date] = (dailyMap[log.log_date] || 0) + log.amount;
-        }
-      }
+      const nonFinancial = gem.is_financial === 0;
+
       const dailyArr: (number | null)[] = [];
+      const dailyArr2: (number | null)[] = [];
       const cursor = new Date(windowStart + 'T12:00:00');
       const end = new Date(todayStr + 'T12:00:00');
       while (cursor <= end) {
         const ds = cursor.toISOString().slice(0, 10);
-        // null = no log that day (gap), not zero spend
-        dailyArr.push(dailyMap[ds] != null ? dailyMap[ds] : null);
+        const dayLogs = logs.filter(l => l.log_date === ds && (l.log_status === 'completed' || l.log_status === 'done'));
+        if (nonFinancial) {
+          dailyArr.push(dayLogs.length > 0 && dayLogs[0].val1 > 0 ? dayLogs[0].val1 : null);
+          dailyArr2.push(dayLogs.length > 0 && dayLogs[0].val2 > 0 ? dayLogs[0].val2 : null);
+        } else {
+          const total = dayLogs.reduce((s, l) => s + l.amount, 0);
+          dailyArr.push(dayLogs.length > 0 ? total : null);
+        }
         cursor.setDate(cursor.getDate() + 1);
       }
-      sparkMap[gem.id] = { data: dailyArr, baseline: gem.amount ?? 0 };
+      sparkMap[gem.id] = {
+        data: dailyArr,
+        baseline: gem.amount ?? 0,
+        ...(nonFinancial && gem.ch2_enabled ? { data2: dailyArr2 } : {}),
+      };
     }));
     setSparklineData(sparkMap);
     // Update app badge/notification (no-op — overdue counter removed)
@@ -546,29 +556,33 @@ export default function HouseDashboard() {
   const handleQuickLogSave = async () => {
     if (!qlGemId) return;
     const gem = localGems.find(g => g.id === qlGemId);
-    // Save to period.start (set in handlePenPress) — consistent with getPeriodLogStatus queries
+    const nonFinancial = gem?.is_financial === 0;
     const logDate = qlDate || format(new Date(), 'yyyy-MM-dd');
-    // Optimistic update — instant visual feedback on checkbox
     setPeriodStatuses(prev => ({ ...prev, [qlGemId]: qlStatus }));
     if (qlStatus === null) {
       await deleteGemLogForDate(qlGemId, logDate);
+    } else if (nonFinancial) {
+      if (qlStatus === 'missed') {
+        await upsertGemLog(qlGemId, logDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0);
+      } else {
+        const v1 = parseInt(qlVal1) || 0;
+        const v2 = parseInt(qlVal2) || 0;
+        await upsertGemLog(qlGemId, logDate, 0, qlNotes, 'completed', 0, 0, 0, 0, v1, v2);
+      }
+      if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     } else if (qlStatus === 'completed') {
       const amount = parseFloat(qlAmount) || 0;
       const qty = parseFloat(qlQuantity) || 1;
       const adj = parseFloat(qlAdjustment) || 0;
-      // Done Total = (Amount × Qty) + Adjustment
       const total = roundCurrency(multiplyAndRound(amount, qty) + adj);
       await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, qty, 0, 0, adj);
-      // Cancel the gem's scheduled alarm when it is logged (event handled)
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     } else {
-      // missed — Missed Total = (Penalty Amount × Penalty Qty) + Adjustment
       const pAmt = parseFloat(qlPenaltyAmount) || 0;
       const pQty = parseFloat(qlPenaltyQuantity) || 0;
       const adj = parseFloat(qlAdjustment) || 0;
       const total = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, 0, pAmt, pQty, adj);
-      // Cancel the gem's scheduled alarm when it is logged (event handled)
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     }
     setShowQuickLog(false);
@@ -897,6 +911,7 @@ export default function HouseDashboard() {
               onMoveDown={handleMoveDown}
               onPenPress={handlePenPress}
               sparklineData={sparklineData[item.id]?.data}
+              sparklineData2={sparklineData[item.id]?.data2}
               baselineAmount={sparklineData[item.id]?.baseline}
               timeNow={timeNow}
               lastLogDate={lastLogDates[item.id] ?? null}
@@ -994,9 +1009,47 @@ export default function HouseDashboard() {
                 })}
               </View>
 
-              {/* Done fields: Amount + Quantity */}
+              {/* Done fields */}
               {qlStatus === 'completed' && (
                 <>
+                  {/* Non-financial: val1/val2 inputs */}
+                  {localGems.find(g => g.id === qlGemId)?.is_financial === 0 ? (
+                    <>
+                      {localGems.find(g => g.id === qlGemId)?.ch1_enabled !== 0 && (
+                        <>
+                          <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>
+                            {localGems.find(g => g.id === qlGemId)?.ch1_label || 'Channel 1'}
+                          </Text>
+                          <TextInput
+                            testID="ql-val1-input"
+                            style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
+                            placeholder="Enter reading..."
+                            placeholderTextColor={colors.text.tertiary}
+                            value={qlVal1}
+                            onChangeText={v => setQlVal1(v.replace(/[^0-9]/g, '').slice(0, 9))}
+                            keyboardType="numeric"
+                          />
+                        </>
+                      )}
+                      {localGems.find(g => g.id === qlGemId)?.ch2_enabled !== 0 && (
+                        <>
+                          <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '600' }}>
+                            {localGems.find(g => g.id === qlGemId)?.ch2_label || 'Channel 2'}
+                          </Text>
+                          <TextInput
+                            testID="ql-val2-input"
+                            style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#0891b2' }}
+                            placeholder="Enter reading..."
+                            placeholderTextColor={colors.text.tertiary}
+                            value={qlVal2}
+                            onChangeText={v => setQlVal2(v.replace(/[^0-9]/g, '').slice(0, 9))}
+                            keyboardType="numeric"
+                          />
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.amount')} ({getCurrencySymbol()})</Text>
                   <TextInput
                     testID="ql-amount-input"
@@ -1017,12 +1070,21 @@ export default function HouseDashboard() {
                     onChangeText={handleQlQuantityChange}
                     keyboardType="numbers-and-punctuation"
                   />
+                    </>
+                  )}
                 </>
               )}
 
-              {/* Missed fields: Penalty Amount (negative) + Penalty Quantity */}
+              {/* Missed fields */}
               {qlStatus === 'missed' && (
                 <>
+                  {/* Non-financial missed: just show "No Reading Logged" */}
+                  {localGems.find(g => g.id === qlGemId)?.is_financial === 0 ? (
+                    <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
+                      <Text style={{ color: '#EF4444', fontWeight: '700', textAlign: 'center' }}>No Reading Logged</Text>
+                    </View>
+                  ) : (
+                    <>
                   <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>{t('dp.penalty_amt')}</Text>
                   <TextInput
                     testID="ql-penalty-amount-input"
@@ -1043,6 +1105,8 @@ export default function HouseDashboard() {
                     onChangeText={handleQlPenaltyQuantityChange}
                     keyboardType="numbers-and-punctuation"
                   />
+                    </>
+                  )}
                 </>
               )}
 

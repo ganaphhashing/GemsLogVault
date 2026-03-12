@@ -46,6 +46,8 @@ export default function ReviewScreen() {
     customIntervalDays, isAlarmOn, alarmSoundIndex, notes,
     quantity = 1, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0,
     isTrendOn = 1,
+    isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
+    ch2Enabled = 0, ch2Label = '', ch2Target = 0,
   } = pendingGemData;
 
   const FREQ_DESC_MAP: Record<string, string> = {
@@ -71,7 +73,8 @@ export default function ReviewScreen() {
           gemId, name, description, amount, startDate, startTime,
           isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
           customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
-          quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn
+          quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn,
+          isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target
         );
         if (!result.success) {
           if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -85,7 +88,8 @@ export default function ReviewScreen() {
           houseId, gemIndex, name, description, amount, startDate, startTime,
           isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
           customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
-          quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn
+          quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn,
+          isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target
         );
         if (!result.gem) {
           if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -157,10 +161,20 @@ export default function ReviewScreen() {
 
         {/* Details Grid */}
         <View style={[styles.detailCard, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
-          <ReviewRow label={t('gr.amount')} value={formatAmount(amount)} colors={colors} />
-          {quantity > 0 && <ReviewRow label={t('gr.quantity')} value={`${quantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />}
-          {(penaltyAmount > 0 || penaltyQuantity > 0) && (
-            <ReviewRow label={t('gr.missed_penalty')} value={`${formatAmount(penaltyAmount)} × ${penaltyQuantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />
+          {isFinancial ? (
+            <>
+              <ReviewRow label={t('gr.amount')} value={formatAmount(amount)} colors={colors} />
+              {quantity > 0 && <ReviewRow label={t('gr.quantity')} value={`${quantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />}
+              {(penaltyAmount > 0 || penaltyQuantity > 0) && (
+                <ReviewRow label={t('gr.missed_penalty')} value={`${formatAmount(penaltyAmount)} × ${penaltyQuantity.toFixed(2)}${unitLabel ? ` ${unitLabel}` : ''}`} colors={colors} />
+              )}
+            </>
+          ) : (
+            <>
+              <ReviewRow label="Mode" value="No Cost / Measurement" colors={colors} />
+              {ch1Enabled ? <ReviewRow label={`Ch1: ${ch1Label || 'Channel 1'}`} value={ch1Target ? `Target: ${ch1Target}` : 'No target'} colors={colors} /> : null}
+              {ch2Enabled ? <ReviewRow label={`Ch2: ${ch2Label || 'Channel 2'}`} value={ch2Target ? `Target: ${ch2Target}` : 'No target'} colors={colors} /> : null}
+            </>
           )}
           <ReviewRow label={t('gr.start_date')} value={formatDate(startDate, i18n.language)} colors={colors} />
           <ReviewRow label={t('gr.start_time')} value={startTime} colors={colors} />

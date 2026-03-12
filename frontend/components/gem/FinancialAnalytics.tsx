@@ -15,11 +15,23 @@ interface Props {
   gemFrequency: string;
   legacyBalance: number;
   accent: string;
+  // Phase 13 — Universal Measurement
+  isFinancial?: number;
+  ch1Enabled?: number;
+  ch1Label?: string;
+  ch1Target?: number;
+  ch2Enabled?: number;
+  ch2Label?: string;
+  ch2Target?: number;
 }
 
 type RangeType = 'weekly' | 'monthly' | 'custom';
 
-export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequency, legacyBalance, accent }: Props) {
+export default function FinancialAnalytics({
+  gemId, gemName, gemAmount, gemFrequency, legacyBalance, accent,
+  isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
+  ch2Enabled = 0, ch2Label = '', ch2Target = 0,
+}: Props) {
   const colors = useThemeColors();
   const { t } = useTranslation();
   const { width: screenW } = useWindowDimensions();
@@ -32,39 +44,49 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
   const [showCustom, setShowCustom] = useState(false);
   const [sparkData, setSparkData] = useState<{ date: string; amount: number; label: string }[]>([]);
   const [trendData, setTrendData] = useState<(number | null)[]>([]);
+  const [trendData2, setTrendData2] = useState<(number | null)[]>([]);
   const [thisMonthTotal, setThisMonthTotal] = useState(0);
   const [lastMonthTotal, setLastMonthTotal] = useState(0);
 
   const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const nonFinancial = isFinancial === 0;
 
   // Load 7-day sparkline + 90-day trend (always, independent of range)
   useEffect(() => {
     const loadCharts = async () => {
       const today = new Date();
-      // 7-day sparkline
-      const spark7: { date: string; amount: number; label: string }[] = [];
-      for (let i = 6; i >= 0; i--) {
-        const d = subDays(today, i);
-        const dateStr = format(d, 'yyyy-MM-dd');
-        const dayLogs = await getLogsForRange(gemId, dateStr, dateStr);
-        const total = dayLogs.reduce((s, l) => s + l.amount, 0);
-        spark7.push({ date: dateStr, amount: total, label: DAYS[d.getDay()] });
+      // 7-day sparkline (financial only)
+      if (!nonFinancial) {
+        const spark7: { date: string; amount: number; label: string }[] = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = subDays(today, i);
+          const dateStr = format(d, 'yyyy-MM-dd');
+          const dayLogs = await getLogsForRange(gemId, dateStr, dateStr);
+          const total = dayLogs.reduce((s, l) => s + l.amount, 0);
+          spark7.push({ date: dateStr, amount: total, label: DAYS[d.getDay()] });
+        }
+        setSparkData(spark7);
       }
-      setSparkData(spark7);
-      // 90-day trend — respect gem creation date
-      const ninetyDaysAgo = subDays(today, 89);
-      // gemFrequency carries start info; we use start_date from gemId context — fall back to 90 days
-      const trend90: (number | null)[] = [];
+      // 90-day trend
+      const trend90ch1: (number | null)[] = [];
+      const trend90ch2: (number | null)[] = [];
       for (let i = 89; i >= 0; i--) {
         const dateStr = format(subDays(today, i), 'yyyy-MM-dd');
         const dayLogs = await getLogsForRange(gemId, dateStr, dateStr);
-        // Only COMPLETED logs = actual spend. Missed = null (gap), not zero.
         const actuals = dayLogs.filter(l => l.log_status === 'completed' || l.log_status === 'done');
-        trend90.push(actuals.length === 0 ? null : actuals.reduce((s, l) => s + l.amount, 0));      }
-      setTrendData(trend90);
+        if (nonFinancial) {
+          // Measurement: use val1/val2; null for missed (gap in line)
+          trend90ch1.push(actuals.length === 0 ? null : (actuals[actuals.length - 1].val1 ?? null) || null);
+          trend90ch2.push(actuals.length === 0 ? null : (actuals[actuals.length - 1].val2 ?? null) || null);
+        } else {
+          trend90ch1.push(actuals.length === 0 ? null : actuals.reduce((s, l) => s + l.amount, 0));
+        }
+      }
+      setTrendData(trend90ch1);
+      if (nonFinancial) setTrendData2(trend90ch2);
     };
     loadCharts();
-  }, [gemId]);
+  }, [gemId, nonFinancial]);
 
   const loadLogs = useCallback(async () => {
     const today = new Date();
@@ -172,7 +194,8 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
 
   return (
     <View style={styles.container} testID="financial-analytics">
-      {/* 7-Day Sparkline */}
+      {/* 7-Day Sparkline — Financial only */}
+      {!nonFinancial && (
       <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
         <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.last7')}</Text>
         <SparklineChart data={sparkData} accent={accent} width={chartWidth} />
@@ -180,32 +203,61 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
           Total: ₹{sparkData.reduce((s, d) => s + d.amount, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
         </Text>
       </View>
+      )}
 
-      {/* 30-Day Trend Line */}
+      {/* 90-Day Trend Line */}
       <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.trend30').replace('30', '90')}</Text>
-          {gemAmount > 0 && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>
+            {nonFinancial ? 'Measurement Trend (90 Days)' : t('fa.trend30').replace('30', '90')}
+          </Text>
+          {/* Legend */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {nonFinancial && ch1Enabled !== 0 && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <View style={{ width: 14, height: 2, backgroundColor: '#D4A843' }} />
-                <Text style={[styles.chartSub, { color: colors.text.tertiary }]}>{t('fa.trend30').split(' ')[0]}</Text>
+                <View style={{ width: 12, height: 2.5, backgroundColor: '#D4A843' }} />
+                <Text style={[styles.chartSub, { color: colors.text.tertiary }]}>{ch1Label || 'Ch1'}</Text>
               </View>
+            )}
+            {nonFinancial && ch2Enabled !== 0 && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <View style={{ width: 12, height: 2.5, backgroundColor: '#0891b2' }} />
+                <Text style={[styles.chartSub, { color: colors.text.tertiary }]}>{ch2Label || 'Ch2'}</Text>
+              </View>
+            )}
+            {!nonFinancial && gemAmount > 0 && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <View style={{ width: 14, height: 2, borderStyle: 'dashed', borderTopWidth: 2, borderColor: '#D4A84399' }} />
                 <Text style={[styles.chartSub, { color: colors.text.tertiary }]}>{t('fa.baseline')}</Text>
               </View>
-            </View>
-          )}
+            )}
+          </View>
         </View>
-        <TrendLineChart data={trendData} accent="#D4A843" width={chartWidth} baselineValue={gemAmount > 0 ? gemAmount : undefined} />
-        <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-          {trendData.filter(v => v != null).length} active days · Peak ₹{Math.max(...trendData.filter(v => v != null) as number[], 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-          {gemAmount > 0 ? ` · Target ₹${gemAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : ''}
-        </Text>
+        <TrendLineChart
+          data={trendData}
+          accent="#D4A843"
+          width={chartWidth}
+          baselineValue={!nonFinancial && gemAmount > 0 ? gemAmount : undefined}
+          data2={nonFinancial && ch2Enabled !== 0 ? trendData2 : undefined}
+          target1={nonFinancial && ch1Enabled !== 0 && ch1Target > 0 ? ch1Target : undefined}
+          target2={nonFinancial && ch2Enabled !== 0 && ch2Target > 0 ? ch2Target : undefined}
+        />
+        {nonFinancial ? (
+          <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
+            {trendData.filter(v => v != null).length} readings recorded
+            {ch1Target > 0 ? ` · ${ch1Label || 'Ch1'} target: ${ch1Target}` : ''}
+            {ch2Target > 0 ? ` · ${ch2Label || 'Ch2'} target: ${ch2Target}` : ''}
+          </Text>
+        ) : (
+          <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
+            {trendData.filter(v => v != null).length} active days · Peak ₹{Math.max(...trendData.filter(v => v != null) as number[], 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+            {gemAmount > 0 ? ` · Target ₹${gemAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : ''}
+          </Text>
+        )}
       </View>
 
-      {/* Monthly Comparison Widget */}
+      {/* Monthly Comparison Widget — Financial only */}
+      {!nonFinancial && (
       <View style={[styles.comparisonCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
         <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.month_vs')}</Text>
         <View style={styles.comparisonRow}>
@@ -244,8 +296,10 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
           </View>
         </View>
       </View>
+      )}
 
-      {/* Year-over-Year Comparison */}
+      {/* Year-over-Year Comparison — Financial only */}
+      {!nonFinancial && (
       <View style={[styles.comparisonCard, { backgroundColor: colors.bg.card, borderWidth: 1, borderColor: accent + '40' }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.yoy')}</Text>
@@ -299,6 +353,7 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
           </View>
         ))}
       </View>
+      )}
 
       {/* Range Tabs */}
       <View style={styles.tabRow}>
@@ -315,19 +370,27 @@ export default function FinancialAnalytics({ gemId, gemName, gemAmount, gemFrequ
         ))}
       </View>
 
-      {/* Stats */}
+      {/* Stats — adapt for non-financial mode */}
       <View style={styles.statsRow}>
         <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.statValue, { color: colors.text.primary }]}>₹{total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
-          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>{t('fa.total')}</Text>
+          <Text style={[styles.statValue, { color: colors.text.primary }]}>
+            {nonFinancial ? `${logs.filter(l => l.log_status === 'completed').length}` : `₹${total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
+          </Text>
+          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>
+            {nonFinancial ? 'Readings' : t('fa.total')}
+          </Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
           <Text style={[styles.statValue, { color: colors.text.primary }]}>{logCount}</Text>
           <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>{t('fa.entries')}</Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.statValue, { color: colors.text.primary }]}>₹{avg.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text>
-          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>{t('fa.avg_entry')}</Text>
+          <Text style={[styles.statValue, { color: colors.text.primary }]}>
+            {nonFinancial ? `${logs.filter(l => l.log_status === 'missed').length}` : `₹${avg.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
+          </Text>
+          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>
+            {nonFinancial ? 'Missed' : t('fa.avg_entry')}
+          </Text>
         </View>
       </View>
 

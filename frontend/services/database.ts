@@ -25,6 +25,14 @@ export interface Gem {
   is_trend_on: number;
   // UUID — logical primary key for notifications & future sync
   gem_uuid: string;
+  // Phase 13 — Universal Measurement & Dual-Channel
+  is_financial: number;
+  ch1_enabled: number;
+  ch1_label: string;
+  ch1_target: number;
+  ch2_enabled: number;
+  ch2_label: string;
+  ch2_target: number;
 }
 export interface GemLog {
   id: number; gem_id: number; log_date: string; amount: number; notes: string;
@@ -84,7 +92,9 @@ export async function createActiveGem(
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
-  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1,
+  isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
+  ch2Enabled = 0, ch2Label = '', ch2Target = 0
 ): Promise<{ gem: Gem | null; error?: string }> {
   const gemIdx = await getSmallestGemIndex(house_id);
   const finalIndex = gemIndex > 0 ? gemIndex : gemIdx;
@@ -102,6 +112,8 @@ export async function createActiveGem(
     is_pinned: 0, sort_order: 0, edit_count: 0,
     quantity, unit_label: unitLabel, penalty_amount: penaltyAmount, penalty_quantity: penaltyQuantity,
     is_trend_on: 1, gem_uuid: `web-${_nextGemId}-${Date.now()}`,
+    is_financial: isFinancial, ch1_enabled: ch1Enabled, ch1_label: ch1Label, ch1_target: ch1Target,
+    ch2_enabled: ch2Enabled, ch2_label: ch2Label, ch2_target: ch2Target,
   };
   _gems.push(gem);
   _audit.push({ id: _nextAuditId++, gem_id: gem.id, action: 'created', details: `Created Active: ${name}`, timestamp: Date.now() });
@@ -205,13 +217,14 @@ export async function getLogsForRange(gem_id: number, startDate: string, endDate
 }
 export async function upsertGemLog(
   gem_id: number, log_date: string, amount: number, notes: string, log_status = 'completed',
-  quantity = 0, penalty_amount = 0, penalty_quantity = 0, adjustment = 0
+  quantity = 0, penalty_amount = 0, penalty_quantity = 0, adjustment = 0,
+  val1 = 0, val2 = 0
 ): Promise<void> {
   const existing = _logs.find(l => l.gem_id === gem_id && l.log_date === log_date);
   if (existing) {
-    Object.assign(existing, { amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment });
+    Object.assign(existing, { amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2 });
   } else {
-    _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, created_at: Date.now() });
+    _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, created_at: Date.now() });
   }
 }
 export async function getRecentLogs(gem_id: number, limit = 90): Promise<GemLog[]> {

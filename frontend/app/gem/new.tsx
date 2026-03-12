@@ -174,6 +174,14 @@ export default function NewGemScreen() {
   const [penaltyQuantity, setPenaltyQuantity] = useState('0');
   // Phase 10.1 — Trend Line toggle
   const [isTrendOn, setIsTrendOn] = useState(true);
+  // Phase 13 — Universal Measurement & Dual-Channel
+  const [isFinancial, setIsFinancial] = useState(true);
+  const [ch1Enabled, setCh1Enabled] = useState(true);
+  const [ch1Label, setCh1Label] = useState('');
+  const [ch1Target, setCh1Target] = useState('');
+  const [ch2Enabled, setCh2Enabled] = useState(false);
+  const [ch2Label, setCh2Label] = useState('');
+  const [ch2Target, setCh2Target] = useState('');
 
   // Frequencies with intervals > 31 days — trendline not meaningful for 90-day window
   const INELIGIBLE_TREND_FREQ: FrequencyType[] = ['quarter', 'half-year', 'year', 'two-years'];
@@ -209,6 +217,14 @@ export default function NewGemScreen() {
             : String(g.penalty_amount ?? '-0'));
           setPenaltyQuantity(String(g.penalty_quantity ?? 0));
           setIsTrendOn(g.is_trend_on !== 0);
+          // Phase 13 — channel config
+          setIsFinancial(g.is_financial !== 0);
+          setCh1Enabled(g.ch1_enabled !== 0);
+          setCh1Label(g.ch1_label ?? '');
+          setCh1Target(g.ch1_target != null && g.ch1_target > 0 ? String(g.ch1_target) : '');
+          setCh2Enabled(g.ch2_enabled !== 0);
+          setCh2Label(g.ch2_label ?? '');
+          setCh2Target(g.ch2_target != null && g.ch2_target > 0 ? String(g.ch2_target) : '');
         }
       } else {
         const idx = await getSmallestGemIndex(houseId);
@@ -292,10 +308,15 @@ export default function NewGemScreen() {
       Alert.alert(t('gn.required'), t('gn.required_name'));
       return;
     }
-    const amountNum = parseFloat(amount) || 0;
-    const qtyNum = parseFloat(quantity) || 0;
-    const penaltyAmtNum = parseFloat(penaltyAmount) || 0;
-    const penaltyQtyNum = parseFloat(penaltyQuantity) || 0;
+    // Non-financial: require at least one channel enabled
+    if (!isFinancial && !ch1Enabled && !ch2Enabled) {
+      Alert.alert('Channel Required', 'Please enable at least one measurement channel.');
+      return;
+    }
+    const amountNum = isFinancial ? (parseFloat(amount) || 0) : 0;
+    const qtyNum = isFinancial ? (parseFloat(quantity) || 0) : 0;
+    const penaltyAmtNum = isFinancial ? (parseFloat(penaltyAmount) || 0) : 0;
+    const penaltyQtyNum = isFinancial ? (parseFloat(penaltyQuantity) || 0) : 0;
     const intervalNum = Math.max(1, Math.min(365, parseInt(customInterval) || 14));
 
     setPendingGemData({
@@ -320,6 +341,13 @@ export default function NewGemScreen() {
       penaltyAmount: penaltyAmtNum,
       penaltyQuantity: penaltyQtyNum,
       isTrendOn: effectiveTrendOn ? 1 : 0,
+      isFinancial: isFinancial ? 1 : 0,
+      ch1Enabled: ch1Enabled ? 1 : 0,
+      ch1Label: ch1Label.trim().slice(0, 10),
+      ch1Target: parseInt(ch1Target) || 0,
+      ch2Enabled: ch2Enabled ? 1 : 0,
+      ch2Label: ch2Label.trim().slice(0, 10),
+      ch2Target: parseInt(ch2Target) || 0,
     });
     router.push('/gem/review');
   };
@@ -410,17 +438,43 @@ export default function NewGemScreen() {
           />
         </View>
 
-        {/* Amount + Quantity row */}
+        {/* Mode Selector: Financial vs Measurement */}
         <View style={styles.fieldGroup}>
-          <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.amount_field')} ({getCurrencySymbol()})</Text>
-            {totalAmount > 0 && !isAmountOverLimit && (
-              <Text style={[styles.counter, { color: colors.accent, fontWeight: '700' }]}>
-                {t('gn.total')}: {getCurrencySymbol()}{totalAmount.toFixed(2)}
+          <Text style={[styles.label, { color: colors.text.secondary, marginBottom: 8 }]}>Mode</Text>
+          <View style={[styles.modeSelector, { borderColor: colors.border.base, backgroundColor: colors.bg.card }]}>
+            <TouchableOpacity
+              testID="mode-financial-btn"
+              style={[styles.modeOption, isFinancial && { backgroundColor: colors.accent }]}
+              onPress={() => setIsFinancial(true)}
+            >
+              <Text style={[styles.modeOptionText, { color: isFinancial ? '#fff' : colors.text.secondary }]}>
+                Things have cost
               </Text>
-            )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="mode-measurement-btn"
+              style={[styles.modeOption, !isFinancial && { backgroundColor: '#0891b2' }]}
+              onPress={() => setIsFinancial(false)}
+            >
+              <Text style={[styles.modeOptionText, { color: !isFinancial ? '#fff' : colors.text.secondary }]}>
+                No cost / Measure
+              </Text>
+            </TouchableOpacity>
           </View>
-          <View style={styles.amountQtyRow}>
+        </View>
+
+        {/* Amount + Quantity row — Financial only */}
+        {isFinancial && (
+          <View style={styles.fieldGroup}>
+            <View style={styles.labelRow}>
+              <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.amount_field')} ({getCurrencySymbol()})</Text>
+              {totalAmount > 0 && !isAmountOverLimit && (
+                <Text style={[styles.counter, { color: colors.accent, fontWeight: '700' }]}>
+                  {t('gn.total')}: {getCurrencySymbol()}{totalAmount.toFixed(2)}
+                </Text>
+              )}
+            </View>
+            <View style={styles.amountQtyRow}>
             <TextInput
               testID="gem-amount-input"
               style={[styles.input, styles.amountInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
@@ -451,10 +505,12 @@ export default function NewGemScreen() {
                 {isAmountOverLimit ? '⚠ LIMIT' : `= ${getCurrencySymbol()}${totalAmount.toFixed(2)}`}
               </Text>
             </View>
+            </View>
           </View>
-        </View>
+        )}
 
-        {/* Missed Penalty section */}
+        {/* Missed Penalty section — Financial only */}
+        {isFinancial && (
         <View style={[styles.fieldGroup, { borderLeftWidth: 2, borderLeftColor: '#EF4444', paddingLeft: 10 }]}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: '#EF4444' }]}>{t('gn.missed_penalty')}</Text>
@@ -497,11 +553,106 @@ export default function NewGemScreen() {
             </View>
           </View>
         </View>
+        )}
 
-        {/* 10^9 Limit Warning */}
-        {(isAmountOverLimit || isPenaltyOverLimit) && (
+        {/* 10^9 Limit Warning — Financial only */}
+        {isFinancial && (isAmountOverLimit || isPenaltyOverLimit) && (
           <View style={[styles.limitWarning, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}>
             <Text style={styles.limitWarningText}>{CALC_LIMIT_MSG}</Text>
+          </View>
+        )}
+
+        {/* Channel Configuration — Measurement / Non-Financial mode */}
+        {!isFinancial && (
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.text.secondary, marginBottom: 10 }]}>Measurement Channels</Text>
+            {/* Channel 1 */}
+            <View style={[styles.channelRow, { borderColor: colors.border.base, backgroundColor: colors.bg.card }]}>
+              <TouchableOpacity
+                testID="ch1-checkbox"
+                style={[styles.channelCheckbox, {
+                  backgroundColor: ch1Enabled ? colors.accent : 'transparent',
+                  borderColor: colors.accent,
+                }]}
+                onPress={() => setCh1Enabled(v => !v)}
+              >
+                {ch1Enabled && <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>✓</Text>}
+              </TouchableOpacity>
+              <TextInput
+                testID="ch1-label-input"
+                style={[styles.channelLabelInput, {
+                  borderColor: ch1Enabled ? colors.accent : colors.border.base,
+                  color: ch1Enabled ? colors.text.primary : colors.text.tertiary,
+                  backgroundColor: colors.bg.card,
+                }]}
+                placeholder="Label (e.g. Systole)"
+                placeholderTextColor={colors.text.tertiary}
+                value={ch1Label}
+                onChangeText={v => setCh1Label(v.slice(0, 10))}
+                maxLength={10}
+                editable={ch1Enabled}
+              />
+              <TextInput
+                testID="ch1-target-input"
+                style={[styles.channelTargetInput, {
+                  borderColor: ch1Enabled ? colors.accent : colors.border.base,
+                  color: ch1Enabled ? colors.text.primary : colors.text.tertiary,
+                  backgroundColor: colors.bg.card,
+                }]}
+                placeholder="Target"
+                placeholderTextColor={colors.text.tertiary}
+                value={ch1Target}
+                onChangeText={v => setCh1Target(v.replace(/[^0-9]/g, '').slice(0, 9))}
+                keyboardType="numeric"
+                maxLength={9}
+                editable={ch1Enabled}
+              />
+            </View>
+            {/* Channel 2 */}
+            <View style={[styles.channelRow, { borderColor: colors.border.base, backgroundColor: colors.bg.card, marginTop: 8 }]}>
+              <TouchableOpacity
+                testID="ch2-checkbox"
+                style={[styles.channelCheckbox, {
+                  backgroundColor: ch2Enabled ? '#0891b2' : 'transparent',
+                  borderColor: '#0891b2',
+                }]}
+                onPress={() => setCh2Enabled(v => !v)}
+              >
+                {ch2Enabled && <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>✓</Text>}
+              </TouchableOpacity>
+              <TextInput
+                testID="ch2-label-input"
+                style={[styles.channelLabelInput, {
+                  borderColor: ch2Enabled ? '#0891b2' : colors.border.base,
+                  color: ch2Enabled ? colors.text.primary : colors.text.tertiary,
+                  backgroundColor: colors.bg.card,
+                }]}
+                placeholder="Label (e.g. Diastole)"
+                placeholderTextColor={colors.text.tertiary}
+                value={ch2Label}
+                onChangeText={v => setCh2Label(v.slice(0, 10))}
+                maxLength={10}
+                editable={ch2Enabled}
+              />
+              <TextInput
+                testID="ch2-target-input"
+                style={[styles.channelTargetInput, {
+                  borderColor: ch2Enabled ? '#0891b2' : colors.border.base,
+                  color: ch2Enabled ? colors.text.primary : colors.text.tertiary,
+                  backgroundColor: colors.bg.card,
+                }]}
+                placeholder="Target"
+                placeholderTextColor={colors.text.tertiary}
+                value={ch2Target}
+                onChangeText={v => setCh2Target(v.replace(/[^0-9]/g, '').slice(0, 9))}
+                keyboardType="numeric"
+                maxLength={9}
+                editable={ch2Enabled}
+              />
+            </View>
+            <Text style={[styles.counter, { color: colors.text.tertiary, marginTop: 6 }]}>
+              Label up to 10 chars · Target is an integer goal (e.g. 120 for BP)
+            </Text>
           </View>
         )}
 
@@ -858,5 +1009,29 @@ const styles = StyleSheet.create({
     color: '#92400E',
     textAlign: 'center',
     fontWeight: '600',
+  },
+  // Phase 13 — Mode selector & Channel config
+  modeSelector: {
+    flexDirection: 'row', borderWidth: 1, borderRadius: 10, overflow: 'hidden',
+  },
+  modeOption: {
+    flex: 1, paddingVertical: 10, alignItems: 'center',
+  },
+  modeOptionText: { fontSize: 12, fontWeight: '700', letterSpacing: 0.2 },
+  channelRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    borderWidth: 1, borderRadius: 10, padding: 10,
+  },
+  channelCheckbox: {
+    width: 24, height: 24, borderRadius: 6, borderWidth: 2,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  channelLabelInput: {
+    flex: 1, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7,
+    fontSize: 13, fontWeight: '500',
+  },
+  channelTargetInput: {
+    width: 70, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7,
+    fontSize: 13, fontWeight: '500', textAlign: 'center',
   },
 });

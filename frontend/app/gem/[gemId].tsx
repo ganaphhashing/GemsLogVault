@@ -171,6 +171,13 @@ export default function GemDetailScreen() {
             gemFrequency={gem.frequency}
             legacyBalance={gem.legacy_balance}
             accent={theme.accent}
+            isFinancial={gem.is_financial ?? 1}
+            ch1Enabled={gem.ch1_enabled ?? 0}
+            ch1Label={gem.ch1_label ?? ''}
+            ch1Target={gem.ch1_target ?? 0}
+            ch2Enabled={gem.ch2_enabled ?? 0}
+            ch2Label={gem.ch2_label ?? ''}
+            ch2Target={gem.ch2_target ?? 0}
           />
         )}
         {activeSegment === 'intent' && (
@@ -189,6 +196,13 @@ export default function GemDetailScreen() {
             defaultPenaltyAmount={gem.penalty_amount ?? 0}
             defaultPenaltyQuantity={gem.penalty_quantity ?? 0}
             unitLabel={gem.unit_label ?? ''}
+            isFinancial={gem.is_financial ?? 1}
+            ch1Enabled={gem.ch1_enabled ?? 0}
+            ch1Label={gem.ch1_label ?? ''}
+            ch1Target={gem.ch1_target ?? 0}
+            ch2Enabled={gem.ch2_enabled ?? 0}
+            ch2Label={gem.ch2_label ?? ''}
+            ch2Target={gem.ch2_target ?? 0}
           />
         )}
       </ScrollView>
