@@ -114,31 +114,38 @@ export default function GemDetailScreen() {
             </View>
           </View>
           <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={2} ellipsizeMode="tail">{gem.name}</Text>
-          <Text style={[styles.gemAmt, { color: theme.accent }]}>
-            ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            <Text style={styles.gemFreq}>
-              {(() => {
-                const FREQ_MAP: Record<string, string> = {
-                  daily: t('gn.freq_day'), weekly: t('gn.freq_week'),
-                  monthly: t('gn.freq_month'), quarterly: t('gn.freq_quarter'),
-                  'bi-annual': t('gn.freq_halfyear'), yearly: t('gn.freq_year'),
-                  '2-yearly': t('gn.freq_twoyears'),
-                  day: t('gn.freq_day'), week: t('gn.freq_week'),
-                  fortnight: t('gn.freq_fortnight'), month: t('gn.freq_month'),
-                  quarter: t('gn.freq_quarter'), 'half-year': t('gn.freq_halfyear'),
-                  year: t('gn.freq_year'), 'two-years': t('gn.freq_twoyears'),
-                };
-                if (gem.frequency === 'select_days' && gem.frequency_details) {
-                  const days = gem.frequency_details.split(',').map(d => {
-                    const date = new Date(2024, 0, 7 + Number(d));
-                    return new Intl.DateTimeFormat(i18n.language, { weekday: 'short' }).format(date);
-                  }).filter(Boolean).join(', ');
-                  return ` / ${days}`;
-                }
-                return ` / ${FREQ_MAP[gem.frequency] ?? gem.frequency}`;
-              })()}
+          {(gem.is_financial ?? 1) !== 0 ? (
+            <Text style={[styles.gemAmt, { color: theme.accent }]}>
+              ₹{gem.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              <Text style={styles.gemFreq}>
+                {(() => {
+                  const FREQ_MAP: Record<string, string> = {
+                    daily: t('gn.freq_day'), weekly: t('gn.freq_week'),
+                    monthly: t('gn.freq_month'), quarterly: t('gn.freq_quarter'),
+                    'bi-annual': t('gn.freq_halfyear'), yearly: t('gn.freq_year'),
+                    '2-yearly': t('gn.freq_twoyears'),
+                    day: t('gn.freq_day'), week: t('gn.freq_week'),
+                    fortnight: t('gn.freq_fortnight'), month: t('gn.freq_month'),
+                    quarter: t('gn.freq_quarter'), 'half-year': t('gn.freq_halfyear'),
+                    year: t('gn.freq_year'), 'two-years': t('gn.freq_twoyears'),
+                  };
+                  if (gem.frequency === 'select_days' && gem.frequency_details) {
+                    const days = gem.frequency_details.split(',').map(d => {
+                      const date = new Date(2024, 0, 7 + Number(d));
+                      return new Intl.DateTimeFormat(i18n.language, { weekday: 'short' }).format(date);
+                    }).filter(Boolean).join(', ');
+                    return ` / ${days}`;
+                  }
+                  return ` / ${FREQ_MAP[gem.frequency] ?? gem.frequency}`;
+                })()}
+              </Text>
             </Text>
-          </Text>
+          ) : (
+            <Text style={[styles.gemAmt, { color: theme.accent }]}>
+              {[gem.ch1_label, gem.ch2_enabled ? gem.ch2_label : null].filter(Boolean).join(' · ') || 'Measurement'}
+              {gem.ch1_target ? <Text style={styles.gemFreq}> · target {gem.ch1_target}</Text> : null}
+            </Text>
+          )}
         </View>
       </LinearGradient>
 

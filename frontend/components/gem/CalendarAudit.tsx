@@ -447,8 +447,17 @@ export default function CalendarAudit({
                         <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_missed')}</Text>
                       </View>
                       <View style={styles.monthStat}>
-                        <Text style={[styles.monthStatVal, { color: colors.text.primary }]}>{currencySymbol}{Math.abs(totalAmt) >= 1000 ? `${(totalAmt / 1000).toFixed(1)}k` : totalAmt.toFixed(2)}</Text>
-                        <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_total')}</Text>
+                        {isFinancial !== 0 ? (
+                          <>
+                            <Text style={[styles.monthStatVal, { color: colors.text.primary }]}>{currencySymbol}{Math.abs(totalAmt) >= 1000 ? `${(totalAmt / 1000).toFixed(1)}k` : totalAmt.toFixed(2)}</Text>
+                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_total')}</Text>
+                          </>
+                        ) : (
+                          <>
+                            <Text style={[styles.monthStatVal, { color: colors.text.primary }]}>{monthLogs.filter(l => l.log_status === 'completed' && ((l.val1 ?? 0) > 0 || (l.val2 ?? 0) > 0)).length}</Text>
+                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>readings</Text>
+                          </>
+                        )}
                       </View>
                     </View>
                   </View>
@@ -476,35 +485,58 @@ export default function CalendarAudit({
                         </View>
                         {!isSystem && (
                           <View style={{ marginTop: 2, gap: 2 }}>
-                            {/* Total (stored in log.amount) */}
-                            <Text style={{ color: isDone ? '#22C55E' : '#EF4444', fontSize: 15, fontWeight: '800' }}>
-                              {log.amount < 0 ? '-' : ''}{currencySymbol}{Math.abs(roundCurrency(log.amount)).toFixed(2)}
-                            </Text>
-                            {/* Formula breakdown */}
-                            {isDone && (log.quantity ?? 0) > 0 && (
-                              <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
-                                {(() => {
-                                  const adj = log.adjustment ?? 0;
-                                  const qty = log.quantity ?? 1;
-                                  // base per unit = (total - adj) / qty
-                                  const base = qty > 0 ? roundCurrency((log.amount - adj) / qty) : 0;
-                                  const parts = [`${currencySymbol}${base.toFixed(2)} × ${qty}`];
-                                  if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} adj`);
-                                  return parts.join('  ');
-                                })()}
-                              </Text>
-                            )}
-                            {isMissed && Math.abs(log.penalty_amount ?? 0) > 0 && (
-                              <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
-                                {(() => {
-                                  const adj = log.adjustment ?? 0;
-                                  const pAmt = log.penalty_amount ?? 0;
-                                  const absPAmt = Math.abs(pAmt);
-                                  const parts = [`-${currencySymbol}${absPAmt.toFixed(2)} × ${roundCurrency(log.penalty_quantity ?? 0)}`];
-                                  if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} adj`);
-                                  return parts.join('  ');
-                                })()}
-                              </Text>
+                            {isFinancial === 0 ? (
+                              /* Non-financial: show measurement channel values */
+                              isDone ? (
+                                <View style={{ gap: 2 }}>
+                                  {ch1Enabled !== 0 && (log.val1 ?? 0) > 0 && (
+                                    <Text style={{ color: '#22C55E', fontSize: 14, fontWeight: '700' }}>
+                                      {ch1Label || 'Ch1'}: {log.val1}{ch1Target > 0 ? ` / ${ch1Target}` : ''}
+                                    </Text>
+                                  )}
+                                  {ch2Enabled !== 0 && (log.val2 ?? 0) > 0 && (
+                                    <Text style={{ color: '#0891b2', fontSize: 14, fontWeight: '700' }}>
+                                      {ch2Label || 'Ch2'}: {log.val2}{ch2Target > 0 ? ` / ${ch2Target}` : ''}
+                                    </Text>
+                                  )}
+                                  {(log.val1 ?? 0) === 0 && (log.val2 ?? 0) === 0 && (
+                                    <Text style={{ color: colors.text.tertiary, fontSize: 13 }}>No values recorded</Text>
+                                  )}
+                                </View>
+                              ) : (
+                                <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '600' }}>No Reading Logged</Text>
+                              )
+                            ) : (
+                              /* Financial: show amount */
+                              <>
+                                <Text style={{ color: isDone ? '#22C55E' : '#EF4444', fontSize: 15, fontWeight: '800' }}>
+                                  {log.amount < 0 ? '-' : ''}{currencySymbol}{Math.abs(roundCurrency(log.amount)).toFixed(2)}
+                                </Text>
+                                {isDone && (log.quantity ?? 0) > 0 && (
+                                  <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
+                                    {(() => {
+                                      const adj = log.adjustment ?? 0;
+                                      const qty = log.quantity ?? 1;
+                                      const base = qty > 0 ? roundCurrency((log.amount - adj) / qty) : 0;
+                                      const parts = [`${currencySymbol}${base.toFixed(2)} × ${qty}`];
+                                      if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} adj`);
+                                      return parts.join('  ');
+                                    })()}
+                                  </Text>
+                                )}
+                                {isMissed && Math.abs(log.penalty_amount ?? 0) > 0 && (
+                                  <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
+                                    {(() => {
+                                      const adj = log.adjustment ?? 0;
+                                      const pAmt = log.penalty_amount ?? 0;
+                                      const absPAmt = Math.abs(pAmt);
+                                      const parts = [`-${currencySymbol}${absPAmt.toFixed(2)} × ${roundCurrency(log.penalty_quantity ?? 0)}`];
+                                      if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} adj`);
+                                      return parts.join('  ');
+                                    })()}
+                                  </Text>
+                                )}
+                              </>
                             )}
                           </View>
                         )}

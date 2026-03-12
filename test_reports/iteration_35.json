@@ -1,0 +1,64 @@
+{
+  "summary": "Tested three UI fixes for non-financial gems in GemsLogVault: (1) Gem hero shows channel labels instead of ₹0.00, (2) Log history shows measurement values (val1/val2) with labels, (3) Monthly stat shows readings count instead of currency total. All three fixes verified. Regression test for financial gem also passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "House gem card list (index/house screen)",
+        "issue": "Gem card in the house list still shows '₹0.00 / monthly' for non-financial gems (Blood Pressure). This is the house list view, NOT the gem detail hero which was fixed. The house list card text is outside the scope of this iteration's fix.",
+        "selector": "House gem card",
+        "priority": "LOW"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: Fix gem card display in house list view to also show channel labels instead of ₹0.00 for non-financial gems (separate from gem detail hero which is already fixed)"
+  ],
+  "critical_code_review_comments": [
+    "All three fixes in [gemId].tsx (lines 117-148) and CalendarAudit.tsx (lines 449-462, 488-508) are correct and working.",
+    "The missed log saves notes='No Reading Logged' and the notes field renders it with quotes ('\"No Reading Logged\"') since code wraps notes in double-quotes. This is cosmetic but not a bug - the primary 'No Reading Logged' label shows correctly above the notes.",
+    "Monthly READINGS count only counts completed logs with val1>0 OR val2>0 - correct filtering logic."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A",
+    "frontend": "100%"
+  },
+  "seed_data_creation": "No persistent seed data - all data is in-memory and cleared on each page reload",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All three iteration_34 reported UI bugs have been fixed and verified: (1) Non-financial gem hero shows 'Systole · Diastole · target 120' correctly, (2) Log history shows 'Systole: 118 / 120' and 'Diastole: 75 / 80' with labels for completed readings, (3) Monthly stat shows '1 READINGS' count for non-financial gems. Missed log entry correctly shows 'No Reading Logged' in modal and history. Financial gem regression: '₹500.00 / Month' still works correctly. Minor: the house list gem card still shows '₹0.00 / monthly' for non-financial gems (house screen view, not gem detail).",
+  "verified_fixes": {
+    "fix_1_gem_hero_labels": {
+      "expected": "Show channel labels (e.g. 'Systole · Diastole · target 120') for non-financial gems",
+      "actual": "Shows 'Systole · Diastole · target 120' ✅",
+      "status": "PASS"
+    },
+    "fix_2_log_history_values": {
+      "expected": "Show measurement values with labels (e.g. 'Systole: 118 / 120') instead of '₹0.00'",
+      "actual": "Shows 'Systole: 118 / 120' and 'Diastole: 75 / 80' ✅",
+      "status": "PASS"
+    },
+    "fix_3_monthly_readings_count": {
+      "expected": "Show 'readings' count instead of currency total for non-financial gems",
+      "actual": "Shows '1 READINGS' instead of '₹0.00' ✅",
+      "status": "PASS"
+    },
+    "missed_entry_display": {
+      "expected": "Missed entry shows 'No Reading Logged' (not currency amount)",
+      "actual": "Shows 'No Reading Logged' in red in both modal and log history ✅",
+      "status": "PASS"
+    },
+    "financial_gem_regression": {
+      "expected": "Financial gem hero still shows '₹500.00 / Month'",
+      "actual": "Shows '₹500.00 / Month' correctly ✅",
+      "status": "PASS"
+    }
+  }
+}
