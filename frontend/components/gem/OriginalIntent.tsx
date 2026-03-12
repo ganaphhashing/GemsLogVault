@@ -77,9 +77,22 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
         </View>
       )}
       <Row label={t('oi.gem_name')} value={gem.name} {...rowProps} />
-      <Row label={t('oi.planned_amt')} value={amtDisplay} {...rowProps} />
-      <Row label={t('oi.quantity')} value={qtyDisplay} {...rowProps} />
-      <Row label={t('oi.missed_penalty')} value={penaltyDisplay} {...rowProps} />
+      {(gem.is_financial ?? 1) !== 0 ? (
+        <>
+          <Row label={t('oi.planned_amt')} value={amtDisplay} {...rowProps} />
+          <Row label={t('oi.quantity')} value={qtyDisplay} {...rowProps} />
+          <Row label={t('oi.missed_penalty')} value={penaltyDisplay} {...rowProps} />
+        </>
+      ) : (
+        <>
+          {(gem.ch1_enabled ?? 0) !== 0 && (
+            <Row label="Channel 1" value={`${gem.ch1_label || '—'}${gem.ch1_target ? `  ·  target ${gem.ch1_target}` : ''}`} {...rowProps} />
+          )}
+          {(gem.ch2_enabled ?? 0) !== 0 && (
+            <Row label="Channel 2" value={`${gem.ch2_label || '—'}${gem.ch2_target ? `  ·  target ${gem.ch2_target}` : ''}`} {...rowProps} />
+          )}
+        </>
+      )}
       <Row label={t('oi.trend_line')} value={trendLineDisplay} {...rowProps} />
       <Row label={t('oi.frequency')} value={freqLabel} {...rowProps} />
       <Row label={t('oi.start_date')} value={formatDateWith12h(gem.start_date, gem.start_time)} {...rowProps} />
@@ -88,6 +101,9 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
       <Row label={t('oi.created')} value={formatTimestamp12h(gem.created_at)} {...rowProps} />
       <Row label={t('oi.last_edited')} value={gem.updated_at ? formatTimestamp12h(gem.updated_at) : '—'} {...rowProps} />
       <Row label={t('oi.edit_count')} value={String(gem.edit_count ?? 0)} {...rowProps} />
+      {gem.gem_uuid ? (
+        <Row label="UUID" value={gem.gem_uuid} {...rowProps} />
+      ) : null}
       {gem.description ? (
         <View style={[styles.notesBox, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
           <Text style={[styles.notesLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('oi.description')}</Text>

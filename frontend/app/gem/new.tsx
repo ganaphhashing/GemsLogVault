@@ -187,7 +187,7 @@ export default function NewGemScreen() {
   const INELIGIBLE_TREND_FREQ: FrequencyType[] = ['quarter', 'half-year', 'year', 'two-years'];
   const isTrendEligible =
     isFrequencyOn &&
-    (parseFloat(amount) || 0) > 0 &&
+    (isFinancial ? (parseFloat(amount) || 0) > 0 : true) &&
     !INELIGIBLE_TREND_FREQ.includes(frequencyType) &&
     !(frequencyType === 'custom' && parseInt(customInterval, 10) > 31);
   // Effective value sent to DB: always off when ineligible
@@ -585,7 +585,7 @@ export default function NewGemScreen() {
                   color: ch1Enabled ? colors.text.primary : colors.text.tertiary,
                   backgroundColor: colors.bg.card,
                 }]}
-                placeholder="Label (e.g. Systole)"
+                placeholder="Name/Unit"
                 placeholderTextColor={colors.text.tertiary}
                 value={ch1Label}
                 onChangeText={v => setCh1Label(v.slice(0, 10))}
@@ -602,9 +602,9 @@ export default function NewGemScreen() {
                 placeholder="Target"
                 placeholderTextColor={colors.text.tertiary}
                 value={ch1Target}
-                onChangeText={v => setCh1Target(v.replace(/[^0-9]/g, '').slice(0, 9))}
-                keyboardType="numeric"
-                maxLength={9}
+                onChangeText={v => { const c = v.replace(/[^0-9-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,10}$/.test(c)) setCh1Target(c); }}
+                keyboardType="numbers-and-punctuation"
+                maxLength={11}
                 editable={ch1Enabled}
               />
             </View>
@@ -627,7 +627,7 @@ export default function NewGemScreen() {
                   color: ch2Enabled ? colors.text.primary : colors.text.tertiary,
                   backgroundColor: colors.bg.card,
                 }]}
-                placeholder="Label (e.g. Diastole)"
+                placeholder="Name/Unit"
                 placeholderTextColor={colors.text.tertiary}
                 value={ch2Label}
                 onChangeText={v => setCh2Label(v.slice(0, 10))}
@@ -644,14 +644,14 @@ export default function NewGemScreen() {
                 placeholder="Target"
                 placeholderTextColor={colors.text.tertiary}
                 value={ch2Target}
-                onChangeText={v => setCh2Target(v.replace(/[^0-9]/g, '').slice(0, 9))}
-                keyboardType="numeric"
-                maxLength={9}
+                onChangeText={v => { const c = v.replace(/[^0-9-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,10}$/.test(c)) setCh2Target(c); }}
+                keyboardType="numbers-and-punctuation"
+                maxLength={11}
                 editable={ch2Enabled}
               />
             </View>
             <Text style={[styles.counter, { color: colors.text.tertiary, marginTop: 6 }]}>
-              Label up to 10 chars · Target is an integer goal (e.g. 120 for BP)
+              Name/Unit: up to 10 chars (e.g. Steps, Systole, Pills) · Target: optional integer goal
             </Text>
           </View>
         )}
@@ -681,7 +681,9 @@ export default function NewGemScreen() {
           </View>
           <Text style={[styles.helper, { color: colors.text.tertiary }]}>
             {!isTrendEligible
-              ? t('gn.trend_disabled_hint', { defaultValue: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0' })
+              ? isFinancial
+                ? t('gn.trend_disabled_hint', { defaultValue: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0' })
+                : 'Not available: requires a recurring frequency ≤ 1 month'
               : effectiveTrendOn ? t('gn.trend_on_hint') : t('gn.trend_off_hint')}
           </Text>
         </View>
@@ -1031,7 +1033,7 @@ const styles = StyleSheet.create({
     fontSize: 13, fontWeight: '500',
   },
   channelTargetInput: {
-    width: 70, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7,
+    width: 90, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7,
     fontSize: 13, fontWeight: '500', textAlign: 'center',
   },
 });
