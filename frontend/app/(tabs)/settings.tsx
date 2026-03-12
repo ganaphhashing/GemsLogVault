@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
   importBtn: { borderRadius: 12, padding: 16, borderWidth: 1.5 },
   importBtnTitle: { fontWeight: '700', fontSize: 15 },
   importBtnSub: { fontSize: 12, marginTop: 2 },
-  infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1 },
-  infoKey: { fontSize: 13 },
-  infoVal: { fontSize: 13, fontWeight: '600' },
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 8, borderBottomWidth: 1, gap: 8 },
+  infoKey: { fontSize: 13, flex: 1 },
+  infoVal: { fontSize: 13, fontWeight: '600', flex: 1, textAlign: 'right' },
 });
