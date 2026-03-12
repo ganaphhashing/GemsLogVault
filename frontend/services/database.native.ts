@@ -1,4 +1,5 @@
 import * as SQLite from 'expo-sqlite';
+import * as Crypto from 'expo-crypto';
 import { computeHMAC } from './crypto';
 
 export interface Wallet { balance: number; reserved: number; }
@@ -26,6 +27,8 @@ export interface Gem {
   penalty_quantity: number;
   // Phase 11 — trend line toggle
   is_trend_on: number;
+  // UUID — logical primary key for notifications & future sync
+  gem_uuid: string;
 }
 export interface GemLog {
   id: number; gem_id: number; log_date: string; amount: number; notes: string;
@@ -134,6 +137,15 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN penalty_amount REAL NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN penalty_quantity REAL NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN is_trend_on INTEGER NOT NULL DEFAULT 1`); } catch {}
+  // Phase 12 — UUID logical key for notifications & future sync
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN gem_uuid TEXT NOT NULL DEFAULT ''`); } catch {}
+  // Backfill any existing gems that don't have a UUID yet
+  try {
+    const rows = await db.getAllAsync<{ id: number }>(`SELECT id FROM gems WHERE gem_uuid = '' OR gem_uuid IS NULL`);
+    for (const row of rows) {
+      await db.runAsync(`UPDATE gems SET gem_uuid = ? WHERE id = ?`, [Crypto.randomUUID(), row.id]);
+    }
+  } catch { /* silent */ }
   // Phase 10 — extra log fields
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN quantity REAL NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN penalty_amount REAL NOT NULL DEFAULT 0`); } catch {}
@@ -243,16 +255,17 @@ export async function createActiveGem(
   const legacyFreq = frequencyType === 'day' ? 'daily' : frequencyType === 'week' ? 'weekly' : 'monthly';
   await updateWallet(wallet.balance - 1, wallet.reserved);
   const now = Date.now();
+  const gemUuid = Crypto.randomUUID();
   const result = await db.runAsync(
     `INSERT INTO gems (house_id, gem_index, name, description, status, amount,
      frequency, frequency_details, start_date, start_time, notes, legacy_balance, committed_at, created_at, updated_at,
      is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index,
-     quantity, unit_label, penalty_amount, penalty_quantity, is_trend_on)
-     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     quantity, unit_label, penalty_amount, penalty_quantity, is_trend_on, gem_uuid)
+     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [house_id, gemIndex, name, description, amount, legacyFreq, frequencyDetails,
      startDate, startTime, notes, now, now, now,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex,
-     quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn]
+     quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn, gemUuid]
   );
   const gem = await getGem(result.lastInsertRowId);
   await addAudit(result.lastInsertRowId, 'created', `Created Active: ${name} | Freq: ${frequencyType} | Alarm: ${isAlarmOn ? 'on' : 'off'}`);
@@ -601,16 +614,17 @@ export async function importAllData(data: any): Promise<void> {
   }
   // Restore gems
   for (const row of (data.gems || [])) {
+    const gemUuid = row.gem_uuid || Crypto.randomUUID();
     await db.runAsync(
       `INSERT INTO gems (id, house_id, gem_index, name, description, status, amount, frequency, frequency_details,
        start_date, start_time, notes, legacy_balance, committed_at, created_at, updated_at,
-       is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index, gem_uuid)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [row.id, row.house_id, row.gem_index, row.name, row.description, row.status,
        row.amount, row.frequency, row.frequency_details || '', row.start_date, row.start_time || '09:00',
        row.notes, row.legacy_balance, row.committed_at, row.created_at, row.updated_at,
        row.is_frequency_on ?? 1, row.frequency_type || 'month', row.custom_interval_days ?? 14,
-       row.is_alarm_on ?? 0, row.alarm_sound_index ?? 1]
+       row.is_alarm_on ?? 0, row.alarm_sound_index ?? 1, gemUuid]
     );
   }
   // Restore logs

@@ -5,11 +5,11 @@ import {
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
-import { createActiveGem, editGem } from '../../services/database';
+import { createActiveGem, editGem, getGem } from '../../services/database';
 import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
-import { scheduleGemAlarm, cancelGemAlarm } from '../../services/alarmService';
+import { scheduleGemNotification, cancelGemNotification } from '../../services/alarmService';
 import { getCurrencySymbol, roundCurrency } from '../../utils/currency';
 
 function formatDate(dateStr: string, lang: string): string {
@@ -96,18 +96,14 @@ export default function ReviewScreen() {
         newGemId = result.gem.id;
       }
 
-      // Schedule alarm if enabled
-      if (isAlarmOn && newGemId) {
-        await scheduleGemAlarm({
-          gemId: newGemId,
-          gemName: name,
-          startDate,
-          startTime,
-          frequencyType,
-          customIntervalDays,
-        });
-      } else if (!isAlarmOn && newGemId) {
-        await cancelGemAlarm(newGemId);
+      // Schedule or cancel notification using the full gem object (which has gem_uuid)
+      const freshGem = await getGem(newGemId);
+      if (freshGem) {
+        if (isAlarmOn) {
+          await scheduleGemNotification(freshGem);
+        } else {
+          await cancelGemNotification(freshGem.gem_uuid);
+        }
       }
 
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

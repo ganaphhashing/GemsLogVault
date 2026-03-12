@@ -179,6 +179,7 @@ export default function GemDetailScreen() {
         {activeSegment === 'calendar' && (
           <CalendarAudit
             gemId={gem.id}
+            gemUuid={gem.gem_uuid}
             gemName={gem.name}
             accent={theme.accent}
             gemFrequency={gem.frequency}

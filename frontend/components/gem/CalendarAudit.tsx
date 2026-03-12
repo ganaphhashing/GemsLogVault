@@ -9,11 +9,12 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
 import { formatTimestamp12h } from '../../utils/periodUtils';
 import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } from '../../utils/currency';
-import { cancelGemAlarmById } from '../../services/alarmService';
+import { cancelGemNotification } from '../../services/alarmService';
 import { exportMonthlyCalendarPDF } from '../../services/gemExport';
 
 interface Props {
   gemId: number;
+  gemUuid?: string;
   gemName?: string;
   accent: string;
   gemFrequency?: string;
@@ -48,7 +49,7 @@ const PRIMARY_TEXT = '#1A1A1A';
 function padStart(n: number) { return String(n).padStart(2, '0'); }
 
 export default function CalendarAudit({
-  gemId, gemName, accent, gemFrequency, gemFrequencyDetails, defaultAmount,
+  gemId, gemUuid, gemName, accent, gemFrequency, gemFrequencyDetails, defaultAmount,
   defaultQuantity = 1, defaultPenaltyAmount = 0, defaultPenaltyQuantity = 0, unitLabel = '',
 }: Props) {
   const colors = useThemeColors();
@@ -134,7 +135,7 @@ export default function CalendarAudit({
       const totalPenalty = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(gemId, selectedDate, totalPenalty, modalNotes, 'missed', 0, pAmt, pQty, adj);
       // Cancel alarm if logging today's entry (suppress notification)
-      if (selectedDate === today) await cancelGemAlarmById(gemId);
+      if (selectedDate === today && gemUuid) await cancelGemNotification(gemUuid);
     } else {
       const amount = roundCurrency(parseFloat(modalAmount) || 0);
       const qty = roundCurrency(parseFloat(modalQuantity) || 0);
@@ -143,7 +144,7 @@ export default function CalendarAudit({
       const totalAmount = roundCurrency(multiplyAndRound(amount, qty) + adj);
       await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, modalStatus, qty, 0, 0, adj);
       // Cancel alarm if logging today's entry (suppress notification)
-      if (selectedDate === today) await cancelGemAlarmById(gemId);
+      if (selectedDate === today && gemUuid) await cancelGemNotification(gemUuid);
     }
     setModalVisible(false);
     loadData();
@@ -231,7 +232,7 @@ export default function CalendarAudit({
           filled++;
           // Cancel alarm if bulk fill includes today
           if (dateStr === today && !cancelledAlarmForToday) {
-            await cancelGemAlarmById(gemId);
+            if (gemUuid) await cancelGemNotification(gemUuid);
             cancelledAlarmForToday = true;
           }
         }

@@ -23,6 +23,8 @@ export interface Gem {
   penalty_amount: number;
   penalty_quantity: number;
   is_trend_on: number;
+  // UUID — logical primary key for notifications & future sync
+  gem_uuid: string;
 }
 export interface GemLog {
   id: number; gem_id: number; log_date: string; amount: number; notes: string;
@@ -99,6 +101,7 @@ export async function createActiveGem(
     custom_interval_days: customIntervalDays, is_alarm_on: isAlarmOn, alarm_sound_index: alarmSoundIndex,
     is_pinned: 0, sort_order: 0, edit_count: 0,
     quantity, unit_label: unitLabel, penalty_amount: penaltyAmount, penalty_quantity: penaltyQuantity,
+    is_trend_on: 1, gem_uuid: `web-${_nextGemId}-${Date.now()}`,
   };
   _gems.push(gem);
   _audit.push({ id: _nextAuditId++, gem_id: gem.id, action: 'created', details: `Created Active: ${name}`, timestamp: Date.now() });

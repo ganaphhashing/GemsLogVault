@@ -21,10 +21,10 @@ import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForD
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h } from '../../utils/periodUtils';
-import { handleGemLogged } from '../../services/alarmService';
+import { cancelGemNotification } from '../../services/alarmService';
 import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiplyAndRound, maskAmountInput } from '../../utils/currency';
 import MiniTrendLine from '../../components/charts/MiniTrendLine';
-import { updateOverdueBadge } from '../../services/overdueNotification';
+// overdueNotification import removed — overdue counter feature deprecated
 
 type SortField = 'name' | 'index' | 'amount' | 'newest' | 'frequency' | 'status' | 'due' | 'custom';
 
@@ -359,8 +359,8 @@ export default function HouseDashboard() {
       sparkMap[gem.id] = { data: dailyArr, baseline: gem.amount ?? 0 };
     }));
     setSparklineData(sparkMap);
-    // Update overdue badge/notification (best-effort)
-    updateOverdueBadge(activeGems, statuses);
+    // Update app badge/notification (no-op — overdue counter removed)
+    // updateOverdueBadge(activeGems, statuses);
   }, []);
 
   // Update timeNow every 60 seconds for countdown display
@@ -559,8 +559,8 @@ export default function HouseDashboard() {
       // Done Total = (Amount × Qty) + Adjustment
       const total = roundCurrency(multiplyAndRound(amount, qty) + adj);
       await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, qty, 0, 0, adj);
-      // Handle alarm: cancel current + schedule next occurrence
-      if (gem) await handleGemLogged(gem);
+      // Cancel the gem's scheduled alarm when it is logged (event handled)
+      if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     } else {
       // missed — Missed Total = (Penalty Amount × Penalty Qty) + Adjustment
       const pAmt = parseFloat(qlPenaltyAmount) || 0;
@@ -568,8 +568,8 @@ export default function HouseDashboard() {
       const adj = parseFloat(qlAdjustment) || 0;
       const total = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, 0, pAmt, pQty, adj);
-      // Handle alarm: cancel current + schedule next occurrence
-      if (gem) await handleGemLogged(gem);
+      // Cancel the gem's scheduled alarm when it is logged (event handled)
+      if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     }
     setShowQuickLog(false);
     if (selectedHouseId) loadHouseData(selectedHouseId);

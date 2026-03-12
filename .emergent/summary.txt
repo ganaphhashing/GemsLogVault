@@ -1,142 +1,144 @@
 <analysis>**original_problem_statement**:
-The user wants to build a high-end, local-first mobile ledger app called GemsLogVault using Expo and SQLite. The core focus is on data sovereignty, privacy, and a polished user experience.
+The user wants to build a high-end, local-first mobile ledger app called GemsLogVault using Expo and SQLite.
 
-PRODUCT REQUIREMENTS:
-1.  **Multi-Language & RTL Expansion (P0)**: Support 15 languages, including right-to-left (RTL) for Arabic.
-2.  **Deep Notification & Alarm Audit (P0)**: Ensure alarms fire exactly once and are suppressed if the task is logged.
-3.  **Refined Dashboard Visualization (P0)**: Implement a complex trendline feature with the following logic:
-    *   **Data Window**: A 90-day rolling window. For gems older than 90 days, show the most recent 90 days. For newer gems, show from creation date to present.
-    *   **Rendering**: A solid line for actual logged amounts (Trendline) and a dashed horizontal line for the planned amount (Baseline).
-    *   **Null-Safe Logic**: Days with no log entry or a 'missed' status must be treated as  and rendered as gaps/breaks in the trendline, not as a drop to zero.
-    *   **Y-Axis Scale**: The Y-axis should be intuitive. The top of the chart should represent the baseline value, making it clear how actual logs compare as a percentage of the target.
-    *   **Visibility**: Both lines must be visible even when values are identical. Single-day log entries should render as dots.
-    *   **UI Toggle**: A compact, alarm-style radio button to toggle the visualization on/off, implemented on the gem creation/edit screen.
-4.  **Gem Data Export & Sharing (P1)**: Export data for gems, calendar logs, and analytics as Image+PDF.
-5.  **Production Build Readiness (P1)**: Prepare the app for a production build by adding disclaimers and ensuring a responsive UI.
-6.  **Generate Technical Blueprint (P1)**: Create a final architectural report.
-7.  **Send Gem Feature (P2)**: Implement a feature to share gems via messaging apps for others to import.
+The current high-priority task is to refactor the entire alarm and notification system to be more robust and align with the user's vision.
+
+PRODUCT REQUIREMENTS (for current task):
+1.  **Data Architecture**:
+    *   Update the Gem schema to use a  string as a logical primary key (). This is for future-proofing data integrity across devices.
+2.  **Unified Atomic Scheduler**:
+    *   Create a platform-neutral  utility.
+    *   The notification must **only fire once** for the lifetime of the event.
+    *   It must **never** be scheduled for a past event ().
+    *   Use precise delivery methods ( on Android).
+3.  **Notification Content & Behavior**:
+    *   **Title**: 
+    *   **Body**: 
+    *   **Persistence**: Notifications should clear from the status bar automatically after 12 hours if not dismissed.
+4.  **Deep Linking**:
+    *   Tapping a notification must open the app and navigate directly to the corresponding Gem's detail/edit screen. This requires passing the  (UUID) in the notification payload.
+5.  **Lifecycle & Cleanup**:
+    *   Use the  (UUID) as the  for scheduling and cancellation.
+    *   If a gem is deleted or the alarm is toggled off, the corresponding scheduled notification must be cancelled using .
+    *   The pending gem counter feature should be removed entirely.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a functional Expo/SQLite mobile app. The current session has involved two major efforts:
-1.  **Localization**: A massive sweep was performed to fix dozens of hardcoded strings, add missing translation keys, and correct syntax errors across all 15 language files.
-2.  **Trendline Feature**: A highly iterative and complex implementation of a dual-line (actual vs. planned) trendline chart for both the main dashboard and a dedicated analytics screen. This involved multiple rounds of user feedback and code changes to handle data windows, null values, y-axis scaling, and visual rendering. The agent has just applied the latest set of fixes based on user feedback but has not yet restarted the server or verified the result.
+The application is a functional Expo/SQLite mobile app. The previous session resolved a series of complex UI bugs related to localization, text overflow, and layout issues on the Settings screen. The agent also fixed several translation and transliteration errors across 15 language files. A persistent Metro bundler cache issue was identified and a reliable fix was found (). The agent was just about to begin a major architectural refactor of the notification system based on a detailed user request.
 
 **Last working item**:
-- Last item agent was working: The agent was fixing the trendline visualization after the user reported that the chart's scale was confusing and that missed logs were being plotted incorrectly. The agent's last action was to apply a fix to change the chart's Y-axis scale to be 0-100% of the baseline and to ensure missed log entries are treated as  (gaps in the line), not . The analytics chart title was also corrected to 90-DAY TREND.
-- Status: IN PROGRESS
+- Last item agent was working: The agent was preparing to implement a new UUID-based, one-time notification architecture. The agent conducted a thorough review of all relevant files (, , , , etc.) and formulated a detailed 6-step implementation plan. No code has been written for this new feature yet.
+- Status: NOT STARTED
 - Agent Testing Done: N
-- Which testing method agent to use? The agent must first restart the server with a cache clear (frontend: ERROR (no such process)
-frontend: ERROR (no such process)). Then, use the  tool to visually verify the dashboard and the analytics screen, paying close attention to the gems the user previously highlighted (Trend line check, Tution).
+- Which testing method agent to use? After implementation, use the  to perform an end-to-end test: create a gem with an alarm, verify the notification fires at the correct time, tap the notification, and confirm the app deep-links to the correct gem screen.
 - User Testing Done: N
 
 **All Pending/In progress Issue list**:
-  - Issue 1: Finalize and Verify Trendline Visualization (P0)
-
-  Issues Detail:
-  - Issue 1: 
-     - Attempted fixes: The agent has just applied patches to , , , and . These changes adjust the y-axis scale to be 0-100% of the baseline and correctly process 'missed' logs as  to create gaps in the chart.
-     - Next debug checklist:
-        1.  Run frontend: ERROR (no such process)
-frontend: ERROR (no such process) to apply the latest changes. The Metro cache has been a recurring problem, so a restart is essential.
-        2.  Verify the fix visually using the  tool. Check that:
-            - The Y-axis scale on both charts is now intuitive (baseline at the top).
-            - Missed days and unlogged days appear as gaps in the solid line.
-            - The legend in analytics correctly says 90-DAY TREND.
-            - Both trendline and baseline are visible.
-     - Why fix this issue and what will be achieved with the fix? This has been the primary focus of the entire session. Finalizing it is critical to meet the user's explicit requirements and unblock further development.
-     - Status:  IN PROGRESS
-     - Is recurring issue? Y
-     - Should Test frontend/backend/both after fix? frontend
-     - Blocked on other issue: None
+- None. The previous UI bugs have been addressed. The current focus is a new feature implementation.
 
 **In progress Task List**:
-- None.
+- Task 1: Implement UUID-based, One-Time Notification System (P0)
+
+ Task Detail:
+  - Task 1: 
+     - Where to resume: Start with Step 1 of the plan created by the previous agent: Add to both database files + migration. The files to modify are  and .
+     - What will be achieved with this? A robust, platform-neutral notification system that fires exactly once for future events, uses UUIDs for data integrity, supports deep linking, and removes the overdue counter logic, aligning perfectly with the user's detailed requirements.
+     - Status:  NOT STARTED
+     - Should Test frontend/backend/both after fix? Both (database schema, notification service, and frontend deep-link handling).
+     - Blocked on something: None
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks**:
-    - **Localization Verification (P0)**: After the trendline is confirmed fixed, conduct a final verification pass across multiple languages to catch any remaining inconsistencies.
-    - **Gem Data Export & Sharing (P1)**: Implement the Image+PDF export feature.
-    - **Production Build Readiness (P1)**: Final checks and log stripping for the production build.
+    - **Localization Verification (P0)**: Conduct a final verification pass across multiple languages to catch any remaining inconsistencies.
+    - **Gem Data Export & Sharing (P1)**: Implement Image+PDF export.
+    - **Production Build Readiness (P1)**: Final checks and log stripping.
     - **Generate Technical Blueprint (P1)**: Create the final architectural report.
 - **Future Tasks**:
-    - **Send Gem via Messaging (P2)**: Plan and implement the feature to share a Gem snapshot via messaging apps for import by another user.
+    - **Send Gem via Messaging (P2)**: Implement the feature to share a Gem snapshot for import by another user.
 
 **Completed work in this session**
+- **UI/Layout Bug Fixes**:
+    - Resolved text overflow on the Settings screen by implementing a flexible layout () for key-value pairs.
+    - Fixed the language picker UI, which was broken by the overflow fix, by adding a  and internal  to the dropdown list.
 - **Comprehensive Localization Fixes**:
-    - Corrected numerous hardcoded strings and inconsistent translations across the app.
-    - Added new translation keys (, ) to all 15 locale files using a Python script.
-    - Fixed syntax errors in multiple locale files that were causing app crashes.
-- **Trendline Feature Implementation (Iterative)**:
-    - Replaced the original trendline toggle with a compact, alarm-style slide switch in .
-    - Refactored the analytics view and dashboard sparkline to use a 90-day rolling data window.
-    - Implemented multiple iterations of the chart rendering logic, including handling for null-values (gaps), outlier capping, and single-point rendering (dots).
-    - Corrected a layout bug where the sparkline was being squeezed horizontally on the gem card.
+    - Corrected multiple native translations and transliterations (e.g., Hindi Trend Line changed from  to ).
+    - Added and translated missing keys (, , ) across all 15 locale files.
+    - Shortened verbose translations in 6 languages to prevent future layout issues.
+- **Root Cause Analysis of Build Issues**:
+    - Identified that  in the supervisor configuration disables Hot Module Replacement (HMR).
+    - Discovered and resolved the core problem of changes not reflecting in the app: a persistent Metro bundler cache located at . The fix is to delete this directory and restart the service.
 
 **Earlier issues found/mentioned but not fixed**
    - None.
 
 **Known issue recurrence from previous fork**
-  - **Whack-a-mole Localization**: This was the primary recurring issue from the previous fork. A significant effort was made to fix all known instances at the start of this session, but a final verification pass is still pending.
+  - **Metro Bundler Caching**: This was a major recurring blocker. The root cause was found to be the persistent disk cache at . This cache survives Error: restart requires a process name
+restart <name>		Restart a process
+restart <gname>:*	Restart all processes in a group
+restart <name> <name>	Restart multiple processes or groups
+restart all		Restart all processes
+Note: restart does not reread config files. For that, see reread and update. and must be manually deleted () to ensure fresh bundles are served. This is critical information for the next agent.
 
 **Code Architecture**
-getLogsForRange
+
 
 **Key Technical Concepts**
 - **Frontend**: React Native, Expo (SDK 51), TypeScript
-- **Localization**: , with Python scripts used for batch updates.
-- **Data Visualization**: Complex, custom SVG-based chart components (, ) handling segmented paths for gaps, dynamic scaling, and outlier markers.
-- **Debugging**: The session highlighted the critical need to clear the Metro bundler cache ([15:46:13] Starting project at /app/frontend or frontend: ERROR (no such process)
-frontend: ERROR (no such process)) to ensure code changes are reflected in the app.
+- **Database**:  (local-first)
+- **Notifications**: 
+- **Data Integrity**:  for unique identifiers
+- **Localization**: 
+- **Debugging**: The session confirmed that clearing the Metro cache () is essential when code changes do not appear.
 
 **key DB schema**
-  - **gems**: 
-  - **logs**:  ( can be 'completed' or 'missed')
+  - **gems**:  (Note:  is the new logical key to be added).
+  - **logs**: 
 
 **changes in tech stack**
-  - No changes.
+  - None.
 
 **All files of reference**
-- **For Current Issue**:
+- **For Upcoming Task (Notifications)**:
   - 
   - 
   - 
   - 
-- **Other Key Files**:
   - 
   - 
+- **For Reference (Recently Fixed)**:
   - 
-  - All 15 files in 
+  - All files in 
 
 **Areas that need refactoring**:
-- The two chart components,  and , have become very complex and share significant logic for scaling, path generation, and rendering gaps/outliers. This could be abstracted into a single, more robust, and reusable charting utility or hook to reduce duplication and improve maintainability.
+- **Notification System**: The entire system is the immediate subject of a planned refactor.
+- **Chart Components**:  and  still contain complex, duplicated logic that could be abstracted into a reusable charting utility.
 
 **key api endpoints**
 - N/A (local-first application)
 
 **Critical Info for New Agent**
-1.  **VERIFY THE LATEST FIX**: Your immediate task is to verify the trendline fixes. The previous agent has applied the code changes but has **not restarted the server**. You must do this first (frontend: ERROR (no such process)
-frontend: ERROR (no such process)). Then, visually check the app.
-2.  **THE FIX LOGIC**: The goal of the latest change was to make the chart scale intuitive. The top of the chart should now be the planned amount (baseline). Missed logs should appear as gaps. The Analytics title should read 90-DAY TREND. Confirm all three are working.
-3.  **CACHE IS THE ENEMY**: The Metro bundler's cache has consistently served stale code, forcing multiple rounds of debugging. Be aggressive with cache clearing. If a change doesn't appear, your first step should be to restart the frontend service.
-4.  **THE USER'S VISION**: The user has a very specific and detailed vision for this feature. If your verification fails, re-read the user's messages from this session (especially #156, #200, #273) to understand the exact requirements for the 90-day window, null/gap logic, and visual representation.
+1.  **IMMEDIATE TASK**: Your primary goal is to implement the new notification and alarm architecture as specified by the user. The previous agent has already done the discovery and laid out a clear 6-step plan. Start with step 1: modifying the database schemas.
+2.  **METRO CACHE IS THE ENEMY**: Changes not appearing in the app is a recurring problem. The root cause is a persistent disk cache at . If you make changes and they don't show up, your first action should be  followed by frontend: ERROR (no such process)
+frontend: ERROR (no such process).
+3.  **HOT RELOAD IS DISABLED**: The environment runs with , which disables HMR. You must manually force-close and reopen the Expo Go app on the device to fetch new bundles after a restart.
+4.  **USER REQUIREMENTS ARE PRECISE**: The user has provided very detailed requirements for the new alarm system. Adhere to them strictly: one-time fire, UUID for IDs, no past scheduling, deep-linking, 12-hour persistence, and removal of the pending counter.
 
 **documents and test reports created in this job**
-- 
+-  (Needs updating after the notification feature is complete)
 - 
 
 **Last 10 User Messages and any pending HUMAN messages** 
-- **[273]**: **(PENDING)** User is confused by the trendline's data correlation and visual scale, providing screenshots of the discrepancies. This message prompted the agent's last set of fixes.
-- **[272]**: Agent announced the bundle was live after a fix to render single-point dots.
-- **[261]**: User urged the agent to continue after a partial response.
-- **[258]**: User reported that the baseline was not visible and the trendline wasn't fluctuating correctly, providing screenshots.
-- **[257]**: Agent announced the bundle was live with null-safe logic and layout fixes.
-- **[200]**: User reported the trendline was completely missing from the gem card and provided a new, highly detailed set of requirements for null-safe logic and y-axis capping.
-- **[199]**: Agent announced the bundle was live after implementing the 90-day window.
-- **[156]**: User provided the first detailed requirements for the 90-day rolling window, baseline rendering, and UI toggle.
-- **[136]**: User reported the baseline was not visible after a previous fix.
-- **[108]**: User reported that the UI changes to the trendline toggle were not visible in the app (a caching issue).
+- **[244] (PENDING)**: User provided a detailed specification for a complete overhaul of the alarm and notification system, which is the current P0 task.
+- **[242]**: Agent confirmed the fix for the persistent cache issue and instructed the user on how to get the latest bundle.
+- **[220]**: User reported that the language picker fix was not visible in the app (due to cache issue).
+- **[219]**: Agent confirmed the language picker fix was working in the web preview.
+- **[202]**: User reported weird behavior with the language picker UI (large gaps, scrolling issues).
+- **[200]**: Agent confirmed the text overflow and translation shortening fixes were in the bundle.
+- **[164]**: User reported that the text overflow fix was not visible in the app (due to cache issue).
+- **[163]**: Agent confirmed the fix for the text overflow on the settings page.
+- **[144]**: User reported text overflowing its container on the settings screen in certain languages.
+- **[143]**: Agent confirmed the translation fixes were in the bundle and explained the client-side caching issue to the user.
 
 **Project Health Check:**
 - **Broken**: No, the application runs.
@@ -149,14 +151,13 @@ frontend: ERROR (no such process)). Then, visually check the app.
 - 
 
 **Testing status**
-  - Testing agent used after significant changes: NO. The complex trendline feature has been developed entirely through manual debugging and visual checks based on user screenshots.
+  - Testing agent used after significant changes: NO
   - Troubleshoot agent used after agent stuck in loop: NO
   - Test files created: []
-  - Known regressions: The trendline feature has had multiple visual regressions during its iterative development, where fixes for one aspect broke another. The current state is pending verification.
+  - Known regressions: None currently, but the previous UI fixes should be re-verified after the notification work.
 
 **Credentials to test flow:**
 - None required.
 
 **What agent forgot to execute**
-- The agent repeatedly failed to pre-emptively clear the Metro bundler cache, leading to multiple instances where the user had to report that fixes were not visible.
-- The agent has not updated the  file to reflect the final, detailed requirements of the complex trendline feature that evolved during the session.</analysis>
+- The agent was interrupted by the end of the session before they could begin implementing the planned notification refactor. The next agent should pick this up immediately.</analysis>

@@ -1,9 +1,11 @@
 import { Tabs } from 'expo-router';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, Platform } from 'react-native';
+import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { useRouter } from 'expo-router';
 
 type FeatherIconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -36,6 +38,26 @@ export default function TabsLayout() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const router = useRouter();
+
+  // Deep-link handler: when user taps a gem alarm notification, open gem detail
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let subscription: any;
+    const setup = async () => {
+      try {
+        const N = await import('expo-notifications');
+        subscription = N.addNotificationResponseReceivedListener((response) => {
+          const data = response?.notification?.request?.content?.data as any;
+          if (data?.action === 'OPEN_GEM' && data?.gemDbId) {
+            router.push(`/gem/${data.gemDbId}` as any);
+          }
+        });
+      } catch { /* expo-notifications not available */ }
+    };
+    setup();
+    return () => { subscription?.remove?.(); };
+  }, [router]);
 
   // Proper bottom padding: use the larger of safe area or minimum padding
   const bottomPadding = Math.max(insets.bottom, 16);

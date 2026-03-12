@@ -1,0 +1,62 @@
+{
+  "summary": "Tested the alarm/notification system refactor for GemsLogVault. All 12 requested test items passed. New scheduleGemNotification/cancelGemNotification APIs work correctly on web preview. No references to old APIs (cancelGemAlarmById, handleGemLogged, scheduleGemAlarm, cancelGemAlarm) found. gem_uuid properly propagated through creation, CalendarAudit, ActionHeader, and review flows. No JavaScript errors or crashes observed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "ReviewScreen (review.tsx)",
+        "issue": "When alarm is ON, review row shows 'Alarm | Alarm' (both label and value use the same 'Alarm' key). t('gr.alarm')='Alarm' and t('gn.alarm')='Alarm'. Should use a distinct key like 'Alarm On' for the value when enabled.",
+        "selector": "ReviewRow[label='Alarm']",
+        "priority": "LOW"
+      },
+      {
+        "component": "database.ts (web stub) - createDraftGem",
+        "issue": "TypeScript: createDraftGem() constructs a Gem object missing required fields: gem_uuid, quantity, unit_label, penalty_amount, penalty_quantity, is_trend_on. This is a type-only issue (Babel compiles without strict TS) and createDraftGem is no longer the primary creation path, but it could cause runtime issues if a draft gem's cancelGemNotification is called.",
+        "selector": "N/A",
+        "priority": "LOW"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iteration_33.json"],
+  "action_items": [
+    "Minor: In review.tsx, change alarmLabel when isAlarmOn to use a distinct 'Alarm On' translation key (e.g. t('gr.alarm_on')) instead of t('gn.alarm') so review shows 'Alarm | Alarm On' instead of 'Alarm | Alarm'.",
+    "Minor: In database.ts (web stub) createDraftGem, add missing Gem interface fields: gem_uuid, quantity, unit_label, penalty_amount, penalty_quantity, is_trend_on to the returned gem object."
+  ],
+  "critical_code_review_comments": [
+    "PASSED: All old API references removed — no cancelGemAlarmById, handleGemLogged, scheduleGemAlarm, cancelGemAlarm found in codebase.",
+    "PASSED: scheduleGemNotification(gem) and cancelGemNotification(gemUuid) are correctly used in review.tsx, index.tsx, CalendarAudit.tsx, ActionHeader.tsx.",
+    "PASSED: gem_uuid column added to database.native.ts with migration (line 141) and backfill for existing rows (lines 143-148).",
+    "PASSED: Web stub database.ts generates gem_uuid as 'web-{id}-{timestamp}' for createActiveGem.",
+    "PASSED: _layout.tsx deep-link handler uses addNotificationResponseReceivedListener with Platform.OS check — no crash on web.",
+    "MINOR: database.ts createDraftGem missing Gem interface fields (gem_uuid etc.) — TypeScript type violation that won't break runtime since Babel doesn't enforce TS types at compile time.",
+    "MINOR: review.tsx alarm display: t('gn.alarm') = 'Alarm' used as alarmLabel when isAlarmOn=true — review row shows 'Alarm | Alarm' when alarm is on."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A",
+    "frontend": "100%"
+  },
+  "seed_data_creation": "Created 'Test House' and 'Gym Membership' gem (₹500/month) during testing sessions. Session-only, not persisted.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Full alarm/notification system refactor verified working: scheduleGemNotification and cancelGemNotification replace all old APIs. gem_uuid propagates correctly through DB, creation flow, CalendarAudit, ActionHeader. Web preview shows all UI flows without crashes or console errors. Two minor issues: (1) review.tsx shows 'Alarm | Alarm' instead of 'Alarm | Alarm On' when alarm enabled; (2) createDraftGem web stub missing Gem interface fields. Wallet purchase bars is MOCKED (visual placeholder only). Settings shows 'Alarm scheduling is active on mobile devices' note correctly for web preview.",
+  "test_results_detail": {
+    "app_load": { "status": "PASS", "details": "App loads without JS errors or crashes. Splash screen → home screen with 'Your vault is empty'." },
+    "house_creation": { "status": "PASS", "details": "House 'Test House' created via modal. House tab appears immediately." },
+    "gem_creation_flow": { "status": "PASS", "details": "Gem #01 'Gym Membership' ₹500/month created via new.tsx → review.tsx → confirm. Gem appears on home screen. Wallet deducted 1 bar." },
+    "alarm_toggle": { "status": "PASS", "details": "alarm-toggle-btn (data-testid) clickable, no crash. Toggle state changes reflected on review screen (Alarm Off → Alarm when toggled)." },
+    "review_screen": { "status": "PASS", "details": "Review screen (confirm-create-gem-btn) creates gem and navigates back to home. All review fields show correctly." },
+    "gem_detail_screen": { "status": "PASS", "details": "Gem detail opens without crash. ACTIVE status shown. Tabs: Actions, Analytics, Intent, Logs & History." },
+    "calendar_audit": { "status": "PASS", "details": "Logs & History tab shows CalendarAudit (data-testid=calendar-audit). March 2026 calendar renders. Day click opens log modal. Done/Missed status selection works. Save log works without crash." },
+    "action_header": { "status": "PASS", "details": "gem-action-header, stop-gem-btn, delete-gem-btn, edit-gem-btn all present and visible for active gem." },
+    "settings_screen": { "status": "PASS", "details": "Settings loads. Shows SCHEDULED ALARMS section with web note, SECURITY & PRIVACY, EAGLE'S VIEW. No errors." },
+    "wallet_screen": { "status": "PASS", "details": "Wallet loads. Shows AVAILABLE BARS (50), ADD MORE BARS (+100, +200) — mocked. No errors." },
+    "no_old_api_refs": { "status": "PASS", "details": "grep confirms: cancelGemAlarmById, handleGemLogged, scheduleGemAlarm, cancelGemAlarm — all absent from codebase." },
+    "no_console_errors": { "status": "PASS", "details": "Zero JavaScript errors in browser console across all test flows." }
+  }
+}
