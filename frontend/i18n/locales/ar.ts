@@ -126,7 +126,7 @@ const ar = {
     sec_cloud: 'مزامنة السحابة',
     sec_cloud_val: 'لا شيء - صفر سحابة',
     sec_analytics_key: 'التحليلات',
-    sec_analytics_val: 'لا شيء - صفر القياس عن بعد',
+    sec_analytics_val: 'صفر بيانات',
     about_app_key: 'برنامج',
     about_version_key: 'إصدار',
     houses_limit_key: 'منازل',
