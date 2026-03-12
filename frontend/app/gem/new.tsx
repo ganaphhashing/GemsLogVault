@@ -344,10 +344,10 @@ export default function NewGemScreen() {
       isFinancial: isFinancial ? 1 : 0,
       ch1Enabled: ch1Enabled ? 1 : 0,
       ch1Label: ch1Label.trim().slice(0, 10),
-      ch1Target: parseInt(ch1Target) || 0,
+      ch1Target: parseFloat(ch1Target) || 0,
       ch2Enabled: ch2Enabled ? 1 : 0,
       ch2Label: ch2Label.trim().slice(0, 10),
-      ch2Target: parseInt(ch2Target) || 0,
+      ch2Target: parseFloat(ch2Target) || 0,
     });
     router.push('/gem/review');
   };
@@ -602,7 +602,7 @@ export default function NewGemScreen() {
                 placeholder="Target"
                 placeholderTextColor={colors.text.tertiary}
                 value={ch1Target}
-                onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,12}(\.\d{0,2})?$/.test(c)) setCh1Target(c); }}
+                onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,10}(\.\d{0,2})?$/.test(c)) setCh1Target(c); }}
                 keyboardType="decimal-pad"
                 maxLength={15}
                 editable={ch1Enabled}
@@ -644,14 +644,14 @@ export default function NewGemScreen() {
                 placeholder="Target"
                 placeholderTextColor={colors.text.tertiary}
                 value={ch2Target}
-                onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,12}(\.\d{0,2})?$/.test(c)) setCh2Target(c); }}
+                onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,10}(\.\d{0,2})?$/.test(c)) setCh2Target(c); }}
                 keyboardType="decimal-pad"
                 maxLength={15}
                 editable={ch2Enabled}
               />
             </View>
             <Text style={[styles.counter, { color: colors.text.tertiary, marginTop: 6 }]}>
-              Name/Unit: up to 10 chars (e.g. Steps, Systole, Pills) · Target: optional integer goal
+              Name/Unit: up to 10 chars (e.g. Steps, Systole, Pills) · Target: optional decimal goal (2dp, max 1B)
             </Text>
           </View>
         )}

@@ -110,25 +110,26 @@ export default function CalendarAudit({
 
   const openDay = (date: string) => {
     const existing = logs.find(l => l.log_date === date);
-    const existingStatus = existing?.log_status as LogStatus ?? null;
+    const isSystemEntry = existing?.log_status === 'system';
+    const existingStatus = isSystemEntry ? null : (existing?.log_status as LogStatus ?? null);
     setSelectedDate(date);
     setModalStatus(existingStatus);
-    setModalAdjustment(String(existing?.adjustment ?? 0));
-    setModalNotes(existing?.notes ?? '');
+    setModalAdjustment(String(isSystemEntry ? 0 : (existing?.adjustment ?? 0)));
+    setModalNotes(isSystemEntry ? '' : (existing?.notes ?? ''));
     // Always pre-fill penalty from existing or gem defaults (so fields are ready when user selects Missed)
-    const prefillPAmt = existing?.penalty_amount ? String(existing.penalty_amount) : (defaultPenaltyAmount ? String(defaultPenaltyAmount) : '');
-    const prefillPQty = existing?.penalty_quantity ? String(existing.penalty_quantity) : (defaultPenaltyQuantity ? String(defaultPenaltyQuantity) : '');
+    const prefillPAmt = (!isSystemEntry && existing?.penalty_amount) ? String(existing.penalty_amount) : (defaultPenaltyAmount ? String(defaultPenaltyAmount) : '');
+    const prefillPQty = (!isSystemEntry && existing?.penalty_quantity) ? String(existing.penalty_quantity) : (defaultPenaltyQuantity ? String(defaultPenaltyQuantity) : '');
     setModalPenaltyAmount(prefillPAmt);
     setModalPenaltyQuantity(prefillPQty);
-    if (existingStatus === 'missed') {
+    if (isSystemEntry || existingStatus === 'missed') {
       setModalAmount('');
       setModalQuantity('');
     } else {
       setModalAmount(existing ? String(existing.amount) : (defaultAmount ? String(defaultAmount) : ''));
       setModalQuantity(String(existing?.quantity ?? defaultQuantity));
     }
-    setModalVal1(existing?.val1 != null && existing.val1 > 0 ? String(existing.val1) : '');
-    setModalVal2(existing?.val2 != null && existing.val2 > 0 ? String(existing.val2) : '');
+    setModalVal1(!isSystemEntry && existing?.val1 != null && existing.val1 !== 0 ? String(existing.val1) : '');
+    setModalVal2(!isSystemEntry && existing?.val2 != null && existing.val2 !== 0 ? String(existing.val2) : '');
     setModalVisible(true);
   };
 
