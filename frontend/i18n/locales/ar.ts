@@ -234,7 +234,7 @@ const ar = {
     off: 'إيقاف',
     trend_on_hint: 'يعرض اتجاه الإنفاق لـ 90 يوماً على بطاقة لوحة التحكم',
     trend_off_hint: 'يخفي خط الاتجاه من لوحة التحكم',
-    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+    trend_disabled_hint: 'غير متاح: يتطلب تكراراً شهرياً أو أقل ومبلغاً مخططاً > 0',
 
     on: 'تشغيل',
     off: 'إيقاف',

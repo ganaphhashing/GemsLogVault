@@ -194,7 +194,7 @@ const ru = {
     off: 'Выкл',
     trend_on_hint: 'Показывает 90-дневный тренд расходов на карточке панели',
     trend_off_hint: 'Скрывает линию тренда с панели',
-    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+    trend_disabled_hint: 'Недоступно: нужна периодичность ≤ 1 мес. и плановая сумма > 0',
 
     on: 'Вкл',
     off: 'Выкл',

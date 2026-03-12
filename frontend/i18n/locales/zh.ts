@@ -218,7 +218,7 @@ const zh = {
     off: '关闭',
     trend_on_hint: '在仪表板卡片上显示90天支出趋势',
     trend_off_hint: '从仪表板隐藏趋势线',
-    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+    trend_disabled_hint: '不适用：需要每月以内的周期频率且计划金额 > 0',
 
     on: '开',
     off: '关',

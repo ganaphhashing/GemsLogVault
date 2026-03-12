@@ -177,7 +177,7 @@ const ta = {
     off: 'ஆஃப்',
     trend_on_hint: 'டாஷ்போர்டு அட்டையில் 90 நாள் செலவு போக்கைக் காட்டும்',
     trend_off_hint: 'டாஷ்போர்டிலிருந்து போக்கு வரையை மறைக்கும்',
-    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+    trend_disabled_hint: 'கிடைக்கவில்லை: மாதாந்திர அல்லது குறைவான அதிர்வெண் மற்றும் திட்டமிட்ட தொகை > 0 தேவை',
 
     on: 'இயக்கு',
     off: 'நிறுத்து',

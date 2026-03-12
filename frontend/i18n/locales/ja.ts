@@ -169,7 +169,7 @@ const ja = {
     off: 'オフ',
     trend_on_hint: 'ダッシュボードカードに90日間の支出トレンドを表示',
     trend_off_hint: 'ダッシュボードからトレンドラインを非表示',
-    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+    trend_disabled_hint: '利用不可：月1回以下の繰り返しと予定金額 > 0 が必要',
 
     on: 'オン',
     off: 'オフ',

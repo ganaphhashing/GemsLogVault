@@ -194,7 +194,7 @@ const pt = {
     off: 'Desativado',
     trend_on_hint: 'Mostra tendência de gastos de 90 dias no cartão do painel',
     trend_off_hint: 'Oculta a linha de tendência do painel',
-    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+    trend_disabled_hint: 'Não disponível: requer frequência ≤ 1 mês e valor planejado > 0',
 
     on: 'Ativado',
     off: 'Desativado',

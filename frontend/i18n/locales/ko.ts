@@ -169,7 +169,7 @@ const ko = {
     off: '끄기',
     trend_on_hint: '대시보드 카드에 90일 지출 트렌드 표시',
     trend_off_hint: '대시보드에서 트렌드 라인 숨기기',
-    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+    trend_disabled_hint: '사용 불가: 월 1회 이하 반복 빈도와 계획 금액 > 0 필요',
 
     on: '켜짐',
     off: '꺼짐',

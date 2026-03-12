@@ -176,7 +176,7 @@ const de = {
     off: 'Aus',
     trend_on_hint: 'Zeigt den 90-Tage-Ausgabentrend auf der Dashboard-Karte',
     trend_off_hint: 'Verbirgt die Trendlinie vom Dashboard',
-    trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+    trend_disabled_hint: 'Nicht verfügbar: Häufigkeit ≤ 1 Monat und geplanter Betrag > 0 erforderlich',
 
     on: 'Ein',
     off: 'Aus',
