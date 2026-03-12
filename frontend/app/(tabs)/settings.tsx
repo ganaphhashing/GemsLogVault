@@ -356,14 +356,15 @@ export default function SettingsScreen() {
           <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
             {t('sp.lang_desc')}
           </Text>
+          {/* Language picker toggle — uses pickerRow, NOT infoRow, to avoid flex interference */}
           <TouchableOpacity
             testID="language-picker-settings-btn"
-            style={[styles.infoRow, { borderBottomColor: 'transparent' }]}
+            style={styles.pickerRow}
             onPress={() => setLangPickerOpen(v => !v)}
           >
-            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{t('sp.lang_label')}</Text>
+            <Text style={[styles.pickerKey, { color: colors.text.secondary }]}>{t('sp.lang_label')}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={[styles.infoVal, { color: colors.text.primary }]}>
+              <Text style={[styles.pickerVal, { color: colors.text.primary }]}>
                 {SUPPORTED_LANGUAGES.find(l => l.code === currentLang)?.name ?? 'English'}
               </Text>
               <Feather name={langPickerOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.text.tertiary} />
@@ -371,21 +372,24 @@ export default function SettingsScreen() {
           </TouchableOpacity>
           {langPickerOpen && (
             <View style={[settingsExtStyles.langList, { borderColor: colors.border.subtle, backgroundColor: colors.bg.card }]}>
-              {SUPPORTED_LANGUAGES.map(lang => (
-                <TouchableOpacity
-                  key={lang.code}
-                  testID={`settings-lang-${lang.code}`}
-                  style={[
-                    settingsExtStyles.langOption,
-                    { borderBottomColor: colors.border.subtle },
-                    lang.code === currentLang && { backgroundColor: colors.accent + '15' },
-                  ]}
-                  onPress={() => handleLanguageChange(lang.code)}
-                >
-                  <Text style={[styles.infoKey, { color: colors.text.primary }]}>{lang.name}</Text>
-                  {lang.code === currentLang && <Feather name="check" size={14} color={colors.accent} />}
-                </TouchableOpacity>
-              ))}
+              {/* maxHeight + ScrollView prevents section from growing 700px when all 15 items render */}
+              <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+                {SUPPORTED_LANGUAGES.map(lang => (
+                  <TouchableOpacity
+                    key={lang.code}
+                    testID={`settings-lang-${lang.code}`}
+                    style={[
+                      settingsExtStyles.langOption,
+                      { borderBottomColor: colors.border.subtle },
+                      lang.code === currentLang && { backgroundColor: colors.accent + '15' },
+                    ]}
+                    onPress={() => handleLanguageChange(lang.code)}
+                  >
+                    <Text style={[styles.pickerKey, { color: colors.text.primary }]}>{lang.name}</Text>
+                    {lang.code === currentLang && <Feather name="check" size={14} color={colors.accent} />}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
             </View>
           )}
         </View>
@@ -481,4 +485,8 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 8, borderBottomWidth: 1, gap: 8 },
   infoKey: { fontSize: 13, flex: 1 },
   infoVal: { fontSize: 13, fontWeight: '600', flex: 1, textAlign: 'right' },
+  // Language picker uses its own row style — no flex on children to avoid layout interference
+  pickerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
+  pickerKey: { fontSize: 13 },
+  pickerVal: { fontSize: 13, fontWeight: '600' },
 });
