@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { ALARM_SOUNDS, freqDescription } from '../constants/FrequencyTypes';
+import { ALARM_SOUNDS } from '../constants/FrequencyTypes';
 import { Gem } from './database';
+import i18n from '../i18n/index';
 
 // Lazy-load expo-notifications to prevent crash in Expo Go SDK 53
 let Notifications: typeof import('expo-notifications') | null = null;
@@ -160,10 +161,13 @@ export async function scheduleGemNotification(gem: Gem): Promise<void> {
   // Gatekeeper: never schedule past events
   if (!year || triggerDate.getTime() <= Date.now()) return;
 
-  // Build content strings
-  const freqLabel = gem.is_frequency_on
-    ? freqDescription(gem.frequency_type as any, gem.custom_interval_days)
-    : 'One-time';
+  // Build localized content strings
+  const freqKey = gem.is_frequency_on
+    ? (gem.frequency_type === 'custom'
+        ? 'gn.custom'  // use "Custom" label for custom interval
+        : `gn.freq_${gem.frequency_type.replace('-', '')}`)
+    : 'gn.one_time';
+  const freqLabel = i18n.t(freqKey, { defaultValue: gem.frequency_type });
   const period = hours >= 12 ? 'PM' : 'AM';
   const h12 = hours % 12 || 12;
   const timeLabel = `${h12}:${String(minutes).padStart(2, '0')} ${period}`;

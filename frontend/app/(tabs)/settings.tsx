@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
 import { useLanguage } from '../../hooks/useLanguage';
 import { exportBackup, importBackup } from '../../services/backup';
+import { setMeta } from '../../services/database';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 // Lazy-load expo-notifications to prevent crash in Expo Go SDK 53
@@ -197,6 +198,7 @@ export default function SettingsScreen() {
         {
           text: t('sp.show_disclaimer'), onPress: async () => {
             try { await SecureStore.deleteItemAsync(CONSENT_KEY); } catch { /* web */ }
+            try { await setMeta('legal_consent', ''); } catch { /* ignore */ }
             Alert.alert(t('sp.disclaimer_reset_title'), t('sp.disclaimer_reset_msg'));
           }
         },

@@ -1119,8 +1119,8 @@ export default function HouseDashboard() {
                 </>
               )}
 
-              {/* Adjustment — shown when status selected */}
-              {qlStatus !== null && (
+              {/* Adjustment — shown ONLY for financial gems when status selected */}
+              {qlStatus !== null && localGems.find(g => g.id === qlGemId)?.is_financial !== 0 && (
                 <>
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.adjustment')}</Text>
                   <TextInput
@@ -1135,8 +1135,8 @@ export default function HouseDashboard() {
                 </>
               )}
 
-              {/* Live formula preview */}
-              {qlStatus === 'completed' && (() => {
+              {/* Live formula preview — financial gems only */}
+              {qlStatus === 'completed' && localGems.find(g => g.id === qlGemId)?.is_financial !== 0 && (() => {
                 const a = parseFloat(qlAmount) || 0;
                 const q = parseFloat(qlQuantity) || 1;
                 const adj = parseFloat(qlAdjustment) || 0;
@@ -1154,7 +1154,7 @@ export default function HouseDashboard() {
                   </View>
                 );
               })()}
-              {qlStatus === 'missed' && (() => {
+              {qlStatus === 'missed' && localGems.find(g => g.id === qlGemId)?.is_financial !== 0 && (() => {
                 const pA = parseFloat(qlPenaltyAmount) || 0;
                 const pQ = parseFloat(qlPenaltyQuantity) || 0;
                 const adj = parseFloat(qlAdjustment) || 0;

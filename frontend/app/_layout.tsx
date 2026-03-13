@@ -13,9 +13,12 @@ import LegalConsentModal from '../components/LegalConsentModal';
 import { isRTL, SUPPORTED_LANGUAGES, type LanguageCode } from '../i18n/index';
 import i18n from '../i18n/index';
 import { setupNotificationChannel } from '../services/alarmService';
+import { getMeta, setMeta } from '../services/database';
 
 const CONSENT_KEY = 'legal_consent_v1';
 const LANG_KEY = 'app_language';
+// SQLite metadata key for consent — more reliable than SecureStore in Expo Go
+const CONSENT_META_KEY = 'legal_consent';
 
 /**
  * Global language change handler (kept for backwards compat).
@@ -76,15 +79,19 @@ export default function RootLayout() {
   const hideSplash = useCallback(async () => {
     setShowSplash(false);
     try {
-      const accepted = await SecureStore.getItemAsync(CONSENT_KEY);
-      if (!accepted) setShowLegal(true);
+      // Check SecureStore first, then fall back to SQLite metadata (more reliable in Expo Go)
+      const secureAccepted = await SecureStore.getItemAsync(CONSENT_KEY);
+      const metaAccepted = await getMeta(CONSENT_META_KEY);
+      if (!secureAccepted && !metaAccepted) setShowLegal(true);
     } catch {
       setShowLegal(false);
     }
   }, []);
 
   const handleLegalAccept = useCallback(async () => {
+    // Save to BOTH SecureStore and SQLite metadata for reliable persistence in Expo Go
     try { await SecureStore.setItemAsync(CONSENT_KEY, 'accepted'); } catch { /* web */ }
+    try { await setMeta(CONSENT_META_KEY, '1'); } catch { /* ignore */ }
     setShowLegal(false);
   }, []);
 
