@@ -2,8 +2,14 @@ import '../i18n/index'; // must be first — initializes i18next before any comp
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useColorScheme, I18nManager, Platform, Alert } from 'react-native';
+import { useColorScheme, I18nManager, Platform, Alert, LogBox } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+// Suppress known Expo Go / RN warnings that are not actionable in development
+LogBox.ignoreLogs([
+  'expo-notifications: Android Push notifications',
+  'VirtualizedLists should never be nested',
+]);
 import * as SecureStore from 'expo-secure-store';
 import { I18nextProvider } from 'react-i18next';
 import * as Updates from 'expo-updates';

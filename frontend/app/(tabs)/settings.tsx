@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, Alert, StyleSheet, SafeAreaView,
-  ScrollView, FlatList, ActivityIndicator, Platform, Share, Linking, I18nManager,
+  ScrollView, ActivityIndicator, Platform, Share, Linking, I18nManager,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
@@ -108,15 +108,14 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
       ) : alarms.length === 0 ? (
         <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>{t('sp.alarms_empty')}</Text>
       ) : (
-        <FlatList
-          data={alarms}
-          keyExtractor={item => item.id}
-          style={{ height: Math.min(alarms.length, 5) * 56, maxHeight: 280 }}
-          nestedScrollEnabled
+        <ScrollView
+          style={{ height: Math.min(alarms.length, 5) * 62 }}
           showsVerticalScrollIndicator
+          nestedScrollEnabled
           scrollEnabled
-          renderItem={({ item: alarm }) => (
-            <View style={[styles.alarmRow, { borderColor: colors.border.base }]}>
+        >
+          {alarms.map(alarm => (
+            <View key={alarm.id} style={[styles.alarmRow, { borderColor: colors.border.base }]}>
               <View style={styles.alarmInfo}>
                 <Text style={[styles.alarmGemName, { color: colors.text.primary }]}>{alarm.gemName}</Text>
                 <Text style={[styles.alarmTime, { color: colors.text.tertiary }]}>{alarm.scheduledAt}</Text>
@@ -129,8 +128,8 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
                 <Text style={[styles.cancelAlarmText, { color: colors.status.error }]}>{t('sp.alarms_cancel')}</Text>
               </TouchableOpacity>
             </View>
-          )}
-        />
+          ))}
+        </ScrollView>
       )}
 
       {Platform.OS !== 'web' && (
