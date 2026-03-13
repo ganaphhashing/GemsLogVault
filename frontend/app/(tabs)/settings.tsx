@@ -360,7 +360,7 @@ export default function SettingsScreen() {
           {langPickerOpen && (
             <View style={[settingsExtStyles.langList, { borderColor: colors.border.subtle, backgroundColor: colors.bg.card }]}>
               {/* maxHeight + ScrollView prevents section from growing 700px when all 15 items render */}
-              <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+              <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator nestedScrollEnabled>
                 {SUPPORTED_LANGUAGES.map(lang => (
                   <TouchableOpacity
                     key={lang.code}

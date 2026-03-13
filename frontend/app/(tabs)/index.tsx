@@ -1272,7 +1272,7 @@ export default function HouseDashboard() {
                 <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{houseDescription.length}/150</Text>
               </View>
               <Text style={dynamicStyles.themeLabel}>{t('dp.choose_theme')}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator style={{ marginBottom: 4 }}>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {THEMES.map(th => (
                     <TouchableOpacity
@@ -1367,7 +1367,7 @@ export default function HouseDashboard() {
                         </View>
                         <View>
                           <Text style={dynamicStyles.infoLabel}>{t('dp.theme')}</Text>
-                          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
+                          <ScrollView horizontal showsHorizontalScrollIndicator style={{ marginTop: 8 }}>
                             <View style={{ flexDirection: 'row', gap: 8 }}>
                               {THEMES.map(th => (
                                 <TouchableOpacity

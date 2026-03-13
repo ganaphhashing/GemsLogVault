@@ -84,7 +84,7 @@ export default function AboutScreen() {
         testID="about-scroll"
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={true}
       >
         {/* Hero diamond */}
         <View style={styles.heroBox}>
