@@ -8,8 +8,6 @@ import { useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import * as Updates from 'expo-updates';
-import * as FileSystem from 'expo-file-system';
-const langReloadFlag = () => (FileSystem.documentDirectory ?? '') + 'lang_reload.flag';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -171,8 +169,9 @@ export default function SettingsScreen() {
           text: 'OK',
           onPress: async () => {
             try { await SecureStore.setItemAsync(LANG_KEY, code); } catch { /* ignore */ }
-              // Write flag file so _layout skips consent check on this reload
-              try { await FileSystem.writeAsStringAsync(langReloadFlag(), '1'); } catch { /* ignore */ }
+              // Clear consent so disclaimer re-appears in the new language after reload
+              try { await SecureStore.deleteItemAsync(CONSENT_KEY); } catch { /* ignore */ }
+              try { await setMeta('legal_consent', ''); } catch { /* ignore */ }
               // Try OTA reload (production), then dev reload (Expo Go), then manual
             try {
               await Updates.reloadAsync();
