@@ -259,7 +259,7 @@ const fr = {
     mode_financial: 'Avec coût',
     mode_measure: 'Sans coût / Mesure',
     channels_label: 'Canaux de mesure',
-    channel_hint: 'Nom/Unité: jusqu'à 10 car. · Objectif: cible décimale optionnelle',
+    channel_hint: 'Nom/Unité: jusqu\'à 10 car. · Objectif: cible décimale optionnelle',
   },
   gr: {
     title: 'Réviser la Gemme',
