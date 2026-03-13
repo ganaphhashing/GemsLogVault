@@ -163,6 +163,20 @@ function GemCard({
   const checkLabel = periodStatus === 'completed' ? t('dp.done') : periodStatus === 'missed' ? t('dp.missed') : t('dp.hold_to_log');
   const checkLabelColor = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'rgba(255,255,255,0.4)';
 
+  // Amber grace dot: event has passed but not yet logged, within the 12h window
+  const isInGrace = (() => {
+    if (!gem.is_frequency_on || periodStatus === 'completed' || periodStatus === 'missed') return false;
+    const [hStr, mStr] = (gem.start_time || '00:00').split(':');
+    const h = parseInt(hStr) || 0;
+    const mn = parseInt(mStr) || 0;
+    const displayDate = gem.start_date > period.start ? gem.start_date : period.start;
+    const eventDate = new Date(displayDate + 'T00:00:00');
+    eventDate.setHours(h, mn, 0, 0);
+    const eventMs = eventDate.getTime();
+    const now = timeNow ?? Date.now();
+    return now >= eventMs && now < eventMs + 12 * 3600000;
+  })();
+
   // Frequency display
   const freqLabel = (() => {
     if (!gem.is_frequency_on) return t('dp.one_time');
@@ -211,7 +225,15 @@ function GemCard({
                   </TouchableOpacity>
                 </View>
               ) : (
-                <Text style={[styles.dueLabel, { color: dueColor }]}>{dueLabel}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                  {!!gem.is_alarm_on && (
+                    <Feather name="bell" size={10} color={dueColor} style={{ opacity: 0.75 }} />
+                  )}
+                  <Text style={[styles.dueLabel, { color: dueColor }]}>{dueLabel}</Text>
+                  {isInGrace && (
+                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B', marginLeft: 1 }} />
+                  )}
+                </View>
               )}
             </View>
 
