@@ -125,7 +125,7 @@ const zh = {
     about_version_key: '版本',
     houses_limit_key: '房屋',
     gems_limit_key: '宝石/房屋',
-      alarms_hint: '显示未来 24 小时内的提醒 · 返回时自动更新',
+      alarms_hint: '所有即将到来的提醒 · 最近优先 · 滚动查看更多',
 },
   wp: {
     title: '积分钱包', subtitle: '宝石操作的本地经济系统', available: '可用积分',

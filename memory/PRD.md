@@ -130,7 +130,7 @@ Wallet: { id, balance, reserved }
 ## Prioritized Backlog
 
 ### P0 (Critical)
-- None currently
+- None currently (Feb 2026: Due date & alarms bugs fixed)
 
 ### P1 (Important)
 - Gem Data Export & Sharing: Image + PDF export

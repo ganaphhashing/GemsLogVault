@@ -34,8 +34,6 @@ const STORE_URL_ANDROID = 'market://details?id=com.gemslogvault';
 const STORE_URL_ANDROID_WEB = 'https://play.google.com/store/apps/details?id=com.gemslogvault';
 
 // ── Scheduled Alarms Section ──────────────────────────────────────────────────
-const NEXT_24H = 24 * 60 * 60 * 1000;
-const MAX_ALARMS = 5;
 
 interface ScheduledAlarm { id: string; gemName: string; scheduledAt: string; triggerMs: number; }
 
@@ -51,13 +49,12 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
     if (!N) { setLoading(false); return; }
     try {
       const now = Date.now();
-      const cutoff = now + NEXT_24H;
       const scheduled = await N.getAllScheduledNotificationsAsync();
       const parsed: ScheduledAlarm[] = scheduled
         .map(n => {
           const trigger = n.trigger as any;
           const dateVal = trigger?.date ?? trigger?.value ?? 0;
-          // expo-notifications returns milliseconds (not seconds)
+          // expo-notifications stores Date objects or epoch ms
           const triggerMs = dateVal instanceof Date
             ? dateVal.getTime()
             : typeof dateVal === 'number' ? dateVal : 0;
@@ -66,13 +63,12 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
             gemName: (n.content.title ?? '') || 'Unknown Gem',
             scheduledAt: triggerMs > 0
               ? new Date(triggerMs).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
-              : t('sp.alarms_refresh'),
+              : '—',
             triggerMs,
           };
         })
-        .filter(a => a.triggerMs > now && a.triggerMs <= cutoff)
-        .sort((a, b) => a.triggerMs - b.triggerMs)
-        .slice(0, MAX_ALARMS);
+        .filter(a => a.triggerMs > now)
+        .sort((a, b) => a.triggerMs - b.triggerMs);
       setAlarms(parsed);
     } catch { setAlarms([]); }
     setLoading(false);
@@ -106,7 +102,7 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
       ) : alarms.length === 0 ? (
         <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>{t('sp.alarms_empty')}</Text>
       ) : (
-        <ScrollView style={{ maxHeight: 220 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+        <ScrollView style={{ maxHeight: 260 }} showsVerticalScrollIndicator nestedScrollEnabled>
           {alarms.map(alarm => (
             <View key={alarm.id} style={[styles.alarmRow, { borderColor: colors.border.base }]}>
               <View style={styles.alarmInfo}>

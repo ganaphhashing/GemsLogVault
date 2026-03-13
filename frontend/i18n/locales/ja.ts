@@ -74,7 +74,7 @@ const ja = {
     about_version_key: 'バージョン',
     houses_limit_key: '住宅',
     gems_limit_key: 'ジェム/ハウス',
-      alarms_hint: '今後24時間のアラームを表示 · 戻ると自動更新',
+      alarms_hint: 'すべての今後のアラーム · 最近のものが先頭 · スクロールで確認',
 },
   wp: {
     title: 'バーウォレット', subtitle: 'ジェム操作のためのローカル経済',

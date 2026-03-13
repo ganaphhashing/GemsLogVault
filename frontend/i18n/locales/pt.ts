@@ -99,7 +99,7 @@ const pt = {
     about_version_key: 'Versão',
     houses_limit_key: 'Casas',
     gems_limit_key: 'Gemas/Casa',
-      alarms_hint: 'Mostra alarmes nas próximas 24 h · Atualiza ao retornar',
+      alarms_hint: 'Todos os alarmes futuros · Mais próximo primeiro · Deslize para ver mais',
 },
   wp: {
     title: 'Carteira de Barras', subtitle: 'Sua economia local para operações de Gemas',

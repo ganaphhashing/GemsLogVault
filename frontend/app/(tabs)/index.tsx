@@ -135,7 +135,9 @@ function GemCard({
         return hrs > 0 ? t('dp.due_in_hm', { hrs, mins }) : t('dp.due_in_m', { mins });
       }
     }
-    return t('dp.due_label', { date: formatDateWith12h(period.start, gem.start_time) });
+    // If the gem was created after the current period started, show start_date (not period start)
+    const displayDate = gem.start_date > period.start ? gem.start_date : period.start;
+    return t('dp.due_label', { date: formatDateWith12h(displayDate, gem.start_time) });
   })();
 
   const dueColor = (() => {
