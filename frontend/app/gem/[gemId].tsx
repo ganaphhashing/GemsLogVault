@@ -142,8 +142,8 @@ export default function GemDetailScreen() {
             </Text>
           ) : (
             <Text style={[styles.gemAmt, { color: theme.accent }]}>
-              {[gem.ch1_label, gem.ch2_enabled ? gem.ch2_label : null].filter(Boolean).join(' · ') || 'Measurement'}
-              {gem.ch1_target ? <Text style={styles.gemFreq}> · target {gem.ch1_target}</Text> : null}
+              {[gem.ch1_label, gem.ch2_enabled ? gem.ch2_label : null].filter(Boolean).join(' · ') || t('gd.measure_label')}
+              {gem.ch1_target ? <Text style={styles.gemFreq}> · {t('gd.target_label')} {gem.ch1_target}</Text> : null}
             </Text>
           )}
         </View>

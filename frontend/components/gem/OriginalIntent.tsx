@@ -86,10 +86,10 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
       ) : (
         <>
           {(gem.ch1_enabled ?? 0) !== 0 && (
-            <Row label="Channel 1" value={`${gem.ch1_label || '—'}${gem.ch1_target ? `  ·  target ${gem.ch1_target}` : ''}`} {...rowProps} />
+            <Row label={t('oi.channel_1')} value={`${gem.ch1_label || '—'}${gem.ch1_target ? `  ·  ${t('oi.target_label')} ${gem.ch1_target}` : ''}`} {...rowProps} />
           )}
           {(gem.ch2_enabled ?? 0) !== 0 && gem.ch2_label && (
-            <Row label="Channel 2" value={`${gem.ch2_label}${gem.ch2_target ? `  ·  target ${gem.ch2_target}` : ''}`} {...rowProps} />
+            <Row label={t('oi.channel_2')} value={`${gem.ch2_label}${gem.ch2_target ? `  ·  ${t('oi.target_label')} ${gem.ch2_target}` : ''}`} {...rowProps} />
           )}
         </>
       )}
@@ -102,7 +102,7 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
       <Row label={t('oi.last_edited')} value={gem.updated_at ? formatTimestamp12h(gem.updated_at) : '—'} {...rowProps} />
       <Row label={t('oi.edit_count')} value={String(gem.edit_count ?? 0)} {...rowProps} />
       {gem.gem_uuid ? (
-        <Row label="UUID" value={gem.gem_uuid} {...rowProps} />
+        <Row label={t('oi.uuid')} value={gem.gem_uuid} {...rowProps} />
       ) : null}
       {gem.description ? (
         <View style={[styles.notesBox, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>

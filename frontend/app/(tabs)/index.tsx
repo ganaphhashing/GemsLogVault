@@ -219,7 +219,7 @@ function GemCard({
                     </>
                   ) : (
                     <>
-                      {[gem.ch1_label, gem.ch2_enabled ? gem.ch2_label : null].filter(Boolean).join(' · ') || 'Measure'}
+                      {[gem.ch1_label, gem.ch2_enabled ? gem.ch2_label : null].filter(Boolean).join(' · ') || t('dp.measure_label')}
                       <Text style={styles.gemFreq}>{gem.is_frequency_on ? ` / ${freqLabel}` : ` · ${freqLabel}`}</Text>
                     </>
                   )}

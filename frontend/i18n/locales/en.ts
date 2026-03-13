@@ -238,6 +238,7 @@ const en = {
     no_match: 'No gems match "{{query}}"',
     calc_preview: 'CALCULATION PREVIEW',
     penalty_preview: 'PENALTY PREVIEW',
+    measure_label: 'Measure',
     sort_newest: 'Newest First',
     sort_name: 'Name',
     sort_index: 'Gem #',
@@ -301,6 +302,12 @@ const en = {
     trend_on_hint: 'Shows 90-day spending trend on the dashboard card',
     trend_off_hint: 'Hides the trend sparkline from the dashboard',
     trend_disabled_hint: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0',
+    trend_disabled_hint_measure: 'Not available: requires a recurring frequency ≤ 1 month',
+    mode_label: 'Mode',
+    mode_financial: 'Things have cost',
+    mode_measure: 'No cost / Measure',
+    channels_label: 'Measurement Channels',
+    channel_hint: 'Name/Unit: up to 10 chars · Target: optional decimal goal (2dp, max 1B)',
 
     on: 'On',
     off: 'Off',
@@ -385,6 +392,11 @@ const en = {
     go_back: '← Go Back',
     freq_off: 'Frequency Off',
     alarm_off: 'Alarm Off',
+    mode_label: 'Mode',
+    mode_financial_val: 'Financial / Cost',
+    mode_measure_val: 'No Cost / Measurement',
+    target_label: 'Target',
+    no_target: 'No target',
   },
 
   // ── Gem Detail Screen ──────────────────────────────────────────────────────
@@ -397,6 +409,8 @@ const en = {
     intent: 'Intent',
     calendar: 'Logs & History',
     active: 'ACTIVE',
+    target_label: 'target',
+    measure_label: 'Measurement',
   },
 
   // ── Action Header (Gem Actions) ────────────────────────────────────────────
@@ -466,6 +480,10 @@ const en = {
     sys_reactivated: '{{name}} — edited & reactivated',
     sys_created: '{{name}} — created active',
     sys_deactivated: '{{name}} — deactivated',
+    no_reading_logged: 'No Reading Logged',
+    no_reading_desc: 'Saved as missed with no data value.',
+    readings_label: 'readings',
+    no_values: 'No values recorded',
   },
 
   // ── Financial Analytics ────────────────────────────────────────────────────
@@ -517,6 +535,10 @@ const en = {
     enabled: 'Enabled',
     off: 'Off',
     one_time_event: 'One-Time Event',
+    channel_1: 'Channel 1',
+    channel_2: 'Channel 2',
+    uuid: 'UUID',
+    target_label: 'target',
   },
   // ── House Report ──────────────────────────────────────────────────────────
   rp: {

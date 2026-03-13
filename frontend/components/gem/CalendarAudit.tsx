@@ -456,7 +456,7 @@ export default function CalendarAudit({
                         ) : (
                           <>
                             <Text style={[styles.monthStatVal, { color: colors.text.primary }]}>{monthLogs.filter(l => l.log_status === 'completed' && ((l.val1 ?? 0) > 0 || (l.val2 ?? 0) > 0)).length}</Text>
-                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>readings</Text>
+                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.readings_label')}</Text>
                           </>
                         )}
                       </View>
@@ -501,11 +501,11 @@ export default function CalendarAudit({
                                     </Text>
                                   )}
                                   {((ch1Enabled !== 0 && ch1Label && (log.val1 ?? 0) === 0) || (!ch1Label)) && ((ch2Enabled === 0 || !ch2Label) || (log.val2 ?? 0) === 0) && (
-                                    <Text style={{ color: colors.text.tertiary, fontSize: 13 }}>No values recorded</Text>
+                                    <Text style={{ color: colors.text.tertiary, fontSize: 13 }}>{t('ca.no_values')}</Text>
                                   )}
                                 </View>
                               ) : (
-                                <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '600' }}>No Reading Logged</Text>
+                                <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '600' }}>{t('ca.no_reading_logged')}</Text>
                               )
                             ) : (
                               /* Financial: show amount */

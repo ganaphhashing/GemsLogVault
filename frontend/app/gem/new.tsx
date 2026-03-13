@@ -448,7 +448,7 @@ export default function NewGemScreen() {
               onPress={() => setIsFinancial(true)}
             >
               <Text style={[styles.modeOptionText, { color: isFinancial ? '#fff' : colors.text.secondary }]}>
-                Things have cost
+                {t('gn.mode_financial')}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -457,7 +457,7 @@ export default function NewGemScreen() {
               onPress={() => setIsFinancial(false)}
             >
               <Text style={[styles.modeOptionText, { color: !isFinancial ? '#fff' : colors.text.secondary }]}>
-                No cost / Measure
+                {t('gn.mode_measure')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -565,7 +565,7 @@ export default function NewGemScreen() {
         {/* Channel Configuration — Measurement / Non-Financial mode */}
         {!isFinancial && (
           <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: colors.text.secondary, marginBottom: 10 }]}>Measurement Channels</Text>
+            <Text style={[styles.label, { color: colors.text.secondary, marginBottom: 10 }]}>{t('gn.channels_label')}</Text>
             {/* Channel 1 */}
             <View style={[styles.channelRow, { borderColor: colors.border.base, backgroundColor: colors.bg.card }]}>
               <TouchableOpacity
@@ -651,7 +651,7 @@ export default function NewGemScreen() {
               />
             </View>
             <Text style={[styles.counter, { color: colors.text.tertiary, marginTop: 6 }]}>
-              Name/Unit: up to 10 chars (e.g. Steps, Systole, Pills) · Target: optional decimal goal (2dp, max 1B)
+              Name/Unit: up to 10 chars (e.g. Steps, Systole, Pills) · {t('gn.channel_hint')}
             </Text>
           </View>
         )}

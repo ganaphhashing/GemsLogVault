@@ -172,8 +172,8 @@ export default function ReviewScreen() {
           ) : (
             <>
               <ReviewRow label="Mode" value="No Cost / Measurement" colors={colors} />
-              {ch1Enabled ? <ReviewRow label={`Ch1: ${ch1Label || 'Channel 1'}`} value={ch1Target ? `Target: ${ch1Target}` : 'No target'} colors={colors} /> : null}
-              {ch2Enabled ? <ReviewRow label={`Ch2: ${ch2Label || 'Channel 2'}`} value={ch2Target ? `Target: ${ch2Target}` : 'No target'} colors={colors} /> : null}
+              {ch1Enabled ? <ReviewRow label={`Ch1: ${ch1Label || t('oi.channel_1')}`} value={ch1Target ? `${t('gr.target_label')}: ${ch1Target}` : t('gr.no_target')} colors={colors} /> : null}
+              {ch2Enabled ? <ReviewRow label={`Ch2: ${ch2Label || t('oi.channel_2')}`} value={ch2Target ? `${t('gr.target_label')}: ${ch2Target}` : t('gr.no_target')} colors={colors} /> : null}
             </>
           )}
           <ReviewRow label={t('gr.start_date')} value={formatDate(startDate, i18n.language)} colors={colors} />
