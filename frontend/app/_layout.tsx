@@ -5,6 +5,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { useColorScheme, I18nManager, Platform, Alert } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SecureStore from 'expo-secure-store';
+import * as FileSystem from 'expo-file-system';
 import { I18nextProvider } from 'react-i18next';
 import * as Updates from 'expo-updates';
 import { AppProvider } from '../store/AppContext';
@@ -19,6 +20,8 @@ const CONSENT_KEY = 'legal_consent_v1';
 const LANG_KEY = 'app_language';
 // SQLite metadata key for consent — more reliable than SecureStore in Expo Go
 const CONSENT_META_KEY = 'legal_consent';
+// File-system flag written before language reload — most reliable persistence in Expo Go
+const langReloadFlag = () => (FileSystem.documentDirectory ?? '') + 'lang_reload.flag';
 
 /**
  * Global language change handler (kept for backwards compat).
@@ -78,8 +81,18 @@ export default function RootLayout() {
 
   const hideSplash = useCallback(async () => {
     setShowSplash(false);
+    // If this is a language-change reload, skip the consent check entirely
+    if (Platform.OS !== 'web') {
+      try {
+        const flagInfo = await FileSystem.getInfoAsync(langReloadFlag());
+        if (flagInfo.exists) {
+          await FileSystem.deleteAsync(langReloadFlag(), { idempotent: true });
+          return; // consent already accepted — skip disclaimer
+        }
+      } catch { /* ignore */ }
+    }
+    // Normal launch: check consent via SecureStore + SQLite backup
     try {
-      // Check SecureStore first, then fall back to SQLite metadata (more reliable in Expo Go)
       const secureAccepted = await SecureStore.getItemAsync(CONSENT_KEY);
       const metaAccepted = await getMeta(CONSENT_META_KEY);
       if (!secureAccepted && !metaAccepted) setShowLegal(true);
