@@ -260,7 +260,9 @@ const pt = {
     mode_measure: 'Sem custo / Medir',
     channels_label: 'Canais de Medição',
     channel_hint: 'Nome/Unidade: máx. 10 chars · Meta: meta decimal opcional',
-  },
+      ch_name_unit_ph: 'Nome/Unidade',
+    ch_target_ph: 'Meta',
+},
   gr: {
     title: 'Revisar Gema',
     back_edit: '← Voltar à edição',
@@ -356,7 +358,11 @@ const pt = {
     required: 'Obrigatório',
     invalid_range_title: 'Intervalo inválido',
     done_label: 'Feito',
-  },
+      enter_ph: 'Inserir {{label}}...',
+    enter_reading_ph: 'Inserir leitura...',
+    channel_1_default: 'Canal 1',
+    channel_2_default: 'Canal 2',
+},
   fa: {
     last7: 'Últimos 7 Dias',
     trend30: 'Tendência 30 dias',

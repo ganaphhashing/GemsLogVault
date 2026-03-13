@@ -235,7 +235,9 @@ const ja = {
     mode_measure: 'コストなし / 測定',
     channels_label: '測定チャンネル',
     channel_hint: '名前/単位: 最大10文字 · 目標: 任意の小数目標',
-  },
+      ch_name_unit_ph: '名前/単位',
+    ch_target_ph: '目標',
+},
   gr: {
     title: 'ジェムを確認',
     back_edit: '← 編集に戻る',
@@ -331,7 +333,11 @@ const ja = {
     required: '必須',
     invalid_range_title: '無効な範囲',
     done_label: '完了',
-  },
+      enter_ph: '{{label}} を入力...',
+    enter_reading_ph: '読み値を入力...',
+    channel_1_default: 'チャンネル1',
+    channel_2_default: 'チャンネル2',
+},
   fa: {
     last7: '過去7日間',
     trend30: '30日間トレンド',

@@ -235,7 +235,9 @@ const ko = {
     mode_measure: '비용 없음 / 측정',
     channels_label: '측정 채널',
     channel_hint: '이름/단위: 최대 10자 · 목표: 선택적 소수 목표',
-  },
+      ch_name_unit_ph: '이름/단위',
+    ch_target_ph: '목표',
+},
   gr: {
     title: '젬 검토',
     back_edit: '← 편집으로 돌아가기',
@@ -331,7 +333,11 @@ const ko = {
     required: '필수',
     invalid_range_title: '잘못된 범위',
     done_label: '완료',
-  },
+      enter_ph: '{{label}} 입력...',
+    enter_reading_ph: '수치 입력...',
+    channel_1_default: '채널 1',
+    channel_2_default: '채널 2',
+},
   fa: {
     last7: '최근 7일',
     trend30: '30일 트렌드',

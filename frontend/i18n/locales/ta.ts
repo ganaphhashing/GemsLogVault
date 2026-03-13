@@ -253,7 +253,9 @@ const ta = {
     mode_measure: 'செலவில்லை / அளவு',
     channels_label: 'அளவீட்டு சேனல்கள்',
     channel_hint: 'பெயர்/அலகு: 10 எழுத்துக்கள் வரை · இலக்கு: விருப்ப தசம இலக்கு',
-  },
+      ch_name_unit_ph: 'பெயர்/அலகு',
+    ch_target_ph: 'இலக்கு',
+},
   gr: {
     title: 'ரத்தினம் மதிப்பாய்வு',
     back_edit: '← திருத்துவதற்கு திரும்பு',
@@ -365,7 +367,11 @@ const ta = {
     no_reading_desc: 'மதிப்பின்றி தவிர்க்கப்பட்டதாக சேமிக்கப்பட்டது.',
     readings_label: 'அளவீடுகள்',
     no_values: 'மதிப்புகள் இல்லை',
-  },
+      enter_ph: '{{label}} உள்ளிடு...',
+    enter_reading_ph: 'வாசிப்பு உள்ளிடு...',
+    channel_1_default: 'சேனல் 1',
+    channel_2_default: 'சேனல் 2',
+},
   fa: {
     last7: 'கடைசி 7 நாட்கள்',
     trend30: '30-நாள் போக்கு',

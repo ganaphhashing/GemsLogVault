@@ -260,7 +260,9 @@ const ru = {
     mode_measure: 'Без затрат / Измерение',
     channels_label: 'Каналы измерений',
     channel_hint: 'Имя/Ед.: до 10 симв. · Цель: необязательная цель',
-  },
+      ch_name_unit_ph: 'Название/Единица',
+    ch_target_ph: 'Цель',
+},
   gr: {
     title: 'Проверить самоцвет',
     back_edit: '← Назад к редактированию',
@@ -356,7 +358,11 @@ const ru = {
     required: 'Обязательно',
     invalid_range_title: 'Неверный диапазон',
     done_label: 'Готово',
-  },
+      enter_ph: 'Ввести {{label}}...',
+    enter_reading_ph: 'Ввести показание...',
+    channel_1_default: 'Канал 1',
+    channel_2_default: 'Канал 2',
+},
   fa: {
     last7: 'Последние 7 дней',
     trend30: 'Тренд за 30 дней',

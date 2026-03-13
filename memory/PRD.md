@@ -104,7 +104,15 @@ Wallet: { id, balance, reserved }
 - **`MiniTrendLine.tsx`**: Dashboard sparklines support dual-channel data
 
 
-- Added `gem_uuid` (UUID v4) to database schema with migration + existing-row backfill
+### Phase 14 (Feb 2026 — Localization Completion & UI Polish)
+- Fixed 5 issues from user feedback (message 316):
+  1. **Localization Gaps (P0)**: Added 6 new i18n keys to all 15 locale files (`gn.ch_name_unit_ph`, `gn.ch_target_ph`, `ca.enter_ph`, `ca.enter_reading_ph`, `ca.channel_1_default`, `ca.channel_2_default`). Updated `new.tsx`, `CalendarAudit.tsx`, `index.tsx` to use `t()` for all hardcoded placeholder texts. Fixed `translateSystemNote()` to strip `| Freq: X | Alarm: Y` from audit trail so "Alarm On" no longer shows raw English. Fixed `toLocaleDateString('default', ...)` → `i18n.language` in CalendarAudit.
+  2. **Default Frequency = Day (P1)**: `new.tsx` frequency state now defaults to `'day'` instead of `'month'`.
+  3. **Settings Cleanup (P1)**: Removed "Eagle's View" section (and its related imports/state: `overdueCount`, `getHouses`, `getGems`, `getLastLogDates`, `isGemOverdue`). "Scheduled Alarms" section kept — it shows next 10 expo-notifications with cancel buttons.
+  4. **Sort Modal Theme (P2)**: Sort modal now uses `colors.bg.tertiary`, `colors.accent+'22'` for selected, `colors.bg.card` for close button — fully theme-aware.
+  5. **Back Button (P2)**: Audited all `<Modal>` across app — all have `onRequestClose`. Only `LegalConsentModal` intentionally omits it (user must accept terms).
+
+
 - Complete rewrite of `alarmService.ts`:
   - Removed: `scheduleGemAlarm`, `cancelGemAlarm`, `cancelGemAlarmById`, `handleGemLogged`, `scheduleNextOccurrence`
   - Added: `scheduleGemNotification(gem)`, `cancelGemNotification(gemUuid)`
@@ -122,7 +130,7 @@ Wallet: { id, balance, reserved }
 ## Prioritized Backlog
 
 ### P0 (Critical)
-- Localization final verification pass across all 15 languages
+- None currently
 
 ### P1 (Important)
 - Gem Data Export & Sharing: Image + PDF export

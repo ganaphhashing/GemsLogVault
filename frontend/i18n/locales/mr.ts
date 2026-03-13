@@ -242,7 +242,9 @@ const mr = {
     mode_measure: 'खर्च नाही / माप',
     channels_label: 'मोजमाप चॅनेल',
     channel_hint: 'नाव/एकक: 10 वर्णांपर्यंत · लक्ष्य: पर्यायी दशांश लक्ष्य',
-  },
+      ch_name_unit_ph: 'नाव/एकक',
+    ch_target_ph: 'लक्ष्य',
+},
   gr: {
     title: 'रत्न समीक्षा',
     back_edit: '← संपादनाकडे परत',
@@ -338,7 +340,11 @@ const mr = {
     required: 'आवश्यक',
     invalid_range_title: 'अवैध श्रेणी',
     done_label: 'झाले',
-  },
+      enter_ph: '{{label}} प्रविष्ट करा...',
+    enter_reading_ph: 'रीडिंग प्रविष्ट करा...',
+    channel_1_default: 'चॅनेल 1',
+    channel_2_default: 'चॅनेल 2',
+},
   fa: {
     last7: 'शेवटचे ७ दिवस',
     trend30: '३०-दिवस ट्रेंड',

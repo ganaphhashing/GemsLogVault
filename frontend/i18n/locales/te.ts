@@ -236,7 +236,9 @@ const te = {
     mode_measure: 'ఖర్చు లేదు / కొలత',
     channels_label: 'కొలత చానెల్స్',
     channel_hint: 'పేరు/యూనిట్: 10 అక్షరాల వరకు · లక్ష్యం: ఐచ్ఛిక దశాంశ లక్ష్యం',
-  },
+      ch_name_unit_ph: 'పేరు/యూనిట్',
+    ch_target_ph: 'లక్ష్యం',
+},
   gr: {
     title: 'రత్నం సమీక్ష',
     back_edit: '← సవరణకు తిరిగి',
@@ -332,7 +334,11 @@ const te = {
     required: 'అవసరం',
     invalid_range_title: 'చెల్లని పరిధి',
     done_label: 'పూర్తయింది',
-  },
+      enter_ph: '{{label}} నమోదు చేయండి...',
+    enter_reading_ph: 'రీడింగ్ నమోదు చేయండి...',
+    channel_1_default: 'ఛానెల్ 1',
+    channel_2_default: 'ఛానెల్ 2',
+},
   fa: {
     last7: 'చివరి 7 రోజులు',
     trend30: '30-రోజుల ట్రెండ్',

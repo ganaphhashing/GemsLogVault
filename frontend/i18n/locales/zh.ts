@@ -284,7 +284,9 @@ const zh = {
     mode_measure: '无费用 / 测量',
     channels_label: '测量通道',
     channel_hint: '名称/单位: 最多10字符 · 目标: 可选十进制目标',
-  },
+      ch_name_unit_ph: '名称/单位',
+    ch_target_ph: '目标',
+},
   gr: {
     title: '审核宝石',
     back_edit: '← 返回编辑',
@@ -380,7 +382,11 @@ const zh = {
     required: '必填',
     invalid_range_title: '无效范围',
     done_label: '完成',
-  },
+      enter_ph: '输入 {{label}}...',
+    enter_reading_ph: '输入读数...',
+    channel_1_default: '频道 1',
+    channel_2_default: '频道 2',
+},
   fa: {
     last7: '最近7天',
     trend30: '30天趋势',

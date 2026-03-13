@@ -260,7 +260,9 @@ const fr = {
     mode_measure: 'Sans coût / Mesure',
     channels_label: 'Canaux de mesure',
     channel_hint: 'Nom/Unité: jusqu\'à 10 car. · Objectif: cible décimale optionnelle',
-  },
+      ch_name_unit_ph: 'Nom/Unité',
+    ch_target_ph: 'Cible',
+},
   gr: {
     title: 'Réviser la Gemme',
     back_edit: '← Retour à la modification',
@@ -356,7 +358,11 @@ const fr = {
     required: 'Requis',
     invalid_range_title: 'Plage invalide',
     done_label: 'Fait',
-  },
+      enter_ph: 'Saisir {{label}}...',
+    enter_reading_ph: 'Saisir la lecture...',
+    channel_1_default: 'Canal 1',
+    channel_2_default: 'Canal 2',
+},
   fa: {
     last7: '7 Derniers Jours',
     trend30: 'Tendance 30 jours',

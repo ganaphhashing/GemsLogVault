@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View, Text, TouchableOpacity, Alert, StyleSheet, SafeAreaView,
   ScrollView, ActivityIndicator, Platform, Share, Linking,
@@ -11,8 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
 import { useLanguage } from '../../hooks/useLanguage';
 import { exportBackup, importBackup } from '../../services/backup';
-import { getHouses, getGems, getLastLogDates } from '../../services/database';
-import { isGemOverdue } from '../../utils/overdueUtils';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 // Lazy-load expo-notifications to prevent crash in Expo Go SDK 53
@@ -130,7 +128,6 @@ export default function SettingsScreen() {
   const router = useRouter();
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [overdueCount, setOverdueCount] = useState<number | null>(null);
   const { currentLang, changeLanguage } = useLanguage();
   const { t } = useTranslation();
   const [langPickerOpen, setLangPickerOpen] = useState(false);
@@ -194,25 +191,6 @@ export default function SettingsScreen() {
     );
   };
 
-  useEffect(() => {
-    const loadOverdue = async () => {
-      try {
-        const houses = await getHouses();
-        let count = 0;
-        for (const house of houses) {
-          const gems = await getGems(house.id);
-          const ids = gems.filter(g => g.status === 'active').map(g => g.id);
-          const dates = await getLastLogDates(ids);
-          for (const gem of gems) {
-            if (gem.status === 'active' && isGemOverdue(gem, dates[gem.id] ?? null)) count++;
-          }
-        }
-        setOverdueCount(count);
-      } catch { setOverdueCount(0); }
-    };
-    loadOverdue();
-  }, []);
-
   const handleExport = async () => {
     setExporting(true);
     try {
@@ -261,23 +239,6 @@ export default function SettingsScreen() {
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={[styles.title, { color: colors.text.primary }]}>{t('sp.title')}</Text>
-
-        {/* Eagle's View */}
-        <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.eagles_view')}</Text>
-          <View style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
-            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{t('sp.total_overdue')}</Text>
-            <Text style={[
-              styles.infoVal,
-              { color: overdueCount !== null && overdueCount > 0 ? colors.status.error : colors.text.primary },
-            ]}>
-              {overdueCount === null ? '…' : overdueCount}
-            </Text>
-          </View>
-          <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
-            {t('sp.overdue_desc')}
-          </Text>
-        </View>
 
         {/* Scheduled Alarms */}
         <ScheduledAlarmsSection colors={colors} />

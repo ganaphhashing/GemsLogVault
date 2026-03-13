@@ -252,7 +252,9 @@ const de = {
     mode_measure: 'Kostenlos / Messen',
     channels_label: 'Messkanäle',
     channel_hint: 'Name/Einheit: bis 10 Zeichen · Ziel: optionales Dezimalziel',
-  },
+      ch_name_unit_ph: 'Name/Einheit',
+    ch_target_ph: 'Ziel',
+},
   gr: {
     title: 'Edelstein überprüfen',
     back_edit: '← Zurück zur Bearbeitung',
@@ -364,7 +366,11 @@ const de = {
     no_reading_desc: 'Als verpasst ohne Wert gespeichert.',
     readings_label: 'Messungen',
     no_values: 'Keine Werte',
-  },
+      enter_ph: '{{label}} eingeben...',
+    enter_reading_ph: 'Messwert eingeben...',
+    channel_1_default: 'Kanal 1',
+    channel_2_default: 'Kanal 2',
+},
   fa: {
     last7: 'Letzte 7 Tage',
     trend30: '30-Tage-Trend',

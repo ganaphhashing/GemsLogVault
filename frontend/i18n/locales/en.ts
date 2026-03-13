@@ -364,7 +364,9 @@ const en = {
     house_badge: 'House #{{n}}',
     app_name: 'GemsLogVault',
     export_complete: '✓ Export Complete',
-  },
+      ch_name_unit_ph: 'Name/Unit',
+    ch_target_ph: 'Target',
+},
 
   // ── Gem Review Screen ──────────────────────────────────────────────────────
   gr: {
@@ -484,7 +486,11 @@ const en = {
     no_reading_desc: 'Saved as missed with no data value.',
     readings_label: 'readings',
     no_values: 'No values recorded',
-  },
+      enter_ph: 'Enter {{label}}...',
+    enter_reading_ph: 'Enter reading...',
+    channel_1_default: 'Channel 1',
+    channel_2_default: 'Channel 2',
+},
 
   // ── Financial Analytics ────────────────────────────────────────────────────
   fa: {

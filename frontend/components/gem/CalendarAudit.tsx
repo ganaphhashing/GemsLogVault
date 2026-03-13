@@ -42,9 +42,9 @@ function translateSystemNote(notes: string, t: (k: string, opts?: any) => string
   // "Gem edited & reactivated — Name"
   const reactivateMatch = notes.match(/^Gem edited & reactivated — (.+)$/);
   if (reactivateMatch) return t('ca.sys_reactivated', { name: reactivateMatch[1] });
-  // "Created Active: Name"  or  "Created active: Name"
-  const createdMatch = notes.match(/^Created [Aa]ctive:?\s*(.*)$/);
-  if (createdMatch) return t('ca.sys_created', { name: createdMatch[1] });
+  // "Created Active: Name | Freq: X | Alarm: Y" or just "Created Active: Name"
+  const createdMatch = notes.match(/^Created [Aa]ctive:?\s*([^|]+?)(?:\s*\|.*)?$/);
+  if (createdMatch) return t('ca.sys_created', { name: createdMatch[1].trim() });
   // "Deactivated: Name" or "Name — deactivated"
   const deactivateMatch = notes.match(/^Deactivated:?\s*(.*)$/) || notes.match(/^(.+) — deactivated$/i);
   if (deactivateMatch) return t('ca.sys_deactivated', { name: deactivateMatch[1] });
@@ -610,7 +610,7 @@ export default function CalendarAudit({
               <Text style={[styles.modalTitle, { color: colors.text.primary }]}>
                 {t('ca.log_title')} — {selectedDate ? (() => {
                   const [y, m, d] = selectedDate.split('-');
-                  return new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' });
+                  return new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' });
                 })() : ''}
               </Text>
               {gemName ? (
@@ -655,7 +655,7 @@ export default function CalendarAudit({
                       <TextInput
                         testID="log-val1-input"
                         style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.accent, color: colors.text.primary }]}
-                        placeholder={`Enter ${ch1Label}...`}
+                        placeholder={t('ca.enter_ph', { label: ch1Label })}
                         placeholderTextColor={colors.text.tertiary}
                         value={modalVal1}
                         onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,12}(\.\d{0,2})?$/.test(c)) setModalVal1(c); }}
@@ -669,7 +669,7 @@ export default function CalendarAudit({
                       <TextInput
                         testID="log-val2-input"
                         style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#0891b2', color: colors.text.primary }]}
-                        placeholder={`Enter ${ch2Label}...`}
+                        placeholder={t('ca.enter_ph', { label: ch2Label })}
                         placeholderTextColor={colors.text.tertiary}
                         value={modalVal2}
                         onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,12}(\.\d{0,2})?$/.test(c)) setModalVal2(c); }}

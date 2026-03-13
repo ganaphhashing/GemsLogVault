@@ -306,7 +306,9 @@ const hi = {
     mode_measure: 'बिना लागत / माप',
     channels_label: 'माप चैनल',
     channel_hint: 'नाम/यूनिट: 10 वर्ण तक · लक्ष्य: वैकल्पिक दशमलव लक्ष्य (2dp, अधिकतम 1B)',
-  },
+      ch_name_unit_ph: 'नाम/इकाई',
+    ch_target_ph: 'लक्ष्य',
+},
   gr: {
     title: 'रत्न समीक्षा',
     back_edit: '← संपादन पर वापस',
@@ -418,7 +420,11 @@ const hi = {
     no_reading_desc: 'बिना मान के छूटा दर्ज किया गया।',
     readings_label: 'रीडिंग',
     no_values: 'कोई मान दर्ज नहीं',
-  },
+      enter_ph: '{{label}} दर्ज करें...',
+    enter_reading_ph: 'रीडिंग दर्ज करें...',
+    channel_1_default: 'चैनल 1',
+    channel_2_default: 'चैनल 2',
+},
   fa: {
     last7: 'पिछले 7 दिन',
     trend30: '30-दिन ट्रेंड',

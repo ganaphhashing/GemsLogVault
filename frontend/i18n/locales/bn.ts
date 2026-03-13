@@ -260,7 +260,9 @@ const bn = {
     mode_measure: 'খরচ নেই / পরিমাপ',
     channels_label: 'পরিমাপ চ্যানেল',
     channel_hint: 'নাম/একক: সর্বোচ্চ ১০ অক্ষর · লক্ষ্য: ঐচ্ছিক দশমিক লক্ষ্য',
-  },
+      ch_name_unit_ph: 'নাম/ইউনিট',
+    ch_target_ph: 'লক্ষ্য',
+},
   gr: {
     title: 'রত্ন পর্যালোচনা',
     back_edit: '← সম্পাদনায় ফিরুন',
@@ -356,7 +358,11 @@ const bn = {
     required: 'আবশ্যক',
     invalid_range_title: 'অবৈধ পরিসর',
     done_label: 'সম্পন্ন',
-  },
+      enter_ph: '{{label}} লিখুন...',
+    enter_reading_ph: 'রিডিং লিখুন...',
+    channel_1_default: 'চ্যানেল ১',
+    channel_2_default: 'চ্যানেল ২',
+},
   fa: {
     last7: 'শেষ ৭ দিন',
     trend30: '৩০ দিনের ট্রেন্ড',

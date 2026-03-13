@@ -160,7 +160,7 @@ export default function NewGemScreen() {
   const [startTime, setStartTime] = useState('09:00');
   const [showCalendar, setShowCalendar] = useState(false);
   const [isFrequencyOn, setIsFrequencyOn] = useState(true);
-  const [frequencyType, setFrequencyType] = useState<FrequencyType>('month');
+  const [frequencyType, setFrequencyType] = useState<FrequencyType>('day');
   const [customInterval, setCustomInterval] = useState('14');
   const [isAlarmOn, setIsAlarmOn] = useState(false);
   const [alarmSoundIndex] = useState(1); // hardcoded default
@@ -585,7 +585,7 @@ export default function NewGemScreen() {
                   color: ch1Enabled ? colors.text.primary : colors.text.tertiary,
                   backgroundColor: colors.bg.card,
                 }]}
-                placeholder="Name/Unit"
+                placeholder={t('gn.ch_name_unit_ph')}
                 placeholderTextColor={colors.text.tertiary}
                 value={ch1Label}
                 onChangeText={v => setCh1Label(v.slice(0, 10))}
@@ -599,7 +599,7 @@ export default function NewGemScreen() {
                   color: ch1Enabled ? colors.text.primary : colors.text.tertiary,
                   backgroundColor: colors.bg.card,
                 }]}
-                placeholder="Target"
+                placeholder={t('gn.ch_target_ph')}
                 placeholderTextColor={colors.text.tertiary}
                 value={ch1Target}
                 onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,10}(\.\d{0,2})?$/.test(c)) setCh1Target(c); }}
@@ -627,7 +627,7 @@ export default function NewGemScreen() {
                   color: ch2Enabled ? colors.text.primary : colors.text.tertiary,
                   backgroundColor: colors.bg.card,
                 }]}
-                placeholder="Name/Unit"
+                placeholder={t('gn.ch_name_unit_ph')}
                 placeholderTextColor={colors.text.tertiary}
                 value={ch2Label}
                 onChangeText={v => setCh2Label(v.slice(0, 10))}
@@ -641,7 +641,7 @@ export default function NewGemScreen() {
                   color: ch2Enabled ? colors.text.primary : colors.text.tertiary,
                   backgroundColor: colors.bg.card,
                 }]}
-                placeholder="Target"
+                placeholder={t('gn.ch_target_ph')}
                 placeholderTextColor={colors.text.tertiary}
                 value={ch2Target}
                 onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,10}(\.\d{0,2})?$/.test(c)) setCh2Target(c); }}
@@ -683,7 +683,7 @@ export default function NewGemScreen() {
             {!isTrendEligible
               ? isFinancial
                 ? t('gn.trend_disabled_hint', { defaultValue: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0' })
-                : 'Not available: requires a recurring frequency ≤ 1 month'
+                : t('gn.trend_disabled_hint_measure')
               : effectiveTrendOn ? t('gn.trend_on_hint') : t('gn.trend_off_hint')}
           </Text>
         </View>

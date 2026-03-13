@@ -310,7 +310,9 @@ const ar = {
     mode_measure: 'بدون تكلفة / قياس',
     channels_label: 'قنوات القياس',
     channel_hint: 'الاسم/الوحدة: حتى 10 أحرف · الهدف: هدف عشري اختياري',
-  },
+      ch_name_unit_ph: 'الاسم/الوحدة',
+    ch_target_ph: 'الهدف',
+},
   gr: {
     title: 'مراجعة الجوهرة',
     back_edit: '← العودة إلى التعديل',
@@ -422,7 +424,11 @@ const ar = {
     no_reading_desc: 'تم الحفظ كغياب بدون قيمة.',
     readings_label: 'قراءات',
     no_values: 'لا توجد قيم',
-  },
+      enter_ph: 'أدخل {{label}}...',
+    enter_reading_ph: 'أدخل القراءة...',
+    channel_1_default: 'القناة 1',
+    channel_2_default: 'القناة 2',
+},
   fa: {
     last7: 'آخر 7 أيام',
     trend30: 'اتجاه 30 يوماً',

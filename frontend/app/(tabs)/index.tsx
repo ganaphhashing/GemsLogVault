@@ -946,7 +946,7 @@ export default function HouseDashboard() {
       {/* Sort Modal */}
       <Modal visible={showSortModal} transparent animationType="slide" onRequestClose={() => setShowSortModal(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
-          <View testID="sort-modal" style={{ backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 6 }}>
+          <View testID="sort-modal" style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 6 }}>
             <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>{t('dp.sort')}</Text>
             {SORT_KEYS.map(key => (
               <TouchableOpacity
@@ -957,7 +957,7 @@ export default function HouseDashboard() {
                   else { setSortField(key); setSortDir('asc'); }
                   setShowSortModal(false);
                 }}
-                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10, backgroundColor: sortField === key ? 'rgba(255,255,255,0.08)' : 'transparent' }}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10, backgroundColor: sortField === key ? colors.accent + '22' : 'transparent' }}
               >
                 <Text style={{ color: sortField === key ? colors.bar.fill : colors.text.secondary, fontSize: 14, fontWeight: sortField === key ? '700' : '400' }}>
                   {t(`dp.sort_${key}`)}
@@ -965,7 +965,7 @@ export default function HouseDashboard() {
                 {sortField === key && <Text style={{ color: colors.bar.fill, fontSize: 14 }}>{sortDir === 'asc' ? '↑' : '↓'}</Text>}
               </TouchableOpacity>
             ))}
-            <TouchableOpacity testID="close-sort-modal" onPress={() => setShowSortModal(false)} style={{ marginTop: 8, paddingVertical: 13, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center' }}>
+            <TouchableOpacity testID="close-sort-modal" onPress={() => setShowSortModal(false)} style={{ marginTop: 8, paddingVertical: 13, borderRadius: 12, backgroundColor: colors.bg.card, alignItems: 'center' }}>
               <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>{t('dp.cancel')}</Text>
             </TouchableOpacity>
           </View>
@@ -1027,12 +1027,12 @@ export default function HouseDashboard() {
                       {localGems.find(g => g.id === qlGemId)?.ch1_enabled !== 0 && (
                         <>
                           <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>
-                            {localGems.find(g => g.id === qlGemId)?.ch1_label || 'Channel 1'}
+                            {localGems.find(g => g.id === qlGemId)?.ch1_label || t('ca.channel_1_default')}
                           </Text>
                           <TextInput
                             testID="ql-val1-input"
                             style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
-                            placeholder="Enter reading..."
+                            placeholder={t('ca.enter_reading_ph')}
                             placeholderTextColor={colors.text.tertiary}
                             value={qlVal1}
                             onChangeText={v => setQlVal1(v.replace(/[^0-9]/g, '').slice(0, 9))}
@@ -1043,12 +1043,12 @@ export default function HouseDashboard() {
                       {localGems.find(g => g.id === qlGemId)?.ch2_enabled !== 0 && (
                         <>
                           <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '600' }}>
-                            {localGems.find(g => g.id === qlGemId)?.ch2_label || 'Channel 2'}
+                            {localGems.find(g => g.id === qlGemId)?.ch2_label || t('ca.channel_2_default')}
                           </Text>
                           <TextInput
                             testID="ql-val2-input"
                             style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#0891b2' }}
-                            placeholder="Enter reading..."
+                            placeholder={t('ca.enter_reading_ph')}
                             placeholderTextColor={colors.text.tertiary}
                             value={qlVal2}
                             onChangeText={v => setQlVal2(v.replace(/[^0-9]/g, '').slice(0, 9))}
@@ -1090,7 +1090,7 @@ export default function HouseDashboard() {
                   {/* Non-financial missed: just show "No Reading Logged" */}
                   {localGems.find(g => g.id === qlGemId)?.is_financial === 0 ? (
                     <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
-                      <Text style={{ color: '#EF4444', fontWeight: '700', textAlign: 'center' }}>No Reading Logged</Text>
+                      <Text style={{ color: '#EF4444', fontWeight: '700', textAlign: 'center' }}>{t('ca.no_reading_logged')}</Text>
                     </View>
                   ) : (
                     <>
@@ -1122,7 +1122,7 @@ export default function HouseDashboard() {
               {/* Adjustment — shown when status selected */}
               {qlStatus !== null && (
                 <>
-                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>Adjustment (±)</Text>
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.adjustment')}</Text>
                   <TextInput
                     testID="ql-adjustment-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
@@ -1143,14 +1143,14 @@ export default function HouseDashboard() {
                 const total = roundCurrency(multiplyAndRound(a, q) + adj);
                 return (
                   <View style={{ backgroundColor: '#22C55E12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#22C55E30' }}>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>CALCULATION PREVIEW</Text>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('dp.calc_preview')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
                         {getCurrencySymbol()}{a.toFixed(2)} × {q} {adj !== 0 ? `${adj > 0 ? '+' : ''}${getCurrencySymbol()}${Math.abs(adj).toFixed(2)}` : ''}
                       </Text>
                       <Text style={{ color: '#22C55E', fontSize: 17, fontWeight: '800' }}>= {getCurrencySymbol()}{total.toFixed(2)}</Text>
                     </View>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>Amount × Qty {adj !== 0 ? '+ Adj' : ''}  →  Total logged</Text>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.calc_formula', { adj: adj !== 0 ? '+ Adj ' : '' })}</Text>
                   </View>
                 );
               })()}
@@ -1169,7 +1169,7 @@ export default function HouseDashboard() {
                       </Text>
                       <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(total).toFixed(2)}</Text>
                     </View>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>Penalty Amt × Penalty Qty {adj !== 0 ? '+ Adj' : ''}  →  Total penalty</Text>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.penalty_formula', { adj: adj !== 0 ? '+ Adj ' : '' })}</Text>
                   </View>
                 );
               })()}
