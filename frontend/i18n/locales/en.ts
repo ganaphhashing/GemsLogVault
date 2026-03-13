@@ -163,7 +163,8 @@ const en = {
     rate_sub: 'Opens App Store or Google Play directly',
     share_btn: 'Share App',
     share_sub: 'Invite friends to try GemsLogVault',
-  },
+      alarms_hint: 'Shows gems firing in the next 24 h · Auto-refreshes on return',
+},
 
   // ── Wallet Page ───────────────────────────────────────────────────────────
   wp: {
@@ -321,7 +322,7 @@ const en = {
     alarm_web_note: 'Native alarm scheduling is not supported on web preview. Alarms will be scheduled on your device.',
     time_hint: 'Baseline time for all future alarms and recurrences',
     custom: 'Custom',
-    custom_desc: 'Every N Days',
+    custom_desc: 'Set interval',
     freq_day: 'Day',
     freq_day_desc: 'Every Day',
     freq_week: 'Week',

@@ -99,7 +99,8 @@ const fr = {
     about_version_key: 'Version',
     houses_limit_key: 'Maisons',
     gems_limit_key: 'Gemmes/Maison',
-  },
+      alarms_hint: 'Affiche les alarmes dans les 24 h à venir · Actualisation auto au retour',
+},
   wp: {
     title: 'Portefeuille de Barres', subtitle: 'Votre économie locale pour les opérations de Gemmes',
     available: 'Barres Disponibles', reserved: 'barres réservées pour les brouillons actifs',
@@ -213,7 +214,7 @@ const fr = {
     freq_quarter: 'Trimestre', freq_quarter_desc: 'Tous les 3 mois', freq_halfyear: 'Semestre', freq_halfyear_desc: 'Tous les 6 mois',
     freq_year: 'Ann\u00e9e', freq_year_desc: 'Chaque ann\u00e9e', freq_twoyears: '2 ans', freq_twoyears_desc: 'Tous les 2 ans',
     custom: 'Personnalisé',
-    custom_desc: 'Tous les N jours',
+    custom_desc: 'Intervalle personnalisé',
     total: 'Total',
     required: 'Requis',
     required_name: 'Le nom de la gemme est requis.',

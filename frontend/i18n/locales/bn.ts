@@ -99,7 +99,8 @@ const bn = {
     about_version_key: 'সংস্করণ',
     houses_limit_key: 'ঘরবাড়ি',
     gems_limit_key: 'রত্ন/বাড়ি',
-  },
+      alarms_hint: 'পরবর্তী ২৪ ঘণ্টার অ্যালার্ম দেখায় · ফিরে আসলে স্বয়ংক্রিয়ভাবে আপডেট',
+},
   wp: {
     title: 'বার ওয়ালেট', subtitle: 'রত্ন অপারেশনের জন্য স্থানীয় অর্থনীতি',
     available: 'উপলব্ধ বার', reserved: 'সক্রিয় খসড়ার জন্য বার সংরক্ষিত',
@@ -213,7 +214,7 @@ const bn = {
     freq_quarter: 'কোয়ার্টার', freq_quarter_desc: 'প্রতি ৩ মাস', freq_halfyear: 'অর্ধ-বছর', freq_halfyear_desc: 'প্রতি ৬ মাস',
     freq_year: 'বছর', freq_year_desc: 'প্রতি বছর', freq_twoyears: '2 বছর', freq_twoyears_desc: 'প্রতি 2 বছর',
     custom: 'কাস্টম',
-    custom_desc: 'প্রতি N দিন',
+    custom_desc: 'ব্যবধান নির্ধারণ করুন',
     total: 'মোট',
     required: 'আবশ্যক',
     required_name: 'রত্নের নাম আবশ্যক।',

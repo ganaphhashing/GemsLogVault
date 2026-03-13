@@ -68,7 +68,7 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
         <View style={[styles.houseBanner, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
           <View style={styles.houseBannerLeft}>
             <View style={[styles.houseThemeDot, { backgroundColor: houseTheme.accent }]} />
-            <Text style={[styles.houseThemeName, { color: houseTheme.accent }]}>{t(`hn.theme_${house.theme_index}`, { defaultValue: houseTheme.name })}</Text>
+            <Text style={[styles.houseThemeName, { color: houseTheme.accent }]}>{t(`dp.theme_${house.theme_index}`, { defaultValue: houseTheme.name })}</Text>
           </View>
           <View style={styles.houseBannerRight}>
             <Text style={[styles.houseName, { color: colors.text.primary }]}>{house.name}</Text>

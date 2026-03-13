@@ -81,7 +81,8 @@ const de = {
     lang_confirm_msg: 'Die App startet neu, um {{lang}} anzuwenden.\n\nTippe OK, um jetzt neu zu starten.',
     manual_restart_title: 'Neustart erforderlich',
     manual_restart_msg: 'Bitte schließe die App und öffne sie erneut, um die Sprachänderung anzuwenden.',
-  },
+      alarms_hint: 'Zeigt Alarme der nächsten 24 Std. · Automatische Aktualisierung bei Rückkehr',
+},
   wp: {
     title: 'Balken-Geldbörse', subtitle: 'Lokale Wirtschaft für Edelstein-Operationen',
     available: 'Verfügbare Balken', reserved: 'Balken für aktive Entwürfe reserviert',
@@ -195,7 +196,7 @@ const de = {
     freq_quarter: 'Quartal', freq_quarter_desc: 'Alle 3 Monate', freq_halfyear: 'Halbjahr', freq_halfyear_desc: 'Alle 6 Monate',
     freq_year: 'Jahr', freq_year_desc: 'J\u00e4hrlich', freq_twoyears: '2 Jahre', freq_twoyears_desc: 'Alle 2 Jahre',
     custom: 'Benutzerdefiniert',
-    custom_desc: 'Alle N Tage',
+    custom_desc: 'Intervall festlegen',
     total: 'Gesamt',
     required: 'Erforderlich',
     required_name: 'Name des Edelsteins ist erforderlich.',

@@ -125,7 +125,8 @@ const zh = {
     about_version_key: '版本',
     houses_limit_key: '房屋',
     gems_limit_key: '宝石/房屋',
-  },
+      alarms_hint: '显示未来 24 小时内的提醒 · 返回时自动更新',
+},
   wp: {
     title: '积分钱包', subtitle: '宝石操作的本地经济系统', available: '可用积分',
     reserved: '积分为活跃草稿预留', economy: '积分经济', gem_create: '创建宝石',
@@ -237,7 +238,7 @@ const zh = {
     freq_quarter: '季度', freq_quarter_desc: '每三个月', freq_halfyear: '半年', freq_halfyear_desc: '每六个月',
     freq_year: '年', freq_year_desc: '每年', freq_twoyears: '2年', freq_twoyears_desc: '每两年',
     custom: '自定义',
-    custom_desc: '每N天',
+    custom_desc: '自定义周期',
     total: '总计',
     required: '必填',
     required_name: '宝石名称为必填项。',

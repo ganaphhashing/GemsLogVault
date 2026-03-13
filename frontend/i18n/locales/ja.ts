@@ -74,7 +74,8 @@ const ja = {
     about_version_key: 'バージョン',
     houses_limit_key: '住宅',
     gems_limit_key: 'ジェム/ハウス',
-  },
+      alarms_hint: '今後24時間のアラームを表示 · 戻ると自動更新',
+},
   wp: {
     title: 'バーウォレット', subtitle: 'ジェム操作のためのローカル経済',
     available: '利用可能なバー', reserved: 'アクティブドラフト用に予約されたバー',
@@ -188,7 +189,7 @@ const ja = {
     freq_quarter: '四半期', freq_quarter_desc: '3か月ごと', freq_halfyear: '半年', freq_halfyear_desc: '6か月ごと',
     freq_year: '年', freq_year_desc: '毎年', freq_twoyears: '2年', freq_twoyears_desc: '2年ごと',
     custom: 'カスタム',
-    custom_desc: 'N日ごと',
+    custom_desc: 'カスタム周期',
     total: '合計',
     required: '必須',
     required_name: 'ジェム名は必須です。',

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Platform, Alert, KeyboardAvoidingView,
+  StyleSheet, Platform, Alert, KeyboardAvoidingView, I18nManager,
 } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -675,7 +675,7 @@ export default function NewGemScreen() {
                 onPress={() => { if (isTrendEligible) setIsTrendOn(v => !v); }}
                 disabled={!isTrendEligible}
               >
-                <View style={[styles.toggleThumb, { transform: [{ translateX: effectiveTrendOn ? 18 : 2 }] }]} />
+                <View style={[styles.toggleThumb, { transform: [{ translateX: I18nManager.isRTL ? (effectiveTrendOn ? 2 : 18) : (effectiveTrendOn ? 18 : 2) }] }]} />
               </TouchableOpacity>
             </View>
           </View>
@@ -726,7 +726,7 @@ export default function NewGemScreen() {
               style={[styles.toggle, { backgroundColor: isFrequencyOn ? colors.accent : colors.border.base }]}
               onPress={() => setIsFrequencyOn(v => !v)}
             >
-              <View style={[styles.toggleThumb, { transform: [{ translateX: isFrequencyOn ? 18 : 2 }] }]} />
+              <View style={[styles.toggleThumb, { transform: [{ translateX: I18nManager.isRTL ? (isFrequencyOn ? 2 : 18) : (isFrequencyOn ? 18 : 2) }] }]} />
             </TouchableOpacity>
           </View>
           {isFrequencyOn && (
@@ -816,7 +816,7 @@ export default function NewGemScreen() {
               style={[styles.toggle, { backgroundColor: isAlarmOn ? colors.accent : colors.border.base }]}
               onPress={() => setIsAlarmOn(v => !v)}
             >
-              <View style={[styles.toggleThumb, { transform: [{ translateX: isAlarmOn ? 18 : 2 }] }]} />
+              <View style={[styles.toggleThumb, { transform: [{ translateX: I18nManager.isRTL ? (isAlarmOn ? 2 : 18) : (isAlarmOn ? 18 : 2) }] }]} />
             </TouchableOpacity>
           </View>
           {isAlarmOn && Platform.OS === 'web' && (

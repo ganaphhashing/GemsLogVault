@@ -135,7 +135,8 @@ const ar = {
     lang_confirm_msg: 'سيُعاد تشغيل التطبيق لتطبيق {{lang}}.\n\nاضغط موافق لإعادة التشغيل الآن.',
     manual_restart_title: 'إعادة التشغيل مطلوبة',
     manual_restart_msg: 'يرجى إغلاق التطبيق وإعادة فتحه لتطبيق تغيير اللغة.',
-  },
+      alarms_hint: 'يعرض التنبيهات خلال الـ 24 ساعة القادمة · يتحدث تلقائياً عند العودة',
+},
 
   wp: {
     title: 'محفظة الباري', subtitle: 'اقتصادك المحلي لعمليات الجواهر',
@@ -253,7 +254,7 @@ const ar = {
     freq_quarter: 'ربع', freq_quarter_desc: 'كل 3 أشهر', freq_halfyear: 'نصف سنة', freq_halfyear_desc: 'كل 6 أشهر',
     freq_year: 'سنة', freq_year_desc: 'كل عام', freq_twoyears: 'سنتان', freq_twoyears_desc: 'كل سنتين',
     custom: 'مخصص',
-    custom_desc: 'كل N أيام',
+    custom_desc: 'فترة مخصصة',
     total: 'المجموع',
     required: 'مطلوب',
     required_name: 'اسم الجوهرة مطلوب.',

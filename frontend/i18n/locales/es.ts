@@ -121,7 +121,8 @@ const es = {
     about_version_key: 'Versión',
     houses_limit_key: 'Casas',
     gems_limit_key: 'Gemas/Casa',
-  },
+      alarms_hint: 'Muestra alarmas en las próximas 24 h · Se actualiza al regresar',
+},
   wp: {
     title: 'Billetera de Barras', subtitle: 'Tu economía local para operaciones de Gemas',
     available: 'Barras Disponibles', reserved: 'barras reservadas para borradores activos',
@@ -235,7 +236,7 @@ const es = {
     freq_quarter: 'Trimestre', freq_quarter_desc: 'Cada 3 meses', freq_halfyear: 'Semestre', freq_halfyear_desc: 'Cada 6 meses',
     freq_year: 'A\u00f1o', freq_year_desc: 'Cada a\u00f1o', freq_twoyears: '2 a\u00f1os', freq_twoyears_desc: 'Cada 2 a\u00f1os',
     custom: 'Personalizado',
-    custom_desc: 'Cada N días',
+    custom_desc: 'Intervalo personalizado',
     total: 'Total',
     required: 'Requerido',
     required_name: 'El nombre de la gema es requerido.',

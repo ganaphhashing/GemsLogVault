@@ -99,7 +99,8 @@ const ru = {
     about_version_key: 'Версия',
     houses_limit_key: 'Дома',
     gems_limit_key: 'Драгоценные камни/Дом',
-  },
+      alarms_hint: 'Показывает тревоги в ближайшие 24 ч · Авто-обновление при возврате',
+},
   wp: {
     title: 'Кошелёк баров', subtitle: 'Локальная экономика для операций с самоцветами',
     available: 'Доступные бары', reserved: 'баров зарезервировано для активных черновиков',
@@ -213,7 +214,7 @@ const ru = {
     freq_quarter: '\u0427\u0435\u0442\u0432\u0435\u0440\u0442\u044c', freq_quarter_desc: '\u041a\u0430\u0436\u0434\u044b\u0435 3 \u043c\u0435\u0441\u044f\u0446\u0430', freq_halfyear: '\u041f\u043e\u043b\u0433\u043e\u0434\u0430', freq_halfyear_desc: '\u041a\u0430\u0436\u0434\u044b\u0435 6 \u043c\u0435\u0441\u044f\u0446\u0435\u0432',
     freq_year: '\u0413\u043e\u0434', freq_year_desc: '\u041a\u0430\u0436\u0434\u044b\u0439 \u0433\u043e\u0434', freq_twoyears: '2 \u0433\u043e\u0434\u0430', freq_twoyears_desc: '\u041a\u0430\u0436\u0434\u044b\u0435 2 \u0433\u043e\u0434\u0430',
     custom: 'Пользовательский',
-    custom_desc: 'Каждые N дней',
+    custom_desc: 'Задать интервал',
     total: 'Итого',
     required: 'Обязательно',
     required_name: 'Название самоцвета обязательно.',

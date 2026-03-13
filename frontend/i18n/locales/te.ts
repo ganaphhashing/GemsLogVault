@@ -74,7 +74,8 @@ const te = {
     about_version_key: 'వెర్షన్',
     houses_limit_key: 'ఇళ్ళు',
     gems_limit_key: 'రత్నాలు/ఇల్లు',
-  },
+      alarms_hint: 'తదుపరి 24 గంటల అలారాలు చూపిస్తుంది · తిరిగి వచ్చినప్పుడు స్వయంచాలకంగా అపడేట్',
+},
   wp: {
     title: 'బార్ వాలెట్', subtitle: 'రత్న ఆపరేషన్ల కోసం స్థానిక ఆర్థిక వ్యవస్థ',
     available: 'అందుబాటులో ఉన్న బార్‌లు', reserved: 'యాక్టివ్ డ్రాఫ్ట్‌ల కోసం రిజర్వ్ చేసిన బార్‌లు',
@@ -189,7 +190,7 @@ const te = {
     freq_quarter: 'త్రైమాసికం', freq_quarter_desc: 'ప్రతి 3 నెలలు', freq_halfyear: 'అర్ధ సంవత్సరం', freq_halfyear_desc: 'ప్రతి 6 నెలలు',
     freq_year: 'సంవత్సరం', freq_year_desc: 'ప్రతి సంవత్సరం', freq_twoyears: '2 సంవత్సరాలు', freq_twoyears_desc: 'ప్రతి 2 సంవత్సరాలు',
     custom: 'అనుకూల',
-    custom_desc: 'ప్రతి N రోజులు',
+    custom_desc: 'విరామం నిర్ణయించండి',
     total: 'మొత్తం',
     required: 'అవసరం',
     required_name: 'రత్నం పేరు అవసరం.',

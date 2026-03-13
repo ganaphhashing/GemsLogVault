@@ -77,7 +77,8 @@ const mr = {
     about_version_key: 'आवृत्ती',
     houses_limit_key: 'घरे',
     gems_limit_key: 'रत्न/घर',
-  },
+      alarms_hint: 'पुढील 24 तासांतील अलार्म दाखवतो · परत आल्यावर आपोआप अपडेट',
+},
 
   wp: {
     title: 'बार पर्स', subtitle: 'रत्न ऑपरेशनसाठी आपली स्थानिक अर्थव्यवस्था',
@@ -195,7 +196,7 @@ const mr = {
     freq_quarter: 'तिमाही', freq_quarter_desc: 'दर 3 महिन्यांनी', freq_halfyear: 'अर्धा वर्ष', freq_halfyear_desc: 'दर 6 महिन्यांनी',
     freq_year: 'वर्ष', freq_year_desc: 'दरवर्षी', freq_twoyears: '2 वर्षे', freq_twoyears_desc: 'दर 2 वर्षांनी',
     custom: 'कस्टम',
-    custom_desc: 'प्रत्येक N दिवसांनी',
+    custom_desc: 'अंतराल सेट करा',
     total: 'एकूण',
     required: 'आवश्यक',
     required_name: 'रत्नाचे नाव आवश्यक आहे।',

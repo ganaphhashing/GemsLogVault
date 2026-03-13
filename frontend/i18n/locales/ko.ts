@@ -74,7 +74,8 @@ const ko = {
     about_version_key: '버전',
     houses_limit_key: '주택',
     gems_limit_key: '보석/집',
-  },
+      alarms_hint: '다음 24시간 알람 표시 · 돌아오면 자동 새로고침',
+},
   wp: {
     title: '바 지갑', subtitle: '보석 작업을 위한 로컬 경제',
     available: '사용 가능한 바', reserved: '활성 초안을 위해 예약된 바',
@@ -188,7 +189,7 @@ const ko = {
     freq_quarter: '분기', freq_quarter_desc: '3개월마다', freq_halfyear: '반기', freq_halfyear_desc: '6개월마다',
     freq_year: '년', freq_year_desc: '매년', freq_twoyears: '2년', freq_twoyears_desc: '2년마다',
     custom: '사용자 지정',
-    custom_desc: 'N일마다',
+    custom_desc: '맞춤 주기',
     total: '합계',
     required: '필수',
     required_name: '젬 이름은 필수입니다.',
