@@ -185,6 +185,7 @@ export async function scheduleGemNotification(gem: Gem): Promise<void> {
           gemId: gem.gem_uuid,
           gemDbId: gem.id,
           action: 'OPEN_GEM',
+          editedAt: gem.committed_at ?? gem.created_at ?? 0,
         },
         sound: 'default',
         priority: N.AndroidNotificationPriority.HIGH,

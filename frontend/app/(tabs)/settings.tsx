@@ -35,7 +35,7 @@ const STORE_URL_ANDROID_WEB = 'https://play.google.com/store/apps/details?id=com
 
 // ── Scheduled Alarms Section ──────────────────────────────────────────────────
 
-interface ScheduledAlarm { id: string; gemName: string; scheduledAt: string; triggerMs: number; }
+interface ScheduledAlarm { id: string; gemName: string; scheduledAt: string; triggerMs: number; editedAt: number; }
 
 function ScheduledAlarmsSection({ colors }: { colors: any }) {
   const { t, i18n } = useTranslation();
@@ -65,10 +65,16 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
               ? new Date(triggerMs).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
               : '—',
             triggerMs,
+            editedAt: (n.content.data as any)?.editedAt ?? 0,
           };
         })
         .filter(a => a.triggerMs > now)
-        .sort((a, b) => a.triggerMs - b.triggerMs);
+        .sort((a, b) =>
+          a.triggerMs !== b.triggerMs
+            ? a.triggerMs - b.triggerMs
+            : a.editedAt - b.editedAt
+        )
+        .slice(0, 50);
       setAlarms(parsed);
     } catch { setAlarms([]); }
     setLoading(false);

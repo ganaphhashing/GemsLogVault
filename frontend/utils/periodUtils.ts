@@ -132,6 +132,46 @@ export function getPeriodBounds(gem: Gem, now?: Date): { start: string; end: str
 }
 
 /**
+ * Returns the effective event timestamp (ms) for a gem used for display & sorting.
+ *
+ * Rules (per user spec):
+ *  - done / missed            → next period's event time (immediately)
+ *  - pending, within 12h grace → current period's event time (shows "Due: …")
+ *  - pending, past 12h grace  → next period's event time (shows "Next: …")
+ *
+ * For one-time gems (is_frequency_on=0), returns the start_date+start_time as ms
+ * regardless of status (no concept of "next period").
+ */
+export function getEffectiveEventMs(
+  gem: Gem,
+  periodStatus: 'completed' | 'missed' | null,
+  nowMs?: number
+): number {
+  const now = nowMs ?? Date.now();
+  const [h, m] = (gem.start_time || '00:00').split(':').map(n => parseInt(n) || 0);
+
+  const toMs = (dateStr: string): number => {
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setHours(h, m, 0, 0);
+    return d.getTime();
+  };
+
+  if (!gem.is_frequency_on) {
+    return toMs(gem.start_date || fmt(new Date()));
+  }
+
+  if (periodStatus === 'completed' || periodStatus === 'missed') {
+    return toMs(getNextPeriodStart(gem));
+  }
+
+  const period = getPeriodBounds(gem);
+  const displayDate = gem.start_date > period.start ? gem.start_date : period.start;
+  const eventMs = toMs(displayDate);
+
+  return now < eventMs + 12 * 3600000 ? eventMs : toMs(getNextPeriodStart(gem));
+}
+
+/**
  * Returns the start date of the NEXT period after the current one.
  */
 export function getNextPeriodStart(gem: Gem): string {

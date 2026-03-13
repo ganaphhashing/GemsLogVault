@@ -20,7 +20,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getRecentLogs, getLogsForRange } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
-import { getPeriodBounds, getNextPeriodStart, formatDateWith12h } from '../../utils/periodUtils';
+import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
 import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiplyAndRound, maskAmountInput } from '../../utils/currency';
 import MiniTrendLine from '../../components/charts/MiniTrendLine';
@@ -123,20 +123,28 @@ function GemCard({
     if (periodStatus === 'completed' || periodStatus === 'missed') {
       return t('dp.next_label', { date: formatDateWith12h(getNextPeriodStart(gem), gem.start_time) });
     }
-    const periodStartToday = period.start === format(new Date(), 'yyyy-MM-dd');
-    if (periodStartToday) {
-      const [hStr, mStr] = (gem.start_time || '00:00').split(':');
-      const dueMs = new Date().setHours(parseInt(hStr) || 0, parseInt(mStr) || 0, 0, 0);
-      const now = timeNow ?? Date.now();
-      const diff = dueMs - now;
+    // 12-hour grace: show current event until 12h after its timestamp, then flip to next
+    const [hStr, mStr] = (gem.start_time || '00:00').split(':');
+    const hh = parseInt(hStr) || 0;
+    const mm = parseInt(mStr) || 0;
+    const displayDate = gem.start_date > period.start ? gem.start_date : period.start;
+    const eventDate = new Date(displayDate + 'T00:00:00');
+    eventDate.setHours(hh, mm, 0, 0);
+    const eventMs = eventDate.getTime();
+    const now = timeNow ?? Date.now();
+    if (now >= eventMs + 12 * 3600000) {
+      // Past 12h grace → show next period
+      return t('dp.next_label', { date: formatDateWith12h(getNextPeriodStart(gem), gem.start_time) });
+    }
+    // Within grace: live countdown if event is today, else show event timestamp
+    if (displayDate === format(new Date(), 'yyyy-MM-dd')) {
+      const diff = eventMs - now;
       if (diff > 0) {
         const hrs = Math.floor(diff / 3600000);
         const mins = Math.floor((diff % 3600000) / 60000);
         return hrs > 0 ? t('dp.due_in_hm', { hrs, mins }) : t('dp.due_in_m', { mins });
       }
     }
-    // If the gem was created after the current period started, show start_date (not period start)
-    const displayDate = gem.start_date > period.start ? gem.start_date : period.start;
     return t('dp.due_label', { date: formatDateWith12h(displayDate, gem.start_time) });
   })();
 
@@ -444,9 +452,16 @@ export default function HouseDashboard() {
           diff = (SO[sa as string] ?? 2) - (SO[sb as string] ?? 2); break;
         }
         case 'due': {
-          const da = a.is_frequency_on ? getNextPeriodStart(a) : a.start_date;
-          const db = b.is_frequency_on ? getNextPeriodStart(b) : b.start_date;
-          diff = da.localeCompare(db); break;
+          const nowMs = Date.now();
+          const sa = periodStatuses[a.id] ?? null;
+          const sb = periodStatuses[b.id] ?? null;
+          const ta = getEffectiveEventMs(a, sa, nowMs);
+          const tb = getEffectiveEventMs(b, sb, nowMs);
+          // Primary: effective event timestamp; secondary: gem edit time (never equal on one device)
+          diff = ta !== tb
+            ? ta - tb
+            : (a.committed_at ?? a.created_at ?? 0) - (b.committed_at ?? b.created_at ?? 0);
+          break;
         }
         case 'custom': diff = (a.sort_order ?? 0) - (b.sort_order ?? 0); break;
         default: diff = (a.committed_at ?? a.created_at) - (b.committed_at ?? b.created_at);
