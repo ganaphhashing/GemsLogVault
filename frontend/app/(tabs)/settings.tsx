@@ -108,7 +108,7 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
       ) : alarms.length === 0 ? (
         <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>{t('sp.alarms_empty')}</Text>
       ) : (
-        <ScrollView style={{ maxHeight: 260 }} showsVerticalScrollIndicator nestedScrollEnabled>
+        <ScrollView style={{ height: Math.min(alarms.length, 5) * 54 }} showsVerticalScrollIndicator nestedScrollEnabled>
           {alarms.map(alarm => (
             <View key={alarm.id} style={[styles.alarmRow, { borderColor: colors.border.base }]}>
               <View style={styles.alarmInfo}>

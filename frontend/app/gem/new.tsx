@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Platform, Alert, KeyboardAvoidingView, I18nManager,
+  StyleSheet, Platform, Alert, I18nManager,
 } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -20,7 +20,11 @@ const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 function todayStr() {
-  return new Date().toISOString().split('T')[0];
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 // ── Mini Calendar ─────────────────────────────────────────────────────────────
@@ -374,17 +378,12 @@ export default function NewGemScreen() {
         <View style={{ width: 60 }} />
       </View>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
-      >
       <KeyboardAwareScrollView 
         style={styles.scroll} 
         contentContainerStyle={styles.content} 
         keyboardShouldPersistTaps="handled"
         enableOnAndroid={true}
-        extraScrollHeight={100}
+        extraScrollHeight={120}
         enableAutomaticScroll={true}
       >
 
@@ -875,7 +874,6 @@ export default function NewGemScreen() {
 
         <View style={{ height: 40 }} />
       </KeyboardAwareScrollView>
-      </KeyboardAvoidingView>
     </View>
   );
 }
