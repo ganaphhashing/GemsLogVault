@@ -360,6 +360,8 @@ const bn = {
   fa: {
     last7: 'শেষ ৭ দিন',
     trend30: '৩০ দিনের ট্রেন্ড',
+    trend_measure_90: 'পরিমাপ প্রবণতা (৯০ দিন)',
+    readings_recorded: 'পাঠ নথিভুক্ত',
     month_vs: 'এই মাস বনাম গত মাস',
     this_month: 'এই মাস',
     last_month: 'গত মাস',

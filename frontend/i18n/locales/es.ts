@@ -382,6 +382,8 @@ const es = {
   fa: {
     last7: 'Últimos 7 días',
     trend30: 'Tendencia 30 días',
+    trend_measure_90: 'Tendencia de Medición (90 Días)',
+    readings_recorded: 'lecturas registradas',
     month_vs: 'Este mes vs. mes pasado',
     this_month: 'Este mes',
     last_month: 'Mes pasado',

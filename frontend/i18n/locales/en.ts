@@ -490,6 +490,8 @@ const en = {
   fa: {
     last7: 'Last 7 Days',
     trend30: '30-Day Trend',
+    trend_measure_90: 'Measurement Trend (90 Days)',
+    readings_recorded: 'readings recorded',
     month_vs: 'This Month vs Last Month',
     this_month: 'This Month',
     last_month: 'Last Month',

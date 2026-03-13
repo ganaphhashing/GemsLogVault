@@ -360,6 +360,8 @@ const pt = {
   fa: {
     last7: 'Últimos 7 Dias',
     trend30: 'Tendência 30 dias',
+    trend_measure_90: 'Tendência de Medição (90 Dias)',
+    readings_recorded: 'leituras registradas',
     month_vs: 'Este mês vs. mês passado',
     this_month: 'Este mês',
     last_month: 'Mês passado',

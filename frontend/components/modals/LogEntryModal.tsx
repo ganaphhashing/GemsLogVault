@@ -189,7 +189,7 @@ export default function LogEntryModal({
   ];
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
           <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>

@@ -440,7 +440,7 @@ export default function NewGemScreen() {
 
         {/* Mode Selector: Financial vs Measurement */}
         <View style={styles.fieldGroup}>
-          <Text style={[styles.label, { color: colors.text.secondary, marginBottom: 8 }]}>Mode</Text>
+          <Text style={[styles.label, { color: colors.text.secondary, marginBottom: 8 }]}>{t('gn.mode_label')}</Text>
           <View style={[styles.modeSelector, { borderColor: colors.border.base, backgroundColor: colors.bg.card }]}>
             <TouchableOpacity
               testID="mode-financial-btn"
@@ -651,7 +651,7 @@ export default function NewGemScreen() {
               />
             </View>
             <Text style={[styles.counter, { color: colors.text.tertiary, marginTop: 6 }]}>
-              Name/Unit: up to 10 chars (e.g. Steps, Systole, Pills) · {t('gn.channel_hint')}
+              {t('gn.channel_hint')}
             </Text>
           </View>
         )}

@@ -336,6 +336,8 @@ const te = {
   fa: {
     last7: 'చివరి 7 రోజులు',
     trend30: '30-రోజుల ట్రెండ్',
+    trend_measure_90: 'కొలత ధోరణి (90 రోజులు)',
+    readings_recorded: 'పఠనాలు నమోదు చేయబడ్డాయి',
     month_vs: 'ఈ నెల vs. గత నెల',
     this_month: 'ఈ నెల',
     last_month: 'గత నెల',

@@ -368,6 +368,8 @@ const de = {
   fa: {
     last7: 'Letzte 7 Tage',
     trend30: '30-Tage-Trend',
+    trend_measure_90: 'Messtrend (90 Tage)',
+    readings_recorded: 'Messungen erfasst',
     month_vs: 'Dieser Monat vs. letzter Monat',
     this_month: 'Dieser Monat',
     last_month: 'Letzter Monat',

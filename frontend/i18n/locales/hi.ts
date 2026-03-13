@@ -422,6 +422,8 @@ const hi = {
   fa: {
     last7: 'पिछले 7 दिन',
     trend30: '30-दिन ट्रेंड',
+    trend_measure_90: 'माप प्रवृत्ति (90 दिन)',
+    readings_recorded: 'रीडिंग दर्ज',
     month_vs: 'इस माह बनाम पिछले माह',
     this_month: 'इस माह',
     last_month: 'पिछले माह',

@@ -426,6 +426,8 @@ const ar = {
   fa: {
     last7: 'آخر 7 أيام',
     trend30: 'اتجاه 30 يوماً',
+    trend_measure_90: 'اتجاه القياس (90 يوم)',
+    readings_recorded: 'قراءات مسجلة',
     month_vs: 'هذا الشهر مقابل الشهر الماضي',
     this_month: 'هذا الشهر',
     last_month: 'الشهر الماضي',

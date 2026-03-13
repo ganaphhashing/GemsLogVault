@@ -335,6 +335,8 @@ const ko = {
   fa: {
     last7: '최근 7일',
     trend30: '30일 트렌드',
+    trend_measure_90: '측정 추세 (90일)',
+    readings_recorded: '측정값 기록됨',
     month_vs: '이번 달 vs. 지난 달',
     this_month: '이번 달',
     last_month: '지난 달',

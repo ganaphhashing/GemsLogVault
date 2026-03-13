@@ -369,6 +369,8 @@ const ta = {
   fa: {
     last7: 'கடைசி 7 நாட்கள்',
     trend30: '30-நாள் போக்கு',
+    trend_measure_90: 'அளவீட்டு போக்கு (90 நாட்கள்)',
+    readings_recorded: 'அளவீடுகள் பதிவாயின',
     month_vs: 'இந்த மாதம் vs. கடந்த மாதம்',
     this_month: 'இந்த மாதம்',
     last_month: 'கடந்த மாதம்',

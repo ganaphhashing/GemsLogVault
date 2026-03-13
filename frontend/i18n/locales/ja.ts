@@ -335,6 +335,8 @@ const ja = {
   fa: {
     last7: '過去7日間',
     trend30: '30日間トレンド',
+    trend_measure_90: '測定トレンド (90日間)',
+    readings_recorded: '測定値が記録されました',
     month_vs: '今月 vs. 先月',
     this_month: '今月',
     last_month: '先月',

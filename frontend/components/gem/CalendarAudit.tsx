@@ -578,7 +578,7 @@ export default function CalendarAudit({
       })()}
 
       {/* Bulk Fill Modal */}
-      <Modal visible={showBulkFill} transparent animationType="slide">
+      <Modal visible={showBulkFill} transparent animationType="slide" onRequestClose={() => setShowBulkFill(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={styles.modalBg}>
             <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
@@ -601,7 +601,7 @@ export default function CalendarAudit({
       </Modal>
 
       {/* Log Modal with Tri-State Status */}
-      <Modal visible={modalVisible} transparent animationType="slide">
+      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => { setModalVisible(false); setModalStatus(null); }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={styles.modalBg}>
             <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary, maxHeight: '87%' }]}>
@@ -681,8 +681,8 @@ export default function CalendarAudit({
               )}
               {isFinancial === 0 && modalStatus === 'missed' && (
                 <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430', marginBottom: 8 }}>
-                  <Text style={{ color: '#EF4444', fontWeight: '700', textAlign: 'center' }}>No Reading Logged</Text>
-                  <Text style={{ color: colors.text.tertiary, fontSize: 11, textAlign: 'center', marginTop: 4 }}>Saved as missed with no data value.</Text>
+                  <Text style={{ color: '#EF4444', fontWeight: '700', textAlign: 'center' }}>{t('ca.no_reading_logged')}</Text>
+                  <Text style={{ color: colors.text.tertiary, fontSize: 11, textAlign: 'center', marginTop: 4 }}>{t('ca.no_reading_desc')}</Text>
                 </View>
               )}
               {/* Financial mode: amount/quantity inputs */}

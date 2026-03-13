@@ -384,6 +384,8 @@ const zh = {
   fa: {
     last7: '最近7天',
     trend30: '30天趋势',
+    trend_measure_90: '测量趋势 (90天)',
+    readings_recorded: '次读数已记录',
     month_vs: '本月与上月对比',
     this_month: '本月',
     last_month: '上月',

@@ -209,7 +209,7 @@ export default function FinancialAnalytics({
       <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>
-            {nonFinancial ? 'Measurement Trend (90 Days)' : t('fa.trend30').replace('30', '90')}
+            {nonFinancial ? t('fa.trend_measure_90') : t('fa.trend30').replace('30', '90')}
           </Text>
           {/* Legend */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -244,9 +244,9 @@ export default function FinancialAnalytics({
         />
         {nonFinancial ? (
           <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-            {trendData.filter(v => v != null).length} readings recorded
-            {ch1Target > 0 ? ` · ${ch1Label || 'Ch1'} target: ${ch1Target}` : ''}
-            {ch2Target > 0 ? ` · ${ch2Label || 'Ch2'} target: ${ch2Target}` : ''}
+            {trendData.filter(v => v != null).length} {t('fa.readings_recorded')}
+            {ch1Target > 0 ? ` · ${ch1Label || t('oi.channel_1')} ${t('oi.target_label')}: ${ch1Target}` : ''}
+            {ch2Target > 0 ? ` · ${ch2Label || t('oi.channel_2')} ${t('oi.target_label')}: ${ch2Target}` : ''}
           </Text>
         ) : (
           <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
@@ -377,7 +377,7 @@ export default function FinancialAnalytics({
             {nonFinancial ? `${logs.filter(l => l.log_status === 'completed').length}` : `₹${total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
           </Text>
           <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>
-            {nonFinancial ? 'Readings' : t('fa.total')}
+            {nonFinancial ? t('ca.readings_label') : t('fa.total')}
           </Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
@@ -389,7 +389,7 @@ export default function FinancialAnalytics({
             {nonFinancial ? `${logs.filter(l => l.log_status === 'missed').length}` : `₹${avg.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
           </Text>
           <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>
-            {nonFinancial ? 'Missed' : t('fa.avg_entry')}
+            {nonFinancial ? t('fa.missed') : t('fa.avg_entry')}
           </Text>
         </View>
       </View>
@@ -412,7 +412,7 @@ export default function FinancialAnalytics({
         </TouchableOpacity>
       </View>
 
-      <Modal visible={showCustom} transparent animationType="slide">
+      <Modal visible={showCustom} transparent animationType="slide" onRequestClose={() => setShowCustom(false)}>
         <View style={styles.modalBg}>
           <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
             <Text style={[styles.modalTitle, { color: colors.text.primary }]}>{t('fa.custom_range')}</Text>

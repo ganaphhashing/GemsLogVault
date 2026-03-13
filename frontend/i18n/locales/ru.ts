@@ -360,6 +360,8 @@ const ru = {
   fa: {
     last7: 'Последние 7 дней',
     trend30: 'Тренд за 30 дней',
+    trend_measure_90: 'Тренд измерений (90 дней)',
+    readings_recorded: 'показаний записано',
     month_vs: 'Этот месяц vs. прошлый',
     this_month: 'Этот месяц',
     last_month: 'Прошлый месяц',

@@ -944,7 +944,7 @@ export default function HouseDashboard() {
       )}
 
       {/* Sort Modal */}
-      <Modal visible={showSortModal} transparent animationType="slide">
+      <Modal visible={showSortModal} transparent animationType="slide" onRequestClose={() => setShowSortModal(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
           <View testID="sort-modal" style={{ backgroundColor: '#121212', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 6 }}>
             <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>{t('dp.sort')}</Text>
@@ -973,7 +973,7 @@ export default function HouseDashboard() {
       </Modal>
 
       {/* Quick-Log Modal (pencil pen icon — matches Calendar log entry) */}
-      <Modal visible={showQuickLog} transparent animationType="slide">
+      <Modal visible={showQuickLog} transparent animationType="slide" onRequestClose={() => setShowQuickLog(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={{ flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'flex-end' }}>
             <ScrollView
@@ -1194,7 +1194,7 @@ export default function HouseDashboard() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
-      <Modal visible={showAddHouse} transparent animationType="slide">
+      <Modal visible={showAddHouse} transparent animationType="slide" onRequestClose={() => { setShowAddHouse(false); setHouseName(''); setHouseDescription(''); setHouseTheme(0); }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={dynamicStyles.modalBg}>
             <View style={dynamicStyles.modalBox}>
@@ -1268,7 +1268,7 @@ export default function HouseDashboard() {
       </Modal>
 
       {/* House Info Modal */}
-      <Modal visible={showHouseInfo} transparent animationType="fade">
+      <Modal visible={showHouseInfo} transparent animationType="fade" onRequestClose={() => setShowHouseInfo(false)}>
         <View style={{ flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
           <View style={{ backgroundColor: colors.bg.tertiary, borderRadius: 20, padding: 20, width: '100%', maxWidth: 500 }} onStartShouldSetResponder={() => true}>
               {infoHouse && (
