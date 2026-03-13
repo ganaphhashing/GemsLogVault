@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Platform, Alert, I18nManager,
+  StyleSheet, Platform, Alert, ScrollView, I18nManager,
 } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { getGem, getSmallestGemIndex } from '../../services/database';
@@ -378,13 +377,13 @@ export default function NewGemScreen() {
         <View style={{ width: 60 }} />
       </View>
 
-      <KeyboardAwareScrollView 
-        style={styles.scroll} 
-        contentContainerStyle={styles.content} 
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        enableOnAndroid={true}
-        extraScrollHeight={120}
-        enableAutomaticScroll={true}
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets={true}
+        showsVerticalScrollIndicator={false}
       >
 
         {/* Bar hint */}
@@ -873,7 +872,7 @@ export default function NewGemScreen() {
         )}
 
         <View style={{ height: 40 }} />
-      </KeyboardAwareScrollView>
+      </ScrollView>
     </View>
   );
 }
