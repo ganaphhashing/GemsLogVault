@@ -457,10 +457,10 @@ export default function HouseDashboard() {
           const sb = periodStatuses[b.id] ?? null;
           const ta = getEffectiveEventMs(a, sa, nowMs);
           const tb = getEffectiveEventMs(b, sb, nowMs);
-          // Primary: effective event timestamp; secondary: gem edit time (never equal on one device)
+          // Primary: effective event timestamp; secondary: most recently edited gem ranks first
           diff = ta !== tb
             ? ta - tb
-            : (a.committed_at ?? a.created_at ?? 0) - (b.committed_at ?? b.created_at ?? 0);
+            : (b.committed_at ?? b.created_at ?? 0) - (a.committed_at ?? a.created_at ?? 0);
           break;
         }
         case 'custom': diff = (a.sort_order ?? 0) - (b.sort_order ?? 0); break;

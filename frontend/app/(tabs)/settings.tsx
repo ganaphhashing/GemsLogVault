@@ -72,7 +72,7 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
         .sort((a, b) =>
           a.triggerMs !== b.triggerMs
             ? a.triggerMs - b.triggerMs
-            : a.editedAt - b.editedAt
+            : b.editedAt - a.editedAt   // most recently edited gem first on same timestamp
         )
         .slice(0, 50);
       setAlarms(parsed);
