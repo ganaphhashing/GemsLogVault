@@ -294,6 +294,8 @@ const bn = {
     mode_measure_val: 'খরচ নেই / পরিমাপ',
     target_label: 'লক্ষ্য',
     no_target: 'কোনো লক্ষ্য নেই',
+    select_house: 'গন্তব্য ঘর বেছে নিন',
+    house_at_capacity: 'পূর্ণ ক্ষমতা',
   },
   gd: {
     back: '‹ ফিরে',

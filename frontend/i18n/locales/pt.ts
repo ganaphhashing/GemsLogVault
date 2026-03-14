@@ -294,6 +294,8 @@ const pt = {
     mode_measure_val: 'Sem custo / Medição',
     target_label: 'Meta',
     no_target: 'Sem meta',
+    select_house: 'Selecionar casa destino',
+    house_at_capacity: 'Capacidade máxima',
   },
   gd: {
     back: '‹ Voltar',

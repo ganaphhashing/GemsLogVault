@@ -63,13 +63,7 @@ export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
     <View style={styles.container} testID="gem-action-header">
       {gem.status === 'active' && (
         <View style={styles.row}>
-          <TouchableOpacity
-            testID="edit-gem-btn"
-            style={[styles.ghostBtn, { borderColor: themeAccent }]}
-            onPress={() => router.push(`/gem/new?gemId=${gem.id}&houseId=${gem.house_id}`)}
-          >
-            <Text style={[styles.ghostBtnText, { color: themeAccent }]}>{t('ah.edit')}</Text>
-          </TouchableOpacity>
+          <HoldButton testID="edit-gem-btn" label={t('ah.hold_edit')} color={themeAccent} onHoldComplete={handleGoEdit} />
           <HoldButton testID="stop-gem-btn" label={t('ah.hold_stop')} color={warnColor} onHoldComplete={handleStop} />
           <HoldButton testID="delete-gem-btn" label={t('ah.hold_delete')} color={errColor} onHoldComplete={handleDelete} />
         </View>

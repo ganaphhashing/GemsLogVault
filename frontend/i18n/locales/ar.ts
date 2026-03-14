@@ -344,6 +344,8 @@ const ar = {
     mode_measure_val: 'بدون تكلفة / قياس',
     target_label: 'الهدف',
     no_target: 'بدون هدف',
+    select_house: 'اختر المنزل الوجهة',
+    house_at_capacity: 'الطاقة ممتلئة',
   },
   gd: {
     back: '‹ رجوع',

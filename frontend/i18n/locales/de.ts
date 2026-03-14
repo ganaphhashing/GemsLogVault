@@ -286,6 +286,8 @@ const de = {
     mode_measure_val: 'Kostenlos / Messung',
     target_label: 'Ziel',
     no_target: 'Kein Ziel',
+    select_house: 'Zielhaus auswählen',
+    house_at_capacity: 'Volle Kapazität',
   },
   gd: {
     back: '‹ Zurück',

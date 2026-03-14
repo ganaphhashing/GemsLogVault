@@ -270,6 +270,8 @@ const te = {
     mode_measure_val: 'ఖర్చు లేదు / కొలత',
     target_label: 'లక్ష్యం',
     no_target: 'లక్ష్యం లేదు',
+    select_house: 'గమ్యస్థాన ఇంటిని ఎంచుకోండి',
+    house_at_capacity: 'పూర్తి సామర్థ్యం',
   },
   gd: {
     back: '‹ వెనక్కి',

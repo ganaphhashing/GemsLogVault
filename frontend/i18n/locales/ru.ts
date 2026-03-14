@@ -294,6 +294,8 @@ const ru = {
     mode_measure_val: 'Без затрат / Измерение',
     target_label: 'Цель',
     no_target: 'Нет цели',
+    select_house: 'Выбрать дом назначения',
+    house_at_capacity: 'Заполнено',
   },
   gd: {
     back: '‹ Назад',

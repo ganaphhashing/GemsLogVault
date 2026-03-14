@@ -193,6 +193,7 @@ const en = {
   dp: {
     loading: 'Opening Vault...',
     search: 'Search gems...',
+    universal_search_placeholder: 'Universal Gem Search in any house...',
     vault_empty: 'Your vault is empty',
     vault_hint: 'Secure your first House to begin logging.',
     create_house: 'Create House',
@@ -400,6 +401,8 @@ const en = {
     mode_measure_val: 'No Cost / Measurement',
     target_label: 'Target',
     no_target: 'No target',
+    select_house: 'Select Destination House',
+    house_at_capacity: 'At Capacity',
   },
 
   // ── Gem Detail Screen ──────────────────────────────────────────────────────

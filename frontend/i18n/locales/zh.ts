@@ -318,6 +318,8 @@ const zh = {
     mode_measure_val: '无费用 / 测量',
     target_label: '目标',
     no_target: '无目标',
+    select_house: '选择目标房屋',
+    house_at_capacity: '容量已满',
   },
   gd: {
     back: '‹ 返回',

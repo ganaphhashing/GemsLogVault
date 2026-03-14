@@ -340,6 +340,8 @@ const hi = {
     mode_measure_val: 'बिना लागत / माप',
     target_label: 'लक्ष्य',
     no_target: 'कोई लक्ष्य नहीं',
+    select_house: 'गंतव्य घर चुनें',
+    house_at_capacity: 'क्षमता पूर्ण',
   },
   gd: {
     back: '‹ वापस',

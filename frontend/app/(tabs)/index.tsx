@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import {
   View, Text, TouchableOpacity, FlatList, ScrollView, Modal,
   TextInput, KeyboardAvoidingView, Platform, ActivityIndicator,
-  Alert, StyleSheet, Animated, StatusBar
+  Alert, StyleSheet, Animated, StatusBar, Keyboard
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -17,7 +17,7 @@ import BarMeter from '../../components/ui/BarMeter';
 import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getRecentLogs, getLogsForRange } from '../../services/database';
+import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getRecentLogs, getLogsForRange, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs } from '../../utils/periodUtils';
@@ -314,6 +314,32 @@ export default function HouseDashboard() {
   const [periodStatuses, setPeriodStatuses] = useState<Record<number, 'completed' | 'missed' | null>>({});
   const [lastLogDates, setLastLogDates] = useState<Record<number, string | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
+  // Universal Search state
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [globalGems, setGlobalGems] = useState<GemWithHouse[]>([]);
+
+  const handleSearchFocus = useCallback(async () => {
+    setIsSearchFocused(true);
+    const all = await getAllGemsWithHouse();
+    setGlobalGems(all);
+  }, []);
+
+  const handleSearchClear = useCallback(() => {
+    setSearchQuery('');
+    setIsSearchFocused(false);
+    setGlobalGems([]);
+    Keyboard.dismiss();
+  }, []);
+
+  const filteredGlobalGems = useMemo(() => {
+    if (!isSearchFocused) return [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return globalGems;
+    return globalGems.filter(g =>
+      g.name.toLowerCase().includes(q) ||
+      g.house_name.toLowerCase().includes(q)
+    );
+  }, [isSearchFocused, globalGems, searchQuery]);
   const [sparklineData, setSparklineData] = useState<Record<number, { data: (number | null)[]; baseline: number }>>({});
   const [timeNow, setTimeNow] = useState(Date.now());
   
@@ -803,7 +829,8 @@ export default function HouseDashboard() {
         <BarMeter balance={wallet.balance} reserved={wallet.reserved} compact />
       </View>
 
-      {/* House Tabs */}
+      {/* House Tabs — dim when search is focused */}
+      <View style={{ opacity: isSearchFocused ? 0.3 : 1 }} pointerEvents={isSearchFocused ? 'none' : 'box-none'}>
       <ScrollView 
         horizontal 
         showsHorizontalScrollIndicator={true} 
@@ -859,6 +886,7 @@ export default function HouseDashboard() {
           </TouchableOpacity>
         )}
       </ScrollView>
+      </View>
 
       {/* House Actions Bar */}
       {selectedHouse && (
@@ -903,20 +931,27 @@ export default function HouseDashboard() {
         </View>
       )}
 
-      {/* Search Bar */}
+      {/* Search Bar — universal when focused */}
       {selectedHouseId && (
         <View style={dynamicStyles.searchRow}>
           <TextInput
             testID="gem-search-input"
-            style={dynamicStyles.searchInput}
-            placeholder={t('dp.search')}
+            style={[dynamicStyles.searchInput, { flex: 1 }]}
+            placeholder={t('dp.universal_search_placeholder')}
             placeholderTextColor={colors.text.tertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            clearButtonMode="while-editing"
+            onFocus={handleSearchFocus}
           />
+          {(isSearchFocused || searchQuery.length > 0) ? (
+            <TouchableOpacity testID="search-clear-btn" onPress={handleSearchClear} style={{ padding: 8 }}>
+              <Feather name="x" size={16} color={colors.text.tertiary} />
+            </TouchableOpacity>
+          ) : null}
           {searchQuery.length > 0 && (
-            <Text style={dynamicStyles.searchCount}>{sortedGems.length}</Text>
+            <Text style={dynamicStyles.searchCount}>
+              {isSearchFocused ? filteredGlobalGems.length : sortedGems.length}
+            </Text>
           )}
         </View>
       )}
@@ -934,37 +969,55 @@ export default function HouseDashboard() {
       ) : (
         <FlatList
           testID="gem-list"
-          data={sortedGems}
+          data={isSearchFocused ? filteredGlobalGems : sortedGems}
           keyExtractor={g => String(g.id)}
           contentContainerStyle={styles.gemList}
           ListEmptyComponent={
             <View style={dynamicStyles.emptyGems}>
-              <Text style={dynamicStyles.emptyGemEmoji}>{searchQuery ? '🔍' : '💎'}</Text>
+              <Text style={dynamicStyles.emptyGemEmoji}>{isSearchFocused ? '🔍' : (searchQuery ? '🔍' : '💎')}</Text>
               <Text style={dynamicStyles.emptyGemText}>
-                {searchQuery ? `No gems match "${searchQuery}"` : 'No Gems in this House yet.'}
+                {isSearchFocused && !searchQuery
+                  ? t('dp.universal_search_placeholder')
+                  : searchQuery
+                    ? `No gems match "${searchQuery}"`
+                    : 'No Gems in this House yet.'}
               </Text>
             </View>
           }
-          renderItem={({ item }) => (
-            <GemCard
-              gem={item}
-              themeIndex={selectedHouse?.theme_index ?? 0}
-              onPress={() => router.push(`/gem/${item.id}`)}
-              periodStatus={periodStatuses[item.id] ?? null}
-              isOverdue={isGemOverdue(item, lastLogDates[item.id] ?? null)}
-              colors={colors}
-              inEditMode={gemEditMode}
-              onPin={handlePin}
-              onMoveUp={handleMoveUp}
-              onMoveDown={handleMoveDown}
-              onPenPress={handlePenPress}
-              sparklineData={sparklineData[item.id]?.data}
-              sparklineData2={sparklineData[item.id]?.data2}
-              baselineAmount={sparklineData[item.id]?.baseline}
-              timeNow={timeNow}
-              lastLogDate={lastLogDates[item.id] ?? null}
-            />
-          )}
+          renderItem={({ item }) => {
+            const globalItem = item as GemWithHouse;
+            const cardTheme = isSearchFocused ? (globalItem.house_theme_index ?? 0) : (selectedHouse?.theme_index ?? 0);
+            return (
+              <View>
+                <GemCard
+                  gem={item}
+                  themeIndex={cardTheme}
+                  onPress={() => router.push(`/gem/${item.id}`)}
+                  periodStatus={periodStatuses[item.id] ?? null}
+                  isOverdue={isGemOverdue(item, lastLogDates[item.id] ?? null)}
+                  colors={colors}
+                  inEditMode={isSearchFocused ? false : gemEditMode}
+                  onPin={handlePin}
+                  onMoveUp={handleMoveUp}
+                  onMoveDown={handleMoveDown}
+                  onPenPress={handlePenPress}
+                  sparklineData={sparklineData[item.id]?.data}
+                  sparklineData2={sparklineData[item.id]?.data2}
+                  baselineAmount={sparklineData[item.id]?.baseline}
+                  timeNow={timeNow}
+                  lastLogDate={lastLogDates[item.id] ?? null}
+                />
+                {isSearchFocused && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 16, marginTop: -6, marginBottom: 6 }}>
+                    <Feather name="home" size={10} color={THEMES[cardTheme].accent} />
+                    <Text style={{ fontSize: 11, color: THEMES[cardTheme].accent, fontWeight: '600' }}>
+                      {`House #${String(item.house_id).padStart(2, '0')} · ${globalItem.house_name}`}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            );
+          }}
         />
       )}
 

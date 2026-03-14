@@ -287,6 +287,8 @@ const ta = {
     mode_measure_val: 'செலவில்லை / அளவீடு',
     target_label: 'இலக்கு',
     no_target: 'இலக்கு இல்லை',
+    select_house: 'இலக்கு வீட்டைத் தேர்ந்தெடுக்கவும்',
+    house_at_capacity: 'திறன் நிறைந்தது',
   },
   gd: {
     back: '‹ பின்னால்',

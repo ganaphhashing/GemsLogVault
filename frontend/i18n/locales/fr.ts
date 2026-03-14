@@ -294,6 +294,8 @@ const fr = {
     mode_measure_val: 'Sans coût / Mesure',
     target_label: 'Objectif',
     no_target: 'Sans objectif',
+    select_house: 'Sélectionner la maison de destination',
+    house_at_capacity: 'Capacité maximale',
   },
   gd: {
     back: '‹ Retour',

@@ -37,9 +37,8 @@ export interface PendingGemData {
   ch2Enabled: number;
   ch2Label: string;
   ch2Target: number;
+  targetHouseId: number;
 }
-
-interface AppState {
   wallet: Wallet;
   houses: House[];
   gems: Record<number, Gem[]>;

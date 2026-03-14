@@ -269,6 +269,8 @@ const ja = {
     mode_measure_val: 'コストなし / 測定',
     target_label: 'ターゲット',
     no_target: 'ターゲットなし',
+    select_house: '移動先の家を選択',
+    house_at_capacity: '定員いっぱい',
   },
   gd: {
     back: '‹ 戻る',

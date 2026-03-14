@@ -276,6 +276,8 @@ const mr = {
     mode_measure_val: 'खर्च नाही / माप',
     target_label: 'लक्ष्य',
     no_target: 'लक्ष्य नाही',
+    select_house: 'गंतव्य घर निवडा',
+    house_at_capacity: 'क्षमता पूर्ण',
   },
   gd: {
     back: '‹ परत',

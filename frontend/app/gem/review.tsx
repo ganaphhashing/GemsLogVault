@@ -5,7 +5,7 @@ import {
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
-import { createActiveGem, editGem, getGem } from '../../services/database';
+import { createActiveGem, editGem, getGem, migrateGemHouse } from '../../services/database';
 import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
@@ -83,6 +83,18 @@ export default function ReviewScreen() {
           return;
         }
         newGemId = gemId;
+
+        // House migration: if user changed the destination house, migrate now
+        const targetHouseId = pendingGemData?.targetHouseId ?? houseId;
+        if (targetHouseId !== houseId) {
+          const migResult = await migrateGemHouse(gemId, targetHouseId);
+          if (!migResult.success) {
+            alert(migResult.error || 'Migration failed.');
+            setBusy(false);
+            return;
+          }
+          await refreshGems(targetHouseId);
+        }
       } else {
         const result = await createActiveGem(
           houseId, gemIndex, name, description, amount, startDate, startTime,

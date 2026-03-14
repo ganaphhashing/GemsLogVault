@@ -5,7 +5,9 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { getGem, getSmallestGemIndex } from '../../services/database';
+import { getGem, getSmallestGemIndex, getHouses, House, getGems } from '../../services/database';
+import { THEMES } from '../../constants/Themes';
+import { Modal } from 'react-native';
 import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
@@ -186,6 +188,12 @@ export default function NewGemScreen() {
   const [ch2Label, setCh2Label] = useState('');
   const [ch2Target, setCh2Target] = useState('');
 
+  // Phase 14 — House Chooser
+  const [allHouses, setAllHouses] = useState<House[]>([]);
+  const [houseGemCounts, setHouseGemCounts] = useState<Record<number, number>>({});
+  const [targetHouseId, setTargetHouseId] = useState(houseId);
+  const [showHousePicker, setShowHousePicker] = useState(false);
+
   // Frequencies with intervals > 31 days — trendline not meaningful for 90-day window
   const INELIGIBLE_TREND_FREQ: FrequencyType[] = ['quarter', 'half-year', 'year', 'two-years'];
   const isTrendEligible =
@@ -197,10 +205,22 @@ export default function NewGemScreen() {
   const effectiveTrendOn = isTrendEligible && isTrendOn;
 
   useEffect(() => {
+    // Load all houses + gem counts for the house chooser
+    getHouses().then(async houses => {
+      setAllHouses(houses);
+      const counts: Record<number, number> = {};
+      await Promise.all(houses.map(async h => {
+        const gems = await getGems(h.id);
+        counts[h.id] = gems.length;
+      }));
+      setHouseGemCounts(counts);
+    });
+
     const init = async () => {
       if (isEdit && gemId) {
         const g = await getGem(gemId);
         if (g) {
+          setTargetHouseId(g.house_id);
           setNextGemIndex(g.gem_index);
           setName(g.name);
           setDescription(g.description);
@@ -301,7 +321,7 @@ export default function NewGemScreen() {
   const isAmountOverLimit = isOverLimit(totalAmount);
   const isPenaltyOverLimit = isOverLimit(totalPenalty);
 
-  const handleProceedToReview = () => {
+  const handleProceedToReview = async () => {
     if (!isEdit && wallet.balance < 1) {
       setBarHint(true);
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -323,8 +343,9 @@ export default function NewGemScreen() {
     const intervalNum = Math.max(1, Math.min(365, parseInt(customInterval) || 14));
 
     setPendingGemData({
-      houseId,
-      gemIndex: nextGemIndex,
+      houseId: isEdit ? houseId : targetHouseId,
+      targetHouseId,
+      gemIndex: isEdit ? nextGemIndex : (await getSmallestGemIndex(targetHouseId)),
       isEdit,
       gemId: gemId ?? undefined,
       name: name.trim(),
@@ -390,6 +411,76 @@ export default function NewGemScreen() {
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         showsVerticalScrollIndicator={true}
       >
+
+        {/* House Chooser — shown at top of form */}
+        <View style={styles.fieldGroup}>
+          <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.select_house')}</Text>
+          <TouchableOpacity
+            testID="house-picker-btn"
+            style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12 }]}
+            onPress={() => setShowHousePicker(true)}
+          >
+            {(() => {
+              const h = allHouses.find(h => h.id === targetHouseId);
+              const accent = h ? (THEMES[h.theme_index]?.accent ?? '#888') : '#888';
+              return (
+                <>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: accent }} />
+                    <Text style={{ color: colors.text.primary, fontSize: 14 }}>
+                      {h ? `${h.name}` : t('gn.select_house')}
+                    </Text>
+                    {h && (
+                      <Text style={{ color: colors.text.tertiary, fontSize: 12 }}>
+                        {`  #${String(h.id).padStart(2, '0')}  ·  ${houseGemCounts[h.id] ?? 0}/50`}
+                      </Text>
+                    )}
+                  </View>
+                  <Feather name="chevron-down" size={14} color={colors.text.tertiary} />
+                </>
+              );
+            })()}
+          </TouchableOpacity>
+        </View>
+
+        {/* House Picker Modal */}
+        <Modal visible={showHousePicker} transparent animationType="fade" onRequestClose={() => setShowHousePicker(false)}>
+          <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 }} activeOpacity={1} onPress={() => setShowHousePicker(false)}>
+            <View style={{ backgroundColor: colors.bg.card, borderRadius: 16, overflow: 'hidden' }}>
+              <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border.base }}>
+                <Text style={{ color: colors.text.primary, fontWeight: '700', fontSize: 16 }}>{t('gn.select_house')}</Text>
+              </View>
+              <ScrollView style={{ maxHeight: 360 }}>
+                {allHouses.map(h => {
+                  const count = houseGemCounts[h.id] ?? 0;
+                  const isFull = count >= 50 && h.id !== houseId;
+                  const accent = THEMES[h.theme_index]?.accent ?? '#888';
+                  return (
+                    <TouchableOpacity
+                      key={h.id}
+                      disabled={isFull}
+                      testID={`house-option-${h.id}`}
+                      onPress={() => { setTargetHouseId(h.id); setShowHousePicker(false); }}
+                      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderBottomWidth: 1, borderBottomColor: colors.border.base, opacity: isFull ? 0.4 : 1 }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: accent }} />
+                        <Text style={{ color: colors.text.primary, fontWeight: h.id === targetHouseId ? '700' : '400' }}>{h.name}</Text>
+                        <Text style={{ color: colors.text.tertiary, fontSize: 12 }}>{`#${String(h.id).padStart(2, '0')}`}</Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                        <Text style={{ color: isFull ? colors.status.error : colors.text.tertiary, fontSize: 12, fontWeight: '600' }}>
+                          {`${count}/50${isFull ? '  ' + t('gn.house_at_capacity') : ''}`}
+                        </Text>
+                        {h.id === targetHouseId && <Feather name="check" size={14} color={accent} />}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          </TouchableOpacity>
+        </Modal>
 
         {/* Bar hint */}
         {barHint && !isEdit && (

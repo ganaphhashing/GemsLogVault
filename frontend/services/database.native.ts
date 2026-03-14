@@ -384,7 +384,44 @@ export async function editGem(
   return { success: true };
 }
 
-export async function updateGemPin(id: number, isPinned: number): Promise<void> {
+// Phase 14 — Universal Search & House Migration
+export interface GemWithHouse extends Gem {
+  house_name: string;
+  house_theme_index: number;
+}
+
+export async function getAllGemsWithHouse(): Promise<GemWithHouse[]> {
+  const db = await getDB();
+  return db.getAllAsync<GemWithHouse>(
+    `SELECT g.*, h.name as house_name, h.theme_index as house_theme_index
+     FROM gems g
+     JOIN houses h ON g.house_id = h.id
+     ORDER BY g.name ASC`
+  );
+}
+
+export async function migrateGemHouse(
+  gemId: number,
+  newHouseId: number
+): Promise<{ success: boolean; error?: string }> {
+  const db = await getDB();
+  const count = await db.getFirstAsync<{ c: number }>(
+    'SELECT COUNT(*) as c FROM gems WHERE house_id = ?',
+    [newHouseId]
+  );
+  if ((count?.c ?? 0) >= 50) return { success: false, error: 'Destination house is full (50 gems max).' };
+  const newIndex = await getSmallestGemIndex(newHouseId);
+  if (newIndex === -1) return { success: false, error: 'No available slot in destination house.' };
+  await db.runAsync(
+    'UPDATE gems SET house_id = ?, gem_index = ?, updated_at = ? WHERE id = ?',
+    [newHouseId, newIndex, Date.now(), gemId]
+  );
+  await addAudit(gemId, 'migrated', `Moved to house ${newHouseId}`);
+  await signDB();
+  return { success: true };
+}
+
+
   const db = await getDB();
   await db.runAsync(`UPDATE gems SET is_pinned = ?, updated_at = ? WHERE id = ?`, [isPinned, Date.now(), id]);
   await signDB();

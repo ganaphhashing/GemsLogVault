@@ -174,7 +174,15 @@ export async function editGem(
   _audit.push({ id: _nextAuditId++, gem_id: id, action: 'edited', details: `Name: ${name}, Amount: ₹${amount}, Qty: ${quantity}`, timestamp: Date.now() });
   return { success: true };
 }
-export async function updateGemPin(id: number, isPinned: number): Promise<void> {
+// Phase 14 — Universal Search & House Migration
+export interface GemWithHouse extends Gem {
+  house_name: string;
+  house_theme_index: number;
+}
+export async function getAllGemsWithHouse(): Promise<GemWithHouse[]> { return []; }
+export async function migrateGemHouse(_gemId: number, _newHouseId: number): Promise<{ success: boolean; error?: string }> { return { success: true }; }
+
+
   const g = _gems.find(g => g.id === id);
   if (g) { g.is_pinned = isPinned; g.updated_at = Date.now(); }
 }

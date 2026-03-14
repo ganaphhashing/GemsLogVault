@@ -269,6 +269,8 @@ const ko = {
     mode_measure_val: '비용 없음 / 측정',
     target_label: '목표',
     no_target: '목표 없음',
+    select_house: '목적지 집 선택',
+    house_at_capacity: '수용 한도 초과',
   },
   gd: {
     back: '‹ 뒤로',
