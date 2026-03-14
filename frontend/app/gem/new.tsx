@@ -7,7 +7,6 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { getGem, getSmallestGemIndex, getHouses, House, getGems } from '../../services/database';
 import { THEMES } from '../../constants/Themes';
-import { Modal } from 'react-native';
 import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';

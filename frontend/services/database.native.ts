@@ -422,6 +422,7 @@ export async function migrateGemHouse(
 }
 
 
+export async function updateGemPin(id: number, isPinned: number): Promise<void> {
   const db = await getDB();
   await db.runAsync(`UPDATE gems SET is_pinned = ?, updated_at = ? WHERE id = ?`, [isPinned, Date.now(), id]);
   await signDB();
