@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Platform, Alert, ScrollView, KeyboardAvoidingView, I18nManager,
+  StyleSheet, Platform, Alert, ScrollView, KeyboardAvoidingView, Modal, I18nManager,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { getGem, getSmallestGemIndex, getHouses, House, getGems } from '../../services/database';
