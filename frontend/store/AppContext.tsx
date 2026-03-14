@@ -37,8 +37,11 @@ export interface PendingGemData {
   ch2Enabled: number;
   ch2Label: string;
   ch2Target: number;
-  targetHouseId: number;
+  // Phase 14 — house migration target
+  targetHouseId?: number;
 }
+
+interface AppState {
   wallet: Wallet;
   houses: House[];
   gems: Record<number, Gem[]>;
