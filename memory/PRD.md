@@ -1,4 +1,5 @@
 # GemsLogVault — Product Requirements Document
+_Last updated: March 2026_
 
 ## Original Problem Statement
 Build a high-end, local-first mobile ledger app called "GemsLogVault" using Expo and SQLite for iOS/Android. The app allows users to track recurring financial obligations ("Gems") organized in "Houses", with alarm notifications, calendar audit logging, charts, and multi-language support.
@@ -120,6 +121,14 @@ Wallet: { id, balance, reserved }
 - Stubbed out `overdueNotification.ts` (feature removed)
 - Deep-link handler in `_layout.tsx` using `addNotificationResponseReceivedListener`
 - Updated all call sites: CalendarAudit, ActionHeader, index.tsx, review.tsx
+
+### Phase 15 (March 2026 — Universal Search, House Migration & Hold-to-Edit)
+- **Universal Search**: Search bar on dashboard grays out house cards (opacity 0.3) on focus; queries all gems across houses; results show themed house badges; X button clears search and restores dashboard.
+- **House Migration**: House chooser dropdown added to Create/Edit Gem screen (`new.tsx`). Defaults to current house; disabled if house at capacity. On save, gem migrated to new house with lowest available `gem_index`.
+- **Hold-to-Edit**: Edit button on gem cards converted to long-press gesture with progress ring (matching Hold-to-Delete UX).
+- **i18n Fix (P0)**: Fixed `t('gn.select_house')` → `t('gn.house')` in `new.tsx` (3 occurrences). Key `gn.house = 'House'` already existed in all 15 locale files.
+- **Critical Bug Fixed by Testing Agent**: `getAllGemsWithHouse` and `migrateGemHouse` were missing from `database.web.ts`. Added in-memory stubs so Universal Search works on web preview.
+- **Files changed**: `new.tsx`, `database.web.ts` (testing agent), `database.native.ts`, `AppContext.tsx`, `index.tsx`, all 15 locale files.
 
 ## Known Issues / Caveats
 - **Metro Cache**: Always delete `/app/frontend/.metro-cache` + restart expo when changes don't reflect
