@@ -245,6 +245,8 @@ const mr = {
     channel_hint: 'नाव/एकक: 10 वर्णांपर्यंत · लक्ष्य: पर्यायी दशांश लक्ष्य',
       ch_name_unit_ph: 'नाव/एकक',
     ch_target_ph: 'लक्ष्य',
+    house: 'घर',
+    house_at_capacity: 'क्षमता पूर्ण',
 },
   gr: {
     title: 'रत्न समीक्षा',

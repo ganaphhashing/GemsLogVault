@@ -263,6 +263,8 @@ const fr = {
     channel_hint: 'Nom/Unité: jusqu\'à 10 car. · Objectif: cible décimale optionnelle',
       ch_name_unit_ph: 'Nom/Unité',
     ch_target_ph: 'Cible',
+    house: 'Maison',
+    house_at_capacity: 'Capacité maximale',
 },
   gr: {
     title: 'Réviser la Gemme',

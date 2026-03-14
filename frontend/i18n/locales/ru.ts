@@ -263,6 +263,8 @@ const ru = {
     channel_hint: 'Имя/Ед.: до 10 симв. · Цель: необязательная цель',
       ch_name_unit_ph: 'Название/Единица',
     ch_target_ph: 'Цель',
+    house: 'Дом',
+    house_at_capacity: 'Заполнено',
 },
   gr: {
     title: 'Проверить самоцвет',

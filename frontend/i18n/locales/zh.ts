@@ -287,6 +287,8 @@ const zh = {
     channel_hint: '名称/单位: 最多10字符 · 目标: 可选十进制目标',
       ch_name_unit_ph: '名称/单位',
     ch_target_ph: '目标',
+    house: '房屋',
+    house_at_capacity: '容量已满',
 },
   gr: {
     title: '审核宝石',

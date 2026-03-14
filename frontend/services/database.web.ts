@@ -265,6 +265,36 @@ export async function getAudit(gem_id: number): Promise<AuditEntry[]> {
 export async function getMeta(key: string): Promise<string | null> { return null; }
 export async function setMeta(key: string, value: string): Promise<void> {}
 export async function signDB(): Promise<void> {}
+
+// Phase 14 — Universal Search & House Migration
+export interface GemWithHouse extends Gem {
+  house_name: string;
+  house_theme_index: number;
+}
+
+export async function getAllGemsWithHouse(): Promise<GemWithHouse[]> {
+  const active = _gems.filter(g => g.status === 'active');
+  return active.map(g => {
+    const house = _houses.find(h => h.id === g.house_id);
+    return {
+      ...g,
+      house_name: house?.name ?? '',
+      house_theme_index: house?.theme_index ?? 0,
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function migrateGemHouse(
+  gemId: number,
+  newHouseId: number
+): Promise<{ success: boolean; error?: string }> {
+  const gemCount = _gems.filter(g => g.house_id === newHouseId && g.status !== 'stopped').length;
+  if (gemCount >= 50) return { success: false, error: 'Destination house is at capacity (50 gems).' };
+  const gem = _gems.find(g => g.id === gemId);
+  if (!gem) return { success: false, error: 'Gem not found.' };
+  gem.house_id = newHouseId;
+  return { success: true };
+}
 export async function verifyDB(): Promise<boolean> { return true; }
 export async function performFIFOPurge(): Promise<number> { return 0; }
 export async function exportAllData(): Promise<object> {

@@ -255,6 +255,8 @@ const de = {
     channel_hint: 'Name/Einheit: bis 10 Zeichen · Ziel: optionales Dezimalziel',
       ch_name_unit_ph: 'Name/Einheit',
     ch_target_ph: 'Ziel',
+    house: 'Haus',
+    house_at_capacity: 'Volle Kapazität',
 },
   gr: {
     title: 'Edelstein überprüfen',

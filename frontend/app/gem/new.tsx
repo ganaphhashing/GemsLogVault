@@ -414,7 +414,7 @@ export default function NewGemScreen() {
 
         {/* House Chooser — shown at top of form */}
         <View style={styles.fieldGroup}>
-          <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.select_house')}</Text>
+          <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.house')}</Text>
           <TouchableOpacity
             testID="house-picker-btn"
             style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12 }]}
@@ -428,7 +428,7 @@ export default function NewGemScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: accent }} />
                     <Text style={{ color: colors.text.primary, fontSize: 14 }}>
-                      {h ? `${h.name}` : t('gn.select_house')}
+                      {h ? `${h.name}` : t('gn.house')}
                     </Text>
                     {h && (
                       <Text style={{ color: colors.text.tertiary, fontSize: 12 }}>
@@ -448,7 +448,7 @@ export default function NewGemScreen() {
           <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 }} activeOpacity={1} onPress={() => setShowHousePicker(false)}>
             <View style={{ backgroundColor: colors.bg.card, borderRadius: 16, overflow: 'hidden' }}>
               <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border.base }}>
-                <Text style={{ color: colors.text.primary, fontWeight: '700', fontSize: 16 }}>{t('gn.select_house')}</Text>
+                <Text style={{ color: colors.text.primary, fontWeight: '700', fontSize: 16 }}>{t('gn.house')}</Text>
               </View>
               <ScrollView style={{ maxHeight: 360 }}>
                 {allHouses.map(h => {

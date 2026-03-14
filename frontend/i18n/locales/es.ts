@@ -285,6 +285,8 @@ const es = {
     channel_hint: 'Nombre/Unidad: máx. 10 chars · Meta: meta decimal opcional',
       ch_name_unit_ph: 'Nombre/Unidad',
     ch_target_ph: 'Objetivo',
+    house: 'Casa',
+    house_at_capacity: 'Capacidad máxima',
 },
   gr: {
     title: 'Revisar Gema',

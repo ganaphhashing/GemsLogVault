@@ -309,6 +309,8 @@ const hi = {
     channel_hint: 'नाम/यूनिट: 10 वर्ण तक · लक्ष्य: वैकल्पिक दशमलव लक्ष्य (2dp, अधिकतम 1B)',
       ch_name_unit_ph: 'नाम/इकाई',
     ch_target_ph: 'लक्ष्य',
+    house: 'घर',
+    house_at_capacity: 'क्षमता पूर्ण',
 },
   gr: {
     title: 'रत्न समीक्षा',

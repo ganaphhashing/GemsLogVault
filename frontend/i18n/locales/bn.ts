@@ -263,6 +263,8 @@ const bn = {
     channel_hint: 'নাম/একক: সর্বোচ্চ ১০ অক্ষর · লক্ষ্য: ঐচ্ছিক দশমিক লক্ষ্য',
       ch_name_unit_ph: 'নাম/ইউনিট',
     ch_target_ph: 'লক্ষ্য',
+    house: 'ঘর',
+    house_at_capacity: 'পূর্ণ ক্ষমতা',
 },
   gr: {
     title: 'রত্ন পর্যালোচনা',

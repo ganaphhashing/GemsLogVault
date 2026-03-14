@@ -11,7 +11,7 @@ import json
 import os
 from playwright.async_api import async_playwright
 
-BASE_URL = "https://dual-log-vault.preview.emergentagent.com"
+BASE_URL = "https://universal-gems.preview.emergentagent.com"
 
 results = {}
 

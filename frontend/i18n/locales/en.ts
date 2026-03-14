@@ -368,6 +368,8 @@ const en = {
     export_complete: '✓ Export Complete',
       ch_name_unit_ph: 'Name/Unit',
     ch_target_ph: 'Target',
+    house: 'House',
+    house_at_capacity: 'At Capacity',
 },
 
   // ── Gem Review Screen ──────────────────────────────────────────────────────

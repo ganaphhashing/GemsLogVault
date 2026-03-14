@@ -238,6 +238,8 @@ const ja = {
     channel_hint: '名前/単位: 最大10文字 · 目標: 任意の小数目標',
       ch_name_unit_ph: '名前/単位',
     ch_target_ph: '目標',
+    house: '家',
+    house_at_capacity: '定員いっぱい',
 },
   gr: {
     title: 'ジェムを確認',

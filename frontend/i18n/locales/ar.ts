@@ -313,6 +313,8 @@ const ar = {
     channel_hint: 'الاسم/الوحدة: حتى 10 أحرف · الهدف: هدف عشري اختياري',
       ch_name_unit_ph: 'الاسم/الوحدة',
     ch_target_ph: 'الهدف',
+    house: 'منزل',
+    house_at_capacity: 'الطاقة ممتلئة',
 },
   gr: {
     title: 'مراجعة الجوهرة',

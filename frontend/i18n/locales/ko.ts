@@ -238,6 +238,8 @@ const ko = {
     channel_hint: '이름/단위: 최대 10자 · 목표: 선택적 소수 목표',
       ch_name_unit_ph: '이름/단위',
     ch_target_ph: '목표',
+    house: '집',
+    house_at_capacity: '수용 한도 초과',
 },
   gr: {
     title: '젬 검토',
