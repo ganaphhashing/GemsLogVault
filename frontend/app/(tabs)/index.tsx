@@ -42,7 +42,7 @@ function isTrendEligibleForGem(gem: Gem): boolean {
 const SORT_KEYS: SortField[] = ['newest', 'name', 'index', 'amount', 'frequency', 'status', 'due', 'custom'];
 
 function GemCard({
-  gem, themeIndex, onPress, periodStatus, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, baselineAmount, timeNow, lastLogDate,
+  gem, themeIndex, onPress, periodStatus, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, sparklineData2, baselineAmount, timeNow, lastLogDate,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   periodStatus: 'completed' | 'missed' | null;

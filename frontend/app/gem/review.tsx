@@ -25,7 +25,7 @@ function formatAmount(amt: number): string {
 export default function ReviewScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
-  const { pendingGemData, setPendingGemData, refreshWallet, refreshGems, wallet } = useApp();
+  const { pendingGemData, setPendingGemData, refreshWallet, refreshGems, wallet, houses } = useApp();
   const colors = useThemeColors();
   const [busy, setBusy] = useState(false);
 
@@ -49,6 +49,10 @@ export default function ReviewScreen() {
     isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
     ch2Enabled = 0, ch2Label = '', ch2Target = 0,
   } = pendingGemData;
+
+  // Resolve the destination house (may differ if user changed it in new.tsx)
+  const targetHouseId = pendingGemData.targetHouseId ?? houseId;
+  const destHouse = houses.find(h => h.id === targetHouseId);
 
   const FREQ_DESC_MAP: Record<string, string> = {
     day: t('gn.freq_day_desc'), week: t('gn.freq_week_desc'),
@@ -158,6 +162,13 @@ export default function ReviewScreen() {
               {t('gn.gem_badge', { n: String(gemIndex).padStart(2, '0') })}
             </Text>
           </View>
+          {destHouse && (
+            <View style={[styles.gemBadge, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
+              <Text style={[styles.gemBadgeText, { color: colors.text.secondary }]}>
+                {t('gn.house_badge', { n: String(destHouse.id).padStart(2, '0') })} · {destHouse.name}
+              </Text>
+            </View>
+          )}
           <View style={[styles.actionBadge, { backgroundColor: isEdit ? '#2196F320' : '#4CAF5020', borderColor: isEdit ? '#2196F350' : '#4CAF5050' }]}>
             <Text style={[styles.actionBadgeText, { color: isEdit ? '#2196F3' : '#4CAF50' }]}>
               {isEdit ? t('gr.editing_badge') : t('gr.new_badge')}
