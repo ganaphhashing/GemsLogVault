@@ -155,7 +155,7 @@ const ar = {
   },
 
   dp: {
-    loading: 'فتح الخزنة...', search: 'ابحث عن جواهر...', vault_empty: 'خزنتك فارغة',
+    loading: 'فتح الخزنة...', search: 'ابحث عن جواهر...',     universal_search_placeholder: 'بحث شامل عن الجواهر في أي منزل...', vault_empty: 'خزنتك فارغة',
     vault_hint: 'أنشئ بيتك الأول لبدء التسجيل.', create_house: 'إنشاء بيت', add_gem: '+ جوهرة',
     sort: 'ترتيب الجواهر', report: 'تقرير', edit: 'تعديل', done: 'تم', delete: 'حذف',
     cancel: 'إلغاء', save: 'حفظ', no_gems: 'لا توجد جواهر في هذا البيت بعد.',
@@ -432,6 +432,7 @@ const ar = {
       enter_ph: 'أدخل {{label}}...',
     enter_reading_ph: 'أدخل القراءة...',
     channel_1_default: 'القناة 1',
+    adj: 'تعديل',
     channel_2_default: 'القناة 2',
 },
   fa: {
@@ -461,6 +462,8 @@ const ar = {
     missed: 'فاتك',
     baseline: 'خط الأساس',
     baseline_hint: 'يعرض المبلغ المخطط كمرجع على مخطط 30 يومًا',
+    active_days: 'أيام نشطة',
+    peak: 'ذروة',
     yoy_view: 'عرض {{year}}',
   },
   oi: {

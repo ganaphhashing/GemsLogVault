@@ -37,6 +37,8 @@ const fr = {
     },
     consent_checkbox: 'J\'ai lu la clause de non-responsabilité et j\'accepte d\'utiliser cette application à mes propres risques, en reconnaissant sa nature d\'assistance et mon absence de dépendance à ses fonctionnalités.',
     continue_btn: 'Continuer vers le Tableau de bord',
+    all_reviewed: 'Toutes les sections examinées',
+    keep_scrolling: 'Continuez à faire défiler pour examiner toutes les sections',
     continue_btn_disabled_hint: 'Lisez toutes les sections et cochez la case pour continuer',
   },
   about: {
@@ -98,7 +100,11 @@ const fr = {
     about_app_key: 'Application',
     about_version_key: 'Version',
     houses_limit_key: 'Maisons',
-    gems_limit_key: 'Gemmes/Maison',
+    gems_limit_key: 'Gemmes/Maison',    lang_confirm_title: 'Changer la langue',
+    lang_confirm_msg: "L\u2019application va red\u00e9marrer pour appliquer {{lang}}.\n\nAppuyez sur OK pour red\u00e9marrer maintenant.",
+    manual_restart_title: 'Red\u00e9marrage requis',
+    manual_restart_msg: "Fermez et rouvrez l\u2019application pour appliquer le changement de langue.",
+
       alarms_hint: 'Prochaine alarme par gemme · La plus proche en premier · Jusqu\u2019\xe0 50 gemmes',
 },
   wp: {
@@ -116,7 +122,7 @@ const fr = {
     cannot_purchase: 'Impossible d\'acheter',
   },
   dp: {
-    loading: 'Ouverture du Coffre...', search: 'Rechercher des gemmes...', vault_empty: 'Votre coffre est vide',
+    loading: 'Ouverture du Coffre...', search: 'Rechercher des gemmes...', universal_search_placeholder: 'Recherche universelle de gemmes dans toute maison...', vault_empty: 'Votre coffre est vide',
     vault_hint: 'Sécurisez votre première Maison pour commencer.', create_house: 'Créer Maison',
     add_gem: '+ Gemme', sort: 'Trier les Gemmes', report: 'Rapport', edit: 'Modifier', done: 'Terminé',
     delete: 'Supprimer', cancel: 'Annuler', save: 'Enregistrer', no_gems: 'Aucune Gemme dans cette Maison.',
@@ -366,6 +372,7 @@ const fr = {
       enter_ph: 'Saisir {{label}}...',
     enter_reading_ph: 'Saisir la lecture...',
     channel_1_default: 'Canal 1',
+    adj: 'ajust.',
     channel_2_default: 'Canal 2',
 },
   fa: {
@@ -395,6 +402,8 @@ const fr = {
     missed: 'Manqué',
     baseline: 'Référence',
     baseline_hint: 'Affiche le montant planifié comme référence sur le graphique de 30 jours',
+    active_days: 'jours actifs',
+    peak: 'Pic',
     yoy_view: 'Vue {{year}}',
   },
   oi: {

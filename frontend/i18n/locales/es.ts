@@ -47,6 +47,8 @@ const es = {
     },
     consent_checkbox: 'He leído el descargo de responsabilidad y acepto usar esta aplicación bajo mi propio riesgo, reconociendo su naturaleza de asistencia y mi falta de dependencia de su funcionalidad.',
     continue_btn: 'Continuar al Panel',
+    all_reviewed: 'Todas las secciones revisadas',
+    keep_scrolling: 'Sigue desplazándote para revisar todas las secciones',
     continue_btn_disabled_hint: 'Lea todas las secciones y marque la casilla para continuar',
   },
   about: {
@@ -120,7 +122,11 @@ const es = {
     about_app_key: 'Aplicación',
     about_version_key: 'Versión',
     houses_limit_key: 'Casas',
-    gems_limit_key: 'Gemas/Casa',
+    gems_limit_key: 'Gemas/Casa',    lang_confirm_title: 'Cambiar idioma',
+    lang_confirm_msg: 'La aplicación se reiniciará para aplicar {{lang}}.\n\nToca OK para reiniciar ahora.',
+    manual_restart_title: 'Reinicio requerido',
+    manual_restart_msg: 'Cierra y vuelve a abrir la aplicación para aplicar el cambio de idioma.',
+
       alarms_hint: 'Próxima alarma por gema · La más próxima primero · Hasta 50 gemas',
 },
   wp: {
@@ -138,7 +144,7 @@ const es = {
     cannot_purchase: 'No se puede comprar',
   },
   dp: {
-    loading: 'Abriendo Bóveda...', search: 'Buscar gemas...', vault_empty: 'Tu bóveda está vacía',
+    loading: 'Abriendo Bóveda...', search: 'Buscar gemas...', universal_search_placeholder: 'Búsqueda universal de gemas en cualquier casa...', vault_empty: 'Tu bóveda está vacía',
     vault_hint: 'Asegura tu primera Casa para empezar a registrar.', create_house: 'Crear Casa',
     add_gem: '+ Gema', sort: 'Ordenar Gemas', report: 'Informe', edit: 'Editar', done: 'Hecho',
     delete: 'Eliminar', cancel: 'Cancelar', save: 'Guardar', no_gems: 'No hay Gemas en esta Casa todavía.',
@@ -388,6 +394,7 @@ const es = {
       enter_ph: 'Ingresar {{label}}...',
     enter_reading_ph: 'Ingresar lectura...',
     channel_1_default: 'Canal 1',
+    adj: 'ajuste',
     channel_2_default: 'Canal 2',
 },
   fa: {
@@ -417,6 +424,8 @@ const es = {
     missed: 'Perdido',
     baseline: 'Línea Base',
     baseline_hint: 'Muestra el monto planificado como referencia en la gráfica de 30 días',
+    active_days: 'días activos',
+    peak: 'Pico',
     yoy_view: 'Vista {{year}}',
   },
   oi: {

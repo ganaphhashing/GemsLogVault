@@ -82,14 +82,18 @@ export default function RootLayout() {
   }, []);
 
   const hideSplash = useCallback(async () => {
-    setShowSplash(false);
+    // Check consent FIRST before updating state — prevents UI flicker
+    let needsLegal = false;
     try {
       const secureAccepted = await SecureStore.getItemAsync(CONSENT_KEY);
       const metaAccepted = await getMeta(CONSENT_META_KEY);
-      if (!secureAccepted && !metaAccepted) setShowLegal(true);
+      needsLegal = !secureAccepted && !metaAccepted;
     } catch {
-      setShowLegal(false);
+      needsLegal = false;
     }
+    // Batch both state updates so splash and legal modal are set in the same render
+    setShowLegal(needsLegal);
+    setShowSplash(false);
   }, []);
 
   const handleLegalAccept = useCallback(async () => {

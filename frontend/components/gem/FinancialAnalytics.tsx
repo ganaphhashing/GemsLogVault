@@ -200,7 +200,7 @@ export default function FinancialAnalytics({
         <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>{t('fa.last7')}</Text>
         <SparklineChart data={sparkData} accent={accent} width={chartWidth} />
         <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-          Total: ₹{sparkData.reduce((s, d) => s + d.amount, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+          {t('fa.total')}: ₹{sparkData.reduce((s, d) => s + d.amount, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
         </Text>
       </View>
       )}
@@ -250,8 +250,8 @@ export default function FinancialAnalytics({
           </Text>
         ) : (
           <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-            {trendData.filter(v => v != null).length} active days · Peak ₹{Math.max(...trendData.filter(v => v != null) as number[], 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-            {gemAmount > 0 ? ` · Target ₹${gemAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : ''}
+            {trendData.filter(v => v != null).length} {t('fa.active_days')} · {t('fa.peak')} ₹{Math.max(...trendData.filter(v => v != null) as number[], 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+            {gemAmount > 0 ? ` · ${t('oi.target_label')} ₹${gemAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : ''}
           </Text>
         )}
       </View>

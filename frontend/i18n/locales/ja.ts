@@ -12,6 +12,8 @@ const ja = {
     section5: { title: '依存禁止', text: 'ユーザーはアプリが補助ツールとして機能するに過ぎないことを認めます。ユーザーはデータの正確性にも、アプリの機能（アラーム、通知、データ保存を含む）にも依存しないものとします。ユーザーはすべての重要なデータの独立したバックアップを維持する責任を負います。' },
     consent_checkbox: '免責事項を読み、その補助的性質とその機能への依存欠如を認めた上で、自己責任でこのアプリを使用することに同意します。',
     continue_btn: 'ダッシュボードへ',
+    all_reviewed: 'すべてのセクションを確認済み',
+    keep_scrolling: '全セクションを確認するためにスクロールしてください',
     continue_btn_disabled_hint: 'すべてのセクションを読み、チェックボックスにチェックして続行してください',
   },
   about: {
@@ -73,7 +75,11 @@ const ja = {
     about_app_key: 'アプリ',
     about_version_key: 'バージョン',
     houses_limit_key: '住宅',
-    gems_limit_key: 'ジェム/ハウス',
+    gems_limit_key: 'ジェム/ハウス',    lang_confirm_title: '言語変更',
+    lang_confirm_msg: 'アプリを再起動して{{lang}}を適用します。\n\nOKをタップして今すぐ再起動します。',
+    manual_restart_title: '再起動が必要',
+    manual_restart_msg: '言語変更を適用するにはアプリを閉じて再度開いてください。',
+
       alarms_hint: 'Gemごとの次のアラーム · 最近のものが先頭 · 最大50件',
 },
   wp: {
@@ -91,7 +97,7 @@ const ja = {
     cannot_purchase: '購入できません',
   },
   dp: {
-    loading: 'ボールトを開いています...', search: 'ジェムを検索...', vault_empty: 'ボールトは空です',
+    loading: 'ボールトを開いています...', search: 'ジェムを検索...', universal_search_placeholder: 'すべてのハウスでジェムを検索...', vault_empty: 'ボールトは空です',
     vault_hint: '記録を始めるために最初のハウスを確保してください。', create_house: 'ハウスを作成',
     add_gem: '+ ジェム', sort: 'ジェムを並べ替え', report: 'レポート', edit: '編集', done: '完了',
     delete: '削除', cancel: 'キャンセル', save: '保存', no_gems: 'このハウスにはまだジェムがありません。',
@@ -341,6 +347,7 @@ const ja = {
       enter_ph: '{{label}} を入力...',
     enter_reading_ph: '読み値を入力...',
     channel_1_default: 'チャンネル1',
+    adj: '調整',
     channel_2_default: 'チャンネル2',
 },
   fa: {
@@ -370,6 +377,8 @@ const ja = {
     missed: '未実施',
     baseline: '基準線',
     baseline_hint: '30日間チャートに計画金額を参照として表示',
+    active_days: 'アクティブ日数',
+    peak: 'ピーク',
     yoy_view: '{{year}}年の表示',
   },
   oi: {

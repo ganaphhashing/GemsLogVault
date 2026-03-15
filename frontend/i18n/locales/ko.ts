@@ -12,6 +12,8 @@ const ko = {
     section5: { title: '의존 금지', text: '사용자는 앱이 단순한 보조 도구로 작동한다는 것을 인정합니다. 사용자는 데이터의 정확성이나 앱의 기능(알람, 알림, 데이터 저장 포함)에 의존하지 않을 것입니다. 사용자는 모든 중요한 데이터의 독립적인 백업을 유지할 책임이 있습니다.' },
     consent_checkbox: '면책 조항을 읽었으며, 그 보조적 성격과 기능에 대한 의존 부재를 인정하며 본인 책임 하에 이 앱을 사용하는 데 동의합니다.',
     continue_btn: '대시보드로 이동',
+    all_reviewed: '모든 섹션 검토 완료',
+    keep_scrolling: '모든 섹션을 검토하려면 계속 스크롤하세요',
     continue_btn_disabled_hint: '계속하려면 모든 섹션을 읽고 확인란을 선택하세요',
   },
   about: {
@@ -73,7 +75,11 @@ const ko = {
     about_app_key: '앱',
     about_version_key: '버전',
     houses_limit_key: '주택',
-    gems_limit_key: '보석/집',
+    gems_limit_key: '보석/집',    lang_confirm_title: '언어 변경',
+    lang_confirm_msg: '{{lang}}을(를) 적용하기 위해 앱이 재시작됩니다.\n\nOK를 탭하여 지금 재시작합니다.',
+    manual_restart_title: '재시작 필요',
+    manual_restart_msg: '언어 변경을 적용하려면 앱을 닫고 다시 열어주세요.',
+
       alarms_hint: '젬별 다음 알람 · 가장 빠른 것 먼저 · 최대 50개',
 },
   wp: {
@@ -91,7 +97,7 @@ const ko = {
     cannot_purchase: '구매할 수 없음',
   },
   dp: {
-    loading: '보관소 열기...', search: '보석 검색...', vault_empty: '보관소가 비어 있습니다',
+    loading: '보관소 열기...', search: '보석 검색...', universal_search_placeholder: '모든 하우스에서 젬 검색...', vault_empty: '보관소가 비어 있습니다',
     vault_hint: '기록을 시작하려면 첫 번째 집을 확보하세요.', create_house: '집 만들기',
     add_gem: '+ 보석', sort: '보석 정렬', report: '보고서', edit: '편집', done: '완료',
     delete: '삭제', cancel: '취소', save: '저장', no_gems: '이 집에 아직 보석이 없습니다.',
@@ -341,6 +347,7 @@ const ko = {
       enter_ph: '{{label}} 입력...',
     enter_reading_ph: '수치 입력...',
     channel_1_default: '채널 1',
+    adj: '조정',
     channel_2_default: '채널 2',
 },
   fa: {
@@ -370,6 +377,8 @@ const ko = {
     missed: '놓침',
     baseline: '기준선',
     baseline_hint: '30일 차트에 계획된 금액을 기준으로 표시',
+    active_days: '활성 일수',
+    peak: '최고값',
     yoy_view: '{{year}}년 보기',
   },
   oi: {

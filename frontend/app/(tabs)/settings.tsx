@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, Alert, StyleSheet, SafeAreaView,
+  View, Text, TouchableOpacity, Alert, StyleSheet,
   ScrollView, ActivityIndicator, Platform, Share, Linking, I18nManager,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';

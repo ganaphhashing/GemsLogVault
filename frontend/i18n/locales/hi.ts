@@ -151,7 +151,7 @@ const hi = {
   },
 
   dp: {
-    loading: 'वॉल्ट खुल रहा है...', search: 'जवाहरात खोजें...', vault_empty: 'आपका वॉल्ट खाली है',
+    loading: 'वॉल्ट खुल रहा है...', search: 'जवाहरात खोजें...', universal_search_placeholder: 'किसी भी घर में जेम खोजें...', vault_empty: 'आपका वॉल्ट खाली है',
     vault_hint: 'लॉगिंग शुरू करने के लिए अपना पहला घर सुरक्षित करें।', create_house: 'घर बनाएं',
     add_gem: '+ रत्न', sort: 'जवाहरात क्रमबद्ध करें', report: 'रिपोर्ट', edit: 'संपादन',
     done: 'हो गया', delete: 'हटाएं', cancel: 'रद्द करें', save: 'सहेजें',
@@ -428,6 +428,7 @@ const hi = {
       enter_ph: '{{label}} दर्ज करें...',
     enter_reading_ph: 'रीडिंग दर्ज करें...',
     channel_1_default: 'चैनल 1',
+    adj: 'समायोजन',
     channel_2_default: 'चैनल 2',
 },
   fa: {
@@ -457,6 +458,8 @@ const hi = {
     missed: 'छूट गया',
     baseline: 'आधार रेखा',
     baseline_hint: '30-दिन चार्ट पर नियोजित राशि को संदर्भ के रूप में दिखाता है',
+    active_days: 'सक्रिय दिन',
+    peak: 'शिखर',
     yoy_view: '{{year}} दृश्य',
   },
   oi: {

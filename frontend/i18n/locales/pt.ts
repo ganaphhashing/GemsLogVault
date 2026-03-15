@@ -37,6 +37,8 @@ const pt = {
     },
     consent_checkbox: 'Li o aviso e concordo em usar este aplicativo por minha conta e risco, reconhecendo sua natureza de apoio e minha falta de dependência de sua funcionalidade.',
     continue_btn: 'Continuar para o Painel',
+    all_reviewed: 'Todas as seções revisadas',
+    keep_scrolling: 'Continue rolando para revisar todas as seções',
     continue_btn_disabled_hint: 'Leia todas as seções e marque a caixa para continuar',
   },
   about: {
@@ -98,7 +100,11 @@ const pt = {
     about_app_key: 'App',
     about_version_key: 'Versão',
     houses_limit_key: 'Casas',
-    gems_limit_key: 'Gemas/Casa',
+    gems_limit_key: 'Gemas/Casa',    lang_confirm_title: 'Alterar idioma',
+    lang_confirm_msg: 'O app será reiniciado para aplicar {{lang}}.\n\nToque em OK para reiniciar agora.',
+    manual_restart_title: 'Reinicialização necessária',
+    manual_restart_msg: 'Feche e reabra o aplicativo para aplicar a mudança de idioma.',
+
       alarms_hint: 'Próximo alarme por gema · Mais próximo primeiro · Até 50 gemas',
 },
   wp: {
@@ -116,7 +122,7 @@ const pt = {
     cannot_purchase: 'Não é possível comprar',
   },
   dp: {
-    loading: 'Abrindo Cofre...', search: 'Pesquisar gemas...', vault_empty: 'Seu cofre está vazio',
+    loading: 'Abrindo Cofre...', search: 'Pesquisar gemas...', universal_search_placeholder: 'Pesquisa universal de gemas em qualquer casa...', vault_empty: 'Seu cofre está vazio',
     vault_hint: 'Proteja sua primeira Casa para começar a registrar.', create_house: 'Criar Casa',
     add_gem: '+ Gema', sort: 'Ordenar Gemas', report: 'Relatório', edit: 'Editar', done: 'Feito',
     delete: 'Excluir', cancel: 'Cancelar', save: 'Salvar', no_gems: 'Nenhuma Gema nesta Casa ainda.',
@@ -366,6 +372,7 @@ const pt = {
       enter_ph: 'Inserir {{label}}...',
     enter_reading_ph: 'Inserir leitura...',
     channel_1_default: 'Canal 1',
+    adj: 'ajuste',
     channel_2_default: 'Canal 2',
 },
   fa: {
@@ -395,6 +402,8 @@ const pt = {
     missed: 'Perdido',
     baseline: 'Linha Base',
     baseline_hint: 'Mostra o valor planejado como referência no gráfico de 30 dias',
+    active_days: 'dias ativos',
+    peak: 'Pico',
     yoy_view: 'Visão {{year}}',
   },
   oi: {

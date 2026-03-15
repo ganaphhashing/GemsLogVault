@@ -496,6 +496,7 @@ const en = {
     enter_reading_ph: 'Enter reading...',
     channel_1_default: 'Channel 1',
     channel_2_default: 'Channel 2',
+    adj: 'adj',
 },
 
   // ── Financial Analytics ────────────────────────────────────────────────────
@@ -527,6 +528,8 @@ const en = {
     yoy_view: '{{year}} View',
     baseline: 'Baseline',
     baseline_hint: 'Shows planned amount as reference on 30-day chart',
+    active_days: 'active days',
+    peak: 'Peak',
   },
 
   // ── Original Intent ────────────────────────────────────────────────────────

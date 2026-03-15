@@ -98,7 +98,7 @@ const de = {
     cannot_purchase: 'Kauf nicht möglich',
   },
   dp: {
-    loading: 'Tresor wird geöffnet...', search: 'Edelsteine suchen...', vault_empty: 'Ihr Tresor ist leer',
+    loading: 'Tresor wird geöffnet...', search: 'Edelsteine suchen...',     universal_search_placeholder: 'Universelle Gem-Suche in jedem Haus...', vault_empty: 'Ihr Tresor ist leer',
     vault_hint: 'Sichern Sie Ihr erstes Haus, um mit der Protokollierung zu beginnen.', create_house: 'Haus erstellen',
     add_gem: '+ Edelstein', sort: 'Edelsteine sortieren', report: 'Bericht', edit: 'Bearbeiten',
     done: 'Fertig', delete: 'Löschen', cancel: 'Abbrechen', save: 'Speichern',
@@ -374,6 +374,7 @@ const de = {
       enter_ph: '{{label}} eingeben...',
     enter_reading_ph: 'Messwert eingeben...',
     channel_1_default: 'Kanal 1',
+    adj: 'Anp.',
     channel_2_default: 'Kanal 2',
 },
   fa: {
@@ -403,6 +404,8 @@ const de = {
     missed: 'Verpasst',
     baseline: 'Basislinie',
     baseline_hint: 'Zeigt geplanten Betrag als Referenz im 30-Tage-Diagramm',
+    active_days: 'aktive Tage',
+    peak: 'Spitze',
     yoy_view: 'Ansicht {{year}}',
   },
   oi: {

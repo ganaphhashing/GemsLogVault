@@ -48,6 +48,8 @@ const zh = {
     consent_checkbox: '我已阅读免责声明，同意自担风险使用本应用，并承认其辅助性质及我对其功能不予依赖。',
     continue_btn: '进入控制台',
     continue_btn_disabled_hint: '请阅读全部内容并勾选复选框以继续',
+    all_reviewed: '所有章节已查阅',
+    keep_scrolling: '继续滚动以查阅所有章节',
   },
   about: {
     page_title: '关于本应用',
@@ -125,6 +127,10 @@ const zh = {
     about_version_key: '版本',
     houses_limit_key: '房屋',
     gems_limit_key: '宝石/房屋',
+    lang_confirm_title: '更改语言',
+    lang_confirm_msg: '应用将重启以应用{{lang}}。\n\n点击确认立即重启。',
+    manual_restart_title: '需要重启',
+    manual_restart_msg: '请关闭并重新打开应用程序以应用语言更改。',
       alarms_hint: '每个宝石的下一个提醒 · 最近优先 · 最多50个',
 },
   wp: {
@@ -141,7 +147,7 @@ const zh = {
     cannot_purchase: '无法购买',
   },
   dp: {
-    loading: '正在打开保险库...', search: '搜索宝石...', vault_empty: '您的保险库是空的',
+    loading: '正在打开保险库...', search: '搜索宝石...', universal_search_placeholder: '在任意房屋中全局搜索宝石...', vault_empty: '您的保险库是空的',
     vault_hint: '请创建您的第一个房屋以开始记录。', create_house: '创建房屋', add_gem: '+ 宝石',
     sort: '排序宝石', report: '报告', edit: '编辑', done: '完成', delete: '删除',
     cancel: '取消', save: '保存', no_gems: '此房屋中还没有宝石。', new_house: '新房屋',
@@ -221,9 +227,6 @@ const zh = {
     trend_on_hint: '在仪表板卡片上显示90天支出趋势',
     trend_off_hint: '从仪表板隐藏趋势线',
     trend_disabled_hint: '不适用：需要每月以内的周期频率且计划金额 > 0',
-
-    on: '开',
-    off: '关',
     proceed_review: '继续审核 →',
     review_gem: '审核宝石 →',
     insufficient_bars: '积分不足。请在钱包中购买积分以继续。',
@@ -391,6 +394,7 @@ const zh = {
     enter_reading_ph: '输入读数...',
     channel_1_default: '频道 1',
     channel_2_default: '频道 2',
+    adj: '调整',
 },
   fa: {
     last7: '最近7天',
@@ -420,6 +424,8 @@ const zh = {
     baseline: '基准线',
     baseline_hint: '在30天图表上显示计划金额作为参考',
     yoy_view: '{{year}}视图',
+    active_days: '活跃天数',
+    peak: '峰值',
   },
   oi: {
     gem_name: '宝石名称',

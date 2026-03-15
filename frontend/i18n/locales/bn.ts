@@ -37,6 +37,8 @@ const bn = {
     },
     consent_checkbox: 'আমি দায়মুক্তি বিবৃতি পড়েছি এবং নিজের ঝুঁকিতে এই অ্যাপ ব্যবহার করতে সম্মত হচ্ছি, এর সহায়ক প্রকৃতি এবং এর কার্যকারিতার উপর আমার নির্ভরতার অভাব স্বীকার করছি।',
     continue_btn: 'ড্যাশবোর্ডে যান',
+    all_reviewed: 'সমস্ত বিভাগ পর্যালোচনা করা হয়েছে',
+    keep_scrolling: 'সমস্ত বিভাগ পর্যালোচনা করতে স্ক্রল করুন',
     continue_btn_disabled_hint: 'চালিয়ে যেতে সব বিভাগ পড়ুন এবং বাক্সে টিক দিন',
   },
   about: {
@@ -98,7 +100,11 @@ const bn = {
     about_app_key: 'অ্যাপ',
     about_version_key: 'সংস্করণ',
     houses_limit_key: 'ঘরবাড়ি',
-    gems_limit_key: 'রত্ন/বাড়ি',
+    gems_limit_key: 'রত্ন/বাড়ি',    lang_confirm_title: 'ভাষা পরিবর্তন',
+    lang_confirm_msg: '{{lang}} প্রয়োগ করতে অ্যাপটি পুনরায় চালু হবে।\n\nএখনই পুনরায় চালু করতে OK চাপুন।',
+    manual_restart_title: 'পুনরায় চালু করা প্রয়োজন',
+    manual_restart_msg: 'ভাষা পরিবর্তন প্রয়োগ করতে অ্যাপটি বন্ধ করুন এবং আবার খুলুন।',
+
       alarms_hint: 'প্রতিটি জেমের পরবর্তী অ্যালার্ম · সবচেয়ে কাছেরটি প্রথমে · সর্বোচ্চ ৫০টি জেম',
 },
   wp: {
@@ -116,7 +122,7 @@ const bn = {
     cannot_purchase: 'ক্রয় করা যাবে না',
   },
   dp: {
-    loading: 'ভল্ট খুলছে...', search: 'রত্ন খুঁজুন...', vault_empty: 'আপনার ভল্ট খালি',
+    loading: 'ভল্ট খুলছে...', search: 'রত্ন খুঁজুন...', universal_search_placeholder: 'যেকোনো ঘরে সর্বজনীন জেম অনুসন্ধান...', vault_empty: 'আপনার ভল্ট খালি',
     vault_hint: 'লগিং শুরু করতে প্রথম ঘর সুরক্ষিত করুন।', create_house: 'ঘর তৈরি',
     add_gem: '+ রত্ন', sort: 'রত্ন সাজান', report: 'রিপোর্ট', edit: 'সম্পাদন', done: 'হয়েছে',
     delete: 'মুছুন', cancel: 'বাতিল', save: 'সংরক্ষণ', no_gems: 'এই ঘরে এখনো কোনো রত্ন নেই।',
@@ -366,6 +372,7 @@ const bn = {
       enter_ph: '{{label}} লিখুন...',
     enter_reading_ph: 'রিডিং লিখুন...',
     channel_1_default: 'চ্যানেল ১',
+    adj: 'সমন্বয়',
     channel_2_default: 'চ্যানেল ২',
 },
   fa: {
@@ -395,6 +402,8 @@ const bn = {
     missed: 'মিস',
     baseline: 'বেসলাইন',
     baseline_hint: '৩০ দিনের চার্টে পরিকল্পিত পরিমাণ রেফারেন্স হিসাবে দেখায়',
+    active_days: 'সক্রিয় দিন',
+    peak: 'শীর্ষ',
     yoy_view: '{{year}} দৃশ্য',
   },
   oi: {

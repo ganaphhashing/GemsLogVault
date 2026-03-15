@@ -812,7 +812,7 @@ export default function HouseDashboard() {
     <SafeAreaView style={dynamicStyles.screen} edges={['left', 'right']}>
       {/* Header with proper safe area padding - left/right alignment with space-between */}
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8 }]}>
-        <View>
+        <View style={{ flex: 1, marginRight: 8 }}>
           <Text style={dynamicStyles.appTitle}>{t('gn.app_name')}</Text>
           {houses.length > 0 && (
             <TouchableOpacity

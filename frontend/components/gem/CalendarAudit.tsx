@@ -533,7 +533,7 @@ export default function CalendarAudit({
                                       const qty = log.quantity ?? 1;
                                       const base = qty > 0 ? roundCurrency((log.amount - adj) / qty) : 0;
                                       const parts = [`${currencySymbol}${base.toFixed(2)} × ${qty}`];
-                                      if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} adj`);
+                                      if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} ${t('ca.adj')}`);
                                       return parts.join('  ');
                                     })()}
                                   </Text>
@@ -545,7 +545,7 @@ export default function CalendarAudit({
                                       const pAmt = log.penalty_amount ?? 0;
                                       const absPAmt = Math.abs(pAmt);
                                       const parts = [`-${currencySymbol}${absPAmt.toFixed(2)} × ${roundCurrency(log.penalty_quantity ?? 0)}`];
-                                      if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} adj`);
+                                      if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} ${t('ca.adj')}`);
                                       return parts.join('  ');
                                     })()}
                                   </Text>

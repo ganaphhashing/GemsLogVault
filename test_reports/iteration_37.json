@@ -1,0 +1,69 @@
+{
+  "summary": "Frontend testing of 4 bug fixes: (1) Mandarin crash fix, (2) Hindi UI layout fix, (3) Missing translations in gem analytics/history, (4) UI flicker fix. All 15 locale files verified for required keys. App tested at https://i18n-stability-hub.preview.emergentagent.com",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "index.tsx LoadingScreen",
+        "issue": "Hardcoded 'Opening Vault...' string on line 806 should use t('dp.loading') for i18n support",
+        "selector": "n/a",
+        "priority": "MINOR"
+      },
+      {
+        "component": "index.tsx Header",
+        "issue": "Hardcoded '⚠ Integrity Warning' string on line 831 should use t('dp.integrity_warning')",
+        "selector": "n/a",
+        "priority": "MINOR"
+      },
+      {
+        "component": "en.ts gn section",
+        "issue": "Duplicate 'on' and 'off' keys in gn section (lines 302-303 AND 314-315). TypeScript lint issue — same values so no runtime crash, but duplicate keys should be removed.",
+        "selector": "/app/frontend/i18n/locales/en.ts",
+        "priority": "MINOR"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Wallet page (BAR ECONOMY section)",
+        "issues": ["Section headers AVAILABLE BARS, BAR ECONOMY, ADD MORE BARS display in ALL CAPS via textTransform — this is intentional design but may look inconsistent with rest of app. Not a bug."]
+      }
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "MINOR: Fix hardcoded 'Opening Vault...' in index.tsx line 806 — replace with t('dp.loading')",
+    "MINOR: Fix hardcoded '⚠ Integrity Warning' in index.tsx line 831 — replace with t('dp.integrity_warning')",
+    "MINOR: Remove duplicate on/off keys in en.ts gn section (lines 314-315 are duplicates of 302-303)"
+  ],
+  "critical_code_review_comments": [
+    "en.ts gn section has duplicate on/off keys: lines 302-303 AND 314-315 both define on: 'On', off: 'Off'. Same values so no crash but TypeScript strict mode will warn.",
+    "index.tsx line 806: Hardcoded English 'Opening Vault...' loading text - this won't translate when user changes language. Should use t('dp.loading').",
+    "index.tsx line 831: Hardcoded English '⚠ Integrity Warning' - won't translate. Should use t('dp.integrity_warning')."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A - frontend only testing",
+    "frontend": "95%"
+  },
+  "seed_data_creation": "No persistent seed data created - app uses in-memory/localStorage storage that resets on reload",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All 4 P0/P1/P2 bug fixes verified working on web preview. Mandarin switch no longer crashes app and shows full Chinese UI. Hindi switch also works correctly. All 15 locale files have required keys (active_days, peak, adj, all_reviewed, keep_scrolling, universal_search_placeholder). FinancialAnalytics.tsx uses t() for active_days/peak/total. CalendarAudit.tsx uses t('ca.adj'). hideSplash in _layout.tsx correctly checks consent before hiding. SafeAreaView imports fixed in [gemId].tsx and settings.tsx. Header flex:1 on left view prevents overflow. Only minor issues remain (hardcoded strings and duplicate keys in en.ts gn section).",
+  "test_results": {
+    "mandarin_crash_fix": "PASS - Language switch to Mandarin works without crash, full Chinese UI rendered",
+    "hindi_layout_fix": "PASS - Hindi language switch works correctly, no layout issues on web",
+    "missing_translations": "PASS - All locale files have active_days, peak, adj keys; FinancialAnalytics and CalendarAudit use t() calls",
+    "ui_flicker_fix": "PASS - hideSplash correctly checks consent before batch updating state",
+    "universal_search_placeholder": "PASS - Shows 'Universal Gem Search in any house...' not raw key",
+    "gem_creation_form": "PASS - Loads correctly with house picker dropdown, no raw keys",
+    "settings_screen": "PASS - Language & Region section visible, all sections translated",
+    "wallet_tab": "PASS - All wallet content shows in English (and Hindi after language switch)",
+    "database_ts_updateGemPin": "PASS - Function properly declared at line 185",
+    "all_15_locale_files_syntax": "PASS - All locale files parse correctly with required keys",
+    "home_header_layout": "PASS - GemsLogVault title on left (flex:1), BarMeter wallet on right, no overflow"
+  }
+}
