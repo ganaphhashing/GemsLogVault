@@ -204,8 +204,6 @@ const pt = {
     trend_off_hint: 'Oculta a linha de tendência do painel',
     trend_disabled_hint: 'Não disponível: requer frequência ≤ 1 mês e valor planejado > 0',
 
-    on: 'Ativado',
-    off: 'Desativado',
     proceed_review: 'Prosseguir para revisão →',
     review_gem: 'Revisar gema →',
     insufficient_bars: 'Barras insuficientes. Compre barras na carteira para continuar.',

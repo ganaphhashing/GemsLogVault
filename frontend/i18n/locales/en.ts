@@ -311,8 +311,6 @@ const en = {
     channels_label: 'Measurement Channels',
     channel_hint: 'Name/Unit: up to 10 chars · Target: optional decimal goal (2dp, max 1B)',
 
-    on: 'On',
-    off: 'Off',
     proceed_review: 'Proceed to Review →',
     review_gem: 'Review Gem →',
     insufficient_bars: 'Insufficient Bars. Purchase Bars in the Wallet to proceed.',

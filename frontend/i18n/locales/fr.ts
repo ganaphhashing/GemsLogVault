@@ -204,8 +204,6 @@ const fr = {
     trend_off_hint: 'Masque la ligne de tendance du tableau de bord',
     trend_disabled_hint: 'Non disponible : fréquence ≤ 1 mois et montant prévu > 0 requis',
 
-    on: 'Activé',
-    off: 'Désactivé',
     proceed_review: 'Passer à la révision →',
     review_gem: 'Réviser la gemme →',
     insufficient_bars: 'Barres insuffisantes. Achetez des barres dans le portefeuille pour continuer.',

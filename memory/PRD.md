@@ -130,6 +130,18 @@ Wallet: { id, balance, reserved }
 - **Critical Bug Fixed by Testing Agent**: `getAllGemsWithHouse` and `migrateGemHouse` were missing from `database.web.ts`. Added in-memory stubs so Universal Search works on web preview.
 - **Files changed**: `new.tsx`, `database.web.ts` (testing agent), `database.native.ts`, `AppContext.tsx`, `index.tsx`, all 15 locale files.
 
+## Latest Fixes (March 2026 — Fork Stabilization)
+### Fixed in this session:
+1. **P0: zh.ts Mandarin crash** — Removed duplicate `on`/`off` keys in `gn` section; added missing i18n keys (`lang_confirm_title`, `lang_confirm_msg`, `manual_restart_title`, `manual_restart_msg`, `universal_search_placeholder`, `all_reviewed`, `keep_scrolling`, `active_days`, `peak`, `adj`) to zh.ts
+2. **P0: All 15 locale files** — Same duplicate `on`/`off` bug fixed across ALL 13 remaining locales; added all missing keys (active_days, peak, adj, all_reviewed, keep_scrolling, universal_search_placeholder) to all locales. Added `lang_confirm_*` and `manual_restart_*` keys to 10 locales that were missing them.
+3. **P1: SafeAreaView upgrade** — `[gemId].tsx` and `settings.tsx` now import `SafeAreaView` from `react-native-safe-area-context` (was from 'react-native') for reliable status bar handling on all Android devices
+4. **P1: Home screen header overflow** — Added `flex: 1, marginRight: 8` to left view in header so BarMeter wallet indicator never gets pushed off screen in longer languages (Hindi, Arabic, etc.)
+5. **P1: FinancialAnalytics translations** — Replaced hardcoded `Total:`, `active days`, `Peak`, `Target` strings with `t('fa.total')`, `t('fa.active_days')`, `t('fa.peak')`, `t('oi.target_label')`
+6. **P1: CalendarAudit translations** — Replaced hardcoded `adj` abbreviation with `t('ca.adj')`
+7. **P2: UI Flicker fix** — `_layout.tsx` hideSplash now pre-checks legal consent BEFORE calling setShowSplash(false) to prevent brief flash of main UI before disclaimer modal appears (React 18 batches the two state updates)
+8. **Tech debt: database.ts** — Fixed orphaned function body (TypeScript TS1128 error); `updateGemPin` now has proper function declaration
+9. **Tech debt: en.ts** — Removed duplicate `on`/`off` keys; fixed hardcoded 'Opening Vault...' and '⚠ Integrity Warning' strings in index.tsx to use `t('dp.loading')` and `t('dp.integrity_warning')`
+
 ## Known Issues / Caveats
 - **Metro Cache**: Always delete `/app/frontend/.metro-cache` + restart expo when changes don't reflect
 - **HMR disabled**: `CI=true` in supervisor config disables hot reload; must force-reload Expo Go app

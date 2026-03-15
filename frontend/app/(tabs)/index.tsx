@@ -803,7 +803,7 @@ export default function HouseDashboard() {
     return (
       <View style={dynamicStyles.loadingContainer}>
         <ActivityIndicator size="large" color={colors.bar.fill} />
-        <Text style={dynamicStyles.loadingText}>Opening Vault...</Text>
+        <Text style={dynamicStyles.loadingText}>{t('dp.loading')}</Text>
       </View>
     );
   }
@@ -828,7 +828,7 @@ export default function HouseDashboard() {
             </TouchableOpacity>
           )}
           {!dbIntegrity && (
-            <Text style={dynamicStyles.integrityWarning}>⚠ Integrity Warning</Text>
+            <Text style={dynamicStyles.integrityWarning}>{t('dp.integrity_warning')}</Text>
           )}
         </View>
         <BarMeter balance={wallet.balance} reserved={wallet.reserved} compact />

@@ -180,8 +180,6 @@ const de = {
     trend_off_hint: 'Verbirgt die Trendlinie vom Dashboard',
     trend_disabled_hint: 'Nicht verfügbar: Häufigkeit ≤ 1 Monat und geplanter Betrag > 0 erforderlich',
 
-    on: 'Ein',
-    off: 'Aus',
     proceed_review: 'Zur Überprüfung →',
     review_gem: 'Edelstein überprüfen →',
     insufficient_bars: 'Unzureichende Balken. Kaufe Balken in der Brieftasche, um fortzufahren.',

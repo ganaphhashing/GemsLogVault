@@ -226,8 +226,6 @@ const es = {
     trend_off_hint: 'Oculta la línea de tendencia del panel',
     trend_disabled_hint: 'No disponible: requiere frecuencia recurrente ≤ 1 mes y monto planificado > 0',
 
-    on: 'Activado',
-    off: 'Desactivado',
     proceed_review: 'Proceder a revisión →',
     review_gem: 'Revisar gema →',
     insufficient_bars: 'Barras insuficientes. Compra barras en la billetera para continuar.',

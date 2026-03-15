@@ -179,8 +179,6 @@ const ko = {
     trend_off_hint: '대시보드에서 트렌드 라인 숨기기',
     trend_disabled_hint: '사용 불가: 월 1회 이하 반복 빈도와 계획 금액 > 0 필요',
 
-    on: '켜짐',
-    off: '꺼짐',
     proceed_review: '검토로 진행 →',
     review_gem: '젬 검토 →',
     insufficient_bars: '바가 부족합니다. 계속하려면 지갑에서 바를 구매하세요.',

@@ -179,8 +179,6 @@ const ja = {
     trend_off_hint: 'ダッシュボードからトレンドラインを非表示',
     trend_disabled_hint: '利用不可：月1回以下の繰り返しと予定金額 > 0 が必要',
 
-    on: 'オン',
-    off: 'オフ',
     proceed_review: 'レビューへ進む →',
     review_gem: 'ジェムをレビュー →',
     insufficient_bars: 'バーが不足しています。続行するにはウォレットでバーを購入してください。',
