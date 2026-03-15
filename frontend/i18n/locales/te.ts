@@ -245,6 +245,7 @@ const te = {
     ch_target_ph: 'లక్ష్యం',
     house: 'ఇల్లు',
     house_at_capacity: 'పూర్తి సామర్థ్యం',
+    future_log_restriction: "'{{gemName}}' క్యాలెండర్ లాగ్‌లలో గత లేదా భవిష్యత్తు రోజుల ఈవెంట్‌లను లాగ్ లేదా సవరించవచ్చు.",
 },
   gr: {
     title: 'రత్నం సమీక్ష',

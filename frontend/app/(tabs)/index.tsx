@@ -556,6 +556,21 @@ export default function HouseDashboard() {
     const pStatus = periodStatuses[gemId] ?? null;
     const effectiveMs = getEffectiveEventMs(gem, pStatus);
     const eventDate = format(new Date(effectiveMs), 'yyyy-MM-dd'); // local date, matches getPeriodBounds
+
+    // Future-event guardrail: block logging if the event is on a future calendar day,
+    // except for a 2-hour grace window (midnight 00:00 – 01:59) into the next day.
+    const today = format(new Date(), 'yyyy-MM-dd');
+    if (eventDate > today) {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowStr = format(tomorrow, 'yyyy-MM-dd');
+      const isInGracePeriod = eventDate === tomorrowStr && new Date().getHours() < 2;
+      if (!isInGracePeriod) {
+        Alert.alert('', t('gn.future_log_restriction', { gemName: gem.name }));
+        return;
+      }
+    }
+
     setQlGemId(gemId);
     setQlDate(eventDate);
     setQlAmount(String(gem.amount));
@@ -564,10 +579,10 @@ export default function HouseDashboard() {
     setQlPenaltyQuantity(String(gem.penalty_quantity ?? 0));
     setQlAdjustment('0');
     setQlNotes('');
-    // Pre-fill current period status so user sees what was already logged
-    setQlStatus(periodStatuses[gemId] ?? null);
+    // Default to 'completed' for unlogged gems; keep existing status if already logged
+    setQlStatus(periodStatuses[gemId] ?? 'completed');
     setShowQuickLog(true);
-  }, [localGems, periodStatuses]);
+  }, [localGems, periodStatuses, t]);
 
   const MAX_LOG_AMOUNT = 1_000_000_000;
 

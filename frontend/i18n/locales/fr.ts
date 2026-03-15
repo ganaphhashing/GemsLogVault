@@ -269,6 +269,7 @@ const fr = {
     ch_target_ph: 'Cible',
     house: 'Maison',
     house_at_capacity: 'Capacité maximale',
+    future_log_restriction: "Les événements des jours précédents ou suivants peuvent être enregistrés ou modifiés dans les journaux du calendrier de '{{gemName}}'.",
 },
   gr: {
     title: 'Réviser la Gemme',

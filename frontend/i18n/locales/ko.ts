@@ -244,6 +244,7 @@ const ko = {
     ch_target_ph: '목표',
     house: '집',
     house_at_capacity: '수용 한도 초과',
+    future_log_restriction: "이전 또는 이후 날짜의 이벤트는 '{{gemName}}' 캘린더 로그에서 기록하거나 편집할 수 있습니다.",
 },
   gr: {
     title: '젬 검토',

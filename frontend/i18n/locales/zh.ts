@@ -292,6 +292,7 @@ const zh = {
     ch_target_ph: '目标',
     house: '房屋',
     house_at_capacity: '容量已满',
+    future_log_restriction: "之前或之后日期的事件可在 '{{gemName}}' 日历日志中记录或编辑。",
 },
   gr: {
     title: '审核宝石',

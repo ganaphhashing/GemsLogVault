@@ -368,6 +368,7 @@ const en = {
     ch_target_ph: 'Target',
     house: 'House',
     house_at_capacity: 'At Capacity',
+    future_log_restriction: "Events scheduled earlier or after the day can be logged or edited in '{{gemName}}' calendar logs.",
 },
 
   // ── Gem Review Screen ──────────────────────────────────────────────────────

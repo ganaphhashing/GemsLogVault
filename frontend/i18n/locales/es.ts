@@ -291,6 +291,7 @@ const es = {
     ch_target_ph: 'Objetivo',
     house: 'Casa',
     house_at_capacity: 'Capacidad máxima',
+    future_log_restriction: "Los eventos de días anteriores o posteriores pueden registrarse o editarse en los registros del calendario de '{{gemName}}'.",
 },
   gr: {
     title: 'Revisar Gema',

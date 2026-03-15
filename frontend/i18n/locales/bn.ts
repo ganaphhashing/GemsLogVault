@@ -269,6 +269,7 @@ const bn = {
     ch_target_ph: 'লক্ষ্য',
     house: 'ঘর',
     house_at_capacity: 'পূর্ণ ক্ষমতা',
+    future_log_restriction: "'{{gemName}}' ক্যালেন্ডার লগে আগের বা পরের দিনের ইভেন্টগুলি লগ বা সম্পাদনা করা যাবে।",
 },
   gr: {
     title: 'রত্ন পর্যালোচনা',

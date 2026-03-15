@@ -244,6 +244,7 @@ const ja = {
     ch_target_ph: '目標',
     house: '家',
     house_at_capacity: '定員いっぱい',
+    future_log_restriction: "前後の日のイベントは '{{gemName}}' カレンダーログで記録または編集できます。",
 },
   gr: {
     title: 'ジェムを確認',

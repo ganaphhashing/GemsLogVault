@@ -313,6 +313,7 @@ const ar = {
     ch_target_ph: 'الهدف',
     house: 'منزل',
     house_at_capacity: 'الطاقة ممتلئة',
+    future_log_restriction: "يمكن تسجيل أو تعديل الأحداث المجدولة في أيام سابقة أو لاحقة في سجلات تقويم '{{gemName}}'.",
 },
   gr: {
     title: 'مراجعة الجوهرة',

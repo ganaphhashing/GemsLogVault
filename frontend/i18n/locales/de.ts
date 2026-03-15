@@ -255,6 +255,7 @@ const de = {
     ch_target_ph: 'Ziel',
     house: 'Haus',
     house_at_capacity: 'Volle Kapazität',
+    future_log_restriction: "Ereignisse früherer oder späterer Tage können in den Kalenderprotokollen von '{{gemName}}' eingetragen oder bearbeitet werden.",
 },
   gr: {
     title: 'Edelstein überprüfen',

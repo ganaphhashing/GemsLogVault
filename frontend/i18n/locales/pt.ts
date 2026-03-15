@@ -269,6 +269,7 @@ const pt = {
     ch_target_ph: 'Meta',
     house: 'Casa',
     house_at_capacity: 'Capacidade máxima',
+    future_log_restriction: "Eventos de dias anteriores ou posteriores podem ser registrados ou editados nos registros do calendário de '{{gemName}}'.",
 },
   gr: {
     title: 'Revisar Gema',

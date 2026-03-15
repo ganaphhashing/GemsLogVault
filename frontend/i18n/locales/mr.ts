@@ -251,6 +251,7 @@ const mr = {
     ch_target_ph: 'लक्ष्य',
     house: 'घर',
     house_at_capacity: 'क्षमता पूर्ण',
+    future_log_restriction: "'{{gemName}}' कॅलेंडर लॉग्समध्ये मागील किंवा पुढील दिवसांचे इव्हेंट नोंदवले किंवा संपादित केले जाऊ शकतात.",
 },
   gr: {
     title: 'रत्न समीक्षा',
