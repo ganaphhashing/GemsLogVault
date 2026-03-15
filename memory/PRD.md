@@ -178,7 +178,15 @@ Wallet: { id, balance, reserved }
 - **Web platform**: Notifications are no-ops on web (Platform.OS === 'web' guard in alarmService)
 - **Purchase Bars**: Wallet "Purchase Bars" feature is a visual placeholder (MOCKED)
 
-## Phase 16 (March 2026 — Smart Logging Defaults & Future-Event Guardrails)
+## Phase 17 (Feb 2026 — 02:00 AM Universal Dashboard Reset)
+- **displayStatuses** useMemo in index.tsx: filters `periodStatuses` through `getLogicalDay()`. Recurring gems show tick/cross only if `created_at` of last log falls within the current logical day (02:00 AM → 01:59 AM). One-time gems (`is_frequency_on=0`) are exempt — permanent status.
+- **getLogicalDay(ms)**: if hour < 2, maps to previous calendar date, so midnight–01:59 is still "yesterday's session."
+- **getLastLogCreatedAts()**: new DB function in all 3 files (native/ts/web) — returns `MAX(created_at)` per gem excluding system logs.
+- **upsertGemLog UPDATE path**: now refreshes `created_at = Date.now()` so re-saving a log correctly restarts the 02:00 AM window.
+- **Foreground refresh**: `timeNow` ticks every 60s → `displayStatuses` recomputes automatically at 02:00 AM.
+- **Testing**: 100% pass (iteration_40.json). 3 bugs caught + fixed by testing agent: timeNow TDZ, missing web stub, web UPDATE path.
+
+
 - **Smart Default**: Quick-log modal now defaults to "Done" (completed) state for unlogged gems. Previously logged gems (completed/missed) retain their existing status. Change: `setQlStatus(periodStatuses[gemId] ?? 'completed')` in `handlePenPress` (index.tsx line 583).
 - **Future-Event Guardrail**: `handlePenPress` blocks modal opening if the gem's effective event date is a future calendar day. Uses simple string date comparison (`eventDate > today`). Exception: 2-hour grace window allows logging between midnight and 1:59 AM when the event is exactly tomorrow.
 - **Alert**: `Alert.alert('', t('gn.future_log_restriction', { gemName: gem.name }))` shown when blocked (no-op on web, works natively).
