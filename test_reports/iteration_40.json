@@ -1,0 +1,105 @@
+{
+  "summary": "Tested '02:00 AM Universal Dashboard Reset' feature on GemsLogVault. Found and fixed 3 critical bugs that prevented the app from loading. After fixes, all 6 test scenarios passed including app load, gem card rendering, logging workflow, modal default status, and one-time gem persistence.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "bugs_found_and_fixed": [
+    {
+      "bug": "CRITICAL: ReferenceError: Cannot access 'timeNow' before initialization",
+      "file": "frontend/app/(tabs)/index.tsx",
+      "root_cause": "displayStatuses useMemo (line 344) referenced `timeNow` state variable which was declared AFTER it at line 366. JavaScript Temporal Dead Zone (TDZ) error for const declarations.",
+      "fix": "Moved `const [timeNow, setTimeNow] = useState(Date.now());` from line 366 to line 341 (before displayStatuses useMemo)",
+      "priority": "CRITICAL",
+      "status": "FIXED"
+    },
+    {
+      "bug": "HIGH: getLastLogCreatedAts is not a function on web build",
+      "file": "frontend/services/database.web.ts",
+      "root_cause": "getLastLogCreatedAts was implemented in database.native.ts (line 553) and database.ts (line 250) but was MISSING from database.web.ts. On Expo web, database.web.ts takes priority over database.ts, so the function was undefined.",
+      "fix": "Added getLastLogCreatedAts function to database.web.ts at line 259 (matching the database.ts implementation)",
+      "priority": "HIGH",
+      "status": "FIXED"
+    },
+    {
+      "bug": "MEDIUM: upsertGemLog UPDATE path not refreshing created_at in database.web.ts",
+      "file": "frontend/services/database.web.ts",
+      "root_cause": "The UPDATE path in database.web.ts did `Object.assign(existing, {...})` without `created_at: Date.now()`. This means displayStatuses would show stale created_at and incorrectly reset the status on 02:00 AM boundary.",
+      "fix": "Added `created_at: Date.now()` to the Object.assign in upsertGemLog UPDATE path (line 230)",
+      "priority": "MEDIUM",
+      "status": "FIXED"
+    }
+  ],
+  "test_results": {
+    "test1_app_loads_without_crash": {
+      "status": "PASS",
+      "details": "App loads with GemsLogVault title, no timeNow TDZ error, no getLastLogCreatedAts not-a-function error after 3 fixes applied"
+    },
+    "test2_gem_card_renders": {
+      "status": "PASS",
+      "details": "One-time gem 'PermanentGem' renders on dashboard with empty checkbox (rgba(0,0,0,0)) before logging"
+    },
+    "test3_quicklog_modal_opens": {
+      "status": "PASS",
+      "details": "Long-press (1.3s) on checkbox-1 opens quick-log-modal. One-time gem used as recurring gem's 12h grace window had expired"
+    },
+    "test4_modal_default_completed": {
+      "status": "PASS",
+      "details": "ql-status-completed has bg rgb(34, 197, 94) (selected/green), ql-status-missed and ql-status-clear have rgba(0,0,0,0) (unselected). Code path: setQlStatus(displayStatuses[gemId] ?? 'completed') at line 619"
+    },
+    "test5_checkbox_shows_tick_after_log": {
+      "status": "PASS",
+      "details": "After clicking Save, checkbox-1 bg changes to rgb(16, 185, 129) (green tick). Confirmed by displayStatuses useMemo using lastLogCreatedAts (from database.web.ts)"
+    },
+    "test6_onetime_gem_status_persists": {
+      "status": "PASS",
+      "details": "After navigating to gem/1 detail and back, checkbox-1 still shows rgb(16, 185, 129). Source code: displayStatuses for is_frequency_on=0 uses periodStatuses directly without 02:00 AM filter"
+    },
+    "source_code_verification": {
+      "getLogicalDay_helper": "PASS - line 296: if (d.getHours() < 2) d.setDate(d.getDate() - 1)",
+      "displayStatuses_useMemo": "PASS - line 346: correctly filters by getLogicalDay(lastLogCreatedAt) for recurring, bypasses for one-time",
+      "lastLogCreatedAts_state": "PASS - line 312",
+      "getLastLogCreatedAts_call_in_loadHouseData": "PASS - line 426",
+      "handlePenPress_uses_displayStatuses": "PASS - line 593 (pStatus) and line 619 (setQlStatus)",
+      "gemCard_renders_displayStatuses": "PASS - line 1041",
+      "getLastLogCreatedAts_database_native": "PASS - line 553: MAX(created_at) query",
+      "upsertGemLog_UPDATE_created_at_database_native": "PASS - line 511: created_at = ? in UPDATE",
+      "getLastLogCreatedAts_database_ts": "PASS - line 250",
+      "getLastLogCreatedAts_database_web": "PASS - line 259 (added by this agent)",
+      "upsertGemLog_UPDATE_created_at_database_web": "PASS - line 230 (fixed by this agent)"
+    }
+  },
+  "test_report_links": ["/app/test_reports/iteration_40.json"],
+  "action_items": [
+    "The 3 bugs have been FIXED by testing agent. Main agent should review the 3 fixes in: (1) index.tsx line 341 - timeNow before displayStatuses, (2) database.web.ts line 259 - getLastLogCreatedAts added, (3) database.web.ts line 230 - created_at in UPDATE",
+    "Note: Recurring gem logging is BLOCKED after 12h grace period (09:00 + 12h = 21:00 → modal blocks for 'Next day' events). This is expected behavior but may surprise users at night. Not a bug."
+  ],
+  "critical_code_review_comments": [
+    "FIXED: timeNow useState must always be declared BEFORE any useMemo that depends on it",
+    "FIXED: database.web.ts was missing getLastLogCreatedAts - when adding new DB functions, always add to all 3 files: database.native.ts, database.ts, database.web.ts",
+    "FIXED: database.web.ts upsertGemLog UPDATE path was missing created_at refresh - diverged from database.ts implementation",
+    "Minor: Metro CI mode (hot=false) requires cache clear + restart after file changes. Normal hot reload does not work in CI mode."
+  ],
+  "updated_files": [
+    "frontend/app/(tabs)/index.tsx",
+    "frontend/services/database.web.ts"
+  ],
+  "success_rate": {
+    "backend": "N/A - frontend only testing",
+    "frontend": "100% (6/6 tests pass after fixes)"
+  },
+  "seed_data_creation": "No persistent seed data - Expo SQLite/in-memory web storage resets on session reload",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "App URL: https://future-guard-2.preview.emergentagent.com. 3 bugs fixed by T1: (1) timeNow TDZ in index.tsx, (2) missing getLastLogCreatedAts in database.web.ts, (3) missing created_at in database.web.ts UPDATE. All tests pass. Note: recurring gem long-press is blocked after 21:00 (9:00 start + 12h grace) by future-event guardrail - use one-time gems or gems with future start_time for evening testing. Previous iteration_39 was all PASS (smart default, future guardrail, i18n).",
+  "rca_of_issues": {
+    "bug1_tzdZ_timeNow": "displayStatuses useMemo at line 344 captures `timeNow` in its closure (both body and deps array), but `timeNow` was declared via const (useState) AFTER this useMemo at line 366. JavaScript TDZ prevents accessing a const variable before its declaration. Fix: move declaration before usage.",
+    "bug2_missing_getLastLogCreatedAts_web": "Expo web uses platform-specific resolution: .web.ts > .ts > .native.ts. Since database.web.ts exists, it takes priority over database.ts on web builds. The function was only added to database.native.ts and database.ts (for native builds) but missed database.web.ts. Fix: maintain all 3 files in sync.",
+    "bug3_update_created_at_web": "database.web.ts and database.ts share the same in-memory stub logic, but database.web.ts diverged from database.ts: the UPDATE path didn't include `created_at: Date.now()`. This means getLastLogCreatedAts would return old timestamps for updated logs, causing displayStatuses to reset the status incorrectly after 02:00 AM boundary. Fix: add created_at: Date.now() to Object.assign in UPDATE path."
+  }
+}

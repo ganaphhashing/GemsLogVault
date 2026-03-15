@@ -230,7 +230,7 @@ export async function upsertGemLog(
 ): Promise<void> {
   const existing = _logs.find(l => l.gem_id === gem_id && l.log_date === log_date);
   if (existing) {
-    Object.assign(existing, { amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2 });
+    Object.assign(existing, { amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, created_at: Date.now() });
   } else {
     _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, created_at: Date.now() });
   }
@@ -247,6 +247,18 @@ export async function deleteGemLogForDate(gem_id: number, log_date: string): Pro
   _logs = _logs.filter(l => !(l.gem_id === gem_id && l.log_date === log_date));
 }
 export async function deleteGemLog(id: number): Promise<void> { _logs = _logs.filter(l => l.id !== id); }
+export async function getLastLogCreatedAts(gem_ids: number[]): Promise<Record<number, number | null>> {
+  const result: Record<number, number | null> = {};
+  for (const id of gem_ids) result[id] = null;
+  for (const l of _logs) {
+    if (gem_ids.includes(l.gem_id) && l.log_status !== 'system') {
+      if (result[l.gem_id] === null || l.created_at > (result[l.gem_id] as number)) {
+        result[l.gem_id] = l.created_at;
+      }
+    }
+  }
+  return result;
+}
 export async function getLastLogDates(gem_ids: number[]): Promise<Record<number, string | null>> {
   const result: Record<number, string | null> = {};
   for (const id of gem_ids) result[id] = null;

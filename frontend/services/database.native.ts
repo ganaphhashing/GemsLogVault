@@ -508,8 +508,8 @@ export async function upsertGemLog(
   const now = Date.now();
   if (existing) {
     await db.runAsync(
-      'UPDATE gem_logs SET amount = ?, notes = ?, log_status = ?, quantity = ?, penalty_amount = ?, penalty_quantity = ?, adjustment = ?, val1 = ?, val2 = ? WHERE id = ?',
-      [amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, existing.id]
+      'UPDATE gem_logs SET amount = ?, notes = ?, log_status = ?, quantity = ?, penalty_amount = ?, penalty_quantity = ?, adjustment = ?, val1 = ?, val2 = ?, created_at = ? WHERE id = ?',
+      [amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, now, existing.id]
     );
   } else {
     await db.runAsync(
@@ -548,6 +548,21 @@ export async function deleteGemLog(id: number): Promise<void> {
   const db = await getDB();
   await db.runAsync('DELETE FROM gem_logs WHERE id = ?', [id]);
   await signDB();
+}
+
+export async function getLastLogCreatedAts(gem_ids: number[]): Promise<Record<number, number | null>> {
+  if (gem_ids.length === 0) return {};
+  const db = await getDB();
+  const placeholders = gem_ids.map(() => '?').join(',');
+  const rows = await db.getAllAsync<{ gem_id: number; last_created_at: number }>(
+    `SELECT gem_id, MAX(created_at) as last_created_at FROM gem_logs
+     WHERE gem_id IN (${placeholders}) AND log_status != 'system' GROUP BY gem_id`,
+    gem_ids
+  );
+  const result: Record<number, number | null> = {};
+  for (const id of gem_ids) result[id] = null;
+  for (const r of rows) result[r.gem_id] = r.last_created_at;
+  return result;
 }
 
 export async function getLastLogDates(gem_ids: number[]): Promise<Record<number, string | null>> {

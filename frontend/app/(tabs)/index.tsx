@@ -17,7 +17,7 @@ import BarMeter from '../../components/ui/BarMeter';
 import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getRecentLogs, getLogsForRange, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
+import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, getLastLogCreatedAts, updateGemPin, updateGemSortOrders, getRecentLogs, getLogsForRange, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
@@ -290,6 +290,15 @@ function GemCard({
   );
 }
 
+// ── 02:00 AM logical-day helper ───────────────────────────────────────────────
+// A "logical day" runs 02:00 AM → 01:59 AM. If the current hour is before 02:00,
+// the user is still "in yesterday's session" for the purpose of status display.
+function getLogicalDay(ms: number): string {
+  const d = new Date(ms);
+  if (d.getHours() < 2) d.setDate(d.getDate() - 1);
+  return format(d, 'yyyy-MM-dd');
+}
+
 export default function HouseDashboard() {
   const router = useRouter();
   const colors = useThemeColors();
@@ -300,6 +309,7 @@ export default function HouseDashboard() {
   const [localGems, setLocalGems] = useState<Gem[]>([]);
   const [periodStatuses, setPeriodStatuses] = useState<Record<number, 'completed' | 'missed' | null>>({});
   const [lastLogDates, setLastLogDates] = useState<Record<number, string | null>>({});
+  const [lastLogCreatedAts, setLastLogCreatedAts] = useState<Record<number, number | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
   // Universal Search state
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -327,8 +337,34 @@ export default function HouseDashboard() {
       g.house_name.toLowerCase().includes(q)
     );
   }, [isSearchFocused, globalGems, searchQuery]);
-  const [sparklineData, setSparklineData] = useState<Record<number, { data: (number | null)[]; baseline: number }>>({});
+
   const [timeNow, setTimeNow] = useState(Date.now());
+
+  // ── 02:00 AM display filter ───────────────────────────────────────────────
+  // Tick/Cross only visible while the log was created in the current logical day.
+  // One-time gems (is_frequency_on=0) are exempt — their status is permanent.
+  const displayStatuses = useMemo<Record<number, 'completed' | 'missed' | null>>(() => {
+    const currentLogicalDay = getLogicalDay(timeNow);
+    const result: Record<number, 'completed' | 'missed' | null> = {};
+    for (const gem of localGems) {
+      if (gem.status !== 'active') continue;
+      if (!gem.is_frequency_on) {
+        // One-time: always show the DB-derived status
+        result[gem.id] = periodStatuses[gem.id] ?? null;
+      } else {
+        // Recurring: only show status if the last log was created in the current logical day
+        const createdAt = lastLogCreatedAts[gem.id];
+        if (createdAt != null && getLogicalDay(createdAt) === currentLogicalDay) {
+          result[gem.id] = periodStatuses[gem.id] ?? null;
+        } else {
+          result[gem.id] = null;
+        }
+      }
+    }
+    return result;
+  }, [localGems, periodStatuses, lastLogCreatedAts, timeNow]);
+
+  const [sparklineData, setSparklineData] = useState<Record<number, { data: (number | null)[]; baseline: number }>>({});
   
   // New House Modal
   const [showAddHouse, setShowAddHouse] = useState(false);
@@ -388,6 +424,8 @@ export default function HouseDashboard() {
     const activeIds = activeGems.map(gem => gem.id);
     const dates = await getLastLogDates(activeIds);
     setLastLogDates(dates);
+    const createdAts = await getLastLogCreatedAts(activeIds);
+    setLastLogCreatedAts(createdAts);
     // Load sparkline data — 90-day date window (from gem.start_date or 90 days ago)
     const sparkMap: Record<number, { data: (number | null)[]; data2?: (number | null)[]; baseline: number }> = {};
     await Promise.all(activeGems.map(async (gem) => {
@@ -550,10 +588,9 @@ export default function HouseDashboard() {
   const handlePenPress = useCallback((gemId: number) => {
     const gem = localGems.find(g => g.id === gemId);
     if (!gem) return;
-    // Derive the log date from the same logic used to display the card label:
-    // - pending & within grace → current event date
-    // - completed / missed / past grace → next event date
-    const pStatus = periodStatuses[gemId] ?? null;
+    // Use displayStatuses (02:00 AM filtered) as the pStatus for event date calculation.
+    // This ensures a reset card correctly targets the current period's event, not "next period".
+    const pStatus = displayStatuses[gemId] ?? null;
     const effectiveMs = getEffectiveEventMs(gem, pStatus);
     const eventDate = format(new Date(effectiveMs), 'yyyy-MM-dd'); // local date, matches getPeriodBounds
 
@@ -579,10 +616,10 @@ export default function HouseDashboard() {
     setQlPenaltyQuantity(String(gem.penalty_quantity ?? 0));
     setQlAdjustment('0');
     setQlNotes('');
-    // Default to 'completed' for unlogged gems; keep existing status if already logged
-    setQlStatus(periodStatuses[gemId] ?? 'completed');
+    // Default to 'completed' for unlogged/reset gems; keep existing display status if already logged today
+    setQlStatus(displayStatuses[gemId] ?? 'completed');
     setShowQuickLog(true);
-  }, [localGems, periodStatuses, t]);
+  }, [localGems, displayStatuses, t]);
 
   const MAX_LOG_AMOUNT = 1_000_000_000;
 
@@ -1002,7 +1039,7 @@ export default function HouseDashboard() {
                   gem={item}
                   themeIndex={cardTheme}
                   onPress={() => router.push(`/gem/${item.id}`)}
-                  periodStatus={periodStatuses[item.id] ?? null}
+                  periodStatus={displayStatuses[item.id] ?? null}
                   colors={colors}
                   inEditMode={isSearchFocused ? false : gemEditMode}
                   onPin={handlePin}
