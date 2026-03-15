@@ -12,7 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
 import { useLanguage } from '../../hooks/useLanguage';
 import { exportBackup, importBackup } from '../../services/backup';
-import { setMeta } from '../../services/database';
+import { setMeta, getAllGemsWithHouse } from '../../services/database';
+import { getEffectiveEventMs } from '../../utils/periodUtils';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 // Lazy-load expo-notifications to prevent crash in Expo Go SDK 53
@@ -35,7 +36,13 @@ const STORE_URL_ANDROID_WEB = 'https://play.google.com/store/apps/details?id=com
 
 // ── Scheduled Alarms Section ──────────────────────────────────────────────────
 
-interface ScheduledAlarm { id: string; gemName: string; scheduledAt: string; triggerMs: number; editedAt: number; }
+interface ScheduledAlarm {
+  id: string;
+  gemName: string;
+  houseName: string;
+  scheduledAt: string;
+  triggerMs: number;
+}
 
 function ScheduledAlarmsSection({ colors }: { colors: any }) {
   const { t, i18n } = useTranslation();
@@ -44,53 +51,48 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
 
   const loadAlarms = useCallback(async () => {
     setLoading(true);
-    if (Platform.OS === 'web') { setLoading(false); return; }
-    const N = await getNotifications();
-    if (!N) { setLoading(false); return; }
     try {
+      // Query ALL gems with alarm enabled across all houses
+      const allGems = await getAllGemsWithHouse();
       const now = Date.now();
-      const scheduled = await N.getAllScheduledNotificationsAsync();
-      const parsed: ScheduledAlarm[] = scheduled
-        .map(n => {
-          const trigger = n.trigger as any;
-          const dateVal = trigger?.date ?? trigger?.value ?? 0;
-          // expo-notifications stores Date objects or epoch ms
-          const triggerMs = dateVal instanceof Date
-            ? dateVal.getTime()
-            : typeof dateVal === 'number' ? dateVal : 0;
+
+      const parsed: ScheduledAlarm[] = allGems
+        .filter(g => g.is_alarm_on === 1 && g.status === 'active')
+        .map(g => {
+          const triggerMs = getEffectiveEventMs(g, null, now);
+          const scheduledAt = new Date(triggerMs).toLocaleString(
+            i18n.language,
+            { dateStyle: 'medium', timeStyle: 'short' }
+          );
           return {
-            id: n.identifier,
-            gemName: (n.content.title ?? '') || 'Unknown Gem',
-            scheduledAt: triggerMs > 0
-              ? new Date(triggerMs).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
-              : '—',
+            id: g.gem_uuid ?? String(g.id),
+            gemName: g.name,
+            houseName: g.houseName ?? '',
+            scheduledAt,
             triggerMs,
-            editedAt: (n.content.data as any)?.editedAt ?? 0,
           };
         })
-        .filter(a => a.triggerMs > now)
-        .sort((a, b) =>
-          a.triggerMs !== b.triggerMs
-            ? a.triggerMs - b.triggerMs
-            : b.editedAt - a.editedAt   // most recently edited gem first on same timestamp
-        )
+        // Sort by soonest upcoming event
+        .sort((a, b) => a.triggerMs - b.triggerMs)
         .slice(0, 50);
-      setAlarms(parsed);
-    } catch { setAlarms([]); }
-    setLoading(false);
-  }, [i18n.language, t]);
 
-  // Auto-refresh every time the Settings tab is focused
+      setAlarms(parsed);
+    } catch {
+      setAlarms([]);
+    }
+    setLoading(false);
+  }, [i18n.language]);
+
+  // Refresh every time the Settings tab is focused
   useFocusEffect(useCallback(() => { loadAlarms(); }, [loadAlarms]));
 
-  const cancelAlarm = async (id: string) => {
+  const cancelAlarm = async (gemUuid: string, gemName: string) => {
     const N = await getNotifications();
-    if (!N) return;
     Alert.alert(t('sp.alarms_cancel'), t('sp.alarm_cancel_body'), [
       { text: t('sp.keep'), style: 'cancel' },
       { text: t('sp.alarms_cancel'), style: 'destructive', onPress: async () => {
-        await N.cancelScheduledNotificationAsync(id);
-        setAlarms(prev => prev.filter(a => a.id !== id));
+        if (N) await N.cancelScheduledNotificationAsync(gemUuid).catch(() => {});
+        setAlarms(prev => prev.filter(a => a.id !== gemUuid));
       }},
     ]);
   };
@@ -99,17 +101,13 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
     <View style={[styles.section, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
       <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.alarms')}</Text>
 
-      {Platform.OS === 'web' ? (
-        <View style={[styles.webNote, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '40' }]}>
-          <Text style={[styles.sectionDesc, { color: colors.text.secondary }]}>{t('sp.alarms_web')}</Text>
-        </View>
-      ) : loading ? (
+      {loading ? (
         <ActivityIndicator size="small" color={colors.accent} style={{ marginVertical: 12 }} />
       ) : alarms.length === 0 ? (
         <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>{t('sp.alarms_empty')}</Text>
       ) : (
         <ScrollView
-          style={{ height: Math.min(alarms.length, 5) * 62 }}
+          style={{ maxHeight: Math.min(alarms.length, 5) * 64, minHeight: 64 }}
           showsVerticalScrollIndicator
           nestedScrollEnabled
           scrollEnabled
@@ -118,12 +116,15 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
             <View key={alarm.id} style={[styles.alarmRow, { borderColor: colors.border.base }]}>
               <View style={styles.alarmInfo}>
                 <Text style={[styles.alarmGemName, { color: colors.text.primary }]}>{alarm.gemName}</Text>
+                {alarm.houseName ? (
+                  <Text style={[styles.alarmTime, { color: colors.accent, fontSize: 10, marginBottom: 1 }]}>{alarm.houseName}</Text>
+                ) : null}
                 <Text style={[styles.alarmTime, { color: colors.text.tertiary }]}>{alarm.scheduledAt}</Text>
               </View>
               <TouchableOpacity
                 testID={`cancel-alarm-${alarm.id}`}
                 style={[styles.cancelAlarmBtn, { borderColor: colors.status.error }]}
-                onPress={() => cancelAlarm(alarm.id)}
+                onPress={() => cancelAlarm(alarm.id, alarm.gemName)}
               >
                 <Text style={[styles.cancelAlarmText, { color: colors.status.error }]}>{t('sp.alarms_cancel')}</Text>
               </TouchableOpacity>
@@ -132,11 +133,9 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
         </ScrollView>
       )}
 
-      {Platform.OS !== 'web' && (
-        <Text style={[styles.sectionDesc, { color: colors.text.tertiary, marginTop: 8, fontStyle: 'italic' }]}>
-          {t('sp.alarms_hint')}
-        </Text>
-      )}
+      <Text style={[styles.sectionDesc, { color: colors.text.tertiary, marginTop: 8, fontStyle: 'italic' }]}>
+        {t('sp.alarms_hint')}
+      </Text>
     </View>
   );
 }
