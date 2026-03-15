@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ALARM_SOUNDS } from '../constants/FrequencyTypes';
+import { getEffectiveEventMs } from '../utils/periodUtils';
 import { Gem } from './database';
 import i18n from '../i18n/index';
 
@@ -143,9 +144,12 @@ export async function requestNotificationPermission(): Promise<boolean> {
  * - Notification clears from the status bar after 12 hours (Android).
  * - Deep-link payload includes gemDbId (integer) for direct navigation.
  */
-export async function scheduleGemNotification(gem: Gem): Promise<void> {
+export async function scheduleGemNotification(
+  gem: Gem,
+  periodStatus?: 'completed' | 'missed' | null
+): Promise<void> {
   if (Platform.OS === 'web') return;
-  if (!gem.gem_uuid) return;
+  if (!gem.gem_uuid || !gem.is_alarm_on) return;
 
   const N = await getNotifications();
   if (!N) return;
@@ -153,21 +157,22 @@ export async function scheduleGemNotification(gem: Gem): Promise<void> {
   const hasPermission = await requestNotificationPermission();
   if (!hasPermission) return;
 
-  // Parse event timestamp from gem fields
-  const [year, month, day] = (gem.start_date || '').split('-').map(Number);
-  const [hours, minutes] = (gem.start_time || '09:00').split(':').map(Number);
-  const triggerDate = new Date(year, month - 1, day, hours, minutes, 0);
+  // Compute the correct next event time (accounts for weekly day, monthly day, etc.)
+  const triggerMs = getEffectiveEventMs(gem, periodStatus ?? null);
+  const triggerDate = new Date(triggerMs);
 
   // Gatekeeper: never schedule past events
-  if (!year || triggerDate.getTime() <= Date.now()) return;
+  if (triggerMs <= Date.now()) return;
 
   // Build localized content strings
   const freqKey = gem.is_frequency_on
     ? (gem.frequency_type === 'custom'
-        ? 'gn.custom'  // use "Custom" label for custom interval
+        ? 'gn.custom'
         : `gn.freq_${gem.frequency_type.replace('-', '')}`)
     : 'gn.one_time';
   const freqLabel = i18n.t(freqKey, { defaultValue: gem.frequency_type });
+  const hours = triggerDate.getHours();
+  const minutes = triggerDate.getMinutes();
   const period = hours >= 12 ? 'PM' : 'AM';
   const h12 = hours % 12 || 12;
   const timeLabel = `${h12}:${String(minutes).padStart(2, '0')} ${period}`;

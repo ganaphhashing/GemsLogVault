@@ -9,7 +9,8 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
 import { formatTimestamp12h } from '../../utils/periodUtils';
 import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } from '../../utils/currency';
-import { cancelGemNotification } from '../../services/alarmService';
+import { cancelGemNotification, scheduleGemNotification } from '../../services/alarmService';
+import { getGem } from '../../services/database';
 import { exportMonthlyCalendarPDF } from '../../services/gemExport';
 
 interface Props {
@@ -153,21 +154,33 @@ export default function CalendarAudit({
         const v2 = parseFloat(modalVal2) || 0;
         await upsertGemLog(gemId, selectedDate, 0, modalNotes, 'completed', 0, 0, 0, 0, v1, v2);
       }
-      if (selectedDate === today && gemUuid) await cancelGemNotification(gemUuid);
+      if (selectedDate === today && gemUuid) {
+        await cancelGemNotification(gemUuid);
+        const freshGem = await getGem(gemId).catch(() => null);
+        if (freshGem) await scheduleGemNotification(freshGem, modalStatus as any);
+      }
     } else if (modalStatus === 'missed') {
       const pAmt = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
       const pQty = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
       const totalPenalty = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(gemId, selectedDate, totalPenalty, modalNotes, 'missed', 0, pAmt, pQty, adj);
-      if (selectedDate === today && gemUuid) await cancelGemNotification(gemUuid);
+      if (selectedDate === today && gemUuid) {
+        await cancelGemNotification(gemUuid);
+        const freshGem = await getGem(gemId).catch(() => null);
+        if (freshGem) await scheduleGemNotification(freshGem, 'missed');
+      }
     } else {
       const amount = roundCurrency(parseFloat(modalAmount) || 0);
       const qty = roundCurrency(parseFloat(modalQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
       const totalAmount = roundCurrency(multiplyAndRound(amount, qty) + adj);
       await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, modalStatus, qty, 0, 0, adj);
-      if (selectedDate === today && gemUuid) await cancelGemNotification(gemUuid);
+      if (selectedDate === today && gemUuid) {
+        await cancelGemNotification(gemUuid);
+        const freshGem = await getGem(gemId).catch(() => null);
+        if (freshGem) await scheduleGemNotification(freshGem, modalStatus as 'completed' | 'missed');
+      }
     }
     setModalVisible(false);
     loadData();

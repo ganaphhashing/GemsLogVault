@@ -176,7 +176,7 @@ export function getPeriodBounds(gem: Gem, now?: Date): { start: string; end: str
  * - quarterly/half-year: same day-of-month in the period's first month
  * - everything else (day/fortnight/year/two-years/custom): period start
  */
-function getEventDateInPeriod(gem: Gem, periodStart: string, periodEnd: string): string {
+export function getEventDateInPeriod(gem: Gem, periodStart: string, periodEnd: string): string {
   const base = new Date((gem.start_date || periodStart) + 'T00:00:00');
   const pStart = new Date(periodStart + 'T00:00:00');
   const pEnd = new Date(periodEnd + 'T00:00:00');
@@ -216,6 +216,17 @@ function getEventDateInPeriod(gem: Gem, periodStart: string, periodEnd: string):
       // day, fortnight, year, two-years, custom: event is at period start
       return fmt(pStart);
   }
+}
+
+/**
+ * Returns the event date string for the NEXT period (after the current one).
+ * Accounts for weekly day-of-week, monthly day-of-month, etc.
+ */
+export function getNextEventDate(gem: Gem): string {
+  const nextStart = getNextPeriodStart(gem);
+  const nextDay = new Date(nextStart + 'T00:00:00');
+  const { start: ns, end: ne } = getPeriodBounds(gem, nextDay);
+  return getEventDateInPeriod(gem, ns, ne);
 }
 
 /**

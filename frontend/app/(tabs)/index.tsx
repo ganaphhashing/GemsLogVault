@@ -20,7 +20,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getRecentLogs, getLogsForRange, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { isGemOverdue } from '../../utils/overdueUtils';
-import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs } from '../../utils/periodUtils';
+import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
 import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiplyAndRound, maskAmountInput } from '../../utils/currency';
 import MiniTrendLine from '../../components/charts/MiniTrendLine';
@@ -121,20 +121,20 @@ function GemCard({
       return t('dp.due_label', { date: formatDateWith12h(gem.start_date, gem.start_time) });
     }
     if (periodStatus === 'completed' || periodStatus === 'missed') {
-      return t('dp.next_label', { date: formatDateWith12h(getNextPeriodStart(gem), gem.start_time) });
+      return t('dp.next_label', { date: formatDateWith12h(getNextEventDate(gem), gem.start_time) });
     }
     // 12-hour grace: show current event until 12h after its timestamp, then flip to next
     const [hStr, mStr] = (gem.start_time || '00:00').split(':');
     const hh = parseInt(hStr) || 0;
     const mm = parseInt(mStr) || 0;
-    const displayDate = gem.start_date > period.start ? gem.start_date : period.start;
+    const displayDate = getEventDateInPeriod(gem, period.start, period.end);
     const eventDate = new Date(displayDate + 'T00:00:00');
     eventDate.setHours(hh, mm, 0, 0);
     const eventMs = eventDate.getTime();
     const now = timeNow ?? Date.now();
     if (now >= eventMs + 12 * 3600000) {
       // Past 12h grace → show next period
-      return t('dp.next_label', { date: formatDateWith12h(getNextPeriodStart(gem), gem.start_time) });
+      return t('dp.next_label', { date: formatDateWith12h(getNextEventDate(gem), gem.start_time) });
     }
     // Within grace: live countdown if event is today, else show event timestamp
     if (displayDate === format(new Date(), 'yyyy-MM-dd')) {
@@ -169,7 +169,7 @@ function GemCard({
     const [hStr, mStr] = (gem.start_time || '00:00').split(':');
     const h = parseInt(hStr) || 0;
     const mn = parseInt(mStr) || 0;
-    const displayDate = gem.start_date > period.start ? gem.start_date : period.start;
+    const displayDate = getEventDateInPeriod(gem, period.start, period.end);
     const eventDate = new Date(displayDate + 'T00:00:00');
     eventDate.setHours(h, mn, 0, 0);
     const eventMs = eventDate.getTime();
