@@ -11,7 +11,7 @@ import json
 import os
 from playwright.async_api import async_playwright
 
-BASE_URL = "https://header-layout-fix-3.preview.emergentagent.com"
+BASE_URL = "https://future-guard-2.preview.emergentagent.com"
 
 results = {}
 
