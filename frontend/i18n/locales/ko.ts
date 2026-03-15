@@ -45,7 +45,7 @@ const ko = {
     disclaimer_btn: '면책 조항 다시 읽기', disclaimer_sub: '법적 이용 약관 다시 보기',
     community: '커뮤니티', rate_btn: '스토어에서 평가/피드백',
     rate_sub: 'App Store 또는 구글 플레이를 직접 엽니다',
-    share_btn: '앱 공유', share_sub: '친구에게 GemsLogVault를 추천하세요',
+    share_btn: '앱 공유', share_sub: '친구에게 젬스로그볼트를 추천하세요',
     alarm_cancel_body: '이 알람을 취소하시겠습니까?',
     keep: '유지하다',
     export_success: '✓ Exported',

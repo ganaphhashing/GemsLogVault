@@ -48,7 +48,7 @@ const mr = {
     disclaimer_btn: 'अस्वीकरण पुन्हा वाचा', disclaimer_sub: 'कायदेशीर वापर अटी पुन्हा पहा',
     community: 'समुदाय', rate_btn: 'स्टोरमध्ये रेटिंग / अभिप्राय द्या',
     rate_sub: 'App Store किंवा गूगल प्ले थेट उघडते',
-    share_btn: 'अ‍ॅप शेअर करा', share_sub: 'मित्रांना GemsLogVault वापरण्यासाठी आमंत्रित करा',
+    share_btn: 'अ‍ॅप शेअर करा', share_sub: 'मित्रांना रत्न्सलॉगव्हॉल्ट वापरण्यासाठी आमंत्रित करा',
     alarm_cancel_body: 'हा अलार्म रद्द करायचा?',
     keep: 'ठेवा',
     export_success: '✓ Exported',

@@ -70,7 +70,7 @@ const ru = {
     disclaimer_btn: 'Перечитать условия', disclaimer_sub: 'Просмотреть юридические условия снова',
     community: 'Сообщество', rate_btn: 'Оценить / Отзыв в магазине',
     rate_sub: 'Открывает App Store или Google Play',
-    share_btn: 'Поделиться приложением', share_sub: 'Пригласите друзей попробовать GemsLogVault',
+    share_btn: 'Поделиться приложением', share_sub: 'Пригласите друзей попробовать ДжемсЛогВолт',
     alarm_cancel_body: 'Отменить этот будильник?',
     keep: 'Держать',
     export_success: '✓ Exported',

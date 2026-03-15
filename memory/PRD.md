@@ -132,11 +132,12 @@ Wallet: { id, balance, reserved }
 
 ## Fixes (March 2026 — Fork Session 3)
 ### Fixed in this session:
-1. **Overdue indicator color semantics (P1)**: Gems overdue from a previous period but with TODAY's event still UPCOMING now show AMBER (warning) "!" badge and AMBER due-time text instead of RED. RED is reserved for when today's event has already passed without being logged. Computed `isEventFuture` from `getEventDateInPeriod` — shared between `dueColor`, `isInGrace`, and the overdue badge.
-2. **Universal Search "House" label (P1)**: The house label shown below each gem card in search mode was hardcoded English "House #XX · Name". Fixed to use `t('gn.house')` (localized in all 15 languages). Fixed spacing from `marginTop: -6` (overlapping) to `marginTop: 4` (balanced).
-3. **Language picker dropdown (P1)**: Disclaimer modal language picker dropdown was extremely narrow (inheriting the wrapper's narrow width). Fixed by changing `left: 0, right: 0` to `right: 0, minWidth: 200` — the dropdown now anchors from the right side and is always at least 200px wide, matching the Settings picker feel.
-4. **Disclaimer checkbox gating (P1)**: Checkbox in `LegalConsentModal` could be ticked at any time (before scrolling to bottom). Restored original behavior: Pressable has `disabled={!scrolledToBottom}` and `opacity: 0.4` when not yet scrolled, preventing users from accepting before reading.
-- **Note**: The amber dot (grace indicator) works correctly — it appears AFTER the gem's scheduled event time has passed but within 12h. For evening-time gems (e.g., 9 PM), the dot appears between 9 PM and 9 AM. This is expected behavior.
+1. **Amber dot restored to correct position & behavior (P1)**: The grace-period amber dot (⬤ amber 6px) is now positioned BEFORE the due timestamp text (order: `[amber dot] [bell icon] [due text]`). Original logic preserved: dot shows only when today's event time has PASSED but is within the 12h grace window and the gem hasn't been logged. No effect on timestamp text color.
+2. **Universal Search "House" label (P1)**: Uses `t('gn.house')` (localized). Spacing fixed: `marginTop: 4` (was `-6`, causing overlap).
+3. **Language picker dropdown (P1)**: Fixed from `left:0, right:0` → `right:0, minWidth:200` — always 200px+ wide, anchored from right side.
+4. **Disclaimer checkbox gating (P1)**: Restored: `disabled={!scrolledToBottom}` + `opacity:0.4` until scrolled. Users must read before checking.
+5. **GemsLogVault transliterated in Community share_sub (P2)**: Updated 9 locale files (ar, bn, hi, ja, ko, mr, ru, ta, te) to use localized app name in the "Share App" sub-text (e.g., hi: "जेम्सलॉगवॉल्ट", ar: "جيمز لوج فولت", ja: "ジェムズログボルト"). Western languages (de, es, fr, pt, zh) already correct.
+- **Metro cache cleared + expo restarted** to ensure all changes reflect in the app bundle.
 
 ## Fixes (March 2026 — Fork Session 2)
 ### Fixed in this session (Fork Job - Bug Batch 2):

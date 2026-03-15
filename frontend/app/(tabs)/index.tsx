@@ -148,27 +148,21 @@ function GemCard({
     return t('dp.due_label', { date: formatDateWith12h(displayDate, gem.start_time) });
   })();
 
-  // Compute current period event timing once — used by dueColor, isInGrace, and overdue badge
-  const { isEventFuture, isInGrace } = (() => {
-    if (!gem.is_frequency_on || periodStatus === 'completed' || periodStatus === 'missed') {
-      return { isEventFuture: false, isInGrace: false };
-    }
+  // Amber grace dot: event has passed but not yet logged, within the 12h window
+  const isInGrace = (() => {
+    if (!gem.is_frequency_on || periodStatus === 'completed' || periodStatus === 'missed') return false;
     const [hStr, mStr] = (gem.start_time || '00:00').split(':');
     const d = new Date(getEventDateInPeriod(gem, period.start, period.end) + 'T00:00:00');
     d.setHours(parseInt(hStr) || 0, parseInt(mStr) || 0, 0, 0);
-    const eMs = d.getTime();
     const now = timeNow ?? Date.now();
-    return { isEventFuture: eMs > now, isInGrace: now >= eMs && now < eMs + 12 * 3600000 };
+    return now >= d.getTime() && now < d.getTime() + 12 * 3600000;
   })();
 
-  // Due text color:
-  //  - overdue (missed prev period) but event still upcoming → amber warning
-  //  - overdue (missed prev period) and event already past → red
   const dueColor = (() => {
     if (gem.status !== 'active') return colors.status.stopped;
     if (periodStatus === 'completed') return colors.status.active;
     if (periodStatus === 'missed') return colors.status.error;
-    if (isOverdue) return isEventFuture ? colors.status.warning : colors.status.error;
+    if (isOverdue) return colors.status.error;
     return colors.text.tertiary;
   })();
 
@@ -208,7 +202,7 @@ function GemCard({
                   #{String(gem.gem_index).padStart(2, '0')}
                 </Text>
                 {isOverdue && periodStatus === null && (
-                  <View style={[styles.overdueBadge, { backgroundColor: isEventFuture ? colors.status.warning : colors.status.error }]}>
+                  <View style={[styles.overdueBadge, { backgroundColor: colors.status.error }]}>
                     <Text style={styles.overdueBadgeText}>!</Text>
                   </View>
                 )}
@@ -228,13 +222,13 @@ function GemCard({
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                  {isInGrace && (
+                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B' }} />
+                  )}
                   {!!gem.is_alarm_on && (
                     <Feather name="bell" size={10} color={dueColor} style={{ opacity: 0.75 }} />
                   )}
                   <Text style={[styles.dueLabel, { color: dueColor }]}>{dueLabel}</Text>
-                  {isInGrace && (
-                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B', marginLeft: 1 }} />
-                  )}
                 </View>
               )}
             </View>

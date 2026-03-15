@@ -96,7 +96,7 @@ const hi = {
     disclaimer_btn: 'अस्वीकरण दोबारा पढ़ें', disclaimer_sub: 'कानूनी उपयोग की शर्तें दोबारा देखें',
     community: 'समुदाय', rate_btn: 'स्टोर में रेटिंग / फ़ीडबैक दें',
     rate_sub: 'ऐप स्टोर या गूगल प्ले सीधे खोलता है',
-    share_btn: 'ऐप शेयर करें', share_sub: 'दोस्तों को GemsLogVault आज़माने के लिए आमंत्रित करें',
+    share_btn: 'ऐप शेयर करें', share_sub: 'दोस्तों को जेम्सलॉगवॉल्ट आज़माने के लिए आमंत्रित करें',
     alarm_cancel_body: 'यह अलार्म रद्द करें?',
     keep: 'रखना',
     export_success: '✓ Exported',

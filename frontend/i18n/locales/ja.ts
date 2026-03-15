@@ -45,7 +45,7 @@ const ja = {
     disclaimer_btn: '免責事項を再確認', disclaimer_sub: '法的利用規約を再確認',
     community: 'コミュニティ', rate_btn: 'ストアで評価/フィードバック',
     rate_sub: 'App StoreまたはGoogle Playを直接開きます',
-    share_btn: 'アプリを共有', share_sub: 'GemsLogVaultを友達に紹介',
+    share_btn: 'アプリを共有', share_sub: 'ジェムズログボルトを友達に紹介',
     alarm_cancel_body: 'このアラームをキャンセルしますか?',
     keep: '保つ',
     export_success: '✓ Exported',

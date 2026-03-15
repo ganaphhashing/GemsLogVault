@@ -45,7 +45,7 @@ const te = {
     disclaimer_btn: 'నిరాకరణ మళ్ళీ చదవండి', disclaimer_sub: 'చట్టపరమైన నిబంధనలు మళ్ళీ చూడండి',
     community: 'సమాజం', rate_btn: 'స్టోర్‌లో రేటింగ్/ఫీడ్‌బ్యాక్ ఇవ్వండి',
     rate_sub: 'నేరుగా App Store లేదా గూగుల్ ప్లే తెరుస్తుంది',
-    share_btn: 'యాప్ షేర్ చేయండి', share_sub: 'GemsLogVault వాడమని స్నేహితులను ఆహ్వానించండి',
+    share_btn: 'యాప్ షేర్ చేయండి', share_sub: 'జెమ్స్లాగ్వాల్ట్ వాడమని స్నేహితులను ఆహ్వానించండి',
     alarm_cancel_body: 'ఈ అలారాన్ని రద్దు చేయాలా?',
     keep: 'ఉంచండి',
     export_success: '✓ Exported',
