@@ -169,6 +169,56 @@ export function getPeriodBounds(gem: Gem, now?: Date): { start: string; end: str
 }
 
 /**
+ * Returns the correct event date string within a given period.
+ *
+ * - weekly:      same day-of-week as start_date (e.g., always Saturday)
+ * - monthly:     same day-of-month as start_date (e.g., always 14th), clamped to month end
+ * - quarterly/half-year: same day-of-month in the period's first month
+ * - everything else (day/fortnight/year/two-years/custom): period start
+ */
+function getEventDateInPeriod(gem: Gem, periodStart: string, periodEnd: string): string {
+  const base = new Date((gem.start_date || periodStart) + 'T00:00:00');
+  const pStart = new Date(periodStart + 'T00:00:00');
+  const pEnd = new Date(periodEnd + 'T00:00:00');
+
+  // If the start_date itself falls within this period, use it directly
+  if (base >= pStart && base <= pEnd) return fmt(base);
+
+  const eff = gem.frequency_type || (gem.frequency === 'daily' ? 'day' : gem.frequency === 'weekly' ? 'week' : 'month');
+
+  switch (eff) {
+    case 'week': {
+      // Always fire on the same weekday as start_date
+      const targetDow = base.getDay(); // 0-6
+      const offset = (targetDow - pStart.getDay() + 7) % 7;
+      const candidate = new Date(pStart);
+      candidate.setDate(pStart.getDate() + offset);
+      return candidate <= pEnd ? fmt(candidate) : fmt(pEnd);
+    }
+    case 'month': {
+      // Always fire on the same day-of-month as start_date, clamped to month length
+      const maxDom = new Date(pStart.getFullYear(), pStart.getMonth() + 1, 0).getDate();
+      const targetDom = Math.min(base.getDate(), maxDom);
+      const candidate = new Date(pStart.getFullYear(), pStart.getMonth(), targetDom);
+      if (candidate >= pStart && candidate <= pEnd) return fmt(candidate);
+      return fmt(pStart);
+    }
+    case 'quarter':
+    case 'half-year': {
+      // Fire on the same day-of-month as start_date within the period's first month
+      const maxDom = new Date(pStart.getFullYear(), pStart.getMonth() + 1, 0).getDate();
+      const targetDom = Math.min(base.getDate(), maxDom);
+      const candidate = new Date(pStart.getFullYear(), pStart.getMonth(), targetDom);
+      if (candidate >= pStart && candidate <= pEnd) return fmt(candidate);
+      return fmt(pStart);
+    }
+    default:
+      // day, fortnight, year, two-years, custom: event is at period start
+      return fmt(pStart);
+  }
+}
+
+/**
  * Returns the effective event timestamp (ms) for a gem used for display & sorting.
  *
  * Rules (per user spec):
@@ -197,15 +247,22 @@ export function getEffectiveEventMs(
     return toMs(gem.start_date || fmt(new Date()));
   }
 
+  // Helper: event ms for the next period
+  const nextEventMs = (): number => {
+    const nextStart = getNextPeriodStart(gem);
+    const nextDay = new Date(nextStart + 'T00:00:00');
+    const { start: ns, end: ne } = getPeriodBounds(gem, nextDay);
+    return toMs(getEventDateInPeriod(gem, ns, ne));
+  };
+
   if (periodStatus === 'completed' || periodStatus === 'missed') {
-    return toMs(getNextPeriodStart(gem));
+    return nextEventMs();
   }
 
   const period = getPeriodBounds(gem);
-  const displayDate = gem.start_date > period.start ? gem.start_date : period.start;
-  const eventMs = toMs(displayDate);
+  const eventMs = toMs(getEventDateInPeriod(gem, period.start, period.end));
 
-  return now < eventMs + 12 * 3600000 ? eventMs : toMs(getNextPeriodStart(gem));
+  return now < eventMs + 12 * 3600000 ? eventMs : nextEventMs();
 }
 
 /**
