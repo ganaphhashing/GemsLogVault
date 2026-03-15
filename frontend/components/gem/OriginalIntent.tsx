@@ -3,13 +3,13 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem, House } from '../../services/database';
-import { formatDateWith12h, formatTimestamp12h } from '../../utils/periodUtils';
+import { formatDateWith12h, formatTimestamp12h, getEffectiveEventMs } from '../../utils/periodUtils';
 import { ALARM_SOUNDS } from '../../constants/FrequencyTypes';
 import { roundCurrency, getCurrencySymbol } from '../../utils/currency';
 import { THEMES } from '../../constants/Themes';
 import { exportGemPDF } from '../../services/gemExport';
 
-interface Props { gem: Gem; accent: string; house?: House | null; }
+interface Props { gem: Gem; accent: string; house?: House | null; periodStatus?: 'completed' | 'missed' | null; }
 
 function Row({ label, value, accent, textColor, borderColor }: {
   label: string; value: string; accent: string; textColor: string; borderColor: string;
@@ -22,12 +22,24 @@ function Row({ label, value, accent, textColor, borderColor }: {
   );
 }
 
-export default function OriginalIntent({ gem, accent, house }: Props) {
+export default function OriginalIntent({ gem, accent, house, periodStatus = null }: Props) {
   const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const currencySymbol = getCurrencySymbol();
   const alarmSoundName = t(`gn.alarm_sound_${gem.alarm_sound_index || 1}`, { defaultValue: ALARM_SOUNDS.find(s => s.id === (gem.alarm_sound_index || 1))?.name ?? 'Default' });
   const alarmStatus = gem.is_alarm_on ? t('oi.enabled') : t('oi.off');
+
+  // Compute the effective next event time for display
+  const nextEventMs = gem.is_frequency_on ? getEffectiveEventMs(gem, periodStatus) : null;
+  const nextEventLabel = nextEventMs
+    ? (() => {
+        const d = new Date(nextEventMs);
+        const locale = { en: 'en-IN', hi: 'hi-IN', zh: 'zh-CN', es: 'es-ES', ar: 'ar-SA', fr: 'fr-FR', bn: 'bn-IN', pt: 'pt-BR', ru: 'ru-RU', de: 'de-DE', ja: 'ja-JP', ko: 'ko-KR', te: 'te-IN', ta: 'ta-IN', mr: 'mr-IN' }[i18n.language] || 'en-IN';
+        const datePart = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' }).format(d);
+        const timePart = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
+        return `${datePart}, ${timePart}`;
+      })()
+    : null;
 
   const FREQ_T_MAP: Record<string, string> = {
     daily: t('gn.freq_day'), weekly: t('gn.freq_week'), monthly: t('gn.freq_month'),
@@ -96,6 +108,9 @@ export default function OriginalIntent({ gem, accent, house }: Props) {
       <Row label={t('oi.trend_line')} value={trendLineDisplay} {...rowProps} />
       <Row label={t('oi.frequency')} value={freqLabel} {...rowProps} />
       <Row label={t('oi.start_date')} value={formatDateWith12h(gem.start_date, gem.start_time)} {...rowProps} />
+      {nextEventLabel && (
+        <Row label={t('oi.next_event', { defaultValue: 'Next Event' })} value={nextEventLabel} {...rowProps} />
+      )}
       <Row label={t('oi.alarm')} value={gem.is_alarm_on ? t('oi.enabled') : t('oi.off')} {...rowProps} />
       <Row label={t('oi.gem_index')} value={`#${String(gem.gem_index).padStart(2, '0')}`} {...rowProps} />
       <Row label={t('oi.created')} value={formatTimestamp12h(gem.created_at)} {...rowProps} />

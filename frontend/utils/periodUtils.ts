@@ -100,17 +100,54 @@ export function getPeriodBounds(gem: Gem, now?: Date): { start: string; end: str
       return { start: fmt(hStart), end: fmt(hEnd) };
     }
 
-    case 'year':
-      return { start: fmt(new Date(today.getFullYear(), 0, 1)), end: fmt(new Date(today.getFullYear(), 11, 31)) };
+    case 'year': {
+      const base = new Date((gem.start_date || fmt(today)) + 'T00:00:00');
+      const baseMonth = base.getMonth();
+      const baseDay = base.getDate();
+
+      // Returns the anniversary date in a given year, clamping Feb 29 → Feb 28 in non-leap years
+      const safeAnniv = (year: number): Date => {
+        let d = baseDay;
+        if (baseMonth === 1 && baseDay === 29) {
+          const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+          if (!leap) d = 28;
+        }
+        return new Date(year, baseMonth, d);
+      };
+
+      let periodYear = today.getFullYear();
+      if (today < safeAnniv(periodYear)) periodYear -= 1;
+
+      const pStart = safeAnniv(periodYear);
+      const pEndExcl = safeAnniv(periodYear + 1);
+      const pEnd = new Date(pEndExcl);
+      pEnd.setDate(pEnd.getDate() - 1);
+      return { start: fmt(pStart), end: fmt(pEnd) };
+    }
 
     case 'two-years': {
       const base = new Date((gem.start_date || fmt(today)) + 'T00:00:00');
-      const days = Math.floor((today.getTime() - base.getTime()) / 86400000);
-      const pNum = Math.max(0, Math.floor(days / 730));
-      const pStart = new Date(base);
-      pStart.setDate(base.getDate() + pNum * 730);
-      const pEnd = new Date(pStart);
-      pEnd.setDate(pStart.getDate() + 729);
+      const baseMonth = base.getMonth();
+      const baseDay = base.getDate();
+      const baseYear = base.getFullYear();
+
+      const safeAnniv = (year: number): Date => {
+        let d = baseDay;
+        if (baseMonth === 1 && baseDay === 29) {
+          const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+          if (!leap) d = 28;
+        }
+        return new Date(year, baseMonth, d);
+      };
+
+      const yearsDiff = today.getFullYear() - baseYear;
+      let offset = Math.floor(yearsDiff / 2) * 2;
+      if (today < safeAnniv(baseYear + offset)) offset -= 2;
+      const periodStart = Math.max(0, offset);
+      const pStart = safeAnniv(baseYear + periodStart);
+      const pEndExcl = safeAnniv(baseYear + periodStart + 2);
+      const pEnd = new Date(pEndExcl);
+      pEnd.setDate(pEnd.getDate() - 1);
       return { start: fmt(pStart), end: fmt(pEnd) };
     }
 
