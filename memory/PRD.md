@@ -130,6 +130,13 @@ Wallet: { id, balance, reserved }
 - **Critical Bug Fixed by Testing Agent**: `getAllGemsWithHouse` and `migrateGemHouse` were missing from `database.web.ts`. Added in-memory stubs so Universal Search works on web preview.
 - **Files changed**: `new.tsx`, `database.web.ts` (testing agent), `database.native.ts`, `AppContext.tsx`, `index.tsx`, all 15 locale files.
 
+## Fixes (March 2026 — Fork Session 4)
+### Fixed in this session:
+1. **Removed `isOverdue` indicators entirely (P0)**: The red `!` badge and red due-timestamp color for unlogged events were removed from `GemCard`. These were added by a previous agent and were NOT part of the original design. Removed: `isOverdue` prop, `if (isOverdue) return colors.status.error` from dueColor, badge JSX, `overdueBadge` styles, and `isGemOverdue` import. Timestamp now correctly stays neutral for unlogged pending events.
+2. **Amber dot stays clean**: The amber dot (6px #F59E0B) at grace window remains as-is — appears BEFORE the due text, only when today's event time has passed and is within 12h grace. No other visual effects.
+3. **GemsLogVault transliterated comprehensively (P2)**: All occurrences of "GemsLogVault" in locale TEXT values (not just share_sub) replaced with localized script for 10 locales. This includes `about.header`, `about.text`, `alarms_web`, `share_sub`, and any other text keys. Examples: hi→`जेम्सलॉगवॉल्ट`, ar→`جيمز لوج فولت`, zh→`宝石日志库`, ja→`ジェムズログボルト`. Western langs (de, es, fr, pt, en) remain as "GemsLogVault".
+4. **Metro cache cleared + expo restarted** in previous session to ensure all changes bundle fresh.
+
 ## Fixes (March 2026 — Fork Session 3)
 ### Fixed in this session:
 1. **Amber dot restored to correct position & behavior (P1)**: The grace-period amber dot (⬤ amber 6px) is now positioned BEFORE the due timestamp text (order: `[amber dot] [bell icon] [due text]`). Original logic preserved: dot shows only when today's event time has PASSED but is within the 12h grace window and the gem hasn't been logged. No effect on timestamp text color.

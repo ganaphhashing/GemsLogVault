@@ -19,7 +19,6 @@ import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getRecentLogs, getLogsForRange, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
-import { isGemOverdue } from '../../utils/overdueUtils';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
 import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiplyAndRound, maskAmountInput } from '../../utils/currency';
@@ -42,11 +41,11 @@ function isTrendEligibleForGem(gem: Gem): boolean {
 const SORT_KEYS: SortField[] = ['newest', 'name', 'index', 'amount', 'frequency', 'status', 'due', 'custom'];
 
 function GemCard({
-  gem, themeIndex, onPress, periodStatus, isOverdue, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, sparklineData2, baselineAmount, timeNow, lastLogDate,
+  gem, themeIndex, onPress, periodStatus, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, sparklineData2, baselineAmount, timeNow, lastLogDate,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   periodStatus: 'completed' | 'missed' | null;
-  isOverdue: boolean; colors: ReturnType<typeof useThemeColors>;
+  colors: ReturnType<typeof useThemeColors>;
   inEditMode: boolean;
   onPin: (gem: Gem) => void;
   onMoveUp: (gem: Gem) => void;
@@ -162,7 +161,6 @@ function GemCard({
     if (gem.status !== 'active') return colors.status.stopped;
     if (periodStatus === 'completed') return colors.status.active;
     if (periodStatus === 'missed') return colors.status.error;
-    if (isOverdue) return colors.status.error;
     return colors.text.tertiary;
   })();
 
@@ -201,11 +199,6 @@ function GemCard({
                 <Text style={[styles.gemIndex, { color: theme.accent }]}>
                   #{String(gem.gem_index).padStart(2, '0')}
                 </Text>
-                {isOverdue && periodStatus === null && (
-                  <View style={[styles.overdueBadge, { backgroundColor: colors.status.error }]}>
-                    <Text style={styles.overdueBadgeText}>!</Text>
-                  </View>
-                )}
               </View>
               {inEditMode ? (
                 /* Edit mode: show pin + reorder buttons */
@@ -997,7 +990,6 @@ export default function HouseDashboard() {
                   themeIndex={cardTheme}
                   onPress={() => router.push(`/gem/${item.id}`)}
                   periodStatus={periodStatuses[item.id] ?? null}
-                  isOverdue={isGemOverdue(item, lastLogDates[item.id] ?? null)}
                   colors={colors}
                   inEditMode={isSearchFocused ? false : gemEditMode}
                   onPin={handlePin}
@@ -1537,8 +1529,6 @@ const styles = StyleSheet.create({
   gemIndexContainer: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 50 },
   gemIndex: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   dueLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
-  overdueBadge: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  overdueBadgeText: { color: '#fff', fontSize: 9, fontWeight: '900', lineHeight: 16 },
   exportAllText: { fontSize: 18 },
   gemName: { fontSize: 17, fontWeight: '700', letterSpacing: -0.3 },
   gemBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
