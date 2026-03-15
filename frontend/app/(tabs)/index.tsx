@@ -159,9 +159,7 @@ function GemCard({
 
   const dueColor = (() => {
     if (gem.status !== 'active') return colors.status.stopped;
-    if (periodStatus === 'completed') return colors.status.active;
-    if (periodStatus === 'missed') return colors.status.error;
-    return colors.text.tertiary;
+    return colors.text.tertiary; // Always neutral — completed/missed state shown via checkbox, not timestamp color
   })();
 
   // Checkbox visual
@@ -557,7 +555,7 @@ export default function HouseDashboard() {
     // - completed / missed / past grace → next event date
     const pStatus = periodStatuses[gemId] ?? null;
     const effectiveMs = getEffectiveEventMs(gem, pStatus);
-    const eventDate = new Date(effectiveMs).toISOString().split('T')[0];
+    const eventDate = format(new Date(effectiveMs), 'yyyy-MM-dd'); // local date, matches getPeriodBounds
     setQlGemId(gemId);
     setQlDate(eventDate);
     setQlAmount(String(gem.amount));

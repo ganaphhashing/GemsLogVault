@@ -130,6 +130,12 @@ Wallet: { id, balance, reserved }
 - **Critical Bug Fixed by Testing Agent**: `getAllGemsWithHouse` and `migrateGemHouse` were missing from `database.web.ts`. Added in-memory stubs so Universal Search works on web preview.
 - **Files changed**: `new.tsx`, `database.web.ts` (testing agent), `database.native.ts`, `AppContext.tsx`, `index.tsx`, all 15 locale files.
 
+## Fixes (March 2026 — Fork Session 5)
+### Fixed in this session:
+1. **Critical: UTC vs Local date bug in log saving (P0)**: `handleOpenQuickLog` in `index.tsx` line 560 was using `new Date(effectiveMs).toISOString().split('T')[0]` (UTC date) to compute `qlDate`. But `getPeriodBounds` returns LOCAL date. In IST (+5:30), this caused logs to be saved as "yesterday" — making the home screen always show "Hold to Log" after marking done (period mismatch). Fixed: `format(new Date(effectiveMs), 'yyyy-MM-dd')` (local date, matches `getPeriodBounds`).
+2. **Timestamp text color always neutral (P1)**: Removed all `periodStatus`-based color changes from `dueColor`. Timestamp now always shows `colors.text.tertiary` regardless of completed/missed/pending state. Completed and missed state communicated via the checkbox (✓/✕) only, not the timestamp text color.
+3. **Metro cache cleared + expo restarted**: Fresh bundle (all session 3-5 changes now included).
+
 ## Fixes (March 2026 — Fork Session 4)
 ### Fixed in this session:
 1. **Removed `isOverdue` indicators entirely (P0)**: The red `!` badge and red due-timestamp color for unlogged events were removed from `GemCard`. These were added by a previous agent and were NOT part of the original design. Removed: `isOverdue` prop, `if (isOverdue) return colors.status.error` from dueColor, badge JSX, `overdueBadge` styles, and `isGemOverdue` import. Timestamp now correctly stays neutral for unlogged pending events.
