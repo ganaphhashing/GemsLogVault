@@ -471,6 +471,7 @@ const ar = {
     trend_line: 'خط الاتجاه',
     frequency: 'التكرار',
     start_date: 'تاريخ البداية',
+    next_event: 'الحدث التالي',
     alarm: 'التنبيه',
     gem_index: 'فهرس الجوهرة',
     created: 'تم الإنشاء',

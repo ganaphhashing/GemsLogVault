@@ -405,6 +405,7 @@ const pt = {
     trend_line: 'Linha de tendência',
     frequency: 'Frequência',
     start_date: 'Data de início',
+    next_event: 'Próximo evento',
     alarm: 'Alarme',
     gem_index: 'Índice da Gema',
     created: 'Criado',

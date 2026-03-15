@@ -429,6 +429,7 @@ const zh = {
     trend_line: '趋势线',
     frequency: '频率',
     start_date: '开始日期',
+    next_event: '下一个事件',
     alarm: '闹钟',
     gem_index: '宝石索引',
     created: '创建时间',

@@ -405,6 +405,7 @@ const ru = {
     trend_line: 'Линия тренда',
     frequency: 'Частота',
     start_date: 'Дата начала',
+    next_event: 'Следующее событие',
     alarm: 'Будильник',
     gem_index: 'Индекс самоцвета',
     created: 'Создан',

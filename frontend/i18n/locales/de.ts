@@ -413,6 +413,7 @@ const de = {
     trend_line: 'Trendlinie',
     frequency: 'Häufigkeit',
     start_date: 'Startdatum',
+    next_event: 'Nächstes Ereignis',
     alarm: 'Alarm',
     gem_index: 'Edelstein-Index',
     created: 'Erstellt',

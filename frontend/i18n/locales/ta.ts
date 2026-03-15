@@ -414,6 +414,7 @@ const ta = {
     trend_line: 'போக்கு வரை',
     frequency: 'அதிர்வெண்',
     start_date: 'தொடக்க தேதி',
+    next_event: 'அடுத்த நிகழ்வு',
     alarm: 'எச்சரிக்கை',
     gem_index: 'ரத்தினம் குறியீடு',
     created: 'உருவாக்கப்பட்டது',

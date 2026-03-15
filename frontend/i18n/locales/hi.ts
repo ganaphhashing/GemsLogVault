@@ -467,6 +467,7 @@ const hi = {
     trend_line: 'प्रवृत्ति रेखा',
     frequency: 'आवृत्ति',
     start_date: 'शुरू की तारीख',
+    next_event: 'अगला कार्यक्रम',
     alarm: 'अलार्म',
     gem_index: 'रत्न इंडेक्स',
     created: 'बनाया गया',

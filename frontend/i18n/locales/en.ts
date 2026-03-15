@@ -538,6 +538,7 @@ const en = {
     trend_line: 'Trend Line',
     frequency: 'Frequency',
     start_date: 'Start Date',
+    next_event: 'Next Event',
     alarm: 'Alarm',
     gem_index: 'Gem Index',
     created: 'Created',

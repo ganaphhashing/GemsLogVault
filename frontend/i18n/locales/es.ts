@@ -427,6 +427,7 @@ const es = {
     trend_line: 'Línea de tendencia',
     frequency: 'Frecuencia',
     start_date: 'Fecha de inicio',
+    next_event: 'Próximo evento',
     alarm: 'Alarma',
     gem_index: 'Índice de Gema',
     created: 'Creado',

@@ -380,6 +380,7 @@ const ja = {
     trend_line: 'トレンドライン',
     frequency: '頻度',
     start_date: '開始日',
+    next_event: '次のイベント',
     alarm: 'アラーム',
     gem_index: 'ジェムインデックス',
     created: '作成日',

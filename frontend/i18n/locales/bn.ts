@@ -405,6 +405,7 @@ const bn = {
     trend_line: 'প্রবণতা রেখা',
     frequency: 'পুনরাবৃত্তি',
     start_date: 'শুরুর তারিখ',
+    next_event: 'পরবর্তী ইভেন্ট',
     alarm: 'অ্যালার্ম',
     gem_index: 'রত্ন সূচক',
     created: 'তৈরি হয়েছে',

@@ -380,6 +380,7 @@ const ko = {
     trend_line: '트렌드 라인',
     frequency: '빈도',
     start_date: '시작 날짜',
+    next_event: '다음 이벤트',
     alarm: '알람',
     gem_index: '젬 인덱스',
     created: '생성됨',

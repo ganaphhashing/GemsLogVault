@@ -387,6 +387,7 @@ const mr = {
     trend_line: 'प्रवृत्ती रेषा',
     frequency: 'वारंवारता',
     start_date: 'सुरू होण्याची तारीख',
+    next_event: 'पुढील कार्यक्रम',
     alarm: 'अलार्म',
     gem_index: 'रत्न निर्देशांक',
     created: 'तयार केले',

@@ -5,13 +5,14 @@ import {
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { LinearGradient } from 'expo-linear-gradient';
-import { getGem, getHouse, Gem, House } from '../../services/database';
+import { getGem, getHouse, Gem, House, getPeriodLogStatus } from '../../services/database';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import ActionHeader from '../../components/gem/ActionHeader';
 import FinancialAnalytics from '../../components/gem/FinancialAnalytics';
 import OriginalIntent from '../../components/gem/OriginalIntent';
 import CalendarAudit from '../../components/gem/CalendarAudit';
+import { getPeriodBounds } from '../../utils/periodUtils';
 
 const DAY_LABELS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -29,6 +30,7 @@ export default function GemDetailScreen() {
   const [house, setHouse] = useState<House | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeSegment, setActiveSegment] = useState<Segment>((tab as Segment) ?? 'action');
+  const [periodStatus, setPeriodStatus] = useState<'completed' | 'missed' | null>(null);
 
   const STATUS_COLORS: Record<string, string> = {
     active: colors.status.active,
@@ -41,10 +43,15 @@ export default function GemDetailScreen() {
     try {
       const g = await getGem(Number(gemId));
       setGem(g);
-      // Load the house to get the correct theme_index
       if (g) {
         const h = await getHouse(g.house_id);
         setHouse(h);
+        // Compute period status for Intent tab
+        if (g.is_frequency_on) {
+          const { start, end } = getPeriodBounds(g);
+          const status = await getPeriodLogStatus(g.id, start, end);
+          setPeriodStatus(status);
+        }
       }
     } catch {
       // DB error, gem stays null
@@ -64,6 +71,10 @@ export default function GemDetailScreen() {
         if (g) {
           setGem(g);
           getHouse(g.house_id).then(h => setHouse(h)).catch(() => {});
+          if (g.is_frequency_on) {
+            const { start, end } = getPeriodBounds(g);
+            getPeriodLogStatus(g.id, start, end).then(s => setPeriodStatus(s)).catch(() => {});
+          }
         }
       }).catch(() => {});
     }, [gemId])
@@ -188,7 +199,7 @@ export default function GemDetailScreen() {
           />
         )}
         {activeSegment === 'intent' && (
-          <OriginalIntent gem={gem} accent={theme.accent} house={house} />
+          <OriginalIntent gem={gem} accent={theme.accent} house={house} periodStatus={periodStatus} />
         )}
         {activeSegment === 'calendar' && (
           <CalendarAudit

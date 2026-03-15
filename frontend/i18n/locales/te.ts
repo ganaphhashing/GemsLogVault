@@ -381,6 +381,7 @@ const te = {
     trend_line: 'ధోరణి రేఖ',
     frequency: 'ఆవృత్తి',
     start_date: 'ప్రారంభ తేదీ',
+    next_event: 'తదుపరి ఈవెంట్',
     alarm: 'అలారం',
     gem_index: 'రత్నం సూచిక',
     created: 'సృష్టించబడింది',
