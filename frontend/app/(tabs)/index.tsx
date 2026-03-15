@@ -563,9 +563,14 @@ export default function HouseDashboard() {
   const handlePenPress = useCallback((gemId: number) => {
     const gem = localGems.find(g => g.id === gemId);
     if (!gem) return;
-    const period = getPeriodBounds(gem);
+    // Derive the log date from the same logic used to display the card label:
+    // - pending & within grace → current event date
+    // - completed / missed / past grace → next event date
+    const pStatus = periodStatuses[gemId] ?? null;
+    const effectiveMs = getEffectiveEventMs(gem, pStatus);
+    const eventDate = new Date(effectiveMs).toISOString().split('T')[0];
     setQlGemId(gemId);
-    setQlDate(period.start);
+    setQlDate(eventDate);
     setQlAmount(String(gem.amount));
     setQlQuantity(String(gem.quantity ?? 1));
     setQlPenaltyAmount(String(gem.penalty_amount ?? 0));
