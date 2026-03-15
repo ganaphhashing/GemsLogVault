@@ -100,7 +100,7 @@ const pickerStyles = StyleSheet.create({
   },
   triggerText: { fontSize: 12, fontWeight: '600', color: AMBER, flex: 1 },
   dropdown: {
-    position: 'absolute', top: 38, left: 0, right: 0,
+    position: 'absolute', top: 38, right: 0, minWidth: 200,
     backgroundColor: BG, borderWidth: 1, borderColor: BORDER,
     borderRadius: 10, zIndex: 100, overflow: 'hidden',
     ...Platform.select({
@@ -232,11 +232,12 @@ export default function LegalConsentModal({ visible, onAccept }: Props) {
 
         {/* Consent Footer — extra paddingBottom clears Android nav bar */}
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 14 }]}>
-          {/* Checkbox */}
+          {/* Checkbox — only tappable after user has scrolled to bottom */}
           <Pressable
             testID="consent-checkbox"
-            style={styles.checkRow}
-            onPress={handleCheck}
+            style={[styles.checkRow, !scrolledToBottom && { opacity: 0.4 }]}
+            onPress={scrolledToBottom ? handleCheck : undefined}
+            disabled={!scrolledToBottom}
           >
             <Animated.View style={[
               styles.checkbox,

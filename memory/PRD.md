@@ -130,6 +130,14 @@ Wallet: { id, balance, reserved }
 - **Critical Bug Fixed by Testing Agent**: `getAllGemsWithHouse` and `migrateGemHouse` were missing from `database.web.ts`. Added in-memory stubs so Universal Search works on web preview.
 - **Files changed**: `new.tsx`, `database.web.ts` (testing agent), `database.native.ts`, `AppContext.tsx`, `index.tsx`, all 15 locale files.
 
+## Fixes (March 2026 — Fork Session 3)
+### Fixed in this session:
+1. **Overdue indicator color semantics (P1)**: Gems overdue from a previous period but with TODAY's event still UPCOMING now show AMBER (warning) "!" badge and AMBER due-time text instead of RED. RED is reserved for when today's event has already passed without being logged. Computed `isEventFuture` from `getEventDateInPeriod` — shared between `dueColor`, `isInGrace`, and the overdue badge.
+2. **Universal Search "House" label (P1)**: The house label shown below each gem card in search mode was hardcoded English "House #XX · Name". Fixed to use `t('gn.house')` (localized in all 15 languages). Fixed spacing from `marginTop: -6` (overlapping) to `marginTop: 4` (balanced).
+3. **Language picker dropdown (P1)**: Disclaimer modal language picker dropdown was extremely narrow (inheriting the wrapper's narrow width). Fixed by changing `left: 0, right: 0` to `right: 0, minWidth: 200` — the dropdown now anchors from the right side and is always at least 200px wide, matching the Settings picker feel.
+4. **Disclaimer checkbox gating (P1)**: Checkbox in `LegalConsentModal` could be ticked at any time (before scrolling to bottom). Restored original behavior: Pressable has `disabled={!scrolledToBottom}` and `opacity: 0.4` when not yet scrolled, preventing users from accepting before reading.
+- **Note**: The amber dot (grace indicator) works correctly — it appears AFTER the gem's scheduled event time has passed but within 12h. For evening-time gems (e.g., 9 PM), the dot appears between 9 PM and 9 AM. This is expected behavior.
+
 ## Fixes (March 2026 — Fork Session 2)
 ### Fixed in this session (Fork Job - Bug Batch 2):
 1. **P0: Home Screen Header Layout** — `headerLeft: flex:2` / `headerRight: flex:1` layout corrected in `index.tsx`. App title gets 2/3 width, BarMeter wallet indicator gets 1/3 width. Visually balanced on 390px mobile viewport.

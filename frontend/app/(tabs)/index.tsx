@@ -148,11 +148,27 @@ function GemCard({
     return t('dp.due_label', { date: formatDateWith12h(displayDate, gem.start_time) });
   })();
 
+  // Compute current period event timing once — used by dueColor, isInGrace, and overdue badge
+  const { isEventFuture, isInGrace } = (() => {
+    if (!gem.is_frequency_on || periodStatus === 'completed' || periodStatus === 'missed') {
+      return { isEventFuture: false, isInGrace: false };
+    }
+    const [hStr, mStr] = (gem.start_time || '00:00').split(':');
+    const d = new Date(getEventDateInPeriod(gem, period.start, period.end) + 'T00:00:00');
+    d.setHours(parseInt(hStr) || 0, parseInt(mStr) || 0, 0, 0);
+    const eMs = d.getTime();
+    const now = timeNow ?? Date.now();
+    return { isEventFuture: eMs > now, isInGrace: now >= eMs && now < eMs + 12 * 3600000 };
+  })();
+
+  // Due text color:
+  //  - overdue (missed prev period) but event still upcoming → amber warning
+  //  - overdue (missed prev period) and event already past → red
   const dueColor = (() => {
     if (gem.status !== 'active') return colors.status.stopped;
     if (periodStatus === 'completed') return colors.status.active;
     if (periodStatus === 'missed') return colors.status.error;
-    if (isOverdue) return colors.status.error;
+    if (isOverdue) return isEventFuture ? colors.status.warning : colors.status.error;
     return colors.text.tertiary;
   })();
 
@@ -162,20 +178,6 @@ function GemCard({
   const checkSymbol = periodStatus === 'completed' ? '✓' : periodStatus === 'missed' ? '✕' : '';
   const checkLabel = periodStatus === 'completed' ? t('dp.done') : periodStatus === 'missed' ? t('dp.missed') : t('dp.hold_to_log');
   const checkLabelColor = periodStatus === 'completed' ? '#10B981' : periodStatus === 'missed' ? '#EF4444' : 'rgba(255,255,255,0.4)';
-
-  // Amber grace dot: event has passed but not yet logged, within the 12h window
-  const isInGrace = (() => {
-    if (!gem.is_frequency_on || periodStatus === 'completed' || periodStatus === 'missed') return false;
-    const [hStr, mStr] = (gem.start_time || '00:00').split(':');
-    const h = parseInt(hStr) || 0;
-    const mn = parseInt(mStr) || 0;
-    const displayDate = getEventDateInPeriod(gem, period.start, period.end);
-    const eventDate = new Date(displayDate + 'T00:00:00');
-    eventDate.setHours(h, mn, 0, 0);
-    const eventMs = eventDate.getTime();
-    const now = timeNow ?? Date.now();
-    return now >= eventMs && now < eventMs + 12 * 3600000;
-  })();
 
   // Frequency display
   const freqLabel = (() => {
@@ -206,7 +208,7 @@ function GemCard({
                   #{String(gem.gem_index).padStart(2, '0')}
                 </Text>
                 {isOverdue && periodStatus === null && (
-                  <View style={[styles.overdueBadge, { backgroundColor: colors.status.error }]}>
+                  <View style={[styles.overdueBadge, { backgroundColor: isEventFuture ? colors.status.warning : colors.status.error }]}>
                     <Text style={styles.overdueBadgeText}>!</Text>
                   </View>
                 )}
@@ -1015,10 +1017,10 @@ export default function HouseDashboard() {
                   lastLogDate={lastLogDates[item.id] ?? null}
                 />
                 {isSearchFocused && (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 16, marginTop: -6, marginBottom: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 16, marginTop: 4, marginBottom: 4 }}>
                     <Feather name="home" size={10} color={THEMES[cardTheme].accent} />
                     <Text style={{ fontSize: 11, color: THEMES[cardTheme].accent, fontWeight: '600' }}>
-                      {`House #${String(item.house_id).padStart(2, '0')} · ${globalItem.house_name}`}
+                      {`${t('gn.house')} #${String(item.house_id).padStart(2, '0')} · ${globalItem.house_name}`}
                     </Text>
                   </View>
                 )}
