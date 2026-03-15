@@ -178,10 +178,17 @@ Wallet: { id, balance, reserved }
 - **Web platform**: Notifications are no-ops on web (Platform.OS === 'web' guard in alarmService)
 - **Purchase Bars**: Wallet "Purchase Bars" feature is a visual placeholder (MOCKED)
 
+## Phase 16 (March 2026 — Smart Logging Defaults & Future-Event Guardrails)
+- **Smart Default**: Quick-log modal now defaults to "Done" (completed) state for unlogged gems. Previously logged gems (completed/missed) retain their existing status. Change: `setQlStatus(periodStatuses[gemId] ?? 'completed')` in `handlePenPress` (index.tsx line 583).
+- **Future-Event Guardrail**: `handlePenPress` blocks modal opening if the gem's effective event date is a future calendar day. Uses simple string date comparison (`eventDate > today`). Exception: 2-hour grace window allows logging between midnight and 1:59 AM when the event is exactly tomorrow.
+- **Alert**: `Alert.alert('', t('gn.future_log_restriction', { gemName: gem.name }))` shown when blocked (no-op on web, works natively).
+- **i18n**: `gn.future_log_restriction` key added to all 15 locale files (en, hi, zh, es, ar, fr, bn, pt, ru, de, ja, ko, te, ta, mr) with native-language translations.
+- **Testing**: All 5 tests passed (iteration_39.json) — app load, modal open, smart default, future guardrail, i18n keys.
+
 ## Prioritized Backlog
 
 ### P0 (Critical)
-- None currently (Feb 2026: Due date & alarms bugs fixed with revised logic)
+- None currently
 
 ### P1 (Important)
 - Gem Data Export & Sharing: Image + PDF export
