@@ -149,10 +149,18 @@ export async function scheduleGemNotification(
   periodStatus?: 'completed' | 'missed' | null
 ): Promise<void> {
   if (Platform.OS === 'web') return;
-  if (!gem.gem_uuid || !gem.is_alarm_on) return;
+  if (!gem.gem_uuid) return;
 
   const N = await getNotifications();
   if (!N) return;
+
+  // ── ALWAYS cancel any existing alarm for this gem first ───────────────────
+  // This must happen before any gatekeeper checks so that editing a gem with
+  // a past/changed event time never leaves a stale alarm firing later.
+  await N.cancelScheduledNotificationAsync(gem.gem_uuid).catch(() => {});
+
+  // If alarm is disabled there's nothing to schedule
+  if (!gem.is_alarm_on) return;
 
   const hasPermission = await requestNotificationPermission();
   if (!hasPermission) return;
@@ -161,7 +169,8 @@ export async function scheduleGemNotification(
   const triggerMs = getEffectiveEventMs(gem, periodStatus ?? null);
   const triggerDate = new Date(triggerMs);
 
-  // Gatekeeper: never schedule past events
+  // Gatekeeper: never schedule a notification in the past
+  // (old alarm was already cancelled above, so this is safe)
   if (triggerMs <= Date.now()) return;
 
   // Build localized content strings
@@ -173,14 +182,11 @@ export async function scheduleGemNotification(
   const freqLabel = i18n.t(freqKey, { defaultValue: gem.frequency_type });
   const hours = triggerDate.getHours();
   const minutes = triggerDate.getMinutes();
-  const period = hours >= 12 ? 'PM' : 'AM';
+  const ampm = hours >= 12 ? 'PM' : 'AM';
   const h12 = hours % 12 || 12;
-  const timeLabel = `${h12}:${String(minutes).padStart(2, '0')} ${period}`;
+  const timeLabel = `${h12}:${String(minutes).padStart(2, '0')} ${ampm}`;
 
   try {
-    // Cancel any previously scheduled notification for this gem first (idempotent)
-    await N.cancelScheduledNotificationAsync(gem.gem_uuid).catch(() => {});
-
     await N.scheduleNotificationAsync({
       identifier: gem.gem_uuid,
       content: {
