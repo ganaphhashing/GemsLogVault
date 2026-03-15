@@ -130,8 +130,16 @@ Wallet: { id, balance, reserved }
 - **Critical Bug Fixed by Testing Agent**: `getAllGemsWithHouse` and `migrateGemHouse` were missing from `database.web.ts`. Added in-memory stubs so Universal Search works on web preview.
 - **Files changed**: `new.tsx`, `database.web.ts` (testing agent), `database.native.ts`, `AppContext.tsx`, `index.tsx`, all 15 locale files.
 
+## Fixes (March 2026 — Fork Session 2)
+### Fixed in this session (Fork Job - Bug Batch 2):
+1. **P0: Home Screen Header Layout** — `headerLeft: flex:2` / `headerRight: flex:1` layout corrected in `index.tsx`. App title gets 2/3 width, BarMeter wallet indicator gets 1/3 width. Visually balanced on 390px mobile viewport.
+2. **P0: Disclaimer 'Continue' Button Visibility** — `LegalConsentModal.tsx` topBar now uses dynamic `Math.max(insets.top, 20) + 8` paddingTop (was hardcoded `Platform.OS === 'ios' ? 54 : 36`). Footer already had `Math.max(insets.bottom, 20) + 14` for button visibility.
+3. **P1: Language Picker State Sync** — `LanguagePicker` in `LegalConsentModal` now initializes `selected` from `i18n.language` (not hardcoded 'en'). `useEffect` syncs on `i18n.language` changes. `useLanguage` hook persists via SecureStore AND i18n event listener.
+4. **P2: Community Section Translations** — All 15 locale files have localized "Google Play" text in `rate_sub` key (e.g., hi: 'गूगल प्ले', ar: 'غوغل بلاي', ko: '구글 플레이', zh: '谷歌应用商店'). `share_sub` keeps 'GemsLogVault' as a proper noun — correct behavior.
+- **Testing**: All 4 fixes validated with testing agent (iteration_38.json) — 100% pass rate.
+
 ## Latest Fixes (March 2026 — Fork Stabilization)
-### Fixed in this session:
+### Fixed in previous fork session:
 1. **P0: zh.ts Mandarin crash** — Removed duplicate `on`/`off` keys in `gn` section; added missing i18n keys (`lang_confirm_title`, `lang_confirm_msg`, `manual_restart_title`, `manual_restart_msg`, `universal_search_placeholder`, `all_reviewed`, `keep_scrolling`, `active_days`, `peak`, `adj`) to zh.ts
 2. **P0: All 15 locale files** — Same duplicate `on`/`off` bug fixed across ALL 13 remaining locales; added all missing keys (active_days, peak, adj, all_reviewed, keep_scrolling, universal_search_placeholder) to all locales. Added `lang_confirm_*` and `manual_restart_*` keys to 10 locales that were missing them.
 3. **P1: SafeAreaView upgrade** — `[gemId].tsx` and `settings.tsx` now import `SafeAreaView` from `react-native-safe-area-context` (was from 'react-native') for reliable status bar handling on all Android devices
