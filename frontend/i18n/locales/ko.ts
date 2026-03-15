@@ -74,7 +74,7 @@ const ko = {
     about_version_key: '버전',
     houses_limit_key: '주택',
     gems_limit_key: '보석/집',
-      alarms_hint: '모든 예정 알람 · 가장 빠른 것 먼저 · 스크롤해서 더 보기',
+      alarms_hint: '젬별 다음 알람 · 가장 빠른 것 먼저 · 최대 50개',
 },
   wp: {
     title: '바 지갑', subtitle: '보석 작업을 위한 로컬 경제',

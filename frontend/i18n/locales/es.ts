@@ -121,7 +121,7 @@ const es = {
     about_version_key: 'Versión',
     houses_limit_key: 'Casas',
     gems_limit_key: 'Gemas/Casa',
-      alarms_hint: 'Todas las alarmas próximas · La más próxima primero · Desplázate para ver más',
+      alarms_hint: 'Próxima alarma por gema · La más próxima primero · Hasta 50 gemas',
 },
   wp: {
     title: 'Billetera de Barras', subtitle: 'Tu economía local para operaciones de Gemas',

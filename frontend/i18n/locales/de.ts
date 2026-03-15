@@ -81,7 +81,7 @@ const de = {
     lang_confirm_msg: 'Die App startet neu, um {{lang}} anzuwenden.\n\nTippe OK, um jetzt neu zu starten.',
     manual_restart_title: 'Neustart erforderlich',
     manual_restart_msg: 'Bitte schließe die App und öffne sie erneut, um die Sprachänderung anzuwenden.',
-      alarms_hint: 'Alle bevorstehenden Alarme · Früheste zuerst · Scrollen für mehr',
+      alarms_hint: 'Nächster Alarm pro Gem · Früheste zuerst · Bis zu 50 Gems',
 },
   wp: {
     title: 'Balken-Geldbörse', subtitle: 'Lokale Wirtschaft für Edelstein-Operationen',

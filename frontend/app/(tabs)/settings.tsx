@@ -13,7 +13,7 @@ import { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
 import { useLanguage } from '../../hooks/useLanguage';
 import { exportBackup, importBackup } from '../../services/backup';
 import { setMeta, getAllGemsWithHouse } from '../../services/database';
-import { getEffectiveEventMs } from '../../utils/periodUtils';
+import { getNextFutureEventMs } from '../../utils/periodUtils';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 // Lazy-load expo-notifications to prevent crash in Expo Go SDK 53
@@ -39,7 +39,7 @@ const STORE_URL_ANDROID_WEB = 'https://play.google.com/store/apps/details?id=com
 interface ScheduledAlarm {
   id: string;
   gemName: string;
-  houseName: string;
+  houseLabel: string;
   scheduledAt: string;
   triggerMs: number;
 }
@@ -52,27 +52,22 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
   const loadAlarms = useCallback(async () => {
     setLoading(true);
     try {
-      // Query ALL gems with alarm enabled across all houses
       const allGems = await getAllGemsWithHouse();
       const now = Date.now();
 
       const parsed: ScheduledAlarm[] = allGems
         .filter(g => g.is_alarm_on === 1 && g.status === 'active')
         .map(g => {
-          const triggerMs = getEffectiveEventMs(g, null, now);
+          // Strict next-future: no grace window, purely time-based
+          const triggerMs = getNextFutureEventMs(g, now);
+          const houseNum = String(g.house_id).padStart(2, '0');
+          const houseLabel = `${t('gn.house_badge', { n: houseNum })} · ${(g as any).house_name ?? ''}`;
           const scheduledAt = new Date(triggerMs).toLocaleString(
             i18n.language,
             { dateStyle: 'medium', timeStyle: 'short' }
           );
-          return {
-            id: g.gem_uuid ?? String(g.id),
-            gemName: g.name,
-            houseName: g.houseName ?? '',
-            scheduledAt,
-            triggerMs,
-          };
+          return { id: g.gem_uuid ?? String(g.id), gemName: g.name, houseLabel, scheduledAt, triggerMs };
         })
-        // Sort by soonest upcoming event
         .sort((a, b) => a.triggerMs - b.triggerMs)
         .slice(0, 50);
 
@@ -81,12 +76,11 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
       setAlarms([]);
     }
     setLoading(false);
-  }, [i18n.language]);
+  }, [i18n.language, t]);
 
-  // Refresh every time the Settings tab is focused
   useFocusEffect(useCallback(() => { loadAlarms(); }, [loadAlarms]));
 
-  const cancelAlarm = async (gemUuid: string, gemName: string) => {
+  const cancelAlarm = async (gemUuid: string) => {
     const N = await getNotifications();
     Alert.alert(t('sp.alarms_cancel'), t('sp.alarm_cancel_body'), [
       { text: t('sp.keep'), style: 'cancel' },
@@ -116,15 +110,13 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
             <View key={alarm.id} style={[styles.alarmRow, { borderColor: colors.border.base }]}>
               <View style={styles.alarmInfo}>
                 <Text style={[styles.alarmGemName, { color: colors.text.primary }]}>{alarm.gemName}</Text>
-                {alarm.houseName ? (
-                  <Text style={[styles.alarmTime, { color: colors.accent, fontSize: 10, marginBottom: 1 }]}>{alarm.houseName}</Text>
-                ) : null}
+                <Text style={[styles.alarmTime, { color: colors.accent, fontSize: 10, marginBottom: 2 }]}>{alarm.houseLabel}</Text>
                 <Text style={[styles.alarmTime, { color: colors.text.tertiary }]}>{alarm.scheduledAt}</Text>
               </View>
               <TouchableOpacity
                 testID={`cancel-alarm-${alarm.id}`}
                 style={[styles.cancelAlarmBtn, { borderColor: colors.status.error }]}
-                onPress={() => cancelAlarm(alarm.id, alarm.gemName)}
+                onPress={() => cancelAlarm(alarm.id)}
               >
                 <Text style={[styles.cancelAlarmText, { color: colors.status.error }]}>{t('sp.alarms_cancel')}</Text>
               </TouchableOpacity>

@@ -163,7 +163,7 @@ const en = {
     rate_sub: 'Opens App Store or Google Play directly',
     share_btn: 'Share App',
     share_sub: 'Invite friends to try GemsLogVault',
-      alarms_hint: 'All upcoming alarms · Soonest first · Scroll to see more',
+      alarms_hint: 'Next alarm per gem · Soonest first · Up to 50 gems',
 },
 
   // ── Wallet Page ───────────────────────────────────────────────────────────

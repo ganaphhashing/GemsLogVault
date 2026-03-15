@@ -230,6 +230,40 @@ export function getNextEventDate(gem: Gem): string {
 }
 
 /**
+ * Returns the next STRICTLY FUTURE event timestamp for alarm list display.
+ * Unlike getEffectiveEventMs, there is NO 12-hour grace window:
+ * the moment the event timestamp passes, this returns the next period's event.
+ * Log status has no effect — this is purely time-based.
+ */
+export function getNextFutureEventMs(gem: Gem, nowMs?: number): number {
+  const now = nowMs ?? Date.now();
+  const [h, m] = (gem.start_time || '00:00').split(':').map(n => parseInt(n) || 0);
+
+  const toMs = (dateStr: string): number => {
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setHours(h, m, 0, 0);
+    return d.getTime();
+  };
+
+  if (!gem.is_frequency_on) {
+    return toMs(gem.start_date || fmt(new Date()));
+  }
+
+  const period = getPeriodBounds(gem);
+  const eventMs = toMs(getEventDateInPeriod(gem, period.start, period.end));
+
+  // Strictly: if current event has passed, return next period's event
+  if (eventMs <= now) {
+    const nextStart = getNextPeriodStart(gem);
+    const nextDay = new Date(nextStart + 'T00:00:00');
+    const { start: ns, end: ne } = getPeriodBounds(gem, nextDay);
+    return toMs(getEventDateInPeriod(gem, ns, ne));
+  }
+
+  return eventMs;
+}
+
+/**
  * Returns the effective event timestamp (ms) for a gem used for display & sorting.
  *
  * Rules (per user spec):
