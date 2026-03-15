@@ -99,7 +99,7 @@ const fr = {
     about_version_key: 'Version',
     houses_limit_key: 'Maisons',
     gems_limit_key: 'Gemmes/Maison',
-      alarms_hint: 'Prochaine alarme par gemme · La plus proche en premier · Jusqu'à 50 gemmes',
+      alarms_hint: 'Prochaine alarme par gemme · La plus proche en premier · Jusqu\u2019\xe0 50 gemmes',
 },
   wp: {
     title: 'Portefeuille de Barres', subtitle: 'Votre économie locale pour les opérations de Gemmes',
