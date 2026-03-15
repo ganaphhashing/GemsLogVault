@@ -45,7 +45,7 @@ const ta = {
     about_app_btn: 'இந்த செயலி பற்றி', about_app_sub: 'தத்துவம், அம்சங்கள் & தனியுரிமை',
     disclaimer_btn: 'மறுப்பை மீண்டும் படிக்கவும்', disclaimer_sub: 'சட்ட விதிமுறைகளை மீண்டும் பார்க்கவும்',
     community: 'சமுதாயம்', rate_btn: 'கடையில் மதிப்பீடு/கருத்து',
-    rate_sub: 'App Store அல்லது Google Play ஐ நேரடியாக திறக்கிறது',
+    rate_sub: 'App Store அல்லது கூகிள் ப்ளே ஐ நேரடியாக திறக்கிறது',
     share_btn: 'செயலியை பகிர்', share_sub: 'GemsLogVault ஐ முயற்சிக்க நண்பர்களை அழைக்கவும்',
     alarm_cancel_body: 'இந்த அலாரத்தை ரத்துசெய்யவா?',
     keep: 'வைத்துக்கொள்',

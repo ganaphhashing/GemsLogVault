@@ -1,11 +1,13 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   Modal, Animated, Pressable, Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { SUPPORTED_LANGUAGES, type LanguageCode, changeLanguage } from '../i18n/index';
+import { SUPPORTED_LANGUAGES, type LanguageCode } from '../i18n/index';
+import { useLanguage } from '../hooks/useLanguage';
 
 // Golden palette — matches WelcomeSplash
 const GOLD = '#B8860B';
@@ -23,16 +25,25 @@ interface Props {
 
 // ── Language Picker ───────────────────────────────────────────────────────────
 function LanguagePicker() {
-  const { t } = useTranslation();
+  const { i18n } = useTranslation();
+  const { changeLanguage } = useLanguage();
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<LanguageCode>('en');
+  // Initialize from the actual current i18n language — not hardcoded 'en'
+  const [selected, setSelected] = useState<LanguageCode>(
+    (i18n.language as LanguageCode) || 'en'
+  );
+
+  // Sync if language changes externally (e.g., after a reload)
+  useEffect(() => {
+    setSelected(i18n.language as LanguageCode || 'en');
+  }, [i18n.language]);
 
   const handleSelect = useCallback(async (code: LanguageCode) => {
     setSelected(code);
     setOpen(false);
-    // Use the new changeLanguage function which handles RTL
+    // Use useLanguage.changeLanguage — persists to SecureStore AND updates i18n
     await changeLanguage(code);
-  }, []);
+  }, [changeLanguage]);
 
   const current = SUPPORTED_LANGUAGES.find(l => l.code === selected);
 
@@ -142,6 +153,7 @@ const sectionStyles = StyleSheet.create({
 // ── Main Modal ────────────────────────────────────────────────────────────────
 export default function LegalConsentModal({ visible, onAccept }: Props) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const [scrolledToBottom, setScrolledToBottom] = useState(false);
   const [checked, setChecked] = useState(false);
   const checkAnim = useRef(new Animated.Value(0)).current;
@@ -179,8 +191,8 @@ export default function LegalConsentModal({ visible, onAccept }: Props) {
         <View style={styles.blob1} />
         <View style={styles.blob2} />
 
-        {/* Top bar */}
-        <View style={styles.topBar}>
+        {/* Top bar — dynamic inset for iOS notch / Android status bar */}
+        <View style={[styles.topBar, { paddingTop: Math.max(insets.top, 20) + 8 }]}>
           <View style={styles.logoRow}>
             <Text style={styles.logoIcon}>◆</Text>
             <Text style={styles.logoName}>{t('gn.app_name')}</Text>
@@ -218,8 +230,8 @@ export default function LegalConsentModal({ visible, onAccept }: Props) {
           </View>
         </ScrollView>
 
-        {/* Consent Footer */}
-        <View style={styles.footer}>
+        {/* Consent Footer — extra paddingBottom clears Android nav bar */}
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 14 }]}>
           {/* Checkbox */}
           <Pressable
             testID="consent-checkbox"
@@ -276,7 +288,7 @@ const styles = StyleSheet.create({
   },
   topBar: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 54 : 36, paddingBottom: 12,
+    paddingHorizontal: 20, paddingBottom: 12,
     borderBottomWidth: 1, borderBottomColor: BORDER + '30',
   },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -302,10 +314,6 @@ const styles = StyleSheet.create({
     padding: 20, gap: 14,
     borderTopWidth: 1, borderTopColor: BORDER + '30',
     backgroundColor: BG,
-    ...Platform.select({
-      ios: { paddingBottom: 36 },
-      android: { paddingBottom: 20 },
-    }),
   },
   checkRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   checkbox: {

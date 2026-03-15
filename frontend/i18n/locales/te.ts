@@ -44,7 +44,7 @@ const te = {
     about_app_btn: 'ఈ యాప్ గురించి', about_app_sub: 'తత్వశాస్త్రం, ఫీచర్లు & గోప్యత',
     disclaimer_btn: 'నిరాకరణ మళ్ళీ చదవండి', disclaimer_sub: 'చట్టపరమైన నిబంధనలు మళ్ళీ చూడండి',
     community: 'సమాజం', rate_btn: 'స్టోర్‌లో రేటింగ్/ఫీడ్‌బ్యాక్ ఇవ్వండి',
-    rate_sub: 'నేరుగా App Store లేదా Google Play తెరుస్తుంది',
+    rate_sub: 'నేరుగా App Store లేదా గూగుల్ ప్లే తెరుస్తుంది',
     share_btn: 'యాప్ షేర్ చేయండి', share_sub: 'GemsLogVault వాడమని స్నేహితులను ఆహ్వానించండి',
     alarm_cancel_body: 'ఈ అలారాన్ని రద్దు చేయాలా?',
     keep: 'ఉంచండి',

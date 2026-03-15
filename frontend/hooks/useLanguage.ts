@@ -24,6 +24,13 @@ export function useLanguage() {
       .catch(() => {});
   }, []);
 
+  // Sync whenever i18n language changes (e.g., from another component)
+  useEffect(() => {
+    const handler = (lang: string) => setCurrentLang(lang as LanguageCode);
+    i18n.on('languageChanged', handler);
+    return () => { i18n.off('languageChanged', handler); };
+  }, []);
+
   const changeLanguage = useCallback(async (code: LanguageCode) => {
     try { await SecureStore.setItemAsync(LANG_KEY, code); } catch { /* web */ }
     await i18n.changeLanguage(code);   // I18nextProvider propagates to all useTranslation() hooks

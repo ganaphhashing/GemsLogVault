@@ -810,9 +810,9 @@ export default function HouseDashboard() {
 
   return (
     <SafeAreaView style={dynamicStyles.screen} edges={['left', 'right']}>
-      {/* Header with proper safe area padding - left/right alignment with space-between */}
+  {/* Header — left view ~65%, BarMeter ~35% */}
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8 }]}>
-        <View style={{ flex: 1, marginRight: 8 }}>
+        <View style={styles.headerLeft}>
           <Text style={dynamicStyles.appTitle}>{t('gn.app_name')}</Text>
           {houses.length > 0 && (
             <TouchableOpacity
@@ -831,7 +831,9 @@ export default function HouseDashboard() {
             <Text style={dynamicStyles.integrityWarning}>{t('dp.integrity_warning')}</Text>
           )}
         </View>
-        <BarMeter balance={wallet.balance} reserved={wallet.reserved} compact />
+        <View style={styles.headerRight}>
+          <BarMeter balance={wallet.balance} reserved={wallet.reserved} compact />
+        </View>
       </View>
 
       {/* House Tabs — dim when search is focused */}
@@ -1502,11 +1504,18 @@ export default function HouseDashboard() {
 const styles = StyleSheet.create({
   header: { 
     flexDirection: 'row', 
-    justifyContent: 'space-between', 
     alignItems: 'flex-start', 
     paddingHorizontal: 20,
     paddingVertical: 12,
     minHeight: 56,
+    gap: 8,
+  },
+  headerLeft: {
+    flex: 2,
+  },
+  headerRight: {
+    flex: 1,
+    alignItems: 'flex-end',
   },
   masterReportBtn: { 
     marginTop: 2,

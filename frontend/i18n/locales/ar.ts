@@ -99,7 +99,7 @@ const ar = {
     about_app_btn: 'حول هذا التطبيق', about_app_sub: 'الفلسفة والميزات والخصوصية',
     disclaimer_btn: 'إعادة قراءة إخلاء المسؤولية', disclaimer_sub: 'عرض الشروط القانونية مجدداً',
     community: 'المجتمع', rate_btn: 'تقييم / تقديم ملاحظات في المتجر',
-    rate_sub: 'يفتح متجر التطبيقات أو Google Play مباشرةً',
+    rate_sub: 'يفتح متجر التطبيقات أو غوغل بلاي مباشرةً',
     share_btn: 'مشاركة التطبيق', share_sub: 'ادعُ أصدقاءك لتجربة GemsLogVault',
     alarm_cancel_body: 'هل تريد إلغاء هذا التنبيه؟',
     keep: 'يحفظ',

@@ -47,7 +47,7 @@ const mr = {
     about_app_btn: 'या अ‍ॅपबद्दल', about_app_sub: 'तत्त्वज्ञान, वैशिष्ट्ये आणि गोपनीयता',
     disclaimer_btn: 'अस्वीकरण पुन्हा वाचा', disclaimer_sub: 'कायदेशीर वापर अटी पुन्हा पहा',
     community: 'समुदाय', rate_btn: 'स्टोरमध्ये रेटिंग / अभिप्राय द्या',
-    rate_sub: 'App Store किंवा Google Play थेट उघडते',
+    rate_sub: 'App Store किंवा गूगल प्ले थेट उघडते',
     share_btn: 'अ‍ॅप शेअर करा', share_sub: 'मित्रांना GemsLogVault वापरण्यासाठी आमंत्रित करा',
     alarm_cancel_body: 'हा अलार्म रद्द करायचा?',
     keep: 'ठेवा',

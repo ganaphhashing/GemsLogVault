@@ -69,7 +69,7 @@ const bn = {
     about_app_btn: 'এই অ্যাপ সম্পর্কে', about_app_sub: 'দর্শন, বৈশিষ্ট্য ও গোপনীয়তা',
     disclaimer_btn: 'দায়মুক্তি আবার পড়ুন', disclaimer_sub: 'আইনি শর্তাবলী আবার দেখুন',
     community: 'সম্প্রদায়', rate_btn: 'স্টোরে রেটিং/মতামত দিন',
-    rate_sub: 'সরাসরি App Store বা Google Play খোলে',
+    rate_sub: 'সরাসরি App Store বা গুগল প্লে খোলে',
     share_btn: 'অ্যাপ শেয়ার', share_sub: 'বন্ধুদের GemsLogVault ব্যবহার করতে আমন্ত্রণ জানান',
     alarm_cancel_body: 'এই অ্যালার্ম বাতিল করবেন?',
     keep: 'রাখা',

@@ -1,5 +1,5 @@
 {
-  "summary": "Frontend testing of 4 bug fixes: (1) Mandarin crash fix, (2) Hindi UI layout fix, (3) Missing translations in gem analytics/history, (4) UI flicker fix. All 15 locale files verified for required keys. App tested at https://i18n-stability-hub.preview.emergentagent.com",
+  "summary": "Frontend testing of 4 bug fixes: (1) Mandarin crash fix, (2) Hindi UI layout fix, (3) Missing translations in gem analytics/history, (4) UI flicker fix. All 15 locale files verified for required keys. App tested at https://header-layout-fix-3.preview.emergentagent.com",
   "backend_issues": {
     "critical": [],
     "minor": []
