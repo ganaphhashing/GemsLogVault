@@ -1,0 +1,51 @@
+{
+  "summary": "Analytics Chart & Reporting Engine Revamp — All 10 test items PASS. MeasurementTrend container, custom date picker (DD-MM-YYYY with auto-hyphenation), statistics table, range tabs, and locale keys all verified via end-to-end Playwright testing on the live Expo web app.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Analytics — Custom Range with historical dates before gem creation",
+        "issues": [
+          "When gemStartDate (today) is AFTER the custom range end date, the chart X-axis shows 'start > end' dates (e.g. '16/03/2026' on left, '15/01/2025' on right). This is because the gemStartDate constraint overrides the custom windowStart. The chart correctly shows 0 readings but the X-axis dates appear in reverse order. Consider guarding: if gemStartDate > windowEnd then skip the constraint or show an empty state."
+        ]
+      }
+    ]
+  },
+  "test_results": {
+    "T1_app_loads_no_crash": "PASS — Analytics tab loads correctly, no JS errors",
+    "T2_trend_card_above_range_tabs": "PASS — trendCard.top < weeklyTab.top (confirmed via getBoundingClientRect)",
+    "T3_trend_fixed_height_stable": "PASS — minHeight:150 style applied; card visible after Weekly and Lifetime tab switches",
+    "T4_empty_chart_no_crash": "PASS — SVG renders with dashed baseline only; no data line for new gem with zero logs",
+    "T5_dd_mm_yyyy_placeholder_and_auto_hyphen": "PASS — Inputs show 'DD-MM-YYYY' placeholder; typing '01012025' produces '01-01-2025' (auto-hyphen after 2nd and 5th digit)",
+    "T6_apply_disabled_when_empty": "PASS — opacity:0.5 (visually disabled) when fields empty; opacity stays 0.5 with only one date filled",
+    "T7_apply_enabled_both_dates": "PASS — opacity:1.0 when both dates are in valid DD-MM-YYYY format",
+    "T8_cancel_returns_prevRange": "PASS — Weekly→Custom→Cancel returns to Weekly; Lifetime→Custom→Cancel returns to Lifetime (not always Monthly)",
+    "T9_stats_update_after_custom": "PASS — Applied 01-01-2025 to 15-01-2025: Days=15 shown correctly; REPORT RANGE updated",
+    "T10_report_range_dd_mm_yyyy": "PASS — All tabs show REPORT RANGE in DD-MM-YYYY→DD-MM-YYYY format (e.g. 01-03-2026 → 16-03-2026 for Monthly)"
+  },
+  "locale_verification": {
+    "label_custom_range": "Present in all 15 locale files: ar, bn, de, en, es, fr, hi, ja, ko, mr, pt, ru, ta, te, zh",
+    "start_ph_format": "Updated to DD-MM-YYYY in all 15 files",
+    "end_ph_format": "Updated to DD-MM-YYYY in all 15 files"
+  },
+  "test_report_links": ["/app/test_reports/iteration_48.json"],
+  "action_items": [
+    "MINOR: In loadChartData (FinancialAnalytics.tsx), add guard: if (gemStartDate && gemStart > windowEnd) — skip the gemStartDate constraint to avoid reversed X-axis dates when historical custom range is before gem creation date. This is a visual inconsistency only, not a crash."
+  ],
+  "critical_code_review_comments": [
+    "FinancialAnalytics.tsx line 120-123: gemStartDate constraint can push windowStart past windowEnd for historical custom ranges. When gemStartDate > windowEnd, skip the constraint. Currently renders 0 readings (correct) but X-axis shows dates in reverse order (misleading).",
+    "MeasurementChart.tsx: Apply button uses React Native `disabled` prop which in web mode translates to opacity/pointer-events but NOT html `aria-disabled` attribute. Add `accessible={true}` and `accessibilityState={{disabled: !isApplyEnabled}}` on the TouchableOpacity for better web accessibility.",
+    "FinancialAnalytics.tsx: File is now 758 lines — approaching size limit. Consider extracting the custom date picker modal into a separate component (CustomRangePicker.tsx)."
+  ],
+  "updated_files": [],
+  "success_rate": {"frontend": "100%"},
+  "seed_data_creation": "Created test House and Gem via UI in each test session (in-memory/IndexedDB — SQLite in browser)",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Analytics Revamp fully verified. MeasurementTrend card present above range tabs with fixed height. MeasurementChart.tsx (new SVG component) renders correctly. Custom date picker opens on Custom tab click, DD-MM-YYYY with auto-hyphenation, Apply disabled until both dates filled, Cancel restores prevRange. Stats table reactive to tab changes with DD-MM-YYYY dates in REPORT RANGE row. All 15 locale files have label_custom_range key. Minor design issue: X-axis shows reversed dates when custom range is before gem creation date (historical pre-gem range). All testid attributes present: range-weekly/monthly/lifetime/custom, custom-start-input, custom-end-input, apply-custom-range, cancel-custom-range."
+}

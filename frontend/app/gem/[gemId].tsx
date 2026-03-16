@@ -188,6 +188,7 @@ export default function GemDetailScreen() {
             gemName={gem.name}
             gemAmount={gem.amount}
             gemFrequency={gem.frequency}
+            gemStartDate={gem.start_date}
             legacyBalance={gem.legacy_balance}
             accent={theme.accent}
             isFinancial={gem.is_financial ?? 1}

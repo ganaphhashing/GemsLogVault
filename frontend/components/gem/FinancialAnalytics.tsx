@@ -6,12 +6,14 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, GemLog } from '../../services/database';
 import { exportAnalyticsPDF } from '../../services/gemExport';
 import SparklineChart from '../charts/SparklineChart';
+import MeasurementChart from '../charts/MeasurementChart';
 
 interface Props {
   gemId: number;
   gemName: string;
   gemAmount: number;
   gemFrequency: string;
+  gemStartDate?: string;   // gem creation / start date for line initiation
   legacyBalance: number;
   accent: string;
   // Phase 13 — Universal Measurement
@@ -27,7 +29,7 @@ interface Props {
 type RangeType = 'weekly' | 'monthly' | 'custom' | 'lifetime';
 
 export default function FinancialAnalytics({
-  gemId, gemName, gemAmount, gemFrequency, legacyBalance, accent,
+  gemId, gemName, gemAmount, gemFrequency, gemStartDate, legacyBalance, accent,
   isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
   ch2Enabled = 0, ch2Label = '', ch2Target = 0,
 }: Props) {
@@ -37,16 +39,39 @@ export default function FinancialAnalytics({
   const chartWidth = screenW - 72; // account for padding
 
   const [range, setRange] = useState<RangeType>('monthly');
+  const [prevRange, setPrevRange] = useState<RangeType>('monthly');
   const [logs, setLogs] = useState<GemLog[]>([]);
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
+  const [customStart, setCustomStart] = useState('');      // YYYY-MM-DD internal
+  const [customEnd, setCustomEnd] = useState('');          // YYYY-MM-DD internal
+  const [customStartDisp, setCustomStartDisp] = useState(''); // DD-MM-YYYY display
+  const [customEndDisp, setCustomEndDisp] = useState('');     // DD-MM-YYYY display
   const [showCustom, setShowCustom] = useState(false);
   const [sparkData, setSparkData] = useState<{ date: string; amount: number; label: string }[]>([]);
   const [thisMonthTotal, setThisMonthTotal] = useState(0);
   const [lastMonthTotal, setLastMonthTotal] = useState(0);
+  // Chart data (range-aware, 90-day cap)
+  const [chartData1, setChartData1] = useState<(number | null)[]>([]);
+  const [chartData2, setChartData2] = useState<(number | null)[]>([]);
+  const [chartWindowStart, setChartWindowStart] = useState('');
+  const [chartWindowEnd, setChartWindowEnd] = useState('');
 
   const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   const nonFinancial = isFinancial === 0;
+
+  // ── DD-MM-YYYY input mask helpers ────────────────────────────────────────
+  const applyDateMask = (raw: string): string => {
+    const d = raw.replace(/[^0-9]/g, '').slice(0, 8);
+    if (d.length > 4) return `${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4)}`;
+    if (d.length > 2) return `${d.slice(0, 2)}-${d.slice(2)}`;
+    return d;
+  };
+  const ddmmyyyyToISO = (s: string): string => {
+    const p = s.split('-');
+    return p.length === 3 && p[0].length === 2 && p[1].length === 2 && p[2].length === 4
+      ? `${p[2]}-${p[1]}-${p[0]}` : '';
+  };
+  const isDateComplete = (s: string) => /^\d{2}-\d{2}-\d{4}$/.test(s);
+  const isApplyEnabled = isDateComplete(customStartDisp) && isDateComplete(customEndDisp);
 
   // Load 7-day sparkline + 90-day trend (always, independent of range)
   useEffect(() => {
@@ -67,6 +92,69 @@ export default function FinancialAnalytics({
     };
     loadCharts();
   }, [gemId, nonFinancial]);
+
+  // ── Range-aware chart data loader (90-day cap, regressive from today) ─────
+  const loadChartData = useCallback(async () => {
+    const today = new Date();
+    let windowEnd = today;
+    let windowStart: Date;
+
+    if (range === 'weekly') {
+      windowStart = subDays(today, 6);
+    } else if (range === 'monthly') {
+      windowStart = startOfMonth(today);
+    } else if (range === 'custom') {
+      if (!customStart || !customEnd) return;
+      const cs = new Date(customStart);
+      const ce = new Date(customEnd);
+      if (isNaN(cs.getTime()) || isNaN(ce.getTime())) return;
+      windowEnd = ce;
+      const diff = differenceInCalendarDays(windowEnd, cs);
+      windowStart = diff > 89 ? subDays(windowEnd, 89) : cs;
+    } else {
+      // lifetime — cap at 90 days
+      windowStart = subDays(today, 89);
+    }
+
+    // Apply gem start date constraint (line starts from gem creation or window start, whichever is later)
+    if (gemStartDate) {
+      const gemStart = new Date(gemStartDate);
+      if (!isNaN(gemStart.getTime()) && gemStart > windowStart) windowStart = gemStart;
+    }
+
+    const startStr = format(windowStart, 'yyyy-MM-dd');
+    const endStr = format(windowEnd, 'yyyy-MM-dd');
+
+    // One batch query for the whole window
+    const allLogs = await getLogsForRange(gemId, startStr, endStr);
+
+    const d1: (number | null)[] = [];
+    const d2: (number | null)[] = [];
+    const cursor = new Date(windowStart);
+    const limit = new Date(windowEnd);
+
+    while (cursor <= limit) {
+      const ds = format(cursor, 'yyyy-MM-dd');
+      const actuals = allLogs.filter(
+        l => l.log_date === ds && (l.log_status === 'completed' || l.log_status === 'done'),
+      );
+      if (nonFinancial) {
+        d1.push(actuals.length === 0 ? null : (actuals[0].val1 > 0 ? actuals[0].val1 : null));
+        d2.push(actuals.length === 0 ? null : (actuals[0].val2 > 0 ? actuals[0].val2 : null));
+      } else {
+        const total = actuals.reduce((s, l) => s + l.amount, 0);
+        d1.push(actuals.length === 0 ? null : (total > 0 ? total : null));
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    setChartData1(d1);
+    setChartData2(nonFinancial ? d2 : []);
+    setChartWindowStart(startStr);
+    setChartWindowEnd(endStr);
+  }, [gemId, range, customStart, customEnd, nonFinancial, gemStartDate]);
+
+  useEffect(() => { loadChartData(); }, [loadChartData]);
 
   const loadLogs = useCallback(async () => {
     const today = new Date();
@@ -366,13 +454,93 @@ export default function FinancialAnalytics({
       </View>
       )}
 
+      {/* ── Measurement Trend Container ─────────────────────────────────── */}
+      {/* Fixed-height card above range tabs — structural anchor for analytics */}
+      <View style={[styles.trendCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+        {/* Title row with legend */}
+        <View style={styles.trendHeader}>
+          <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800', flex: 1 }]}>
+            {t('fa.trend_measure_90')}
+          </Text>
+          {/* Channel legends */}
+          {nonFinancial && ch1Enabled !== 0 && (
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDash, { backgroundColor: accent }]} />
+              <Text style={[styles.legendText, { color: colors.text.tertiary }]} numberOfLines={1}>
+                {ch1Label || t('oi.channel_1')}
+              </Text>
+            </View>
+          )}
+          {nonFinancial && ch2Enabled !== 0 && (
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDash, { backgroundColor: '#0891b2' }]} />
+              <Text style={[styles.legendText, { color: colors.text.tertiary }]} numberOfLines={1}>
+                {ch2Label || t('oi.channel_2')}
+              </Text>
+            </View>
+          )}
+          {!nonFinancial && gemAmount > 0 && (
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDashDotted, { borderColor: `${accent}88` }]} />
+              <Text style={[styles.legendText, { color: colors.text.tertiary }]}>{t('fa.baseline')}</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Chart */}
+        <MeasurementChart
+          data={chartData1}
+          data2={nonFinancial && ch2Enabled !== 0 ? chartData2 : undefined}
+          accent={accent}
+          accent2="#0891b2"
+          width={chartWidth}
+          baselineValue={nonFinancial ? (ch1Enabled !== 0 ? ch1Target : 0) : gemAmount}
+          baselineValue2={nonFinancial && ch2Enabled !== 0 ? ch2Target : 0}
+        />
+
+        {/* X-axis date labels */}
+        {chartWindowStart !== '' && (
+          <View style={styles.xAxisRow}>
+            <Text style={[styles.xAxisLabel, { color: colors.text.tertiary }]}>
+              {chartWindowStart.split('-').reverse().join('/')}
+            </Text>
+            <Text style={[styles.xAxisLabel, { color: colors.text.tertiary }]}>
+              {chartWindowEnd.split('-').reverse().join('/')}
+            </Text>
+          </View>
+        )}
+
+        {/* Summary line */}
+        <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
+          {chartData1.filter(v => v != null).length} {t('fa.readings_recorded')}
+          {nonFinancial && ch1Target > 0 ? ` · ${t('oi.target_label')}: ${ch1Target}` : ''}
+          {nonFinancial && ch2Target > 0 ? ` · ${ch2Label || t('oi.channel_2')} ${t('oi.target_label')}: ${ch2Target}` : ''}
+          {!nonFinancial && gemAmount > 0 ? ` · ${t('oi.target_label')} ₹${gemAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : ''}
+        </Text>
+      </View>
+
       {/* Range Tabs */}
       <View style={styles.tabRow}>
         {(['weekly', 'monthly', 'lifetime', 'custom'] as RangeType[]).map(r => (
           <TouchableOpacity
             key={r} testID={`range-${r}`}
             style={[styles.tab, { backgroundColor: range === r ? accent : colors.bg.card }]}
-            onPress={() => { setRange(r); if (r === 'custom') setShowCustom(true); }}
+            onPress={() => {
+              if (r === 'custom') {
+                setPrevRange(range); // remember so Cancel can return here
+                // Pre-populate display inputs from existing ISO dates
+                if (customStart) {
+                  const [y, m, d] = customStart.split('-');
+                  setCustomStartDisp(`${d}-${m}-${y}`);
+                }
+                if (customEnd) {
+                  const [y, m, d] = customEnd.split('-');
+                  setCustomEndDisp(`${d}-${m}-${y}`);
+                }
+                setShowCustom(true);
+              }
+              setRange(r);
+            }}
           >
             <Text style={[styles.tabText, { color: range === r ? '#000' : colors.text.primary, fontWeight: range === r ? '700' : '600' }]}>
               {t(`fa.${r}`)}
@@ -453,33 +621,53 @@ export default function FinancialAnalytics({
       </View>
 
       <Modal visible={showCustom} transparent animationType="slide"
-        onRequestClose={() => { setShowCustom(false); setRange('monthly'); }}
+        onRequestClose={() => { setShowCustom(false); setRange(prevRange); }}
       >
         <View style={styles.modalBg}>
           <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
-            <Text style={[styles.modalTitle, { color: colors.text.primary }]}>{t('fa.custom_range')}</Text>
+            <Text style={[styles.modalTitle, { color: colors.text.primary }]}>{t('fa.label_custom_range')}</Text>
             <TextInput
               testID="custom-start-input"
-              style={[styles.modalInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder={t('fa.start_ph')}
+              style={[styles.modalInput, { backgroundColor: colors.bg.card, borderColor: isDateComplete(customStartDisp) ? accent : colors.border.base, color: colors.text.primary }]}
+              placeholder="DD-MM-YYYY"
               placeholderTextColor={colors.text.tertiary}
-              value={customStart}
-              onChangeText={setCustomStart}
+              keyboardType="number-pad"
+              maxLength={10}
+              value={customStartDisp}
+              onChangeText={raw => setCustomStartDisp(applyDateMask(raw))}
             />
             <TextInput
               testID="custom-end-input"
-              style={[styles.modalInput, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-              placeholder={t('fa.end_ph')}
+              style={[styles.modalInput, { backgroundColor: colors.bg.card, borderColor: isDateComplete(customEndDisp) ? accent : colors.border.base, color: colors.text.primary }]}
+              placeholder="DD-MM-YYYY"
               placeholderTextColor={colors.text.tertiary}
-              value={customEnd}
-              onChangeText={setCustomEnd}
+              keyboardType="number-pad"
+              maxLength={10}
+              value={customEndDisp}
+              onChangeText={raw => setCustomEndDisp(applyDateMask(raw))}
             />
             <TouchableOpacity
               testID="apply-custom-range"
-              style={[styles.applyBtn, { backgroundColor: accent }]}
-              onPress={() => setShowCustom(false)}
+              style={[styles.applyBtn, { backgroundColor: isApplyEnabled ? accent : colors.border.base, opacity: isApplyEnabled ? 1 : 0.5 }]}
+              disabled={!isApplyEnabled}
+              onPress={() => {
+                const isoStart = ddmmyyyyToISO(customStartDisp);
+                const isoEnd = ddmmyyyyToISO(customEndDisp);
+                if (isoStart && isoEnd) {
+                  setCustomStart(isoStart);
+                  setCustomEnd(isoEnd);
+                }
+                setShowCustom(false);
+              }}
             >
               <Text style={styles.applyBtnText}>{t('fa.apply')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="cancel-custom-range"
+              style={styles.cancelBtn}
+              onPress={() => { setShowCustom(false); setRange(prevRange); }}
+            >
+              <Text style={[styles.cancelBtnText, { color: colors.text.secondary }]}>{t('gn.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -553,4 +741,18 @@ const styles = StyleSheet.create({
   },
   applyBtn: { borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginTop: 4 },
   applyBtnText: { color: '#000', fontWeight: '700', fontSize: 15 },
+  cancelBtn: { paddingVertical: 10, alignItems: 'center' },
+  cancelBtnText: { fontWeight: '600', fontSize: 14 },
+  // MeasurementTrend card
+  trendCard: {
+    borderRadius: 14, padding: 14, borderWidth: 1, gap: 6,
+    minHeight: 150, // structural anchor — prevents layout collapse
+  },
+  trendHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 2 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legendDash: { width: 14, height: 2.5, borderRadius: 2 },
+  legendDashDotted: { width: 14, height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderRadius: 1 },
+  legendText: { fontSize: 10, maxWidth: 80 },
+  xAxisRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 },
+  xAxisLabel: { fontSize: 9 },
 });
