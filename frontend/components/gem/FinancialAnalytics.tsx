@@ -426,7 +426,9 @@ export default function FinancialAnalytics({
         </TouchableOpacity>
       </View>
 
-      <Modal visible={showCustom} transparent animationType="slide" onRequestClose={() => setShowCustom(false)}>
+      <Modal visible={showCustom} transparent animationType="slide"
+        onRequestClose={() => { setShowCustom(false); setRange('monthly'); }}
+      >
         <View style={styles.modalBg}>
           <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
             <Text style={[styles.modalTitle, { color: colors.text.primary }]}>{t('fa.custom_range')}</Text>
