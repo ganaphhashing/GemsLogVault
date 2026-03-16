@@ -1,5 +1,5 @@
 # GemsLogVault — Product Requirements Document
-_Last updated: March 2026_
+_Last updated: Feb 2026_
 
 ## Original Problem Statement
 Build a high-end, local-first mobile ledger app called "GemsLogVault" using Expo and SQLite for iOS/Android. The app allows users to track recurring financial obligations ("Gems") organized in "Houses", with alarm notifications, calendar audit logging, charts, and multi-language support.
@@ -235,6 +235,18 @@ All 5 user-reported bugs fixed and verified (iteration_42.json — 100% pass):
 4. **Localization Consistency**: `freq_day` key updated to "Daily" equivalent in all 15 locale files (en, de, es, ja, ko, ru, mr, ta, te, ar, fr, hi, zh, pt, bn).
 5. **Wallet Spacing**: `BarMeter.tsx` count Text has `marginLeft: 8` for proper icon/number spacing.
 
+## Trend Line Feature Removal (Feb 2026)
+Complete removal verified (iteration_47.json — 100% pass, 8/8 tests):
+- **Deleted**: `TrendLineChart.tsx`, `MiniTrendLine.tsx` component files
+- **`index.tsx`**: Removed `MiniTrendLine` import, `INELIGIBLE_TREND_FREQ`, `isTrendEligibleForGem`, `sparklineData` state, 90-day data loading loop, and sparkline props from GemCard
+- **`FinancialAnalytics.tsx`**: Removed `TrendLineChart` import, `trendData`/`trendData2` state, 90-day chart loading block, and entire "90-Day Trend Line" render section
+- **`review.tsx`**: Removed `isTrendOn` from destructuring and "Trend Line" ReviewRow
+- **`OriginalIntent.tsx`**: Removed `trendLineDisplay` variable and "Trend Line" Row
+- **`new.tsx`**: Removed `isTrendOn: 0` from pendingGemData; removed stale `setIsTrendOn` call (was ReferenceError)
+- **`AppContext.tsx`**: Removed `isTrendOn: number` from PendingGemData interface
+- **7-day sparkline** in FinancialAnalytics is preserved and still working
+- DB schema `is_trend_on` column retained for backward compatibility (always 0)
+
 ## Prioritized Backlog
 
 ### P0 (Critical)
@@ -247,7 +259,8 @@ All 5 user-reported bugs fixed and verified (iteration_42.json — 100% pass):
 
 ### P2 (Nice to Have)
 - "Send Gem" via Messaging: Share gem snapshot for import by another user
-- Chart Abstraction: Deduplicate MiniTrendLine.tsx / TrendLineChart.tsx logic
+- Refactor `index.tsx`: Break down the large dashboard monolith into smaller components/hooks
+- Refactor `new.tsx`: Break down the large gem creation form
 
 ## Key Debugging Notes
 1. Metro cache at `/app/frontend/.metro-cache` must be deleted when code changes don't appear
