@@ -1159,9 +1159,10 @@ export default function HouseDashboard() {
       <Modal visible={showQuickLog} transparent animationType="slide" onRequestClose={() => setShowQuickLog(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={{ flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'flex-end' }}>
+            {/* Outer wrapper sizes to content (not full-height) — matches CalendarAudit modalBox */}
+            <View style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '87%' }}>
             <ScrollView
               testID="quick-log-modal"
-              style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '88%' }}
               contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 32 }}
               keyboardShouldPersistTaps="handled"
             >
@@ -1206,13 +1207,13 @@ export default function HouseDashboard() {
                     <>
                       {qlGem?.ch1_enabled !== 0 && (
                         <>
-                          <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>
+                          <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                             {qlGem?.ch1_label || t('ca.channel_1_default')}
                           </Text>
                           <TextInput
                             testID="ql-val1-input"
                             style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
-                            placeholder={t('ca.enter_reading_ph')}
+                            placeholder={t('ca.enter_ph', { label: qlGem?.ch1_label || t('ca.channel_1_default') })}
                             placeholderTextColor={colors.text.tertiary}
                             value={qlVal1}
                             onChangeText={v => setQlVal1(v.replace(/[^0-9]/g, '').slice(0, 9))}
@@ -1222,13 +1223,13 @@ export default function HouseDashboard() {
                       )}
                       {qlGem?.ch2_enabled !== 0 && (
                         <>
-                          <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '600' }}>
+                          <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                             {qlGem?.ch2_label || t('ca.channel_2_default')}
                           </Text>
                           <TextInput
                             testID="ql-val2-input"
                             style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#0891b2' }}
-                            placeholder={t('ca.enter_reading_ph')}
+                            placeholder={t('ca.enter_ph', { label: qlGem?.ch2_label || t('ca.channel_2_default') })}
                             placeholderTextColor={colors.text.tertiary}
                             value={qlVal2}
                             onChangeText={v => setQlVal2(v.replace(/[^0-9]/g, '').slice(0, 9))}
@@ -1371,6 +1372,7 @@ export default function HouseDashboard() {
                 </TouchableOpacity>
               </View>
             </ScrollView>
+            </View>{/* end content wrapper */}
           </View>
         </KeyboardAvoidingView>
       </Modal>
