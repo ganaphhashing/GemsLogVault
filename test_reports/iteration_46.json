@@ -1,0 +1,125 @@
+{
+  "summary": "Code inspection of Analytics Revamp features: TrendLineChart rewrite, FinancialAnalytics 0→null fix, Statistics Table with Lifetime tab, and localization for 11 new fa keys across 15 locales. 11/13 checks PASS. 2 minor X-axis label issues found in TrendLineChart.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "TrendLineChart — X-axis left label",
+        "issue": "Left label shows '89d' (actual age of data[0]) but requirement specifies '90d' (window size). Code: `${n-1}d` = '89d' for n=90. Fix: change to `${n}d` to show window span.",
+        "selector": "frontend/components/charts/TrendLineChart.tsx:130",
+        "priority": "MINOR"
+      },
+      {
+        "component": "TrendLineChart — X-axis middle label",
+        "issue": "Middle label shows '44d' (index value) but actual age of data[44] is 45 days ago. Code: `${Math.floor((n-1)/2)}d` = '44d'. Fix: `${n - 1 - Math.floor((n-1)/2)}d` = '45d'. Requirement says '45d'.",
+        "selector": "frontend/components/charts/TrendLineChart.tsx:131",
+        "priority": "MINOR"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "check_1a_applyDeviationCap": {
+      "status": "PASS",
+      "file": "frontend/components/charts/TrendLineChart.tsx",
+      "lines": "22-30",
+      "details": "cap = target * 2 (+100% above target). `if (v > cap) return { capped: cap, isOutlier: true }`. Lower bound not capped but requirement example only demonstrates upper cap."
+    },
+    "check_1b_buildSegments_zero_as_null": {
+      "status": "PASS",
+      "file": "frontend/components/charts/TrendLineChart.tsx",
+      "line": 48,
+      "details": "`if (raw == null || raw === 0)` — treats 0 identically to null → physical line break. Segment pushed only when current.length > 1."
+    },
+    "check_1c_y_scale": {
+      "status": "PASS",
+      "file": "frontend/components/charts/TrendLineChart.tsx",
+      "lines": "91-97",
+      "details": "min = 0 (line 96). yScaleMax = max(dataMax, effectiveTarget * 1.15) when target > 0, else dataMax * 1.1. max = yScaleMax (line 97). Target dotted line always visible in proportion."
+    },
+    "check_1d_outlier_markers": {
+      "status": "PASS",
+      "file": "frontend/components/charts/TrendLineChart.tsx",
+      "lines": "186-200",
+      "details": "Both ch1Outliers and ch2Outliers rendered as Circle (r=3) + SvgText '++' (fontWeight='bold', fontSize=7). Positioned at (x+4, y-3) offset from capped point."
+    },
+    "check_1e_xaxis_labels": {
+      "status": "PARTIAL FAIL",
+      "file": "frontend/components/charts/TrendLineChart.tsx",
+      "lines": "129-133",
+      "details": "For n=90: left='89d' (not '90d'), mid='44d' (not '45d'), right='Today' ✅. Two off-by-1 issues. Left label uses `${n-1}d` (index 0=89 days ago). Mid label uses index value `${Math.floor((n-1)/2)}d` = '44d' instead of age `${n-1-Math.floor((n-1)/2)}d` = '45d'."
+    },
+    "check_2_financial_zero_to_null": {
+      "status": "PASS",
+      "file": "frontend/components/gem/FinancialAnalytics.tsx",
+      "line": 82,
+      "details": "`actuals.reduce((s, l) => s + l.amount, 0) || null` — sum=0 converts to null, producing line break for 0-amount days. Also: line 79 applies same `|| null` pattern for non-financial val1/val2."
+    },
+    "check_3a_lifetime_tab": {
+      "status": "PASS",
+      "file": "frontend/components/gem/FinancialAnalytics.tsx",
+      "line": 453,
+      "details": "`(['weekly', 'monthly', 'lifetime', 'custom'] as RangeType[]).map(...)` — all 4 tabs including 'lifetime' present. testID={`range-${r}`} for each."
+    },
+    "check_3b_loadlogs_lifetime": {
+      "status": "PASS",
+      "file": "frontend/components/gem/FinancialAnalytics.tsx",
+      "lines": "102-106",
+      "details": "`const allLogs = (await getLogsForGem(gemId)).filter(l => l.log_status !== 'system'); setLogs(allLogs); return;` — correctly retrieves all gem logs and filters system entries."
+    },
+    "check_3c_rangeStats_all_ranges": {
+      "status": "PASS",
+      "file": "frontend/components/gem/FinancialAnalytics.tsx",
+      "lines": "174-244",
+      "details": "rangeStats IIFE handles all 4 ranges. weekly: last 7 days. monthly: startOfMonth→today. custom: customStart→customEnd with NaN guard. lifetime: uses logs.map(l=>l.log_date).sort() for startStr, todayStr for endStr."
+    },
+    "check_3d_report_range_header": {
+      "status": "PASS",
+      "file": "frontend/components/gem/FinancialAnalytics.tsx",
+      "lines": "469-476",
+      "details": "`rangeStats.startStr.split('-').reverse().join('-') → rangeStats.endStr.split('-').reverse().join('-')`. Converts yyyy-MM-dd to dd-MM-yyyy. Format = DD-MM-YYYY → DD-MM-YYYY ✅."
+    },
+    "check_3e_nonfinancial_channel_rows": {
+      "status": "PASS",
+      "file": "frontend/components/gem/FinancialAnalytics.tsx",
+      "lines": "491-504",
+      "details": "ch1 section: `── ${ch1Label || t('oi.channel_1')}` header row (header:true) + avg/max/min/median rows. ch2 section same pattern. Only shown when nonFinancial && ch1/ch2Enabled !== 0."
+    },
+    "check_4_localization_11_keys_15_locales": {
+      "status": "PASS",
+      "details": "All 11 fa keys (lifetime, label_report_range, tbl_days_in_range, tbl_logged, tbl_missed, tbl_not_logged, tbl_cumulative, tbl_average, tbl_max, tbl_min, tbl_median) verified in all 15 locale files. Count per locale: ar=11, fr=11, de=11, es=11, hi=11, zh=11, ja=11, ko=11, ru=11, pt=11, bn=11, mr=11, ta=11, te=11. en.ts lines 514-524."
+    }
+  },
+  "test_report_links": ["/app/test_reports/iteration_46.json"],
+  "action_items": [
+    "Fix TrendLineChart X-axis left label: change `${n-1}d` to `${n}d` (line 130) so it shows '90d' for a 90-day chart matching the requirement.",
+    "Fix TrendLineChart X-axis middle label: change `${Math.floor((n-1)/2)}d` to `${n - 1 - Math.floor((n-1)/2)}d` (line 131) so it shows '45d' (the actual age of the midpoint) not '44d' (the index)."
+  ],
+  "critical_code_review_comments": [
+    "X-axis label formula bug (line 131): `label: \\`${Math.floor((n-1)/2)}d\\`` uses the DATA INDEX as the label text, not the DAYS AGO value. For n=90, index 44 is actually 45 days ago (89-44=45). The label should be `${n - 1 - Math.floor((n-1)/2)}d`. This is a clear semantic error.",
+    "X-axis left label (line 130): `${n-1}d` shows '89d' for a 90-day window. Requirement says '90d'. Whether this is a bug depends on interpretation (exact age vs window size), but the requirement is clear: use `${n}d`.",
+    "applyDeviationCap only caps upper direction (v > target*2). The ±100% description in comments/requirements mentions both directions, but the example only shows upper cap. Lower-bound cap (v < 0 / v < -100% of target) is not implemented. Low priority unless negative log values occur.",
+    "buildSegments: segments with only 1 data point between two gaps are silently dropped (current.length > 1 check). Isolated data points are invisible. This is a Polyline limitation but could confuse users who logged once and see no chart line.",
+    "rangeStats for 'lifetime' derives startStr from logs.map(l => l.log_date).sort()[0]. If logs is empty (just loaded), startStr falls back to todayStr → daysInRange=1. This is correct behavior during loading but could briefly show 1 day in range before logs populate."
+  ],
+  "rca_of_issues": {
+    "xaxis_label_bug": {
+      "root_cause": "Developer used array index (i) as label text instead of computing the actual 'days ago' value for each data point. For a regressive timeline where data[0]=oldest and data[n-1]=today, the age formula is: age = (n-1-i) days ago. The left label correctly uses `${n-1}d` = age of data[0] = 89 days ago, but the requirement wants '90d' (window size). The middle label uses `${Math.floor((n-1)/2)}d` = '44d' (index) instead of `${n-1-Math.floor((n-1)/2)}d` = '45d' (age).",
+      "fix_left": "Line 130: change `${n - 1}d` to `${n}d` to show the window span (90d) matching requirement.",
+      "fix_middle": "Line 131: change `${Math.floor((n - 1) / 2)}d` to `${n - 1 - Math.floor((n - 1) / 2)}d` to show age (45d) instead of index (44d)."
+    }
+  },
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A",
+    "frontend": "85% (11/13 checks pass; 2 minor X-axis label cosmetic issues)"
+  },
+  "seed_data_creation": "None — code inspection only",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Iteration 46: Analytics Revamp code inspection. 11/13 checks PASS. 2 minor X-axis label bugs in TrendLineChart.tsx lines 130-131: left label shows '89d' (should be '90d'), middle label shows '44d' (should be '45d' — uses index instead of age). All other features verified: applyDeviationCap, buildSegments(0→null), Y-scale(min=0, max=target*1.15), ++ outlier markers, financial 0→null (line 82), Lifetime tab (line 453), loadLogs lifetime (lines 102-106), rangeStats all 4 ranges (lines 174-244), Report Range DD-MM-YYYY header (lines 469-476), ch1/ch2 non-financial table rows (lines 491-504), all 11 fa keys in all 15 locales. Purchase Bars is MOCKED."
+}

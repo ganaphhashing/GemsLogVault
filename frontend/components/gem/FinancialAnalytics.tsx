@@ -79,7 +79,7 @@ export default function FinancialAnalytics({
           trend90ch1.push(actuals.length === 0 ? null : (actuals[actuals.length - 1].val1 ?? null) || null);
           trend90ch2.push(actuals.length === 0 ? null : (actuals[actuals.length - 1].val2 ?? null) || null);
         } else {
-          trend90ch1.push(actuals.length === 0 ? null : actuals.reduce((s, l) => s + l.amount, 0));
+          trend90ch1.push(actuals.length === 0 ? null : (actuals.reduce((s, l) => s + l.amount, 0) || null));
         }
       }
       setTrendData(trend90ch1);
