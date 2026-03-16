@@ -205,6 +205,15 @@ Wallet: { id, balance, reserved }
 - **i18n**: `gn.future_log_restriction` key added to all 15 locale files (en, hi, zh, es, ar, fr, bn, pt, ru, de, ja, ko, te, ta, mr) with native-language translations.
 - **Testing**: All 5 tests passed (iteration_39.json) — app load, modal open, smart default, future guardrail, i18n keys.
 
+## Universal Search Sort Bridge (Mar 2026)
+Sort logic wired to globalSearchResults (iteration_44.json — 100% pass):
+- **`sortedGlobalGems` memo**: New computed state that applies `sortField`/`sortDir` to `filteredGlobalGems`. Shares state with house-level sort — no extra sync needed.
+- **`SORT_KEYS_SEARCH`**: Search-mode sort shows 6 cross-house options: Newest, Name, House (A–Z), Amount, Frequency, Due Date. House-mode still shows 8 options (adds Custom, Index, Status).
+- **Sort by House**: Groups global search results by `house_name` alphabetically.
+- **Sort by Due**: Uses `getEffectiveEventMs(gem, null, nowMs)` globally without house period context.
+- **FlatList**: Uses `sortedGlobalGems` (sorted) in search mode, not `filteredGlobalGems` (unsorted).
+- **i18n**: `sort_house` key added to all 15 locale files.
+
 ## UI Logic Refinements (Mar 2026)
 3 logic fixes verified (iteration_43.json — 100% pass):
 1. **Amber Dot Tightened**: `isInGrace` now uses `now >= d.getTime()` — fires at actual gem event time (e.g. 4:00 PM), not at window start (2:00 AM).
