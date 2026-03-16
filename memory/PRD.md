@@ -205,6 +205,14 @@ Wallet: { id, balance, reserved }
 - **i18n**: `gn.future_log_restriction` key added to all 15 locale files (en, hi, zh, es, ar, fr, bn, pt, ru, de, ja, ko, te, ta, mr) with native-language translations.
 - **Testing**: All 5 tests passed (iteration_39.json) — app load, modal open, smart default, future guardrail, i18n keys.
 
+## Batch Bug Fixes (Feb 2026)
+All 5 user-reported bugs fixed and verified (iteration_42.json — 100% pass):
+1. **Guardrail Bug**: Gems like "semester"/"math" now loggable — `getEventDateInPeriod` used instead of `getEffectiveEventMs` in `index.tsx` line 606.
+2. **Calendar Default Date**: `CalendarAudit.tsx` uses `new Date(new Date().setHours(12, 0, 0, 0))` to prevent timezone shift to yesterday.
+3. **Calendar Modal State**: `openDay()` defaults `modalStatus` to `'completed'` for unlogged days — modal opens on "Done" not "Clear".
+4. **Localization Consistency**: `freq_day` key updated to "Daily" equivalent in all 15 locale files (en, de, es, ja, ko, ru, mr, ta, te, ar, fr, hi, zh, pt, bn).
+5. **Wallet Spacing**: `BarMeter.tsx` count Text has `marginLeft: 8` for proper icon/number spacing.
+
 ## Prioritized Backlog
 
 ### P0 (Critical)
