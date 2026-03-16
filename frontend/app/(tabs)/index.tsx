@@ -147,16 +147,15 @@ function GemCard({
     return t('dp.due_label', { date: formatDateWith12h(displayDate, gem.start_time) });
   })();
 
-  // Amber dot: visible only within the event's active window and gem is not yet logged.
+  // Amber dot: visible only once now >= the actual event time (not from window open).
   const isInGrace = (() => {
     if (!gem.is_frequency_on || periodStatus === 'completed' || periodStatus === 'missed') return false;
     const [hStr, mStr] = (gem.start_time || '00:00').split(':');
     const d = new Date(getEventDateInPeriod(gem, period.start, period.end) + 'T00:00:00');
     d.setHours(parseInt(hStr) || 0, parseInt(mStr) || 0, 0, 0);
     const now = timeNow ?? Date.now();
-    const windowStart = getEventWindowStart(d.getTime());
     const windowEnd = getEventWindowEnd(d.getTime());
-    return now >= windowStart && now < windowEnd;
+    return now >= d.getTime() && now < windowEnd;
   })();
 
   const dueColor = (() => {
@@ -405,6 +404,7 @@ export default function HouseDashboard() {
   // Quick-Log (gem-card pencil — 1s hold)
   const [showQuickLog, setShowQuickLog] = useState(false);
   const [qlGemId, setQlGemId] = useState<number | null>(null);
+  const [qlGem, setQlGem] = useState<Gem | null>(null);
   const [qlDate, setQlDate] = useState<string>('');
   const [qlAmount, setQlAmount] = useState('');
   const [qlQuantity, setQlQuantity] = useState('1');
@@ -596,8 +596,10 @@ export default function HouseDashboard() {
   // ── Quick-Log (gem-card pencil → opens for specific gem) ────────────────
 
   const handlePenPress = useCallback((gemId: number) => {
-    const gem = localGems.find(g => g.id === gemId);
+    // Look in local gems first; fall back to global search results for cross-house logging
+    const gem = localGems.find(g => g.id === gemId) ?? (globalGems.find(g => g.id === gemId) as Gem | undefined);
     if (!gem) return;
+    setQlGem(gem);
     // Compute the CURRENT PERIOD's event timestamp directly — same as isInGrace amber dot.
     // Do NOT use getEffectiveEventMs here: it has 12h-grace "flip to next period" logic
     // that incorrectly returns a future event for already-logged or late-night gems.
@@ -628,7 +630,7 @@ export default function HouseDashboard() {
     // Default to 'completed' for unlogged/reset gems; keep existing display status if already logged today
     setQlStatus(displayStatuses[gemId] ?? 'completed');
     setShowQuickLog(true);
-  }, [localGems, displayStatuses, t]);
+  }, [localGems, globalGems, displayStatuses, t]);
 
   const MAX_LOG_AMOUNT = 1_000_000_000;
 
@@ -682,7 +684,7 @@ export default function HouseDashboard() {
 
   const handleQuickLogSave = async () => {
     if (!qlGemId) return;
-    const gem = localGems.find(g => g.id === qlGemId);
+    const gem = qlGem;
     const nonFinancial = gem?.is_financial === 0;
     const logDate = qlDate || format(new Date(), 'yyyy-MM-dd');
     setPeriodStatuses(prev => ({ ...prev, [qlGemId]: qlStatus }));
@@ -946,14 +948,14 @@ export default function HouseDashboard() {
       {/* House Actions Bar */}
       {selectedHouse && (
         <View style={dynamicStyles.houseBar}>
-          <View style={{ flex: 1, marginRight: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, marginRight: 8, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: isSearchFocused ? 0.3 : 1 }} pointerEvents={isSearchFocused ? 'none' : 'auto'}>
             <Text style={dynamicStyles.houseBarTitle} numberOfLines={1} ellipsizeMode="tail">
               {selectedHouse.name}
               <Text style={dynamicStyles.houseBarCount}> · {localGems.length}/50</Text>
             </Text>
           </View>
           <View style={styles.houseBarActions}>
-            {/* Sort button */}
+            {/* Sort button — always active, sorts global search results too */}
             <TouchableOpacity
               testID="sort-btn"
               onPress={() => setShowSortModal(true)}
@@ -962,26 +964,28 @@ export default function HouseDashboard() {
               <Feather name="sliders" size={12} color={colors.text.secondary} />
               <Text style={dynamicStyles.houseBarBtnText}>{sortDir === 'asc' ? '↑' : '↓'}</Text>
             </TouchableOpacity>
-            {/* Edit mode toggle */}
-            <TouchableOpacity
-              testID="gem-edit-mode-btn"
-              onPress={() => setGemEditMode(v => !v)}
-              style={[dynamicStyles.houseBarBtn, gemEditMode && { backgroundColor: THEMES[selectedHouse.theme_index ?? 0].accent + '30' }]}
-            >
-              <Text style={[dynamicStyles.houseBarBtnText, gemEditMode && { color: THEMES[selectedHouse.theme_index ?? 0].accent }]}>
-                {gemEditMode ? t('dp.done') : t('dp.edit')}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              testID="view-house-report-btn"
-              onPress={() => router.push(`/house/${selectedHouseId}/report`)}
-              style={dynamicStyles.houseBarBtn}
-            >
-              <Text style={dynamicStyles.houseBarBtnText}>{t('dp.report')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity testID="delete-house-btn" onPress={handleDeleteHouse} style={dynamicStyles.houseBarBtnDanger}>
-              <Text style={dynamicStyles.houseBarBtnDangerText}>{t('dp.delete')}</Text>
-            </TouchableOpacity>
+            {/* Edit / Report / Delete — dim and disable when search is focused */}
+            <View style={{ flexDirection: 'row', gap: 6, opacity: isSearchFocused ? 0.3 : 1 }} pointerEvents={isSearchFocused ? 'none' : 'auto'}>
+              <TouchableOpacity
+                testID="gem-edit-mode-btn"
+                onPress={() => setGemEditMode(v => !v)}
+                style={[dynamicStyles.houseBarBtn, gemEditMode && { backgroundColor: THEMES[selectedHouse.theme_index ?? 0].accent + '30' }]}
+              >
+                <Text style={[dynamicStyles.houseBarBtnText, gemEditMode && { color: THEMES[selectedHouse.theme_index ?? 0].accent }]}>
+                  {gemEditMode ? t('dp.done') : t('dp.edit')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="view-house-report-btn"
+                onPress={() => router.push(`/house/${selectedHouseId}/report`)}
+                style={dynamicStyles.houseBarBtn}
+              >
+                <Text style={dynamicStyles.houseBarBtnText}>{t('dp.report')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity testID="delete-house-btn" onPress={handleDeleteHouse} style={dynamicStyles.houseBarBtnDanger}>
+                <Text style={dynamicStyles.houseBarBtnDangerText}>{t('dp.delete')}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       )}
@@ -1131,14 +1135,11 @@ export default function HouseDashboard() {
               <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700' }}>
                 {t('ca.log_title')} — {qlDate ? formatDateWith12h(qlDate) : format(new Date(), 'MMM d, yyyy')}
               </Text>
-              {qlGemId && (() => {
-                const g = localGems.find(x => x.id === qlGemId);
-                return g ? (
+              {qlGemId && qlGem ? (
                   <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
-                    {t('ca.gem_prefix')}: <Text style={{ color: THEMES[selectedHouse?.theme_index ?? 0].accent, fontWeight: '700' }}>{g.name}</Text>
+                    {t('ca.gem_prefix')}: <Text style={{ color: THEMES[selectedHouse?.theme_index ?? 0].accent, fontWeight: '700' }}>{qlGem.name}</Text>
                   </Text>
-                ) : null;
-              })()}
+              ) : null}
 
               {/* Status selector */}
               <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 }}>{t('ca.status_label')}</Text>
@@ -1168,12 +1169,12 @@ export default function HouseDashboard() {
               {qlStatus === 'completed' && (
                 <>
                   {/* Non-financial: val1/val2 inputs */}
-                  {localGems.find(g => g.id === qlGemId)?.is_financial === 0 ? (
+                  {qlGem?.is_financial === 0 ? (
                     <>
-                      {localGems.find(g => g.id === qlGemId)?.ch1_enabled !== 0 && (
+                      {qlGem?.ch1_enabled !== 0 && (
                         <>
                           <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>
-                            {localGems.find(g => g.id === qlGemId)?.ch1_label || t('ca.channel_1_default')}
+                            {qlGem?.ch1_label || t('ca.channel_1_default')}
                           </Text>
                           <TextInput
                             testID="ql-val1-input"
@@ -1186,10 +1187,10 @@ export default function HouseDashboard() {
                           />
                         </>
                       )}
-                      {localGems.find(g => g.id === qlGemId)?.ch2_enabled !== 0 && (
+                      {qlGem?.ch2_enabled !== 0 && (
                         <>
                           <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '600' }}>
-                            {localGems.find(g => g.id === qlGemId)?.ch2_label || t('ca.channel_2_default')}
+                            {qlGem?.ch2_label || t('ca.channel_2_default')}
                           </Text>
                           <TextInput
                             testID="ql-val2-input"
@@ -1234,7 +1235,7 @@ export default function HouseDashboard() {
               {qlStatus === 'missed' && (
                 <>
                   {/* Non-financial missed: just show "No Reading Logged" */}
-                  {localGems.find(g => g.id === qlGemId)?.is_financial === 0 ? (
+                  {qlGem?.is_financial === 0 ? (
                     <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
                       <Text style={{ color: '#EF4444', fontWeight: '700', textAlign: 'center' }}>{t('ca.no_reading_logged')}</Text>
                     </View>
@@ -1266,7 +1267,7 @@ export default function HouseDashboard() {
               )}
 
               {/* Adjustment — shown ONLY for financial gems when status selected */}
-              {qlStatus !== null && localGems.find(g => g.id === qlGemId)?.is_financial !== 0 && (
+              {qlStatus !== null && qlGem?.is_financial !== 0 && (
                 <>
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.adjustment')}</Text>
                   <TextInput
@@ -1282,7 +1283,7 @@ export default function HouseDashboard() {
               )}
 
               {/* Live formula preview — financial gems only */}
-              {qlStatus === 'completed' && localGems.find(g => g.id === qlGemId)?.is_financial !== 0 && (() => {
+              {qlStatus === 'completed' && qlGem?.is_financial !== 0 && (() => {
                 const a = parseFloat(qlAmount) || 0;
                 const q = parseFloat(qlQuantity) || 1;
                 const adj = parseFloat(qlAdjustment) || 0;
@@ -1300,7 +1301,7 @@ export default function HouseDashboard() {
                   </View>
                 );
               })()}
-              {qlStatus === 'missed' && localGems.find(g => g.id === qlGemId)?.is_financial !== 0 && (() => {
+              {qlStatus === 'missed' && qlGem?.is_financial !== 0 && (() => {
                 const pA = parseFloat(qlPenaltyAmount) || 0;
                 const pQ = parseFloat(qlPenaltyQuantity) || 0;
                 const adj = parseFloat(qlAdjustment) || 0;

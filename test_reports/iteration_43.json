@@ -1,0 +1,56 @@
+{
+  "summary": "Code-level inspection of 3 UI logic refinements in frontend/app/(tabs)/index.tsx. All 3 fixes verified correct via direct file inspection. No regressions found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "fix1_amber_dot_tightened": {
+      "status": "PASS",
+      "file": "frontend/app/(tabs)/index.tsx",
+      "lines": "151-159",
+      "details": "isInGrace uses `return now >= d.getTime() && now < windowEnd;` — fires at actual event time (d.getTime()), not windowStart (which was 2AM). getEventWindowStart is defined locally at line 307 but is NOT used anywhere in the isInGrace block. windowEnd is still correctly computed via getEventWindowEnd(d.getTime()). The old amber dot bug (triggering at 2AM instead of gem.start_time e.g. 4PM) is fixed."
+    },
+    "fix2_search_header_lockdown": {
+      "status": "PASS",
+      "file": "frontend/app/(tabs)/index.tsx",
+      "lines": "951, 959-966, 968-988",
+      "details": "Three-part lockdown verified: (a) Line 951: House name left View has `opacity: isSearchFocused ? 0.3 : 1` AND `pointerEvents={isSearchFocused ? 'none' : 'auto'}` — correct. (b) Line 968: Edit/Report/Delete buttons wrapped in View with same `opacity: isSearchFocused ? 0.3 : 1` and `pointerEvents={isSearchFocused ? 'none' : 'auto'}` — correct. (c) Sort button (testID='sort-btn') at lines 959-966 has NO opacity or pointerEvents condition — stays fully active during search. All 3 sub-requirements satisfied."
+    },
+    "fix3_modal_data_binding": {
+      "status": "PASS",
+      "file": "frontend/app/(tabs)/index.tsx",
+      "lines": "407, 598-633, 685-688, 1138-1142, 1172-1270",
+      "details": "All 4 sub-checks pass: (a) Line 407: `const [qlGem, setQlGem] = useState<Gem | null>(null);` declared adjacent to qlGemId state. (b) Lines 598-602: handlePenPress does `localGems.find(g => g.id === gemId) ?? globalGems.find(g => g.id === gemId)` then `setQlGem(gem)` — cross-house fallback correct. (c) Lines 685-688: handleQuickLogSave uses `const gem = qlGem;` — no more localGems.find() call. (d) Modal JSX (lines 1138-1270) consistently uses qlGem?.name, qlGem?.is_financial, qlGem?.ch1_enabled, qlGem?.ch1_label, qlGem?.ch2_enabled, qlGem?.ch2_label — no localGems.find() references remain."
+    },
+    "regression_handlePenPress_deps": {
+      "status": "PASS",
+      "file": "frontend/app/(tabs)/index.tsx",
+      "line": 633,
+      "details": "Line 633: `}, [localGems, globalGems, displayStatuses, t]);` — globalGems is present in the useCallback dependency array for handlePenPress. No stale closure issue."
+    }
+  },
+  "verification_method": "Direct code inspection of frontend/app/(tabs)/index.tsx at all referenced line ranges. grep confirmed: getEventWindowStart not used in isInGrace (line 151-159); sort-btn has no opacity condition (lines 959-966); qlGem state declared at line 407; handleQuickLogSave uses qlGem at line 687; globalGems in handlePenPress deps at line 633.",
+  "test_report_links": ["/app/test_reports/iteration_43.json"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "All 3 logic refinements are cleanly implemented.",
+    "Fix 1: Amber dot now correctly fires at gem.start_time (actual event time) — `now >= d.getTime()`. Old windowStart (2AM) logic is removed from isInGrace. getEventWindowStart still exists locally for the handlePenPress guardrail (correct — guardrail window should open at 2AM).",
+    "Fix 2: Lockdown pattern is consistent — opacity:0.3 + pointerEvents:'none' on both house-name view and edit/report/delete group. Sort button cleanly excluded from dimming.",
+    "Fix 3: qlGem state is the single source of truth for modal — set at handlePenPress time with globalGems fallback. No localGems.find() calls remain in modal or save handler. Cross-house global search logging will now correctly resolve gem metadata."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A - frontend only testing",
+    "frontend": "100% (4/4 checks passed: 3 fixes + 1 regression check)"
+  },
+  "seed_data_creation": "None required — code-level verification only",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iteration 43: All 3 UI logic refinements verified via code inspection. (1) Amber dot fires at gem.start_time not 2AM windowStart. (2) Search focused dims house-name + edit/report/delete (opacity 0.3, pointerEvents none) but sort-btn stays active. (3) qlGem state replaces localGems.find() throughout modal and save handler; globalGems fallback in handlePenPress ensures cross-house logging works. Previous passing context from iterations 41-42 still applies. Purchase Bars is MOCKED."
+}
