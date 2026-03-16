@@ -660,6 +660,9 @@ export default function HouseDashboard() {
     setQlPenaltyQuantity(String(gem.penalty_quantity ?? 0));
     setQlAdjustment('0');
     setQlNotes('');
+    // Pre-fill channel inputs with gem's target value for non-financial gems (editable by user)
+    setQlVal1(gem.is_financial === 0 && gem.ch1_enabled !== 0 ? String(gem.ch1_target ?? '') : '');
+    setQlVal2(gem.is_financial === 0 && gem.ch2_enabled !== 0 ? String(gem.ch2_target ?? '') : '');
     // Default to 'completed' for unlogged/reset gems; keep existing display status if already logged today
     setQlStatus(displayStatuses[gemId] ?? 'completed');
     setShowQuickLog(true);
@@ -1163,7 +1166,7 @@ export default function HouseDashboard() {
             <View style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '87%' }}>
             <ScrollView
               testID="quick-log-modal"
-              contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 32 }}
+              contentContainerStyle={{ padding: 24, gap: 12 }}
               keyboardShouldPersistTaps="handled"
             >
               <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700' }}>

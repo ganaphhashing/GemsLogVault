@@ -243,11 +243,21 @@ export default function FinancialAnalytics({
           target2={nonFinancial && ch2Enabled !== 0 && ch2Target > 0 ? ch2Target : undefined}
         />
         {nonFinancial ? (
-          <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-            {trendData.filter(v => v != null).length} {t('fa.readings_recorded')}
-            {ch1Target > 0 ? ` · ${ch1Label || t('oi.channel_1')} ${t('oi.target_label')}: ${ch1Target}` : ''}
-            {ch2Target > 0 ? ` · ${ch2Label || t('oi.channel_2')} ${t('oi.target_label')}: ${ch2Target}` : ''}
-          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+            <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
+              {trendData.filter(v => v != null).length} {t('fa.readings_recorded')}
+            </Text>
+            {ch1Target > 0 && (
+              <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
+                {`· ${ch1Label || t('oi.channel_1')} ${t('oi.target_label')}: ${ch1Target}`}
+              </Text>
+            )}
+            {ch2Target > 0 && (
+              <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
+                {`· ${ch2Label || t('oi.channel_2')} ${t('oi.target_label')}: ${ch2Target}`}
+              </Text>
+            )}
+          </View>
         ) : (
           <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
             {trendData.filter(v => v != null).length} {t('fa.active_days')} · {t('fa.peak')} ₹{Math.max(...trendData.filter(v => v != null) as number[], 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}

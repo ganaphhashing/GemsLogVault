@@ -130,8 +130,8 @@ export default function CalendarAudit({
       setModalAmount(existing ? String(existing.amount) : (defaultAmount ? String(defaultAmount) : ''));
       setModalQuantity(String(existing?.quantity ?? defaultQuantity));
     }
-    setModalVal1(!isSystemEntry && existing?.val1 != null && existing.val1 !== 0 ? String(existing.val1) : '');
-    setModalVal2(!isSystemEntry && existing?.val2 != null && existing.val2 !== 0 ? String(existing.val2) : '');
+    setModalVal1(!isSystemEntry && existing?.val1 != null && existing.val1 !== 0 ? String(existing.val1) : (ch1Enabled !== 0 && ch1Target ? String(ch1Target) : ''));
+    setModalVal2(!isSystemEntry && existing?.val2 != null && existing.val2 !== 0 ? String(existing.val2) : (ch2Enabled !== 0 && ch2Target ? String(ch2Target) : ''));
     setModalVisible(true);
   };
 
