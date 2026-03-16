@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Share, TextInput, Modal, useWindowDimensions, Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
+import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, GemLog } from '../../services/database';
 import { exportAnalyticsPDF } from '../../services/gemExport';
@@ -92,8 +92,9 @@ export default function FinancialAnalytics({
     const today = new Date();
     let start: Date, end: Date;
     if (range === 'weekly') {
-      start = startOfWeek(today, { weekStartsOn: 1 });
-      end = endOfWeek(today, { weekStartsOn: 1 });
+      // Last 7 days (rolling), not current calendar week — avoids showing 0 at week start
+      end = today;
+      start = subDays(today, 6);
     } else if (range === 'monthly') {
       start = startOfMonth(today);
       end = endOfMonth(today);
@@ -101,6 +102,8 @@ export default function FinancialAnalytics({
       if (!customStart || !customEnd) return;
       start = new Date(customStart);
       end = new Date(customEnd);
+      // Guard against invalid date input (partial typing)
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) return;
     }
     const data = await getLogsForRange(gemId, format(start, 'yyyy-MM-dd'), format(end, 'yyyy-MM-dd'));
     setLogs(data);
@@ -207,32 +210,33 @@ export default function FinancialAnalytics({
 
       {/* 90-Day Trend Line */}
       <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>
-            {nonFinancial ? t('fa.trend_measure_90') : t('fa.trend30').replace('30', '90')}
-          </Text>
-          {/* Legend */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {nonFinancial && ch1Enabled !== 0 && (
+        {/* Title row */}
+        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>
+          {nonFinancial ? t('fa.trend_measure_90') : t('fa.trend30').replace('30', '90')}
+        </Text>
+        {/* Legend row — wraps below title so long channel names never overflow */}
+        {nonFinancial && (ch1Enabled !== 0 || ch2Enabled !== 0) && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            {ch1Enabled !== 0 && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <View style={{ width: 12, height: 2.5, backgroundColor: '#D4A843' }} />
-                <Text style={[styles.chartSub, { color: colors.text.tertiary }]}>{ch1Label || 'Ch1'}</Text>
+                <Text style={[styles.chartSub, { color: colors.text.tertiary }]} numberOfLines={1}>{ch1Label || 'Ch1'}</Text>
               </View>
             )}
-            {nonFinancial && ch2Enabled !== 0 && (
+            {ch2Enabled !== 0 && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <View style={{ width: 12, height: 2.5, backgroundColor: '#0891b2' }} />
-                <Text style={[styles.chartSub, { color: colors.text.tertiary }]}>{ch2Label || 'Ch2'}</Text>
-              </View>
-            )}
-            {!nonFinancial && gemAmount > 0 && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <View style={{ width: 14, height: 2, borderStyle: 'dashed', borderTopWidth: 2, borderColor: '#D4A84399' }} />
-                <Text style={[styles.chartSub, { color: colors.text.tertiary }]}>{t('fa.baseline')}</Text>
+                <Text style={[styles.chartSub, { color: colors.text.tertiary }]} numberOfLines={1}>{ch2Label || 'Ch2'}</Text>
               </View>
             )}
           </View>
-        </View>
+        )}
+        {!nonFinancial && gemAmount > 0 && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}>
+            <View style={{ width: 14, height: 2, borderStyle: 'dashed', borderTopWidth: 2, borderColor: '#D4A84399' }} />
+            <Text style={[styles.chartSub, { color: colors.text.tertiary }]}>{t('fa.baseline')}</Text>
+          </View>
+        )}
         <TrendLineChart
           data={trendData}
           accent="#D4A843"
@@ -243,12 +247,20 @@ export default function FinancialAnalytics({
           target2={nonFinancial && ch2Enabled !== 0 && ch2Target > 0 ? ch2Target : undefined}
         />
         {nonFinancial ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+          <View style={{ gap: 2 }}>
             <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
               {trendData.filter(v => v != null).length} {t('fa.readings_recorded')}
-              {ch1Target > 0 ? `  ·  ${ch1Label || t('oi.channel_1')} ${t('oi.target_label')}: ${ch1Target}` : ''}
-              {ch2Target > 0 ? `  ·  ${ch2Label || t('oi.channel_2')} ${t('oi.target_label')}: ${ch2Target}` : ''}
             </Text>
+            {ch1Target > 0 && (
+              <Text style={[styles.chartSub, { color: colors.text.secondary }]}>
+                {ch1Label || t('oi.channel_1')} {t('oi.target_label')}: {ch1Target}
+              </Text>
+            )}
+            {ch2Target > 0 && (
+              <Text style={[styles.chartSub, { color: '#0891b2' }]}>
+                {ch2Label || t('oi.channel_2')} {t('oi.target_label')}: {ch2Target}
+              </Text>
+            )}
           </View>
         ) : (
           <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
