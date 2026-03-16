@@ -127,8 +127,8 @@ export default function TrendLineChart({
   // X-axis: regressive labels — show "90d", "45d", "Today"
   const n = data.length;
   const xLabels = [
-    { i: 0, label: `${n - 1}d` },
-    { i: Math.floor((n - 1) / 2), label: `${Math.floor((n - 1) / 2)}d` },
+    { i: 0, label: `${n}d` },
+    { i: Math.floor((n - 1) / 2), label: `${n - 1 - Math.floor((n - 1) / 2)}d` },
     { i: n - 1, label: 'Today' },
   ];
 
