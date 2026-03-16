@@ -58,5 +58,5 @@
   "seed_data_creation": "",
   "retest_needed": false,
   "should_main_agent_self_test": false,
-  "context_for_next_testing_agent": "All 5 bug fixes verified working: (1) No faulty restart popup, (2) No popup on app open, (3) Tab bar consistent 11px font, (4) Button text not truncated (test on native), (5) Wallet and Settings fully translated in EN/DE/AR/HI/TA. Metro cache was cleared and expo restarted in this iteration — translations now working. Remaining from iteration_30: SORT_OPTIONS and GemCard hardcoded strings not fixed. The live app at https://five-bug-sprint.preview.emergentagent.com is in English by default."
+  "context_for_next_testing_agent": "All 5 bug fixes verified working: (1) No faulty restart popup, (2) No popup on app open, (3) Tab bar consistent 11px font, (4) Button text not truncated (test on native), (5) Wallet and Settings fully translated in EN/DE/AR/HI/TA. Metro cache was cleared and expo restarted in this iteration — translations now working. Remaining from iteration_30: SORT_OPTIONS and GemCard hardcoded strings not fixed. The live app at https://trend-removal-verify.preview.emergentagent.com is in English by default."
 }

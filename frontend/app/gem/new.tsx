@@ -177,8 +177,6 @@ export default function NewGemScreen() {
   const [unitLabel, setUnitLabel] = useState('');
   const [penaltyAmount, setPenaltyAmount] = useState('-0');
   const [penaltyQuantity, setPenaltyQuantity] = useState('0');
-  // Phase 10.1 — Trend Line toggle
-  const [isTrendOn, setIsTrendOn] = useState(true);
   // Phase 13 — Universal Measurement & Dual-Channel
   const [isFinancial, setIsFinancial] = useState(true);
   const [ch1Enabled, setCh1Enabled] = useState(true);
@@ -193,16 +191,6 @@ export default function NewGemScreen() {
   const [houseGemCounts, setHouseGemCounts] = useState<Record<number, number>>({});
   const [targetHouseId, setTargetHouseId] = useState(houseId);
   const [showHousePicker, setShowHousePicker] = useState(false);
-
-  // Frequencies with intervals > 31 days — trendline not meaningful for 90-day window
-  const INELIGIBLE_TREND_FREQ: FrequencyType[] = ['quarter', 'half-year', 'year', 'two-years'];
-  const isTrendEligible =
-    isFrequencyOn &&
-    (isFinancial ? (parseFloat(amount) || 0) > 0 : true) &&
-    !INELIGIBLE_TREND_FREQ.includes(frequencyType) &&
-    !(frequencyType === 'custom' && parseInt(customInterval, 10) > 31);
-  // Effective value sent to DB: always off when ineligible
-  const effectiveTrendOn = isTrendEligible && isTrendOn;
 
   useEffect(() => {
     // Load all houses + gem counts for the house chooser
@@ -239,7 +227,6 @@ export default function NewGemScreen() {
             ? String(-g.penalty_amount)  // negate old positive DB values
             : String(g.penalty_amount ?? '-0'));
           setPenaltyQuantity(String(g.penalty_quantity ?? 0));
-          setIsTrendOn(g.is_trend_on !== 0);
           // Phase 13 — channel config
           setIsFinancial(g.is_financial !== 0);
           setCh1Enabled(g.ch1_enabled !== 0);
@@ -364,7 +351,6 @@ export default function NewGemScreen() {
       unitLabel: unitLabel.trim(),
       penaltyAmount: penaltyAmtNum,
       penaltyQuantity: penaltyQtyNum,
-      isTrendOn: effectiveTrendOn ? 1 : 0,
       isFinancial: isFinancial ? 1 : 0,
       ch1Enabled: ch1Enabled ? 1 : 0,
       ch1Label: ch1Label.trim().slice(0, 10),
@@ -749,38 +735,6 @@ export default function NewGemScreen() {
             </Text>
           </View>
         )}
-
-        {/* Trend Line Toggle - Phase 10.1 */}
-        <View style={styles.fieldGroup}>
-          <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: isTrendEligible ? colors.text.secondary : colors.text.tertiary }]}>
-              {t('gn.trend_line')}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: isTrendEligible ? 1 : 0.4 }}>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: effectiveTrendOn ? colors.accent : colors.text.tertiary }}>
-                {effectiveTrendOn ? t('gn.on', { defaultValue: 'On' }) : t('gn.off', { defaultValue: 'Off' })}
-              </Text>
-              <TouchableOpacity
-                testID="trend-line-toggle-btn"
-                style={[
-                  styles.toggle,
-                  { backgroundColor: effectiveTrendOn ? colors.accent : colors.border.base },
-                ]}
-                onPress={() => { if (isTrendEligible) setIsTrendOn(v => !v); }}
-                disabled={!isTrendEligible}
-              >
-                <View style={[styles.toggleThumb, { transform: [{ translateX: I18nManager.isRTL ? (effectiveTrendOn ? 2 : 18) : (effectiveTrendOn ? 18 : 2) }] }]} />
-              </TouchableOpacity>
-            </View>
-          </View>
-          <Text style={[styles.helper, { color: colors.text.tertiary }]}>
-            {!isTrendEligible
-              ? isFinancial
-                ? t('gn.trend_disabled_hint', { defaultValue: 'Not available: requires recurring frequency ≤ 1 month and planned amount > 0' })
-                : t('gn.trend_disabled_hint_measure')
-              : effectiveTrendOn ? t('gn.trend_on_hint') : t('gn.trend_off_hint')}
-          </Text>
-        </View>
 
         {/* Start Date */}
         <View style={styles.fieldGroup}>

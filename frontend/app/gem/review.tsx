@@ -45,7 +45,6 @@ export default function ReviewScreen() {
     startDate, startTime, isFrequencyOn, frequencyType, frequencyDetails,
     customIntervalDays, isAlarmOn, alarmSoundIndex, notes,
     quantity = 1, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0,
-    isTrendOn = 1,
     isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
     ch2Enabled = 0, ch2Label = '', ch2Target = 0,
   } = pendingGemData;
@@ -77,7 +76,7 @@ export default function ReviewScreen() {
           gemId, name, description, amount, startDate, startTime,
           isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
           customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
-          quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn,
+          quantity, unitLabel, penaltyAmount, penaltyQuantity, 0,
           isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target
         );
         if (!result.success) {
@@ -104,7 +103,7 @@ export default function ReviewScreen() {
           houseId, gemIndex, name, description, amount, startDate, startTime,
           isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
           customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
-          quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn,
+          quantity, unitLabel, penaltyAmount, penaltyQuantity, 0,
           isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target
         );
         if (!result.gem) {
@@ -202,8 +201,7 @@ export default function ReviewScreen() {
           <ReviewRow label={t('gr.start_date')} value={formatDate(startDate, i18n.language)} colors={colors} />
           <ReviewRow label={t('gr.start_time')} value={startTime} colors={colors} />
           <ReviewRow label={t('gr.frequency')} value={freqLabel} colors={colors} highlight={isFrequencyOn} />
-          <ReviewRow label={t('gr.alarm')} value={alarmLabel} colors={colors} highlight={isAlarmOn} />
-          <ReviewRow label={t('gr.trend_line')} value={isTrendOn ? t('gn.on') : t('gn.off')} colors={colors} highlight={isTrendOn === 1} last />
+          <ReviewRow label={t('gr.alarm')} value={alarmLabel} colors={colors} highlight={isAlarmOn} last />
         </View>
 
         {/* Notes */}

@@ -6,7 +6,6 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, GemLog } from '../../services/database';
 import { exportAnalyticsPDF } from '../../services/gemExport';
 import SparklineChart from '../charts/SparklineChart';
-import TrendLineChart from '../charts/TrendLineChart';
 
 interface Props {
   gemId: number;
@@ -43,8 +42,6 @@ export default function FinancialAnalytics({
   const [customEnd, setCustomEnd] = useState('');
   const [showCustom, setShowCustom] = useState(false);
   const [sparkData, setSparkData] = useState<{ date: string; amount: number; label: string }[]>([]);
-  const [trendData, setTrendData] = useState<(number | null)[]>([]);
-  const [trendData2, setTrendData2] = useState<(number | null)[]>([]);
   const [thisMonthTotal, setThisMonthTotal] = useState(0);
   const [lastMonthTotal, setLastMonthTotal] = useState(0);
 
@@ -67,23 +64,6 @@ export default function FinancialAnalytics({
         }
         setSparkData(spark7);
       }
-      // 90-day trend
-      const trend90ch1: (number | null)[] = [];
-      const trend90ch2: (number | null)[] = [];
-      for (let i = 89; i >= 0; i--) {
-        const dateStr = format(subDays(today, i), 'yyyy-MM-dd');
-        const dayLogs = await getLogsForRange(gemId, dateStr, dateStr);
-        const actuals = dayLogs.filter(l => l.log_status === 'completed' || l.log_status === 'done');
-        if (nonFinancial) {
-          // Measurement: use val1/val2; null for missed (gap in line)
-          trend90ch1.push(actuals.length === 0 ? null : (actuals[actuals.length - 1].val1 ?? null) || null);
-          trend90ch2.push(actuals.length === 0 ? null : (actuals[actuals.length - 1].val2 ?? null) || null);
-        } else {
-          trend90ch1.push(actuals.length === 0 ? null : (actuals.reduce((s, l) => s + l.amount, 0) || null));
-        }
-      }
-      setTrendData(trend90ch1);
-      if (nonFinancial) setTrendData2(trend90ch2);
     };
     loadCharts();
   }, [gemId, nonFinancial]);
@@ -261,7 +241,7 @@ export default function FinancialAnalytics({
     
     const result = await exportAnalyticsPDF(gemId, {
       sparkline: sparkData,
-      trend: trendData,
+      trend: [],
     }, {
       thisMonth: thisMonthTotal,
       lastMonth: lastMonthTotal,
@@ -286,68 +266,6 @@ export default function FinancialAnalytics({
         </Text>
       </View>
       )}
-
-      {/* 90-Day Trend Line */}
-      <View style={[styles.chartCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-        {/* Title row */}
-        <Text style={[styles.chartLabel, { color: colors.text.primary, fontWeight: '800' }]}>
-          {nonFinancial ? t('fa.trend_measure_90') : t('fa.trend30').replace('30', '90')}
-        </Text>
-        {/* Legend row — wraps below title so long channel names never overflow */}
-        {nonFinancial && (ch1Enabled !== 0 || ch2Enabled !== 0) && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            {ch1Enabled !== 0 && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <View style={{ width: 12, height: 2.5, backgroundColor: '#D4A843' }} />
-                <Text style={[styles.chartSub, { color: colors.text.tertiary }]} numberOfLines={1}>{ch1Label || 'Ch1'}</Text>
-              </View>
-            )}
-            {ch2Enabled !== 0 && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <View style={{ width: 12, height: 2.5, backgroundColor: '#0891b2' }} />
-                <Text style={[styles.chartSub, { color: colors.text.tertiary }]} numberOfLines={1}>{ch2Label || 'Ch2'}</Text>
-              </View>
-            )}
-          </View>
-        )}
-        {!nonFinancial && gemAmount > 0 && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}>
-            <View style={{ width: 14, height: 2, borderStyle: 'dashed', borderTopWidth: 2, borderColor: '#D4A84399' }} />
-            <Text style={[styles.chartSub, { color: colors.text.tertiary }]}>{t('fa.baseline')}</Text>
-          </View>
-        )}
-        <TrendLineChart
-          data={trendData}
-          accent="#D4A843"
-          width={chartWidth}
-          baselineValue={!nonFinancial && gemAmount > 0 ? gemAmount : undefined}
-          data2={nonFinancial && ch2Enabled !== 0 ? trendData2 : undefined}
-          target1={nonFinancial && ch1Enabled !== 0 && ch1Target > 0 ? ch1Target : undefined}
-          target2={nonFinancial && ch2Enabled !== 0 && ch2Target > 0 ? ch2Target : undefined}
-        />
-        {nonFinancial ? (
-          <View style={{ gap: 2 }}>
-            <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-              {trendData.filter(v => v != null).length} {t('fa.readings_recorded')}
-            </Text>
-            {ch1Target > 0 && (
-              <Text style={[styles.chartSub, { color: colors.text.secondary }]}>
-                {ch1Label || t('oi.channel_1')} {t('oi.target_label')}: {ch1Target}
-              </Text>
-            )}
-            {ch2Target > 0 && (
-              <Text style={[styles.chartSub, { color: '#0891b2' }]}>
-                {ch2Label || t('oi.channel_2')} {t('oi.target_label')}: {ch2Target}
-              </Text>
-            )}
-          </View>
-        ) : (
-          <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-            {trendData.filter(v => v != null).length} {t('fa.active_days')} · {t('fa.peak')} ₹{Math.max(...trendData.filter(v => v != null) as number[], 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-            {gemAmount > 0 ? ` · ${t('oi.target_label')} ₹${gemAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : ''}
-          </Text>
-        )}
-      </View>
 
       {/* Monthly Comparison Widget — Financial only */}
       {!nonFinancial && (

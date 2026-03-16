@@ -59,8 +59,6 @@ export default function OriginalIntent({ gem, accent, house, periodStatus = null
   const penaltyDisplay = (gem.penalty_amount ?? 0) > 0
     ? `${currencySymbol}${roundCurrency(gem.penalty_amount).toFixed(2)} × ${roundCurrency(gem.penalty_quantity ?? 0).toFixed(2)}${gem.unit_label ? ` ${gem.unit_label}` : ''}`
     : '—';
-  const trendLineDisplay = (gem.is_trend_on ?? 1) !== 0 ? t('gn.on') : t('gn.off');
-
   const rowProps = { accent, textColor: colors.text.primary, borderColor: colors.border.subtle };
 
   // House theme info
@@ -105,7 +103,6 @@ export default function OriginalIntent({ gem, accent, house, periodStatus = null
           )}
         </>
       )}
-      <Row label={t('oi.trend_line')} value={trendLineDisplay} {...rowProps} />
       <Row label={t('oi.frequency')} value={freqLabel} {...rowProps} />
       <Row label={t('oi.start_date')} value={formatDateWith12h(gem.start_date, gem.start_time)} {...rowProps} />
       {nextEventLabel && (
