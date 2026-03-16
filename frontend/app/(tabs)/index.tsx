@@ -17,7 +17,7 @@ import BarMeter from '../../components/ui/BarMeter';
 import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, getLastLogCreatedAts, updateGemPin, updateGemSortOrders, getRecentLogs, getLogsForRange, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
+import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getRecentLogs, getLogsForRange, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
@@ -122,7 +122,7 @@ function GemCard({
     if (periodStatus === 'completed' || periodStatus === 'missed') {
       return t('dp.next_label', { date: formatDateWith12h(getNextEventDate(gem), gem.start_time) });
     }
-    // 12-hour grace: show current event until 12h after its timestamp, then flip to next
+    // Unified window: show current event label until windowEnd, then flip to "Next"
     const [hStr, mStr] = (gem.start_time || '00:00').split(':');
     const hh = parseInt(hStr) || 0;
     const mm = parseInt(mStr) || 0;
@@ -131,11 +131,11 @@ function GemCard({
     eventDate.setHours(hh, mm, 0, 0);
     const eventMs = eventDate.getTime();
     const now = timeNow ?? Date.now();
-    if (now >= eventMs + 12 * 3600000) {
-      // Past 12h grace → show next period
+    if (now >= getEventWindowEnd(eventMs)) {
+      // Window has closed → show next period label
       return t('dp.next_label', { date: formatDateWith12h(getNextEventDate(gem), gem.start_time) });
     }
-    // Within grace: live countdown if event is today, else show event timestamp
+    // Within active window: live countdown if event is today, else show event timestamp
     if (displayDate === format(new Date(), 'yyyy-MM-dd')) {
       const diff = eventMs - now;
       if (diff > 0) {
@@ -147,14 +147,16 @@ function GemCard({
     return t('dp.due_label', { date: formatDateWith12h(displayDate, gem.start_time) });
   })();
 
-  // Amber grace dot: event has passed but not yet logged, within the 12h window
+  // Amber dot: visible only within the event's active window and gem is not yet logged.
   const isInGrace = (() => {
     if (!gem.is_frequency_on || periodStatus === 'completed' || periodStatus === 'missed') return false;
     const [hStr, mStr] = (gem.start_time || '00:00').split(':');
     const d = new Date(getEventDateInPeriod(gem, period.start, period.end) + 'T00:00:00');
     d.setHours(parseInt(hStr) || 0, parseInt(mStr) || 0, 0, 0);
     const now = timeNow ?? Date.now();
-    return now >= d.getTime() && now < d.getTime() + 12 * 3600000;
+    const windowStart = getEventWindowStart(d.getTime());
+    const windowEnd = getEventWindowEnd(d.getTime());
+    return now >= windowStart && now < windowEnd;
   })();
 
   const dueColor = (() => {
@@ -290,13 +292,26 @@ function GemCard({
   );
 }
 
-// ── 02:00 AM logical-day helper ───────────────────────────────────────────────
-// A "logical day" runs 02:00 AM → 01:59 AM. If the current hour is before 02:00,
-// the user is still "in yesterday's session" for the purpose of status display.
-function getLogicalDay(ms: number): string {
-  const d = new Date(ms);
-  if (d.getHours() < 2) d.setDate(d.getDate() - 1);
-  return format(d, 'yyyy-MM-dd');
+// ── Event-based Active Window helpers ────────────────────────────────────────
+// Events with start_time 00:00–05:00 are "early-bird"; all others are "standard".
+// Early-Bird window: 23:00 (Day N-1) → 23:00 (Day N)
+// Standard window:   02:00 (Day N)   → 02:00 (Day N+1)
+function getEventWindowEnd(eventMs: number): number {
+  const d = new Date(eventMs);
+  const isEarlyBird = d.getHours() < 5 || (d.getHours() === 5 && d.getMinutes() === 0);
+  if (isEarlyBird) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 0, 0, 0).getTime();
+  }
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 2, 0, 0, 0).getTime();
+}
+
+function getEventWindowStart(eventMs: number): number {
+  const d = new Date(eventMs);
+  const isEarlyBird = d.getHours() < 5 || (d.getHours() === 5 && d.getMinutes() === 0);
+  if (isEarlyBird) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 23, 0, 0, 0).getTime();
+  }
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 2, 0, 0, 0).getTime();
 }
 
 export default function HouseDashboard() {
@@ -309,7 +324,6 @@ export default function HouseDashboard() {
   const [localGems, setLocalGems] = useState<Gem[]>([]);
   const [periodStatuses, setPeriodStatuses] = useState<Record<number, 'completed' | 'missed' | null>>({});
   const [lastLogDates, setLastLogDates] = useState<Record<number, string | null>>({});
-  const [lastLogCreatedAts, setLastLogCreatedAts] = useState<Record<number, number | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
   // Universal Search state
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -340,29 +354,27 @@ export default function HouseDashboard() {
 
   const [timeNow, setTimeNow] = useState(Date.now());
 
-  // ── 02:00 AM display filter ───────────────────────────────────────────────
-  // Tick/Cross only visible while the log was created in the current logical day.
+  // ── Event-window display filter ──────────────────────────────────────────
+  // Tick/Cross shows only while now < getEventWindowEnd(logEventMs).
   // One-time gems (is_frequency_on=0) are exempt — their status is permanent.
   const displayStatuses = useMemo<Record<number, 'completed' | 'missed' | null>>(() => {
-    const currentLogicalDay = getLogicalDay(timeNow);
+    const now = timeNow;
     const result: Record<number, 'completed' | 'missed' | null> = {};
     for (const gem of localGems) {
       if (gem.status !== 'active') continue;
-      if (!gem.is_frequency_on) {
-        // One-time: always show the DB-derived status
-        result[gem.id] = periodStatuses[gem.id] ?? null;
-      } else {
-        // Recurring: only show status if the last log was created in the current logical day
-        const createdAt = lastLogCreatedAts[gem.id];
-        if (createdAt != null && getLogicalDay(createdAt) === currentLogicalDay) {
-          result[gem.id] = periodStatuses[gem.id] ?? null;
-        } else {
-          result[gem.id] = null;
-        }
-      }
+      const dbStatus = periodStatuses[gem.id] ?? null;
+      if (!dbStatus) { result[gem.id] = null; continue; }
+      if (!gem.is_frequency_on) { result[gem.id] = dbStatus; continue; }
+      // Build the event timestamp for the logged date
+      const logDate = lastLogDates[gem.id];
+      if (!logDate) { result[gem.id] = null; continue; }
+      const [h, m] = (gem.start_time || '00:00').split(':').map(n => parseInt(n) || 0);
+      const d = new Date(logDate + 'T00:00:00');
+      d.setHours(h, m, 0, 0);
+      result[gem.id] = now < getEventWindowEnd(d.getTime()) ? dbStatus : null;
     }
     return result;
-  }, [localGems, periodStatuses, lastLogCreatedAts, timeNow]);
+  }, [localGems, periodStatuses, lastLogDates, timeNow]);
 
   const [sparklineData, setSparklineData] = useState<Record<number, { data: (number | null)[]; baseline: number }>>({});
   
@@ -424,8 +436,6 @@ export default function HouseDashboard() {
     const activeIds = activeGems.map(gem => gem.id);
     const dates = await getLastLogDates(activeIds);
     setLastLogDates(dates);
-    const createdAts = await getLastLogCreatedAts(activeIds);
-    setLastLogCreatedAts(createdAts);
     // Load sparkline data — 90-day date window (from gem.start_date or 90 days ago)
     const sparkMap: Record<number, { data: (number | null)[]; data2?: (number | null)[]; baseline: number }> = {};
     await Promise.all(activeGems.map(async (gem) => {
@@ -594,18 +604,15 @@ export default function HouseDashboard() {
     const effectiveMs = getEffectiveEventMs(gem, pStatus);
     const eventDate = format(new Date(effectiveMs), 'yyyy-MM-dd'); // local date, matches getPeriodBounds
 
-    // Future-event guardrail: block logging if the event is on a future calendar day,
-    // except for a 2-hour grace window (midnight 00:00 – 01:59) into the next day.
-    const today = format(new Date(), 'yyyy-MM-dd');
-    if (eventDate > today) {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const tomorrowStr = format(tomorrow, 'yyyy-MM-dd');
-      const isInGracePeriod = eventDate === tomorrowStr && new Date().getHours() < 2;
-      if (!isInGracePeriod) {
-        Alert.alert('', t('gn.future_log_restriction', { gemName: gem.name }));
-        return;
-      }
+    // Unified window-based guardrail: block logging outside the event's active window.
+    // windowStart: 23:00 Day N-1 (early-bird ≤05:00) or 02:00 Day N (standard)
+    // windowEnd:   23:00 Day N   (early-bird)          or 02:00 Day N+1 (standard)
+    const windowStart = getEventWindowStart(effectiveMs);
+    const windowEnd = getEventWindowEnd(effectiveMs);
+    const nowMs = Date.now();
+    if (nowMs < windowStart || nowMs > windowEnd) {
+      Alert.alert('', t('gn.future_log_restriction', { gemName: gem.name }));
+      return;
     }
 
     setQlGemId(gemId);

@@ -1,0 +1,85 @@
+{
+  "summary": "Tested GemsLogVault iteration 41: Synchronized Guardrail & Tick Clearing (Event-Timestamp Basis). All 10 test cases passed — app loads cleanly, standard gem (09:00) renders correct due label, log workflow works end-to-end, quick-log modal defaults to Done, amber dot isInGrace renders correctly, and all source code checks confirmed correct implementation.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "test1_app_loads_without_crash": {
+      "status": "PASS",
+      "details": "App loads with 'GemsLogVault' title, no JS errors, no TDZ issues. House creation and gem card render correctly."
+    },
+    "test2_standard_gem_due_label": {
+      "status": "PASS",
+      "details": "StandardGem09 (start_time 09:00) shows 'Due in 15m' countdown when now is 15 min before event. After logging, flips to 'Next: 17 Mar 2026, 9:00 am' — correct getEventWindowEnd behavior (not +12h hardcode)."
+    },
+    "test3_log_workflow": {
+      "status": "PASS",
+      "details": "Long-press (1.35s) on checkbox-1 opens quick-log-modal. Clicking Save closes modal and checkbox bg changes to rgb(16, 185, 129) (green ✓). Card shows 'Done ✓'. Window correctly flips to 'Next:' after logging."
+    },
+    "test4_modal_default_completed": {
+      "status": "PASS",
+      "details": "ql-status-completed bg = rgb(34, 197, 94) (selected/green), ql-status-missed bg = rgba(0,0,0,0) (unselected). Code: setQlStatus(displayStatuses[gemId] ?? 'completed') at line 627."
+    },
+    "test5_amber_dot_isinGrace": {
+      "status": "PASS",
+      "details": "Amber dot found (rgb(245, 158, 11) = #F59E0B) on unlogged gem card when now is within [windowStart=02:00, windowEnd=02:00+1day]. isInGrace correctly uses getEventWindowStart/getEventWindowEnd — no 12*3600000 hardcode."
+    },
+    "source_code_6_window_helpers": {
+      "status": "PASS",
+      "details": "getEventWindowEnd (line 299) and getEventWindowStart (line 308) exist. isEarlyBird = d.getHours() < 5 || (d.getHours() === 5 && d.getMinutes() === 0) — correct early-bird boundary (≤05:00). Early-bird: end=23:00 Day N, start=23:00 Day N-1. Standard: end=02:00 Day N+1, start=02:00 Day N."
+    },
+    "source_code_7_displayStatuses": {
+      "status": "PASS",
+      "details": "displayStatuses useMemo (line 360-377) uses lastLogDates[gem.id] (line 369) and getEventWindowEnd(d.getTime()) (line 374). No getLogicalDay, no lastLogCreatedAts references anywhere in index.tsx."
+    },
+    "source_code_8_handlePenPress_guardrail": {
+      "status": "PASS",
+      "details": "handlePenPress (lines 608-616): windowStart = getEventWindowStart(effectiveMs), windowEnd = getEventWindowEnd(effectiveMs), blocks if nowMs < windowStart || nowMs > windowEnd."
+    },
+    "source_code_9_isInGrace_no_hardcode": {
+      "status": "PASS",
+      "details": "isInGrace (lines 151-160): windowStart = getEventWindowStart(d.getTime()), windowEnd = getEventWindowEnd(d.getTime()), returns now >= windowStart && now < windowEnd. No 12*3600000 or 43200000 hardcode."
+    },
+    "source_code_10_due_label_no_hardcode": {
+      "status": "PASS",
+      "details": "Due label (line 134): if (now >= getEventWindowEnd(eventMs)) → show 'Next:'. No 12*3600000 or 43200000 hardcode."
+    }
+  },
+  "grep_verification": {
+    "getLogicalDay": "NOT FOUND in index.tsx — PASS",
+    "lastLogCreatedAts": "NOT FOUND in index.tsx — PASS",
+    "getLastLogCreatedAts": "NOT FOUND in index.tsx — PASS (import uses getLastLogDates)",
+    "12_3600000_hardcode": "NOT FOUND in index.tsx — PASS",
+    "43200000_hardcode": "NOT FOUND in index.tsx — PASS",
+    "getEventWindowEnd_at_line_299": "PRESENT — PASS",
+    "getEventWindowStart_at_line_308": "PRESENT — PASS",
+    "displayStatuses_uses_lastLogDates": "Line 369, 377 — PASS",
+    "handlePenPress_guardrail_lines_610_613": "PRESENT — PASS",
+    "isInGrace_uses_window_helpers_lines_157_159": "PRESENT — PASS",
+    "due_label_uses_getEventWindowEnd_line_134": "PRESENT — PASS",
+    "timeNow_declared_before_displayStatuses": "Line 355 < line 360 — PASS (no TDZ)"
+  },
+  "test_report_links": ["/app/test_reports/iteration_41.json"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Code is clean and correctly implements the event-timestamp window system",
+    "getEventWindowEnd and getEventWindowStart are pure helper functions (no state, no side effects) — good design",
+    "displayStatuses correctly derives event timestamp from lastLogDates + gem.start_time — clean data flow",
+    "timeNow state is at line 355, correctly before displayStatuses useMemo at line 360 — no TDZ risk"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A - frontend only testing",
+    "frontend": "100% (10/10 tests pass)"
+  },
+  "seed_data_creation": "Test data created in-session only (Expo web in-memory SQLite): TestHouse41, StandardGem09. Resets on page reload.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "App URL: https://future-guard-2.preview.emergentagent.com. Iteration 41 all PASS (10/10). Key implementation: getEventWindowEnd/Start helpers at lines 299-315, early-bird = start_time ≤05:00, standard window is 02:00→02:00+1d. displayStatuses uses lastLogDates (not lastLogCreatedAts). No 12h hardcode anywhere. Amber dot (isInGrace) renders on unlogged gems in active window. Green tick on logged gems. Window flips to 'Next:' correctly after logging. Purchase Bars is MOCKED. Previous bugs fixed in iteration 40 (timeNow TDZ, database.web.ts getLastLogDates, database.web.ts UPDATE path) are all still working. Gem creation flow: FAB → fill form (testIDs: gem-name-input, gem-amount-input, proceed-review-btn) → review (confirm-create-gem-btn). Long-press timing: 1.35s on checkbox triggers quick-log-modal."
+}
