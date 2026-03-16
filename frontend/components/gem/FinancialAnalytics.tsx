@@ -246,17 +246,9 @@ export default function FinancialAnalytics({
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
             <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
               {trendData.filter(v => v != null).length} {t('fa.readings_recorded')}
+              {ch1Target > 0 ? `  ·  ${ch1Label || t('oi.channel_1')} ${t('oi.target_label')}: ${ch1Target}` : ''}
+              {ch2Target > 0 ? `  ·  ${ch2Label || t('oi.channel_2')} ${t('oi.target_label')}: ${ch2Target}` : ''}
             </Text>
-            {ch1Target > 0 && (
-              <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-                {`· ${ch1Label || t('oi.channel_1')} ${t('oi.target_label')}: ${ch1Target}`}
-              </Text>
-            )}
-            {ch2Target > 0 && (
-              <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
-                {`· ${ch2Label || t('oi.channel_2')} ${t('oi.target_label')}: ${ch2Target}`}
-              </Text>
-            )}
           </View>
         ) : (
           <Text style={[styles.chartSub, { color: colors.text.secondary, fontWeight: '600' }]}>
