@@ -168,6 +168,7 @@ const zh = {
     measure_label: '测量',
     sort_newest: '最新优先',
     sort_name: '名称',
+    sort_house: '按房子 (A–Z)',
     sort_index: '宝石编号',
     sort_amount: '金额',
     sort_frequency: '频率',

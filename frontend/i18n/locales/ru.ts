@@ -144,6 +144,7 @@ const ru = {
     measure_label: 'Измерение',
     sort_newest: 'Сначала новые',
     sort_name: 'Имя',
+    sort_house: 'По дому (А–Я)',
     sort_index: 'Самоцвет #',
     sort_amount: 'Сумма',
     sort_frequency: 'Частота',

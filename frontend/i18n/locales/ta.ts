@@ -121,6 +121,7 @@ const ta = {
     measure_label: 'அளவு',
     sort_newest: 'புதியதை முதலில்',
     sort_name: 'பெயர்',
+    sort_house: 'வீடு (A–Z)',
     sort_index: 'ரத்தினம் #',
     sort_amount: 'தொகை',
     sort_frequency: 'அதிர்வெண்',

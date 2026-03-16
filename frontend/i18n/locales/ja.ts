@@ -119,6 +119,7 @@ const ja = {
     measure_label: '測定',
     sort_newest: '新しい順',
     sort_name: '名前',
+    sort_house: 'ハウス (A–Z)',
     sort_index: 'ジェム番号',
     sort_amount: '金額',
     sort_frequency: '頻度',

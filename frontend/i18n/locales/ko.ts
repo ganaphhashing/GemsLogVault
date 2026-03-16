@@ -119,6 +119,7 @@ const ko = {
     measure_label: '측정',
     sort_newest: '최신순',
     sort_name: '이름',
+    sort_house: '하우스 (A–Z)',
     sort_index: '젬 #',
     sort_amount: '금액',
     sort_frequency: '빈도',

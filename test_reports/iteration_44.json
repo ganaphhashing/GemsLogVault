@@ -1,0 +1,67 @@
+{
+  "summary": "Code-level inspection of Bridge Universal Search and Sort Logic changes in index.tsx and 15 i18n locale files. All 6 test criteria verified PASS via direct file inspection and grep.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "check1_SORT_KEYS_SEARCH_constant": {
+      "status": "PASS",
+      "file": "frontend/app/(tabs)/index.tsx",
+      "line": 43,
+      "details": "SORT_KEYS_SEARCH defined as SortField[] = ['newest', 'name', 'house', 'amount', 'frequency', 'due'] — exactly 6 keys matching requirement. 'house' field is included in SortField type at line 28."
+    },
+    "check2_sortedGlobalGems_memo": {
+      "status": "PASS",
+      "file": "frontend/app/(tabs)/index.tsx",
+      "lines": "357-384",
+      "details": "sortedGlobalGems useMemo: (a) Dependencies [filteredGlobalGems, isSearchFocused, sortField, sortDir] — all 4 required deps present at line 384. (b) Line 358: `if (!isSearchFocused) return []` — early exit when not in search mode. (c) Line 364: 'house' case uses `a.house_name.localeCompare(b.house_name)`. (d) Lines 374-378: 'due' case uses `getEffectiveEventMs(a, null, nowMs)` and `getEffectiveEventMs(b, null, nowMs)` — null passed for periodStatus (correct for cross-house context)."
+    },
+    "check3_flatlist_data_prop": {
+      "status": "PASS",
+      "file": "frontend/app/(tabs)/index.tsx",
+      "line": 1063,
+      "details": "`data={isSearchFocused ? sortedGlobalGems : sortedGems}` — uses sortedGlobalGems (sorted) NOT filteredGlobalGems (unsorted) in search mode. Requirement satisfied."
+    },
+    "check4_sort_modal_key_list": {
+      "status": "PASS",
+      "file": "frontend/app/(tabs)/index.tsx",
+      "line": 1133,
+      "details": "`(isSearchFocused ? SORT_KEYS_SEARCH : SORT_KEYS).map(key => ...)` — correctly switches key set based on mode. Translation rendered via `t('dp.sort_${key}')` at line 1145, so 'house' key → `t('dp.sort_house')` which resolves to locale translations."
+    },
+    "check5_sort_house_all_15_locales": {
+      "status": "PASS",
+      "details": "sort_house key verified in all 15 locale files under dp namespace. Values match requirements exactly: en='House (A–Z)', de='Haus (A–Z)', es='Casa (A–Z)', fr='Maison (A–Z)', ja='ハウス (A–Z)', ko='하우스 (A–Z)', ru='По дому (А–Я)', ar='المنزل (أ–ي)', zh='按房子 (A–Z)', pt='Casa (A–Z)', hi='घर (A–Z)', bn='হাউস (A–Z)', mr='घর (A–Z)', ta='வீடு (A–Z)', te='గృహం (A–Z)'."
+    },
+    "check6_regression_house_level_sort": {
+      "status": "PASS",
+      "file": "frontend/app/(tabs)/index.tsx",
+      "line": 41,
+      "details": "SORT_KEYS (non-search mode) = ['newest', 'name', 'index', 'amount', 'frequency', 'status', 'due', 'custom'] — 8 options. Includes 'custom', 'index', 'status' which are NOT in SORT_KEYS_SEARCH. Line 1133 uses SORT_KEYS when isSearchFocused=false. No regression — house-level sort unchanged."
+    }
+  },
+  "verification_method": "Direct code inspection of frontend/app/(tabs)/index.tsx at all referenced lines. grep confirmed sort_house in all 15 locale files under dp namespace with exact translation values. FlatList data prop uses sortedGlobalGems not filteredGlobalGems. sortedGlobalGems memo has all 4 required dependencies.",
+  "test_report_links": ["/app/test_reports/iteration_44.json"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "All 6 checks pass cleanly.",
+    "sortedGlobalGems correctly depends on [filteredGlobalGems, isSearchFocused, sortField, sortDir] — changing sort preference while in search mode immediately re-computes via React useMemo as designed.",
+    "The 'due' case in sortedGlobalGems passes null as periodStatus to getEffectiveEventMs — appropriate for cross-house context where per-gem period statuses are not loaded.",
+    "FlatList correctly uses sortedGlobalGems (sorted) not filteredGlobalGems (unsorted) — the critical fix requirement is met.",
+    "Sort modal correctly shows different key sets: SORT_KEYS_SEARCH (6 keys) in search mode, SORT_KEYS (8 keys) in house mode — no regression."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A - frontend only testing",
+    "frontend": "100% (6/6 checks passed)"
+  },
+  "seed_data_creation": "None required — code-level verification only",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iteration 44: Universal search sort bridge verified. SORT_KEYS_SEARCH=['newest','name','house','amount','frequency','due'] at line 43. sortedGlobalGems memo at lines 357-384 correctly sorts filteredGlobalGems using shared sortField/sortDir state. FlatList uses sortedGlobalGems in search mode (line 1063). Sort modal switches keys based on isSearchFocused (line 1133). All 15 locale files have sort_house key in dp namespace. SORT_KEYS (house-level, 8 options) unchanged — no regression. Purchase Bars is MOCKED."
+}

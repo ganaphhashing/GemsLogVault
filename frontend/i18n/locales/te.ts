@@ -120,6 +120,7 @@ const te = {
     measure_label: 'కొలత',
     sort_newest: 'కొత్తవి ముందు',
     sort_name: 'పేరు',
+    sort_house: 'గృహం (A–Z)',
     sort_index: 'రత్నం #',
     sort_amount: 'మొత్తం',
     sort_frequency: 'ఆవృత్తి',

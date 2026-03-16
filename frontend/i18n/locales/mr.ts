@@ -126,6 +126,7 @@ const mr = {
     measure_label: 'माप',
     sort_newest: 'नवीनतम प्रथम',
     sort_name: 'नाव',
+    sort_house: 'घर (A–Z)',
     sort_index: 'रत्न #',
     sort_amount: 'रक्कम',
     sort_frequency: 'वारंवारता',

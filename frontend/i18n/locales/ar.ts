@@ -178,6 +178,7 @@ const ar = {
     measure_label: 'قياس',
     sort_newest: 'الأحدث أولاً',
     sort_name: 'الاسم',
+    sort_house: 'المنزل (أ–ي)',
     sort_index: 'جوهرة #',
     sort_amount: 'المبلغ',
     sort_frequency: 'التكرار',

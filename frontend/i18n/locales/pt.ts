@@ -144,6 +144,7 @@ const pt = {
     measure_label: 'Medir',
     sort_newest: 'Mais recente primeiro',
     sort_name: 'Nome',
+    sort_house: 'Casa (A–Z)',
     sort_index: 'Gema #',
     sort_amount: 'Valor',
     sort_frequency: 'Frequência',

@@ -144,6 +144,7 @@ const bn = {
     measure_label: 'পরিমাপ',
     sort_newest: 'নতুনতম প্রথমে',
     sort_name: 'নাম',
+    sort_house: 'হাউস (A–Z)',
     sort_index: 'রত্ন #',
     sort_amount: 'পরিমাণ',
     sort_frequency: 'পুনরাবৃত্তি',

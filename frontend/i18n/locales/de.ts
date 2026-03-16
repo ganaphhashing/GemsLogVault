@@ -120,6 +120,7 @@ const de = {
     measure_label: 'Messen',
     sort_newest: 'Neueste zuerst',
     sort_name: 'Name',
+    sort_house: 'Haus (A–Z)',
     sort_index: 'Edelstein #',
     sort_amount: 'Betrag',
     sort_frequency: 'Häufigkeit',

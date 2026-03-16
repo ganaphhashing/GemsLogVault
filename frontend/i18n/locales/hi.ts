@@ -174,6 +174,7 @@ const hi = {
     measure_label: 'माप',
     sort_newest: 'नवीनतम पहले',
     sort_name: 'नाम',
+    sort_house: 'घर (A–Z)',
     sort_index: 'रत्न #',
     sort_amount: 'राशि',
     sort_frequency: 'आवृत्ति',

@@ -166,6 +166,7 @@ const es = {
     measure_label: 'Medir',
     sort_newest: 'Más reciente primero',
     sort_name: 'Nombre',
+    sort_house: 'Casa (A–Z)',
     sort_index: 'Gema #',
     sort_amount: 'Monto',
     sort_frequency: 'Frecuencia',

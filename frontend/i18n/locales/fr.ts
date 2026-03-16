@@ -144,6 +144,7 @@ const fr = {
     measure_label: 'Mesure',
     sort_newest: 'Le plus récent d\'abord',
     sort_name: 'Nom',
+    sort_house: 'Maison (A–Z)',
     sort_index: 'Gemme #',
     sort_amount: 'Montant',
     sort_frequency: 'Fréquence',

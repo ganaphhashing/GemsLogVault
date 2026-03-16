@@ -25,7 +25,7 @@ import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiply
 import MiniTrendLine from '../../components/charts/MiniTrendLine';
 // overdueNotification import removed — overdue counter feature deprecated
 
-type SortField = 'name' | 'index' | 'amount' | 'newest' | 'frequency' | 'status' | 'due' | 'custom';
+type SortField = 'name' | 'index' | 'amount' | 'newest' | 'frequency' | 'status' | 'due' | 'custom' | 'house';
 
 // Frequencies with intervals > 31 days — trendline not meaningful
 const INELIGIBLE_TREND_FREQ = ['quarter', 'half-year', 'year', 'two-years'];
@@ -39,6 +39,8 @@ function isTrendEligibleForGem(gem: Gem): boolean {
 
 // SORT_OPTIONS labels are rendered via t() in the component render
 const SORT_KEYS: SortField[] = ['newest', 'name', 'index', 'amount', 'frequency', 'status', 'due', 'custom'];
+// In universal search mode, show cross-house-relevant sort options only
+const SORT_KEYS_SEARCH: SortField[] = ['newest', 'name', 'house', 'amount', 'frequency', 'due'];
 
 function GemCard({
   gem, themeIndex, onPress, periodStatus, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, sparklineData, sparklineData2, baselineAmount, timeNow, lastLogDate,
@@ -350,6 +352,36 @@ export default function HouseDashboard() {
       g.house_name.toLowerCase().includes(q)
     );
   }, [isSearchFocused, globalGems, searchQuery]);
+
+  // Sorted version of global search results — applies the shared sortField/sortDir state
+  const sortedGlobalGems = useMemo(() => {
+    if (!isSearchFocused) return [];
+    const nowMs = Date.now();
+    const sorted = [...filteredGlobalGems];
+    sorted.sort((a, b) => {
+      let diff = 0;
+      switch (sortField) {
+        case 'house': diff = a.house_name.localeCompare(b.house_name); break;
+        case 'name': diff = a.name.localeCompare(b.name); break;
+        case 'amount': diff = a.amount - b.amount; break;
+        case 'newest': diff = (a.committed_at ?? a.created_at) - (b.committed_at ?? b.created_at); break;
+        case 'frequency': {
+          const fa = a.frequency_type || a.frequency;
+          const fb = b.frequency_type || b.frequency;
+          diff = fa.localeCompare(fb); break;
+        }
+        case 'due': {
+          const ta = getEffectiveEventMs(a, null, nowMs);
+          const tb = getEffectiveEventMs(b, null, nowMs);
+          diff = ta !== tb ? ta - tb : (b.committed_at ?? b.created_at ?? 0) - (a.committed_at ?? a.created_at ?? 0);
+          break;
+        }
+        default: diff = (a.committed_at ?? a.created_at) - (b.committed_at ?? b.created_at);
+      }
+      return sortDir === 'asc' ? diff : -diff;
+    });
+    return sorted;
+  }, [filteredGlobalGems, isSearchFocused, sortField, sortDir]);
 
   const [timeNow, setTimeNow] = useState(Date.now());
 
@@ -1009,7 +1041,7 @@ export default function HouseDashboard() {
           ) : null}
           {searchQuery.length > 0 && (
             <Text style={dynamicStyles.searchCount}>
-              {isSearchFocused ? filteredGlobalGems.length : sortedGems.length}
+              {isSearchFocused ? sortedGlobalGems.length : sortedGems.length}
             </Text>
           )}
         </View>
@@ -1028,7 +1060,7 @@ export default function HouseDashboard() {
       ) : (
         <FlatList
           testID="gem-list"
-          data={isSearchFocused ? filteredGlobalGems : sortedGems}
+          data={isSearchFocused ? sortedGlobalGems : sortedGems}
           keyExtractor={g => String(g.id)}
           contentContainerStyle={styles.gemList}
           ListEmptyComponent={
@@ -1098,7 +1130,7 @@ export default function HouseDashboard() {
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
           <View testID="sort-modal" style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 6 }}>
             <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>{t('dp.sort')}</Text>
-            {SORT_KEYS.map(key => (
+            {(isSearchFocused ? SORT_KEYS_SEARCH : SORT_KEYS).map(key => (
               <TouchableOpacity
                 key={key}
                 testID={`sort-option-${key}`}

@@ -243,6 +243,7 @@ const en = {
     measure_label: 'Measure',
     sort_newest: 'Newest First',
     sort_name: 'Name',
+    sort_house: 'House (A–Z)',
     sort_index: 'Gem #',
     sort_amount: 'Amount',
     sort_frequency: 'Frequency',
