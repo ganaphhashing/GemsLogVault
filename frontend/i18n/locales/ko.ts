@@ -188,7 +188,7 @@ const ko = {
     days_range: '일 (1–365)',
     alarm_web_note: '웹 미리보기에서는 네이티브 알람 일정이 지원되지 않습니다.',
     time_hint: '모든 미래 알람 및 재발의 기준 시간',
-    freq_day: '일', freq_day_desc: '매일', freq_week: '주', freq_week_desc: '매주',
+    freq_day: '매일', freq_day_desc: '매일', freq_week: '주', freq_week_desc: '매주',
     freq_fortnight: '2주', freq_fortnight_desc: '2주마다', freq_month: '월', freq_month_desc: '매달',
     freq_quarter: '분기', freq_quarter_desc: '3개월마다', freq_halfyear: '반기', freq_halfyear_desc: '6개월마다',
     freq_year: '년', freq_year_desc: '매년', freq_twoyears: '2년', freq_twoyears_desc: '2년마다',

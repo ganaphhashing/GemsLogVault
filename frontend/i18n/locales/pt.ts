@@ -213,7 +213,7 @@ const pt = {
     days_range: 'Dias (1–365)',
     alarm_web_note: 'O agendamento de alarmes nativos não é suportado na prévia web.',
     time_hint: 'Hora base para todos os alarmes e recorrências futuras',
-    freq_day: 'Dia', freq_day_desc: 'Diariamente', freq_week: 'Semana', freq_week_desc: 'Todas as semanas',
+    freq_day: 'Diário', freq_day_desc: 'Diariamente', freq_week: 'Semana', freq_week_desc: 'Todas as semanas',
     freq_fortnight: 'Quinzena', freq_fortnight_desc: 'A cada 2 semanas', freq_month: 'M\u00eas', freq_month_desc: 'Todos os meses',
     freq_quarter: 'Trimestre', freq_quarter_desc: 'A cada 3 meses', freq_halfyear: 'Semestre', freq_halfyear_desc: 'A cada 6 meses',
     freq_year: 'Ano', freq_year_desc: 'Todos os anos', freq_twoyears: '2 anos', freq_twoyears_desc: 'A cada 2 anos',

@@ -195,7 +195,7 @@ const mr = {
     days_range: 'दिवस (१–३६५)',
     alarm_web_note: 'वेबवर नेटिव्ह अलार्म शेड्युलिंग समर्थित नाही।',
     time_hint: 'सर्व भविष्यातील अलार्मसाठी बेस वेळ',
-    freq_day: 'दिवस', freq_day_desc: 'दररोज', freq_week: 'आठवडा', freq_week_desc: 'दर आठवड्याला',
+    freq_day: 'दैनिक', freq_day_desc: 'दररोज', freq_week: 'आठवडा', freq_week_desc: 'दर आठवड्याला',
     freq_fortnight: 'पंधरवडा', freq_fortnight_desc: 'प्रत्येक 2 आठवडे', freq_month: 'महिना', freq_month_desc: 'दर महिन्याला',
     freq_quarter: 'तिमाही', freq_quarter_desc: 'दर 3 महिन्यांनी', freq_halfyear: 'अर्धा वर्ष', freq_halfyear_desc: 'दर 6 महिन्यांनी',
     freq_year: 'वर्ष', freq_year_desc: 'दरवर्षी', freq_twoyears: '2 वर्षे', freq_twoyears_desc: 'दर 2 वर्षांनी',

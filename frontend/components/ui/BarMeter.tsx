@@ -21,7 +21,7 @@ export default function BarMeter({ balance, reserved, compact }: Props) {
     <View style={styles.container} testID="bar-meter">
       <View style={styles.header}>
         <Text style={[styles.label, { color: colors.text.secondary }]}>{t('wp.title')}</Text>
-        <Text style={styles.count}>
+        <Text style={[styles.count, { marginLeft: 8 }]}>
           <Text style={[styles.avail, { color: colors.bar.fill }]}>{balance}</Text>
           {reserved > 0 && <Text style={[styles.res, { color: colors.bar.reserve }]}> +{reserved}R</Text>}
           <Text style={[styles.max, { color: colors.text.tertiary }]}> / {MAX}</Text>

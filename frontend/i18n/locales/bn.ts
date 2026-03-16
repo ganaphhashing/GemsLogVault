@@ -213,7 +213,7 @@ const bn = {
     days_range: 'দিন (১–৩৬৫)',
     alarm_web_note: 'ওয়েব প্রিভিউতে নেটিভ অ্যালার্ম সমর্থিত নয়।',
     time_hint: 'সব ভবিষ্যৎ অ্যালার্মের জন্য বেস সময়',
-    freq_day: 'দিন', freq_day_desc: 'প্রতিদিন', freq_week: 'সপ্তাহ', freq_week_desc: 'প্রতি সপ্তাহে',
+    freq_day: 'দৈনিক', freq_day_desc: 'প্রতিদিন', freq_week: 'সপ্তাহ', freq_week_desc: 'প্রতি সপ্তাহে',
     freq_fortnight: 'পাক্ষিক', freq_fortnight_desc: 'প্রতি 2 সপ্তাহে', freq_month: 'মাস', freq_month_desc: 'প্রতি মাসে',
     freq_quarter: 'কোয়ার্টার', freq_quarter_desc: 'প্রতি ৩ মাস', freq_halfyear: 'অর্ধ-বছর', freq_halfyear_desc: 'প্রতি ৬ মাস',
     freq_year: 'বছর', freq_year_desc: 'প্রতি বছর', freq_twoyears: '2 বছর', freq_twoyears_desc: 'প্রতি 2 বছর',

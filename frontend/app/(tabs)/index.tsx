@@ -598,17 +598,19 @@ export default function HouseDashboard() {
   const handlePenPress = useCallback((gemId: number) => {
     const gem = localGems.find(g => g.id === gemId);
     if (!gem) return;
-    // Use displayStatuses (02:00 AM filtered) as the pStatus for event date calculation.
-    // This ensures a reset card correctly targets the current period's event, not "next period".
-    const pStatus = displayStatuses[gemId] ?? null;
-    const effectiveMs = getEffectiveEventMs(gem, pStatus);
-    const eventDate = format(new Date(effectiveMs), 'yyyy-MM-dd'); // local date, matches getPeriodBounds
+    // Compute the CURRENT PERIOD's event timestamp directly — same as isInGrace amber dot.
+    // Do NOT use getEffectiveEventMs here: it has 12h-grace "flip to next period" logic
+    // that incorrectly returns a future event for already-logged or late-night gems.
+    const period = getPeriodBounds(gem);
+    const [hh, mm] = (gem.start_time || '00:00').split(':').map(n => parseInt(n) || 0);
+    const eventDateStr = getEventDateInPeriod(gem, period.start, period.end);
+    const eventD = new Date(eventDateStr + 'T00:00:00');
+    eventD.setHours(hh, mm, 0, 0);
+    const currentEventMs = eventD.getTime();
 
     // Unified window-based guardrail: block logging outside the event's active window.
-    // windowStart: 23:00 Day N-1 (early-bird ≤05:00) or 02:00 Day N (standard)
-    // windowEnd:   23:00 Day N   (early-bird)          or 02:00 Day N+1 (standard)
-    const windowStart = getEventWindowStart(effectiveMs);
-    const windowEnd = getEventWindowEnd(effectiveMs);
+    const windowStart = getEventWindowStart(currentEventMs);
+    const windowEnd = getEventWindowEnd(currentEventMs);
     const nowMs = Date.now();
     if (nowMs < windowStart || nowMs > windowEnd) {
       Alert.alert('', t('gn.future_log_restriction', { gemName: gem.name }));
@@ -616,7 +618,7 @@ export default function HouseDashboard() {
     }
 
     setQlGemId(gemId);
-    setQlDate(eventDate);
+    setQlDate(eventDateStr);
     setQlAmount(String(gem.amount));
     setQlQuantity(String(gem.quantity ?? 1));
     setQlPenaltyAmount(String(gem.penalty_amount ?? 0));

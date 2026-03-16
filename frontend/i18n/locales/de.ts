@@ -189,7 +189,7 @@ const de = {
     days_range: 'Tage (1–365)',
     alarm_web_note: 'Native Alarmplanung wird in der Web-Vorschau nicht unterstützt.',
     time_hint: 'Basiszeit für alle zukünftigen Alarme und Wiederholungen',
-    freq_day: 'Tag', freq_day_desc: 'T\u00e4glich', freq_week: 'Woche', freq_week_desc: 'Jede Woche',
+    freq_day: 'Täglich', freq_day_desc: 'T\u00e4glich', freq_week: 'Woche', freq_week_desc: 'Jede Woche',
     freq_fortnight: 'Vierzehn Tage', freq_fortnight_desc: 'Alle 2 Wochen', freq_month: 'Monat', freq_month_desc: 'Jeden Monat',
     freq_quarter: 'Quartal', freq_quarter_desc: 'Alle 3 Monate', freq_halfyear: 'Halbjahr', freq_halfyear_desc: 'Alle 6 Monate',
     freq_year: 'Jahr', freq_year_desc: 'J\u00e4hrlich', freq_twoyears: '2 Jahre', freq_twoyears_desc: 'Alle 2 Jahre',

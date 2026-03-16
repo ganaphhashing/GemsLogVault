@@ -322,7 +322,7 @@ const en = {
     time_hint: 'Baseline time for all future alarms and recurrences',
     custom: 'Custom',
     custom_desc: 'Set interval',
-    freq_day: 'Day',
+    freq_day: 'Daily',
     freq_day_desc: 'Every Day',
     freq_week: 'Week',
     freq_week_desc: 'Every Week',

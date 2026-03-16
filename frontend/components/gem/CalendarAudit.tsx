@@ -65,7 +65,7 @@ export default function CalendarAudit({
 }: Props) {
   const colors = useThemeColors();
   const { t, i18n } = useTranslation();
-  const today = new Date();
+  const today = new Date(new Date().setHours(12, 0, 0, 0));
   const [currentMonth, setCurrentMonth] = useState(today);
   const [logs, setLogs] = useState<GemLog[]>([]);
   const [allLogs, setAllLogs] = useState<GemLog[]>([]);
@@ -114,7 +114,8 @@ export default function CalendarAudit({
     const isSystemEntry = existing?.log_status === 'system';
     const existingStatus = isSystemEntry ? null : (existing?.log_status as LogStatus ?? null);
     setSelectedDate(date);
-    setModalStatus(existingStatus);
+    // Default to 'completed' for unlogged dates; keep existing status if already logged
+    setModalStatus(existingStatus ?? 'completed');
     setModalAdjustment(String(isSystemEntry ? 0 : (existing?.adjustment ?? 0)));
     setModalNotes(isSystemEntry ? '' : (existing?.notes ?? ''));
     // Always pre-fill penalty from existing or gem defaults (so fields are ready when user selects Missed)

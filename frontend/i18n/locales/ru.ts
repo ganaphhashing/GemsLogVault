@@ -213,7 +213,7 @@ const ru = {
     days_range: 'Дни (1–365)',
     alarm_web_note: 'Нативное планирование будильников не поддерживается в веб-версии.',
     time_hint: 'Базовое время для всех будущих будильников и повторений',
-    freq_day: '\u0414\u0435\u043d\u044c', freq_day_desc: '\u041a\u0430\u0436\u0434\u044b\u0439 \u0434\u0435\u043d\u044c', freq_week: '\u041d\u0435\u0434\u0435\u043b\u044f', freq_week_desc: '\u041a\u0430\u0436\u0434\u0443\u044e \u043d\u0435\u0434\u0435\u043b\u044e',
+    freq_day: 'Ежедневно', freq_day_desc: '\u041a\u0430\u0436\u0434\u044b\u0439 \u0434\u0435\u043d\u044c', freq_week: '\u041d\u0435\u0434\u0435\u043b\u044f', freq_week_desc: '\u041a\u0430\u0436\u0434\u0443\u044e \u043d\u0435\u0434\u0435\u043b\u044e',
     freq_fortnight: '\u0414\u0432\u0435 \u043d\u0435\u0434\u0435\u043b\u0438', freq_fortnight_desc: '\u041a\u0430\u0436\u0434\u044b\u0435 2 \u043d\u0435\u0434\u0435\u043b\u0438', freq_month: '\u041c\u0435\u0441\u044f\u0446', freq_month_desc: '\u041a\u0430\u0436\u0434\u044b\u0439 \u043c\u0435\u0441\u044f\u0446',
     freq_quarter: '\u0427\u0435\u0442\u0432\u0435\u0440\u0442\u044c', freq_quarter_desc: '\u041a\u0430\u0436\u0434\u044b\u0435 3 \u043c\u0435\u0441\u044f\u0446\u0430', freq_halfyear: '\u041f\u043e\u043b\u0433\u043e\u0434\u0430', freq_halfyear_desc: '\u041a\u0430\u0436\u0434\u044b\u0435 6 \u043c\u0435\u0441\u044f\u0446\u0435\u0432',
     freq_year: '\u0413\u043e\u0434', freq_year_desc: '\u041a\u0430\u0436\u0434\u044b\u0439 \u0433\u043e\u0434', freq_twoyears: '2 \u0433\u043e\u0434\u0430', freq_twoyears_desc: '\u041a\u0430\u0436\u0434\u044b\u0435 2 \u0433\u043e\u0434\u0430',
