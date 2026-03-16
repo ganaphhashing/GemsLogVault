@@ -205,6 +205,12 @@ Wallet: { id, balance, reserved }
 - **i18n**: `gn.future_log_restriction` key added to all 15 locale files (en, hi, zh, es, ar, fr, bn, pt, ru, de, ja, ko, te, ta, mr) with native-language translations.
 - **Testing**: All 5 tests passed (iteration_39.json) — app load, modal open, smart default, future guardrail, i18n keys.
 
+## UI Logic Refinements (Mar 2026)
+3 logic fixes verified (iteration_43.json — 100% pass):
+1. **Amber Dot Tightened**: `isInGrace` now uses `now >= d.getTime()` — fires at actual gem event time (e.g. 4:00 PM), not at window start (2:00 AM).
+2. **Search Header Lockdown**: When `isSearchFocused`, house name + Edit/Report/Delete buttons get `opacity:0.3 / pointerEvents:none`; Sort button stays active to allow sorting global search results.
+3. **Modal Data Binding**: New `qlGem` state stores the full gem object at `handlePenPress` time with `globalGems` fallback — modal and save handler no longer use `localGems.find()`, enabling cross-house logging from global search.
+
 ## Batch Bug Fixes (Feb 2026)
 All 5 user-reported bugs fixed and verified (iteration_42.json — 100% pass):
 1. **Guardrail Bug**: Gems like "semester"/"math" now loggable — `getEventDateInPeriod` used instead of `getEffectiveEventMs` in `index.tsx` line 606.
