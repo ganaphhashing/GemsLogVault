@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Share, TextInput, Modal, useWindowDimensions, Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
+import { format, subDays, startOfMonth, endOfMonth, differenceInCalendarDays } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, GemLog } from '../../services/database';
 import { exportAnalyticsPDF } from '../../services/gemExport';
@@ -25,7 +25,7 @@ interface Props {
   ch2Target?: number;
 }
 
-type RangeType = 'weekly' | 'monthly' | 'custom';
+type RangeType = 'weekly' | 'monthly' | 'custom' | 'lifetime';
 
 export default function FinancialAnalytics({
   gemId, gemName, gemAmount, gemFrequency, legacyBalance, accent,
@@ -92,12 +92,18 @@ export default function FinancialAnalytics({
     const today = new Date();
     let start: Date, end: Date;
     if (range === 'weekly') {
-      // Last 7 days (rolling), not current calendar week — avoids showing 0 at week start
+      // Last 7 days (rolling) — regressive anchor to today
       end = today;
       start = subDays(today, 6);
     } else if (range === 'monthly') {
+      // Month-to-date — regressive anchor, don't count future days
       start = startOfMonth(today);
-      end = endOfMonth(today);
+      end = today;
+    } else if (range === 'lifetime') {
+      // All logs for gem — getLogsForGem, filter system
+      const allLogs = (await getLogsForGem(gemId)).filter(l => l.log_status !== 'system');
+      setLogs(allLogs);
+      return;
     } else {
       if (!customStart || !customEnd) return;
       start = new Date(customStart);
@@ -106,7 +112,7 @@ export default function FinancialAnalytics({
       if (isNaN(start.getTime()) || isNaN(end.getTime())) return;
     }
     const data = await getLogsForRange(gemId, format(start, 'yyyy-MM-dd'), format(end, 'yyyy-MM-dd'));
-    setLogs(data);
+    setLogs(data.filter(l => l.log_status !== 'system'));
   }, [gemId, range, customStart, customEnd]);
 
   useEffect(() => { loadLogs(); }, [loadLogs]);
@@ -163,6 +169,79 @@ export default function FinancialAnalytics({
   const total = logs.reduce((s, l) => s + l.amount, 0);
   const logCount = logs.length;
   const avg = logCount > 0 ? total / logCount : 0;
+
+  // ── Windowed Statistics (reactive to range toggle) ────────────────────────
+  const rangeStats = (() => {
+    const today = new Date();
+    const todayStr = format(today, 'yyyy-MM-dd');
+
+    // Derive effective date range based on selected tab
+    let startStr = todayStr, endStr = todayStr, daysInRange = 1;
+    if (range === 'weekly') {
+      startStr = format(subDays(today, 6), 'yyyy-MM-dd');
+      endStr = todayStr;
+      daysInRange = 7;
+    } else if (range === 'monthly') {
+      startStr = format(startOfMonth(today), 'yyyy-MM-dd');
+      endStr = todayStr;
+      daysInRange = differenceInCalendarDays(today, startOfMonth(today)) + 1;
+    } else if (range === 'custom' && customStart && customEnd) {
+      const s = new Date(customStart), e = new Date(customEnd);
+      if (!isNaN(s.getTime()) && !isNaN(e.getTime())) {
+        startStr = customStart; endStr = customEnd;
+        daysInRange = differenceInCalendarDays(e, s) + 1;
+      }
+    } else if (range === 'lifetime') {
+      const userDates = logs.map(l => l.log_date).sort();
+      startStr = userDates[0] ?? todayStr;
+      endStr = todayStr;
+      daysInRange = differenceInCalendarDays(new Date(endStr), new Date(startStr)) + 1;
+    }
+
+    const userLogs = logs.filter(l => l.log_status !== 'system');
+    const completedLogs = userLogs.filter(l => l.log_status === 'completed' || l.log_status === 'done');
+    const missedLogs = userLogs.filter(l => l.log_status === 'missed');
+    const loggedDays = new Set(completedLogs.map(l => l.log_date)).size;
+    const missedDays = new Set(missedLogs.map(l => l.log_date)).size;
+    const notLogged = Math.max(0, daysInRange - loggedDays - missedDays);
+
+    // Median helper
+    const calcMedian = (arr: number[]) => {
+      if (!arr.length) return 0;
+      const s = [...arr].sort((a, b) => a - b);
+      return s.length % 2 === 0 ? (s[s.length / 2 - 1] + s[s.length / 2]) / 2 : s[Math.floor(s.length / 2)];
+    };
+
+    // Financial stats (amount > 0 only)
+    const amounts = completedLogs.map(l => l.amount).filter(a => a > 0);
+    const cumulative = amounts.reduce((s, a) => s + a, 0);
+    const finAvg = amounts.length ? cumulative / amounts.length : 0;
+    const finMax = amounts.length ? Math.max(...amounts) : 0;
+    const finMin = amounts.length ? Math.min(...amounts) : 0;
+    const finMedian = calcMedian(amounts);
+
+    // Non-financial ch1
+    const ch1Vals = completedLogs.map(l => (l as any).val1 ?? 0).filter((v: number) => v > 0);
+    const ch1Avg = ch1Vals.length ? ch1Vals.reduce((s: number, v: number) => s + v, 0) / ch1Vals.length : 0;
+    const ch1Max = ch1Vals.length ? Math.max(...ch1Vals) : 0;
+    const ch1Min = ch1Vals.length ? Math.min(...ch1Vals) : 0;
+    const ch1Median = calcMedian(ch1Vals);
+
+    // Non-financial ch2
+    const ch2Vals = completedLogs.map(l => (l as any).val2 ?? 0).filter((v: number) => v > 0);
+    const ch2Avg = ch2Vals.length ? ch2Vals.reduce((s: number, v: number) => s + v, 0) / ch2Vals.length : 0;
+    const ch2Max = ch2Vals.length ? Math.max(...ch2Vals) : 0;
+    const ch2Min = ch2Vals.length ? Math.min(...ch2Vals) : 0;
+    const ch2Median = calcMedian(ch2Vals);
+
+    return {
+      startStr, endStr, daysInRange,
+      logged: loggedDays, missed: missedDays, notLogged,
+      cumulative, finAvg, finMax, finMin, finMedian,
+      ch1Vals: ch1Vals.length, ch1Avg, ch1Max, ch1Min, ch1Median,
+      ch2Vals: ch2Vals.length, ch2Avg, ch2Max, ch2Min, ch2Median,
+    };
+  })();
 
   const handleShare = async () => {
     const text = [
@@ -371,7 +450,7 @@ export default function FinancialAnalytics({
 
       {/* Range Tabs */}
       <View style={styles.tabRow}>
-        {(['weekly', 'monthly', 'custom'] as RangeType[]).map(r => (
+        {(['weekly', 'monthly', 'lifetime', 'custom'] as RangeType[]).map(r => (
           <TouchableOpacity
             key={r} testID={`range-${r}`}
             style={[styles.tab, { backgroundColor: range === r ? accent : colors.bg.card }]}
@@ -384,28 +463,57 @@ export default function FinancialAnalytics({
         ))}
       </View>
 
-      {/* Stats — adapt for non-financial mode */}
-      <View style={styles.statsRow}>
-        <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.statValue, { color: colors.text.primary }]}>
-            {nonFinancial ? `${logs.filter(l => l.log_status === 'completed').length}` : `₹${total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
+      {/* ── Windowed Statistics Table ──────────────────────────────── */}
+      <View style={[styles.tableCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
+        {/* Report Range Header */}
+        <View style={[styles.tableRangeHeader, { borderBottomColor: colors.border.subtle }]}>
+          <Text style={[styles.tableRangeLabel, { color: colors.text.secondary }]}>
+            {t('fa.label_report_range')}
           </Text>
-          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>
-            {nonFinancial ? t('ca.readings_label') : t('fa.total')}
-          </Text>
-        </View>
-        <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.statValue, { color: colors.text.primary }]}>{logCount}</Text>
-          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>{t('fa.entries')}</Text>
-        </View>
-        <View style={[styles.stat, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
-          <Text style={[styles.statValue, { color: colors.text.primary }]}>
-            {nonFinancial ? `${logs.filter(l => l.log_status === 'missed').length}` : `₹${avg.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.text.primary, fontWeight: '600' }]}>
-            {nonFinancial ? t('fa.missed') : t('fa.avg_entry')}
+          <Text style={[styles.tableRangeValue, { color: accent }]}>
+            {rangeStats.startStr.split('-').reverse().join('-')} → {rangeStats.endStr.split('-').reverse().join('-')}
           </Text>
         </View>
+
+        {/* Table rows helper */}
+        {[
+          { label: t('fa.tbl_days_in_range'), value: String(rangeStats.daysInRange), sub: false },
+          { label: t('fa.tbl_logged'), value: String(rangeStats.logged), sub: false },
+          { label: t('fa.tbl_missed'), value: String(rangeStats.missed), sub: false },
+          { label: t('fa.tbl_not_logged'), value: String(rangeStats.notLogged), sub: false },
+          ...(nonFinancial ? [] : [
+            { label: t('fa.tbl_cumulative'), value: `₹${rangeStats.cumulative.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`, sub: true },
+            { label: t('fa.tbl_average'), value: rangeStats.finAvg > 0 ? `₹${rangeStats.finAvg.toFixed(2)}` : '—', sub: true },
+            { label: t('fa.tbl_max'), value: rangeStats.finMax > 0 ? `₹${rangeStats.finMax.toFixed(2)}` : '—', sub: true },
+            { label: t('fa.tbl_min'), value: rangeStats.finMin > 0 ? `₹${rangeStats.finMin.toFixed(2)}` : '—', sub: true },
+            { label: t('fa.tbl_median'), value: rangeStats.finMedian > 0 ? `₹${rangeStats.finMedian.toFixed(2)}` : '—', sub: true },
+          ]),
+          ...(nonFinancial && ch1Enabled !== 0 ? [
+            { label: `── ${ch1Label || t('oi.channel_1')}`, value: '', sub: true, header: true },
+            { label: t('fa.tbl_average'), value: rangeStats.ch1Avg > 0 ? rangeStats.ch1Avg.toFixed(2) : '—', sub: true },
+            { label: t('fa.tbl_max'), value: rangeStats.ch1Max > 0 ? String(rangeStats.ch1Max) : '—', sub: true },
+            { label: t('fa.tbl_min'), value: rangeStats.ch1Min > 0 ? String(rangeStats.ch1Min) : '—', sub: true },
+            { label: t('fa.tbl_median'), value: rangeStats.ch1Median > 0 ? rangeStats.ch1Median.toFixed(2) : '—', sub: true },
+          ] : []),
+          ...(nonFinancial && ch2Enabled !== 0 ? [
+            { label: `── ${ch2Label || t('oi.channel_2')}`, value: '', sub: true, header: true },
+            { label: t('fa.tbl_average'), value: rangeStats.ch2Avg > 0 ? rangeStats.ch2Avg.toFixed(2) : '—', sub: true },
+            { label: t('fa.tbl_max'), value: rangeStats.ch2Max > 0 ? String(rangeStats.ch2Max) : '—', sub: true },
+            { label: t('fa.tbl_min'), value: rangeStats.ch2Min > 0 ? String(rangeStats.ch2Min) : '—', sub: true },
+            { label: t('fa.tbl_median'), value: rangeStats.ch2Median > 0 ? rangeStats.ch2Median.toFixed(2) : '—', sub: true },
+          ] : []),
+        ].map((row, i) => (
+          <View key={i} style={[styles.tableRow, { borderBottomColor: colors.border.subtle }, (row as any).header && { marginTop: 6 }]}>
+            <Text style={[styles.tableRowLabel, { color: (row as any).header ? accent : (row.sub ? colors.text.secondary : colors.text.primary) }]} numberOfLines={1}>
+              {row.label}
+            </Text>
+            {!(row as any).header && (
+              <Text style={[styles.tableRowValue, { color: row.sub ? accent : colors.text.primary }]}>
+                {row.value}
+              </Text>
+            )}
+          </View>
+        ))}
       </View>
 
       {legacyBalance > 0 && (
@@ -480,6 +588,14 @@ const styles = StyleSheet.create({
   },
   statValue: { fontSize: 18, fontWeight: '700' },
   statLabel: { fontSize: 11, marginTop: 2 },
+  // Windowed Statistics Table
+  tableCard: { borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
+  tableRangeHeader: { paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
+  tableRangeLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6 },
+  tableRangeValue: { fontSize: 12, fontWeight: '700' },
+  tableRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
+  tableRowLabel: { fontSize: 13, flex: 1, marginRight: 8 },
+  tableRowValue: { fontSize: 13, fontWeight: '700' },
   legacyRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     borderRadius: 10, padding: 12, borderWidth: 1,
