@@ -178,7 +178,19 @@ Wallet: { id, balance, reserved }
 - **Web platform**: Notifications are no-ops on web (Platform.OS === 'web' guard in alarmService)
 - **Purchase Bars**: Wallet "Purchase Bars" feature is a visual placeholder (MOCKED)
 
-## Phase 17 (Feb 2026 — 02:00 AM Universal Dashboard Reset)
+## Phase 18 (Feb 2026 — Synchronized Guardrail & Tick Clearing)
+- Replaced flat 02:00 AM rule with two pure helpers: `getEventWindowEnd(eventMs)` and `getEventWindowStart(eventMs)`.
+  - Early-bird (start_time ≤ 05:00): window = 23:00 Day N-1 → 23:00 Day N
+  - Standard (start_time > 05:00): window = 02:00 Day N → 02:00 Day N+1
+- `displayStatuses` useMemo: uses `lastLogDates[gem.id]` + `gem.start_time` to compute `logEventMs`; shows status only if `now < windowEnd`. One-time gems permanently exempt.
+- `handlePenPress` guardrail: blocks if `nowMs < windowStart || nowMs > windowEnd` (unified).
+- Amber dot (`isInGrace`): now uses `windowStart/windowEnd` — no more 12h hardcode.
+- Due label: flips to "Next:" at `windowEnd` — no more 12h hardcode.
+- Same-Day Protection automatic: if a Day 17 event is logged early, its `windowEnd` = Day 18 02:00 AM so Day 17's cleanup never touches it.
+- Removed: `lastLogCreatedAts` state, `getLastLogCreatedAts` import, `getLogicalDay` helper.
+- Testing: 100% pass (iteration_41.json, 10/10 tests).
+
+
 - **displayStatuses** useMemo in index.tsx: filters `periodStatuses` through `getLogicalDay()`. Recurring gems show tick/cross only if `created_at` of last log falls within the current logical day (02:00 AM → 01:59 AM). One-time gems (`is_frequency_on=0`) are exempt — permanent status.
 - **getLogicalDay(ms)**: if hour < 2, maps to previous calendar date, so midnight–01:59 is still "yesterday's session."
 - **getLastLogCreatedAts()**: new DB function in all 3 files (native/ts/web) — returns `MAX(created_at)` per gem excluding system logs.
