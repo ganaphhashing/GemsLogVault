@@ -117,9 +117,19 @@ export default function FinancialAnalytics({
     }
 
     // Apply gem start date constraint (line starts from gem creation or window start, whichever is later)
+    // Guard: only apply if gemStart is before windowEnd (skip constraint for historical ranges)
     if (gemStartDate) {
       const gemStart = new Date(gemStartDate);
-      if (!isNaN(gemStart.getTime()) && gemStart > windowStart) windowStart = gemStart;
+      if (!isNaN(gemStart.getTime()) && gemStart > windowStart && gemStart <= windowEnd) {
+        windowStart = gemStart;
+      }
+    }
+
+    // Guard: ensure window is valid (start must not exceed end)
+    if (windowStart > windowEnd) {
+      setChartData1([]); setChartData2([]);
+      setChartWindowStart(''); setChartWindowEnd('');
+      return;
     }
 
     const startStr = format(windowStart, 'yyyy-MM-dd');

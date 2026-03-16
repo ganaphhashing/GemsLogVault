@@ -235,6 +235,14 @@ All 5 user-reported bugs fixed and verified (iteration_42.json — 100% pass):
 4. **Localization Consistency**: `freq_day` key updated to "Daily" equivalent in all 15 locale files (en, de, es, ja, ko, ru, mr, ta, te, ar, fr, hi, zh, pt, bn).
 5. **Wallet Spacing**: `BarMeter.tsx` count Text has `marginLeft: 8` for proper icon/number spacing.
 
+## Analytics Chart & Reporting Engine Revamp (Feb 2026)
+Fully verified (iteration_48.json — 100% pass, 10/10 tests):
+- **New `MeasurementChart.tsx`**: SVG line chart with broken-line segments (null=gap), ±100% deviation cap with "+" badge, Y-axis auto-scales 0→2×target, dual-series support (ch1/ch2 channels), dashed baseline at target
+- **`FinancialAnalytics.tsx`**: Range-aware chart data loading (weekly=7d, monthly=MTD, lifetime/custom=90d cap, regressive from today), `gemStartDate` constraint for line initiation, fixed-height `trendCard` container (minHeight:150) above range tabs
+- **Custom Date Picker**: DD-MM-YYYY auto-hyphenation input mask, Apply disabled until both dates valid, Cancel returns to previous range tab (no orphaned highlights), ISO conversion on Apply
+- **Stats Table**: Reactive to all tab switches, REPORT RANGE header in DD-MM-YYYY format
+- **15 locale files**: Added `label_custom_range` key, updated `start_ph`/`end_ph` to DD-MM-YYYY format
+
 ## Trend Line Feature Removal (Feb 2026)
 Complete removal verified (iteration_47.json — 100% pass, 8/8 tests):
 - **Deleted**: `TrendLineChart.tsx`, `MiniTrendLine.tsx` component files
