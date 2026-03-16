@@ -205,6 +205,13 @@ Wallet: { id, balance, reserved }
 - **i18n**: `gn.future_log_restriction` key added to all 15 locale files (en, hi, zh, es, ar, fr, bn, pt, ru, de, ja, ko, te, ta, mr) with native-language translations.
 - **Testing**: All 5 tests passed (iteration_39.json) — app load, modal open, smart default, future guardrail, i18n keys.
 
+## Log Modal & Analytics Polish (Mar 2026)
+4 fixes verified (iteration_45.json — 100% pass):
+1. **Auto-fill target**: Both card (handlePenPress) and calendar (openDay) now pre-fill channel inputs with gem's ch1_target/ch2_target for non-financial gems. Existing logged values still take priority. Blank only if ch_target=0.
+2. **Analytics text**: `flexDirection:'row', flexWrap:'wrap'` View with separate Text per bullet — no more mid-word line breaks for long channel labels.
+3. **Modal height uniformity**: Card modal `contentContainerStyle={{ padding:24, gap:12 }}` matches CalendarAudit's `modalBox: { padding:24, gap:12 }` exactly.
+4. **Localization**: `enter_ph` key with `{{label}}` interpolation confirmed in all 15 locale files.
+
 ## Universal Search Sort Bridge (Mar 2026)
 Sort logic wired to globalSearchResults (iteration_44.json — 100% pass):
 - **`sortedGlobalGems` memo**: New computed state that applies `sortField`/`sortDir` to `filteredGlobalGems`. Shares state with house-level sort — no extra sync needed.
