@@ -353,36 +353,6 @@ export default function HouseDashboard() {
     );
   }, [isSearchFocused, globalGems, searchQuery]);
 
-  // Sorted version of global search results — applies the shared sortField/sortDir state
-  const sortedGlobalGems = useMemo(() => {
-    if (!isSearchFocused) return [];
-    const nowMs = Date.now();
-    const sorted = [...filteredGlobalGems];
-    sorted.sort((a, b) => {
-      let diff = 0;
-      switch (sortField) {
-        case 'house': diff = a.house_name.localeCompare(b.house_name); break;
-        case 'name': diff = a.name.localeCompare(b.name); break;
-        case 'amount': diff = a.amount - b.amount; break;
-        case 'newest': diff = (a.committed_at ?? a.created_at) - (b.committed_at ?? b.created_at); break;
-        case 'frequency': {
-          const fa = a.frequency_type || a.frequency;
-          const fb = b.frequency_type || b.frequency;
-          diff = fa.localeCompare(fb); break;
-        }
-        case 'due': {
-          const ta = getEffectiveEventMs(a, null, nowMs);
-          const tb = getEffectiveEventMs(b, null, nowMs);
-          diff = ta !== tb ? ta - tb : (b.committed_at ?? b.created_at ?? 0) - (a.committed_at ?? a.created_at ?? 0);
-          break;
-        }
-        default: diff = (a.committed_at ?? a.created_at) - (b.committed_at ?? b.created_at);
-      }
-      return sortDir === 'asc' ? diff : -diff;
-    });
-    return sorted;
-  }, [filteredGlobalGems, isSearchFocused, sortField, sortDir]);
-
   const [timeNow, setTimeNow] = useState(Date.now());
 
   // ── Event-window display filter ──────────────────────────────────────────
@@ -432,6 +402,37 @@ export default function HouseDashboard() {
   const [sortField, setSortField] = useState<SortField>('newest');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [showSortModal, setShowSortModal] = useState(false);
+
+  // Sorted version of global search results — applies the shared sortField/sortDir state
+  // Declared AFTER sortField/sortDir to avoid temporal dead zone
+  const sortedGlobalGems = useMemo(() => {
+    if (!isSearchFocused) return [];
+    const nowMs = Date.now();
+    const sorted = [...filteredGlobalGems];
+    sorted.sort((a, b) => {
+      let diff = 0;
+      switch (sortField) {
+        case 'house': diff = a.house_name.localeCompare(b.house_name); break;
+        case 'name': diff = a.name.localeCompare(b.name); break;
+        case 'amount': diff = a.amount - b.amount; break;
+        case 'newest': diff = (a.committed_at ?? a.created_at) - (b.committed_at ?? b.created_at); break;
+        case 'frequency': {
+          const fa = a.frequency_type || a.frequency;
+          const fb = b.frequency_type || b.frequency;
+          diff = fa.localeCompare(fb); break;
+        }
+        case 'due': {
+          const ta = getEffectiveEventMs(a, null, nowMs);
+          const tb = getEffectiveEventMs(b, null, nowMs);
+          diff = ta !== tb ? ta - tb : (b.committed_at ?? b.created_at ?? 0) - (a.committed_at ?? a.created_at ?? 0);
+          break;
+        }
+        default: diff = (a.committed_at ?? a.created_at) - (b.committed_at ?? b.created_at);
+      }
+      return sortDir === 'asc' ? diff : -diff;
+    });
+    return sorted;
+  }, [filteredGlobalGems, isSearchFocused, sortField, sortDir]);
 
   // Quick-Log (gem-card pencil — 1s hold)
   const [showQuickLog, setShowQuickLog] = useState(false);
