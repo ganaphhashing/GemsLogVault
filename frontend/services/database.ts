@@ -140,6 +140,8 @@ export async function createDraftGem(house_id: number, name: string, description
     is_pinned: 0, sort_order: 0, edit_count: 0,
     quantity: 1, unit_label: '', penalty_amount: 0, penalty_quantity: 0, is_trend_on: 1,
     gem_uuid: `web-draft-${_nextGemId}-${Date.now()}`,
+    is_financial: 1, ch1_enabled: 0, ch1_label: '', ch1_target: 0,
+    ch2_enabled: 0, ch2_label: '', ch2_target: 0,
   };
   _gems.push(gem);
   return { gem };
@@ -158,7 +160,9 @@ export async function editGem(
   amount: number, startDate: string, startTime: string,
   isFrequencyOn: number, frequencyType: string, frequencyDetails: string,
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
-  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1
+  quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1,
+  isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
+  ch2Enabled = 0, ch2Label = '', ch2Target = 0
 ): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
   const g = _gems.find(g => g.id === id);
@@ -177,7 +181,7 @@ export async function editGem(
   }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
   const today2 = new Date().toISOString().split('T')[0];
-  _logs.push({ id: _nextLogId++, gem_id: id, log_date: today2, amount: 0, notes: `Gem edited & reactivated — ${name}`, log_status: 'system', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, val1: 0, val2: 0, credit_amount: 0, created_at: Date.now() });
+  _logs.push({ id: _nextLogId++, gem_id: id, log_date: today2, amount: 0, notes: `Gem edited & reactivated — ${name}`, log_status: 'system', log_type: 'status', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, val1: 0, val2: 0, credit_amount: 0, created_at: Date.now() });
   _audit.push({ id: _nextAuditId++, gem_id: id, action: 'edited', details: `Name: ${name}, Amount: ₹${amount}, Qty: ${quantity}`, timestamp: Date.now() });
   return { success: true };
 }
@@ -203,7 +207,7 @@ export async function stopGem(id: number): Promise<void> {
   const g = _gems.find(g => g.id === id);
   if (g) { g.status = 'stopped'; g.updated_at = Date.now(); }
   const today = new Date().toISOString().split('T')[0];
-  _logs.push({ id: _nextLogId++, gem_id: id, log_date: today, amount: 0, notes: 'Gem paused / stopped', log_status: 'system', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, val1: 0, val2: 0, credit_amount: 0, created_at: Date.now() });
+  _logs.push({ id: _nextLogId++, gem_id: id, log_date: today, amount: 0, notes: 'Gem paused / stopped', log_status: 'system', log_type: 'status', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, val1: 0, val2: 0, credit_amount: 0, created_at: Date.now() });
 }
 export async function renewGem(id: number): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
@@ -239,7 +243,7 @@ export async function upsertGemLog(
   if (existing) {
     Object.assign(existing, { amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, created_at: Date.now() });
   } else {
-    _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, created_at: Date.now() });
+    _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, log_type: 'status', quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, created_at: Date.now() });
   }
 }
 export async function getRecentLogs(gem_id: number, limit = 90): Promise<GemLog[]> {

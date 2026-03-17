@@ -48,7 +48,7 @@ function GemCard({
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const { t } = useTranslation();
   const scale = useRef(new Animated.Value(1)).current;
-  const checkProgressInterval = useRef<ReturnType<typeof setInterval>>();
+  const checkProgressInterval = useRef<ReturnType<typeof setInterval>>(undefined);
   const [checkProgress, setCheckProgress] = useState(0);
   const longPressJustFired = useRef(false);
 

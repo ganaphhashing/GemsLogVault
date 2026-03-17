@@ -31,7 +31,7 @@ export default function ReviewScreen() {
 
   if (!pendingGemData) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.bg.base, justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[styles.container, { backgroundColor: colors.bg.primary, justifyContent: 'center', alignItems: 'center' }]}>
         <Text style={{ color: colors.text.tertiary }}>{t('gr.no_data')}</Text>
         <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 16 }}>
           <Text style={{ color: colors.accent }}>{t('gr.go_back')}</Text>
@@ -143,7 +143,7 @@ export default function ReviewScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.bg.base }]}>
+    <View style={[styles.container, { backgroundColor: colors.bg.primary }]}>
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: colors.border.base }]}>
         <TouchableOpacity onPress={() => router.back()} testID="review-back-btn" style={styles.backBtn}>

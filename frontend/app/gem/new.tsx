@@ -365,7 +365,7 @@ export default function NewGemScreen() {
   const canProceed = isEdit || wallet.balance >= 1;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.bg.base }]}>
+    <View style={[styles.container, { backgroundColor: colors.bg.primary }]}>
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: colors.border.base }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.cancelBtn} testID="gem-form-cancel-btn">

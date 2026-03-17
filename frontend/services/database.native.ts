@@ -224,7 +224,7 @@ export async function getHouses(): Promise<House[]> {
   return db.getAllAsync<House>('SELECT * FROM houses ORDER BY id ASC');
 }
 
-export async function getSmallestHouseIndex(existing: number[]): number {
+export function getSmallestHouseIndex(existing: number[]): number {
   for (let i = 1; i <= 15; i++) { if (!existing.includes(i)) return i; }
   return -1;
 }

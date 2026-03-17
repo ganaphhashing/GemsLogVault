@@ -70,13 +70,13 @@ export default function LogEntryModal({
     if (visible) {
       if (existingLog) {
         // Editing existing log
-        setStatus(existingLog.status as LogStatus);
-        if (existingLog.status === 'completed') {
+        setStatus(existingLog.log_status as LogStatus);
+        if (existingLog.log_status === 'completed') {
           setAmount(String(existingLog.amount || defaultAmount));
           setQuantity(String(existingLog.quantity || defaultQuantity));
           setPenaltyAmount(String(defaultPenaltyAmount));
           setPenaltyQuantity(String(defaultPenaltyQuantity));
-        } else if (existingLog.status === 'missed') {
+        } else if (existingLog.log_status === 'missed') {
           setAmount(String(defaultAmount));
           setQuantity(String(defaultQuantity));
           setPenaltyAmount(String(existingLog.penalty_amount || defaultPenaltyAmount));
@@ -223,7 +223,7 @@ export default function LogEntryModal({
                         { borderColor: isSelected ? bg : color + '60' },
                         isSelected && { backgroundColor: bg },
                       ]}
-                      onPress={() => setStatus(key)}
+                      onPress={() => setStatus(key as LogStatus)}
                     >
                       <Text style={[styles.statusBtnText, { color: isSelected ? '#fff' : color }]}>
                         {label}

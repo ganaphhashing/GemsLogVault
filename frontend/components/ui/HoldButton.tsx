@@ -14,7 +14,7 @@ export default function HoldButton({
   label, holdMs = 1500, color, onHoldComplete, testID,
 }: Props) {
   const [progress, setProgress] = useState(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval>>();
+  const intervalRef = useRef<ReturnType<typeof setInterval>>(undefined);
   const startTime = useRef(0);
 
   const startHold = () => {
