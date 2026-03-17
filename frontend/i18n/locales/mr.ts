@@ -327,6 +327,7 @@ const mr = {
     month_done: 'झाले',
     month_missed: 'चुकले',
     month_total: 'एकूण',
+    month_outstanding: 'थकबाकी',
     label_log_health: 'लॉग आरोग्य',
     info_fifo_disclaimer: 'व्हॉल्ट इष्टतम कामगिरीसाठी प्रत्येक Gem साठी 3 वर्षांचा रोलिंग इतिहास (जास्तीत जास्त 1,100 नोंदी) ठेवतो.',
     status_credit: 'क्रेडिट',

@@ -389,6 +389,7 @@ const ar = {
     month_done: 'تم',
     month_missed: 'فاتك',
     month_total: 'المجموع',
+    month_outstanding: 'المستحق',
     bulk_title: 'التعبئة المجمعة',
     bulk_desc: 'املأ جميع الأيام غير المسجلة في النطاق بالمبلغ المحدد.',
     bulk_start_ph: 'تاريخ البداية (YYYY-MM-DD)',

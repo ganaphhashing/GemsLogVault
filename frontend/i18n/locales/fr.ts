@@ -345,6 +345,7 @@ const fr = {
     month_done: 'Fait',
     month_missed: 'Manqué',
     month_total: 'Total',
+    month_outstanding: 'En suspens',
     label_log_health: 'Santé du journal',
     info_fifo_disclaimer: 'Le Coffre conserve un historique glissant de 3 ans (max. 1 100 entrées) par Gem pour des performances optimales.',
     status_credit: 'CRÉDIT',

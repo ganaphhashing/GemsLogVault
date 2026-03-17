@@ -367,6 +367,7 @@ const es = {
     month_done: 'Hecho',
     month_missed: 'Perdido',
     month_total: 'Total',
+    month_outstanding: 'Pendiente',
     label_log_health: 'Salud del registro',
     info_fifo_disclaimer: 'El Vault mantiene un historial móvil de 3 años (máx. 1,100 entradas) por Gem para un rendimiento óptimo.',
     status_credit: 'CRÉDITO',

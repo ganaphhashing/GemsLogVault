@@ -345,6 +345,7 @@ const pt = {
     month_done: 'Feito',
     month_missed: 'Perdido',
     month_total: 'Total',
+    month_outstanding: 'Pendente',
     label_log_health: 'Saúde do registro',
     info_fifo_disclaimer: 'O Vault mantém um histórico rotativo de 3 anos (máx. 1.100 entradas) por Gema para desempenho ideal.',
     status_credit: 'CRÉDITO',

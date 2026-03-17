@@ -331,6 +331,7 @@ const de = {
     month_done: 'Erledigt',
     month_missed: 'Verpasst',
     month_total: 'Gesamt',
+    month_outstanding: 'Ausstehend',
     bulk_title: 'Massenbefüllung',
     bulk_desc: 'Fülle alle nicht protokollierten Tage im Bereich mit dem angegebenen Betrag.',
     bulk_start_ph: 'Startdatum (YYYY-MM-DD)',

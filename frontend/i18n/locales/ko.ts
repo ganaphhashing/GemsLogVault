@@ -320,6 +320,7 @@ const ko = {
     month_done: '완료',
     month_missed: '놓침',
     month_total: '합계',
+    month_outstanding: '미지급',
     label_log_health: '로그 상태',
     info_fifo_disclaimer: '볼트는 최적의 성능을 위해 Gem당 최대 1,100개 항목의 3년 롤링 기록을 유지합니다.',
     status_credit: '크레딧',

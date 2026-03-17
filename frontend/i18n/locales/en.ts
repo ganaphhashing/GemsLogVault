@@ -452,6 +452,7 @@ const en = {
     month_done: 'Done',
     month_missed: 'Missed',
     month_total: 'Total',
+    month_outstanding: 'Outstanding',
     bulk_title: 'Bulk Fill',
     bulk_desc: 'Fill all unlogged days in range with the specified amount.',
     bulk_start_ph: 'Start Date (YYYY-MM-DD)',

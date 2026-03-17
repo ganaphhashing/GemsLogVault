@@ -320,6 +320,7 @@ const ja = {
     month_done: '完了',
     month_missed: '未実施',
     month_total: '合計',
+    month_outstanding: '未払い',
     label_log_health: 'ログの健全性',
     info_fifo_disclaimer: 'ボルトは最適なパフォーマンスのため、Gemごとに最大1,100エントリの3年間のローリング履歴を保持します。',
     status_credit: 'クレジット',

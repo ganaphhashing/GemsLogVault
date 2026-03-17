@@ -71,6 +71,9 @@ export default function CalendarAudit({
   const [allLogs, setAllLogs] = useState<GemLog[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [logCount, setLogCount] = useState(0);
+  // Phase 15: gem legacy balances for rolling outstanding in month summary
+  const [gemLegacyBalance, setGemLegacyBalance] = useState(0);
+  const [gemLegacyCreditBalance, setGemLegacyCreditBalance] = useState(0);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalAmount, setModalAmount] = useState('');
@@ -89,16 +92,21 @@ export default function CalendarAudit({
   const loadData = useCallback(async () => {
     const start = format(startOfMonth(currentMonth), 'yyyy-MM-dd');
     const end = format(endOfMonth(currentMonth), 'yyyy-MM-dd');
-    const [l, a, allL, cnt] = await Promise.all([
+    const [l, a, allL, cnt, gemMeta] = await Promise.all([
       getLogsForRange(gemId, start, end),
       getAudit(gemId),
       getLogsForGem(gemId),
       getLogCountForGem(gemId),
+      getGem(gemId),
     ]);
     setLogs(l);
     setAudit(a);
     setAllLogs(allL);
     setLogCount(cnt);
+    if (gemMeta) {
+      setGemLegacyBalance(gemMeta.legacy_balance ?? 0);
+      setGemLegacyCreditBalance((gemMeta as any).legacy_credit_balance ?? 0);
+    }
   }, [gemId, currentMonth]);
 
   useEffect(() => { loadData(); }, [loadData]);
@@ -414,14 +422,22 @@ export default function CalendarAudit({
               const doneCount = statusLogs.filter(l => l.log_status === 'completed').length;
               const missedCount = statusLogs.filter(l => l.log_status === 'missed').length;
               const totalAmt = roundCurrency(statusLogs.reduce((s, l) => s + (l.amount ?? 0), 0));
+              // Monthly summary calculations
               const [yr, mo] = monthKey.split('-');
               const monthLabel = new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric' }).format(new Date(Number(yr), Number(mo) - 1));
+              // Rolling outstanding = legacy + all costs up to end of this month − legacy credit − all credits up to end of this month
+              const monthEndStr = `${monthKey}-31`; // safe: string compare, always > any day in month
+              const costsUpToMonth = allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed' && l.log_date <= monthEndStr).reduce((s, l) => s + (l.amount ?? 0), 0);
+              const creditsUpToMonth = allLogs.filter(l => (l.log_type ?? 'status') === 'credit' && l.log_date <= monthEndStr).reduce((s, l) => s + (l.credit_amount ?? 0), 0);
+              const rollingOutstanding = roundCurrency(gemLegacyBalance + costsUpToMonth - gemLegacyCreditBalance - creditsUpToMonth);
+              const periodCreditsTotal = roundCurrency(creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0));
 
               return (
                 <View key={monthKey} testID={`month-group-${monthKey}`}>
                   {/* Monthly summary card */}
                   <View style={[styles.monthCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
                     <Text style={[styles.monthCardTitle, { color: accent }]}>{monthLabel}</Text>
+                    {/* Row 1: Done | Missed | Total Cost */}
                     <View style={styles.monthCardStats}>
                       <View style={styles.monthStat}>
                         <Text style={[styles.monthStatVal, { color: '#22C55E' }]}>{doneCount}</Text>
@@ -445,11 +461,33 @@ export default function CalendarAudit({
                         )}
                       </View>
                     </View>
+                    {/* Row 2: Period Credits | Rolling Outstanding (financial gems only) */}
+                    {isFinancial !== 0 && (
+                      <View style={[styles.monthCardStats, { marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border.subtle }]}>
+                        <View style={styles.monthStat}>
+                          <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 14 }]}>
+                            {periodCreditsTotal < 0 ? '-' : '+'}{currencySymbol}{Math.abs(periodCreditsTotal) >= 1000 ? `${(Math.abs(periodCreditsTotal) / 1000).toFixed(1)}k` : Math.abs(periodCreditsTotal).toFixed(2)}
+                          </Text>
+                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('fa.label_credits')}</Text>
+                        </View>
+                        <View style={[styles.monthStat, { borderLeftWidth: 1, borderLeftColor: colors.border.subtle }]}>
+                          <Text style={[styles.monthStatVal, { color: rollingOutstanding <= 0 ? '#22C55E' : '#F59E0B', fontSize: 14 }]}>
+                            {rollingOutstanding < 0 ? '-' : ''}{currencySymbol}{Math.abs(rollingOutstanding) >= 1000 ? `${(Math.abs(rollingOutstanding) / 1000).toFixed(1)}k` : Math.abs(rollingOutstanding).toFixed(2)}
+                          </Text>
+                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_outstanding')}</Text>
+                        </View>
+                      </View>
+                    )}
                   </View>
 
-                  {/* All logs for this month — interleaved by timestamp (newest first) */}
+                  {/* All logs for this month — interleaved, sorted by log_date DESC (date chronology), then created_at DESC */}
                   {[...statusLogs, ...creditLogs]
-                    .sort((a, b) => (b.created_at ?? 0) - (a.created_at ?? 0))
+                    .sort((a, b) => {
+                      // Primary: actual log date descending (newest date first)
+                      if (b.log_date !== a.log_date) return b.log_date.localeCompare(a.log_date);
+                      // Secondary: within same date, most recently edited/created first
+                      return (b.created_at ?? 0) - (a.created_at ?? 0);
+                    })
                     .map(log => {
                       const isCredit = (log.log_type ?? 'status') === 'credit';
                       const [logYr, logMo, logDy] = log.log_date.split('-');

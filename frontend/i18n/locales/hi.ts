@@ -385,6 +385,7 @@ const hi = {
     month_done: 'हो गया',
     month_missed: 'छूट गया',
     month_total: 'कुल',
+    month_outstanding: 'बकाया',
     bulk_title: 'बल्क भरें',
     bulk_desc: 'सीमा में सभी अनलॉग्ड दिनों को निर्दिष्ट राशि से भरें।',
     bulk_start_ph: 'शुरू की तारीख (YYYY-MM-DD)',

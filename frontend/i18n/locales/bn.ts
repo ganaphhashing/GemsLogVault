@@ -345,6 +345,7 @@ const bn = {
     month_done: 'সম্পন্ন',
     month_missed: 'মিস',
     month_total: 'মোট',
+    month_outstanding: 'বকেয়া',
     label_log_health: 'লগ স্বাস্থ্য',
     info_fifo_disclaimer: 'ভল্ট সর্বোত্তম কার্যক্ষমতার জন্য প্রতিটি Gem-এর জন্য সর্বোচ্চ ১,১০০ এন্ট্রি সহ ৩ বছরের রোলিং ইতিহাস রাখে।',
     status_credit: 'ক্রেডিট',

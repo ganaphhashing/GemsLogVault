@@ -332,6 +332,7 @@ const ta = {
     month_done: 'முடிந்தது',
     month_missed: 'தவறியது',
     month_total: 'மொத்தம்',
+    month_outstanding: 'நிலுவை',
     bulk_title: 'தொகுதி நிரப்பு',
     bulk_desc: 'குறிப்பிட்ட தொகையுடன் வரம்பில் உள்ள அனைத்து பதிவிடப்படாத நாட்களையும் நிரப்பவும்.',
     bulk_start_ph: 'தொடக்க தேதி (YYYY-MM-DD)',

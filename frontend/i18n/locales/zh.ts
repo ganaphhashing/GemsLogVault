@@ -368,6 +368,7 @@ const zh = {
     month_done: '完成',
     month_missed: '错过',
     month_total: '总计',
+    month_outstanding: '未偿',
     label_log_health: '日志健康度',
     info_fifo_disclaimer: '金库为每个Gem保留3年滚动历史记录（最多1,100条），以确保最佳性能。',
     status_credit: '信用',

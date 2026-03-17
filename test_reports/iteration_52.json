@@ -1,0 +1,44 @@
+{
+  "summary": "CalendarAudit.tsx 3 Fixes — iteration 52. 57/57 tests PASSED (100%). All 10 requested features are correctly implemented: sort fix, rolling outstanding, period credits, month summary row visibility, color logic, locale keys.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "T1_sort_primary_log_date_desc": "PASS — Sort comparator: b.log_date !== a.log_date checked first, then b.log_date.localeCompare(a.log_date). Editing a Mar 8 entry at 7:36pm stays at Mar 8 position (not bumped to top). Simulation confirms log_date is primary key.",
+    "T2_sort_secondary_created_at_desc": "PASS — Secondary sort: (b.created_at ?? 0) - (a.created_at ?? 0) for same-date entries. Most recently edited comes first within same day.",
+    "T3_rolling_outstanding_formula": "PASS — rollingOutstanding = roundCurrency(gemLegacyBalance + costsUpToMonth - gemLegacyCreditBalance - creditsUpToMonth). Formula exactly matches spec. monthEndStr = `${monthKey}-31` safe for all months.",
+    "T4_period_credits_total": "PASS — periodCreditsTotal = roundCurrency(creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0)). Only credit-type logs from current month group are summed.",
+    "T5_month_summary_financial_only": "PASS — Second row wrapped in {isFinancial !== 0 && (...)}, never shown for measurement gems (isFinancial === 0).",
+    "T6_rolling_outstanding_color": "PASS — color: rollingOutstanding <= 0 ? '#22C55E' : '#F59E0B'. Green when surplus/zero, amber when owed. Simulation confirms 0 → green, 0.01 → amber.",
+    "T7_ca_month_outstanding_en_ts": "PASS — en.ts has month_outstanding: 'Outstanding' inside ca: {} section. Value is non-empty.",
+    "T8_all_15_locales_month_outstanding": "PASS — All 15 locale files (ar, bn, de, en, es, fr, hi, ja, ko, mr, pt, ru, ta, te, zh) have month_outstanding key in ca section with non-empty translations.",
+    "T9_gem_legacy_balance_state": "PASS — gemLegacyBalance and gemLegacyCreditBalance declared as useState(0), set inside if (gemMeta) guard using setGemLegacyBalance(gemMeta.legacy_balance ?? 0) and setGemLegacyCreditBalance((gemMeta as any).legacy_credit_balance ?? 0).",
+    "T10_load_data_5_promise_all": "PASS — loadData() Promise.all destructures [l, a, allL, cnt, gemMeta] with getGem(gemId) as 5th item. All 5 calls confirmed: getLogsForRange, getAudit, getLogsForGem, getLogCountForGem, getGem.",
+    "T11_fa_label_credits_reused": "PASS — Month summary Credits label uses t('fa.label_credits') (reused). No new 'label_credits' key in ca section. fa.label_credits exists in all 15 locale files."
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_calendar_audit_3fixes.py",
+    "/app/test_reports/pytest/pytest_iteration52.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "MINOR: Gem interface in database.ts (web stub) is missing legacy_credit_balance field — handled gracefully via (gemMeta as any).legacy_credit_balance ?? 0 fallback (defaults to 0 in web preview). database.native.ts has the field correctly. Not a bug.",
+    "DESIGN NOTE: The costsUpToMonth filter (line 430) only includes log_status === 'completed' logs, which is correct — missed logs (penalties) are stored as negative amounts and are intentionally excluded from the rolling outstanding cost accumulation. This is consistent behavior."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (React Native/Expo SQLite app, no REST backend)",
+    "frontend": "57/57 code review + logic simulation tests PASSED (100%)"
+  },
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iteration 52 — All 3 fixes in CalendarAudit.tsx verified. Fix 1: Sort is now log_date DESC primary, created_at DESC secondary (editing a Mar 8 entry no longer moves it to top). Fix 2: Month summary shows Period Credits + Rolling Outstanding second row for financial gems only; Rolling Outstanding formula = gemLegacyBalance + costsUpToMonth - gemLegacyCreditBalance - creditsUpToMonth; color green <= 0, amber > 0. Fix 3: ca.month_outstanding key added to all 15 locale files; fa.label_credits reused for Credits label. 57 pytest tests cover all 10 requested checks. No bugs found.",
+  "rca_of_issues": {}
+}

@@ -321,6 +321,7 @@ const te = {
     month_done: 'పూర్తయింది',
     month_missed: 'మిస్',
     month_total: 'మొత్తం',
+    month_outstanding: 'పెండింగ్',
     label_log_health: 'లాగ్ ఆరోగ్యం',
     info_fifo_disclaimer: 'వాల్ట్ సరైన పనితీరు కోసం ప్రతి Gem కోసం గరిష్టంగా 1,100 ఎంట్రీలతో 3 సంవత్సరాల రోలింగ్ చరిత్రను నిర్వహిస్తుంది.',
     status_credit: 'క్రెడిట్',
