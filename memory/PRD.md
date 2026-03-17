@@ -105,8 +105,9 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## Prioritized Backlog
 
-### P0 — User Verification
-- Await user verification of Phase 15 features (Parallel Logging, Balance Sheet, Numeric Validation, Calendar Dots, Log Health)
+### P0 — ✅ COMPLETE: Export Reports Engine (Phase 16)
+- All 3 PDF report templates implemented and tested
+- Critical undefined/UNKNOWN bugs fixed
 
 ### P1 — Production Ready
 - Gem Data Export & Sharing (Image/PDF export for analytics)

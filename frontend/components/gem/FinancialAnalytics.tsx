@@ -820,8 +820,6 @@ const styles = StyleSheet.create({
   },
   legacyLabel: { fontSize: 13 },
   legacyValue: { fontSize: 15, fontWeight: '700' },
-  shareBtn: { flex: 1, borderWidth: 1.5, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
-  shareBtnText: { fontWeight: '600', fontSize: 14 },
   buttonRow: { flexDirection: 'row', gap: 12 },
   exportBtn: { flex: 1, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
   exportBtnText: { color: '#000', fontWeight: '700', fontSize: 14 },
