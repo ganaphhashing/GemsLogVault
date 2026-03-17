@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Share, TextInput, Modal, useWindowDimensions, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, TextInput, Modal, useWindowDimensions, Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { format, subDays, startOfMonth, endOfMonth, differenceInCalendarDays } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
@@ -362,34 +362,29 @@ export default function FinancialAnalytics({
     return { cfCredits, cfOutstanding, periodCredits, periodOutstanding, totalCredits, totalOutstanding, netBalance };
   })();
 
-  const handleShare = async () => {
-    const text = [
-      `${t('gn.app_name')} — ${gemName}`,
-      `${t(`fa.${range}`)}: ${logCount}`,
-      `${t('fa.total')}: ₹${total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-      `${t('fa.avg_entry')}: ₹${avg.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-      `${t('fa.legacy')}: ₹${legacyBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-    ].join('\n');
-    await Share.share({ message: text, title: `${gemName} Analytics` });
-  };
-
   const handleExportPDF = async () => {
-    // Calculate total logged from all gem logs
-    const allLogs = await getLogsForGem(gemId);
-    const totalLogged = allLogs.reduce((s, l) => s + l.amount, 0);
-    
-    const result = await exportAnalyticsPDF(gemId, {
-      sparkline: sparkData,
-      trend: [],
-    }, {
-      thisMonth: thisMonthTotal,
-      lastMonth: lastMonthTotal,
-      totalLogged,
-      legacyBalance,
-    });
-    
+    const today = new Date();
+    let rangeStart = '';
+    let rangeEnd = format(today, 'yyyy-MM-dd');
+    let rangeLabel = t('fa.lifetime');
+
+    if (range === 'weekly') {
+      rangeStart = format(subDays(today, 6), 'yyyy-MM-dd');
+      rangeEnd = format(today, 'yyyy-MM-dd');
+      rangeLabel = t('fa.weekly');
+    } else if (range === 'monthly') {
+      rangeStart = format(startOfMonth(today), 'yyyy-MM-dd');
+      rangeEnd = format(today, 'yyyy-MM-dd');
+      rangeLabel = t('fa.monthly');
+    } else if (range === 'custom' && customStart && customEnd) {
+      rangeStart = customStart;
+      rangeEnd = customEnd;
+      rangeLabel = t('fa.custom');
+    }
+
+    const result = await exportAnalyticsPDF(gemId, rangeLabel, rangeStart, rangeEnd);
     if (!result.success) {
-      Alert.alert('Export Failed', result.message);
+      Alert.alert(t('rp.export_failed'), result.message);
     }
   };
 
@@ -732,10 +727,7 @@ export default function FinancialAnalytics({
       </View>
 
       <View style={styles.buttonRow}>
-        <TouchableOpacity testID="share-analytics-btn" style={[styles.shareBtn, { borderColor: accent }]} onPress={handleShare}>
-          <Text style={[styles.shareBtnText, { color: accent }]}>{t('fa.share')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity testID="export-analytics-pdf-btn" style={[styles.exportBtn, { backgroundColor: accent }]} onPress={handleExportPDF}>
+        <TouchableOpacity testID="export-analytics-pdf-btn" style={[styles.exportBtn, { backgroundColor: accent, flex: 1 }]} onPress={handleExportPDF}>
           <Text style={styles.exportBtnText}>{t('fa.export_pdf')}</Text>
         </TouchableOpacity>
       </View>

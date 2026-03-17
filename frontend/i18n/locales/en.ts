@@ -437,7 +437,7 @@ const en = {
 
   // ── Calendar Audit ─────────────────────────────────────────────────────────
   ca: {
-    export_btn: 'Export',
+    export_btn: 'Export Reports',
     bulk: 'Bulk',
     done: 'Done',
     missed: 'Missed',
@@ -545,7 +545,7 @@ const en = {
     avg_entry: 'Avg/Entry',
     legacy: 'Legacy Balance',
     share: 'Share Text',
-    export_pdf: 'Export PDF',
+    export_pdf: 'Export Reports',
     label_custom_range: 'Custom Range',
     custom_range: 'Custom Range',
     start_ph: 'Start Date (DD-MM-YYYY)',
@@ -578,7 +578,7 @@ const en = {
     edit_count: 'Edit Count',
     description: 'Description',
     notes: 'Notes',
-    export_gem: 'Export Gem as PDF',
+    export_gem: 'Export Reports',
     enabled: 'Enabled',
     off: 'Off',
     one_time_event: 'One-Time Event',
@@ -615,6 +615,19 @@ const en = {
     export_failed: 'Export Failed',
     no_data_title: 'No Data',
     no_logs: 'No log entries found.',
+    footer_download: "Search '{{appName}}' on App Store & Google Play",
+    pdf_exported: 'Exported: {{date}}',
+    report_intent: 'Gem Intent Report',
+    report_calendar: 'Monthly Calendar Audit',
+    report_analytics: 'Analytics Report',
+    section_ledger: 'Full Log Ledger',
+    section_settings: 'Gem Settings',
+    section_calendar: 'Calendar Grid',
+    section_summary: 'Summary',
+    col_type: 'Type',
+    col_value: 'Value',
+    col_notes: 'Notes',
+    col_logged_at: 'Logged At',
   },
 };
 

@@ -55,6 +55,20 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## What's Been Implemented (Changelog)
 
+### Phase 16 — Export Reports Engine (2026-02)
+- **MASTER DIRECTIVE Implemented**: Complete rebuild of export functionality into a professional-grade "Export Reports" system
+- **Critical Bug Fix**: Fixed "undefined" dates and "UNKNOWN" statuses in all exported PDFs — root cause was `l.date` (wrong) vs `l.log_date` (correct) and `l.status` vs `l.log_status` field name mismatch
+- **Done/Missed Count Fix**: Fixed `0/0` count bug — now correctly uses `l.log_status === 'completed'` instead of `l.status`
+- **Credit Logs in PDF**: Credit entries (`log_type='credit'`) are now fully interleaved in all Ledger tables, sorted by `log_date DESC, created_at DESC` (mirrors app display order)
+- **Balance Sheet in all PDFs**: Full Balance Sheet section (Carried Forward / Period / Total / Net Totals) added to Analytics and Intent reports
+- **UI Cleanup**: Removed "Share Text" button from Analytics screen; "Export PDF" renamed to "Export Reports" across all 3 screens
+- **Button Renamed**: `ca.export_btn` = "Export Reports", `fa.export_pdf` = "Export Reports", `oi.export_gem` = "Export Reports" in all 15 locales
+- **3 Professional Templates**: Gem Intent Report | Monthly Calendar Audit | Analytics Report (context-aware by selected range)
+- **Mandatory Footer**: Every PDF includes "Tracked with GemsLogVault | Search 'GemsLogVault' on App Store & Google Play" + generation timestamp
+- **Calendar Grid**: Monthly Calendar Audit includes color-coded HTML calendar grid with Done (green) / Missed (red) / Credit (blue) visual indicators
+- **FIFO Footnote**: FIFO disclaimer appears on Calendar and Analytics reports
+- **Localization**: 14 new i18n keys added to all 15 locale files (`rp.footer_download`, `rp.pdf_exported`, `rp.report_intent`, `rp.report_calendar`, `rp.report_analytics`, `rp.section_ledger`, `rp.section_settings`, `rp.section_calendar`, `rp.section_summary`, `rp.col_type`, `rp.col_value`, `rp.col_notes`, `rp.col_logged_at` + existing button key updates)
+
 ### Phase 15b — Ledger Chronology & Backend FIFO Engine (2026-02)
 - **Unified Chronological Sorting**: All entries (Status + Credit) in Logs & History are merged into a single list sorted by `created_at DESC` — credits appear exactly when logged, not appended to bottom
 - **FIFO Count Engine**: `performFIFOPurge()` now has Step 1 (per-gem count check: if > 1,100 non-system entries, delete oldest first by `log_date ASC, created_at ASC`) before Step 2 (3-year date purge)
