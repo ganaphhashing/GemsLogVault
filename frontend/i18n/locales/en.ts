@@ -284,6 +284,8 @@ const en = {
 
   // ── Gem New/Edit Form ──────────────────────────────────────────────────────
   gn: {
+    label_credits_measurement: 'Credits',
+    label_credit_amount_financial: 'Credit Amount',
     cancel: 'Cancel',
     edit_title: 'Edit Gem',
     create_title: 'Create New Gem',
@@ -522,6 +524,11 @@ const en = {
     tbl_max: 'Max',
     tbl_min: 'Min',
     tbl_median: 'Median',
+    tbl_carried_over: 'Carried Over',
+    tbl_period_credits: 'Period Credits',
+    tbl_period_outstanding: 'Period Outstanding',
+    tbl_total_credits: 'Total Credits',
+    tbl_total_outstanding: 'Total Outstanding',
     custom: 'Custom',
     total: 'Total',
     entries: 'Entries',

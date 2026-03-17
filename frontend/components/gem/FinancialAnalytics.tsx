@@ -49,6 +49,10 @@ export default function FinancialAnalytics({
   const [sparkData, setSparkData] = useState<{ date: string; amount: number; label: string }[]>([]);
   const [thisMonthTotal, setThisMonthTotal] = useState(0);
   const [lastMonthTotal, setLastMonthTotal] = useState(0);
+  // Credit ledger totals (lifetime, loaded once on mount)
+  const [totalCreditSum, setTotalCreditSum] = useState(0);
+  const [totalCostSum, setTotalCostSum] = useState(0);
+  const [totalLoggedDays, setTotalLoggedDays] = useState(0);
   // Chart data (range-aware, 90-day cap)
   const [chartData1, setChartData1] = useState<(number | null)[]>([]);
   const [chartData2, setChartData2] = useState<(number | null)[]>([]);
@@ -216,6 +220,16 @@ export default function FinancialAnalytics({
     loadComparison();
   }, [gemId]);
 
+  // Load lifetime credit + cost totals (once on mount, for Financial Summary)
+  useEffect(() => {
+    getLogsForGem(gemId).then(all => {
+      const completed = all.filter(l => l.log_status === 'completed' || l.log_status === 'done');
+      setTotalCreditSum(completed.reduce((s, l) => s + (l.credit_amount ?? 0), 0));
+      setTotalCostSum(completed.reduce((s, l) => s + l.amount, 0));
+      setTotalLoggedDays(new Set(completed.map(l => l.log_date)).size);
+    });
+  }, [gemId]);
+
   const [yoyToggle, setYoyToggle] = useState(false);
   const [yoyThis, setYoyThis] = useState({ total: 0, completed: 0, missed: 0 });
   const [yoyLast, setYoyLast] = useState({ total: 0, completed: 0, missed: 0 });
@@ -318,6 +332,8 @@ export default function FinancialAnalytics({
       cumulative, finAvg, finMax, finMin, finMedian,
       ch1Vals: ch1Vals.length, ch1Avg, ch1Max, ch1Min, ch1Median,
       ch2Vals: ch2Vals.length, ch2Avg, ch2Max, ch2Min, ch2Median,
+      // Credit ledger
+      periodCredits: completedLogs.reduce((s, l) => s + ((l as any).credit_amount ?? 0), 0),
     };
   })();
 
@@ -538,14 +554,21 @@ export default function FinancialAnalytics({
             onPress={() => {
               if (r === 'custom') {
                 setPrevRange(range); // remember so Cancel can return here
-                // Pre-populate display inputs from existing ISO dates
+                // Pre-populate display inputs from existing ISO dates, or default to today
+                const todayISO = format(new Date(), 'yyyy-MM-dd');
+                const [ty, tm, td] = todayISO.split('-');
+                const todayDisp = `${td}-${tm}-${ty}`;
                 if (customStart) {
                   const [y, m, d] = customStart.split('-');
                   setCustomStartDisp(`${d}-${m}-${y}`);
+                } else {
+                  setCustomStartDisp(todayDisp);
                 }
                 if (customEnd) {
                   const [y, m, d] = customEnd.split('-');
                   setCustomEndDisp(`${d}-${m}-${y}`);
+                } else {
+                  setCustomEndDisp(todayDisp);
                 }
                 setShowCustom(true);
               }
@@ -620,6 +643,31 @@ export default function FinancialAnalytics({
           </Text>
         </View>
       )}
+
+      {/* ── Credit Ledger Summary ─────────────────────────────────────── */}
+      <View style={[styles.tableCard, { backgroundColor: colors.bg.card, borderColor: '#0891b2' }]}>
+        <View style={[styles.tableRangeHeader, { borderBottomColor: '#0891b220' }]}>
+          <Text style={[styles.tableRangeLabel, { color: '#0891b2', fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 }]}>
+            {nonFinancial ? t('gn.label_credits_measurement') : t('gn.label_credit_amount_financial')} {t('fa.label_report_range')}
+          </Text>
+        </View>
+        {[
+          { label: t('fa.tbl_carried_over'), value: nonFinancial ? (legacyBalance > 0 ? String(legacyBalance) : '0') : `₹${legacyBalance.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` },
+          { label: t('fa.tbl_period_credits'), value: nonFinancial ? String(rangeStats.periodCredits) : `₹${rangeStats.periodCredits.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` },
+          { label: t('fa.tbl_period_outstanding'), value: nonFinancial
+              ? String(Math.max(0, (ch1Target || 0) * rangeStats.logged - rangeStats.periodCredits))
+              : `₹${Math.max(0, rangeStats.cumulative - rangeStats.periodCredits).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` },
+          { label: t('fa.tbl_total_credits'), value: nonFinancial ? String(totalCreditSum) : `₹${totalCreditSum.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` },
+          { label: t('fa.tbl_total_outstanding'), value: nonFinancial
+              ? String(Math.max(0, (ch1Target || 0) * totalLoggedDays - totalCreditSum))
+              : `₹${Math.max(0, totalCostSum - totalCreditSum).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` },
+        ].map((row, i) => (
+          <View key={i} style={[styles.tableRow, { borderBottomColor: '#0891b220' }]}>
+            <Text style={[styles.tableRowLabel, { color: colors.text.secondary }]}>{row.label}</Text>
+            <Text style={[styles.tableRowValue, { color: '#0891b2', fontWeight: '700' }]}>{row.value}</Text>
+          </View>
+        ))}
+      </View>
 
       <View style={styles.buttonRow}>
         <TouchableOpacity testID="share-analytics-btn" style={[styles.shareBtn, { borderColor: accent }]} onPress={handleShare}>

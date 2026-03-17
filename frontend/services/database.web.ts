@@ -43,6 +43,8 @@ export interface GemLog {
   // Phase 13 — dual-channel measurement values
   val1: number;
   val2: number;
+  // Phase 14 — credit ledger
+  credit_amount: number;
 }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
@@ -175,7 +177,7 @@ export async function editGem(
   }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };
   const today3 = new Date().toISOString().split('T')[0];
-  _logs.push({ id: _nextLogId++, gem_id: id, log_date: today3, amount: 0, notes: `Gem edited & reactivated — ${name}`, log_status: 'system', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, val1: 0, val2: 0, created_at: Date.now() });
+  _logs.push({ id: _nextLogId++, gem_id: id, log_date: today3, amount: 0, notes: `Gem edited & reactivated — ${name}`, log_status: 'system', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, val1: 0, val2: 0, credit_amount: 0, created_at: Date.now() });
   _audit.push({ id: _nextAuditId++, gem_id: id, action: 'edited', details: `Name: ${name}, Amount: ₹${amount}, Qty: ${quantity}`, timestamp: Date.now() });
   return { success: true };
 }
@@ -193,7 +195,7 @@ export async function stopGem(id: number): Promise<void> {
   const g = _gems.find(g => g.id === id);
   if (g) { g.status = 'stopped'; g.updated_at = Date.now(); }
   const today = new Date().toISOString().split('T')[0];
-  _logs.push({ id: _nextLogId++, gem_id: id, log_date: today, amount: 0, notes: 'Gem paused / stopped', log_status: 'system', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, val1: 0, val2: 0, created_at: Date.now() });
+  _logs.push({ id: _nextLogId++, gem_id: id, log_date: today, amount: 0, notes: 'Gem paused / stopped', log_status: 'system', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, val1: 0, val2: 0, credit_amount: 0, created_at: Date.now() });
 }
 export async function renewGem(id: number): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
@@ -223,13 +225,13 @@ export async function getLogsForRange(gem_id: number, startDate: string, endDate
 export async function upsertGemLog(
   gem_id: number, log_date: string, amount: number, notes: string, log_status = 'completed',
   quantity = 0, penalty_amount = 0, penalty_quantity = 0, adjustment = 0,
-  val1 = 0, val2 = 0
+  val1 = 0, val2 = 0, credit_amount = 0
 ): Promise<void> {
   const existing = _logs.find(l => l.gem_id === gem_id && l.log_date === log_date);
   if (existing) {
-    Object.assign(existing, { amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, created_at: Date.now() });
+    Object.assign(existing, { amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, created_at: Date.now() });
   } else {
-    _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, created_at: Date.now() });
+    _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, created_at: Date.now() });
   }
 }
 export async function getRecentLogs(gem_id: number, limit = 90): Promise<GemLog[]> {

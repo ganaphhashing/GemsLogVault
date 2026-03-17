@@ -49,6 +49,8 @@ export interface GemLog {
   // Phase 13 — dual-channel measurement values
   val1: number;
   val2: number;
+  // Phase 14 — credit ledger
+  credit_amount: number;
 }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
@@ -172,6 +174,8 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN penalty_amount REAL NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN penalty_quantity REAL NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN adjustment REAL NOT NULL DEFAULT 0`); } catch {}
+  // Phase 14 — Credit ledger
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN credit_amount REAL NOT NULL DEFAULT 0`); } catch {}
 }
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
@@ -499,7 +503,7 @@ export async function getLogsForRange(gem_id: number, startDate: string, endDate
 export async function upsertGemLog(
   gem_id: number, log_date: string, amount: number, notes: string, log_status = 'completed',
   quantity = 0, penalty_amount = 0, penalty_quantity = 0, adjustment = 0,
-  val1 = 0, val2 = 0
+  val1 = 0, val2 = 0, credit_amount = 0
 ): Promise<void> {
   const db = await getDB();
   const existing = await db.getFirstAsync<{ id: number }>(
@@ -508,13 +512,13 @@ export async function upsertGemLog(
   const now = Date.now();
   if (existing) {
     await db.runAsync(
-      'UPDATE gem_logs SET amount = ?, notes = ?, log_status = ?, quantity = ?, penalty_amount = ?, penalty_quantity = ?, adjustment = ?, val1 = ?, val2 = ?, created_at = ? WHERE id = ?',
-      [amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, now, existing.id]
+      'UPDATE gem_logs SET amount = ?, notes = ?, log_status = ?, quantity = ?, penalty_amount = ?, penalty_quantity = ?, adjustment = ?, val1 = ?, val2 = ?, credit_amount = ?, created_at = ? WHERE id = ?',
+      [amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, now, existing.id]
     );
   } else {
     await db.runAsync(
-      'INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, now]
+      'INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, now]
     );
   }
   await signDB();

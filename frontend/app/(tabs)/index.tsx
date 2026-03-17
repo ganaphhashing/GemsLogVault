@@ -427,6 +427,7 @@ export default function HouseDashboard() {
   const [qlNotes, setQlNotes] = useState('');
   const [qlStatus, setQlStatus] = useState<'completed' | 'missed' | null>(null);
   // Phase 13 — dual-channel quick-log
+  const [qlCredit, setQlCredit] = useState('');
   const [qlVal1, setQlVal1] = useState('');
   const [qlVal2, setQlVal2] = useState('');
 
@@ -604,6 +605,7 @@ export default function HouseDashboard() {
     setQlPenaltyAmount(String(gem.penalty_amount ?? 0));
     setQlPenaltyQuantity(String(gem.penalty_quantity ?? 0));
     setQlAdjustment('0');
+    setQlCredit('0');
     setQlNotes('');
     // Pre-fill channel inputs with gem's target value for non-financial gems (editable by user)
     setQlVal1(gem.is_financial === 0 && gem.ch1_enabled !== 0 ? String(gem.ch1_target ?? '') : '');
@@ -663,6 +665,13 @@ export default function HouseDashboard() {
     setQlAdjustment(capped);
   };
 
+  const handleQlCreditChange = (text: string) => {
+    const cleaned = maskAmountInput(text.replace(/-/g, '')); // credit always positive
+    const num = parseFloat(cleaned) || 0;
+    const capped = num > MAX_LOG_AMOUNT ? String(MAX_LOG_AMOUNT) : cleaned;
+    setQlCredit(capped);
+  };
+
   const handleQuickLogSave = async () => {
     if (!qlGemId) return;
     const gem = qlGem;
@@ -673,26 +682,28 @@ export default function HouseDashboard() {
       await deleteGemLogForDate(qlGemId, logDate);
     } else if (nonFinancial) {
       if (qlStatus === 'missed') {
-        await upsertGemLog(qlGemId, logDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0);
+        await upsertGemLog(qlGemId, logDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0, 0);
       } else {
         const v1 = parseInt(qlVal1) || 0;
         const v2 = parseInt(qlVal2) || 0;
-        await upsertGemLog(qlGemId, logDate, 0, qlNotes, 'completed', 0, 0, 0, 0, v1, v2);
+        const credit = parseFloat(qlCredit) || 0;
+        await upsertGemLog(qlGemId, logDate, 0, qlNotes, 'completed', 0, 0, 0, 0, v1, v2, credit);
       }
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     } else if (qlStatus === 'completed') {
       const amount = parseFloat(qlAmount) || 0;
       const qty = parseFloat(qlQuantity) || 1;
       const adj = parseFloat(qlAdjustment) || 0;
+      const credit = parseFloat(qlCredit) || 0;
       const total = roundCurrency(multiplyAndRound(amount, qty) + adj);
-      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, qty, 0, 0, adj);
+      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, qty, 0, 0, adj, 0, 0, credit);
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     } else {
       const pAmt = parseFloat(qlPenaltyAmount) || 0;
       const pQty = parseFloat(qlPenaltyQuantity) || 0;
       const adj = parseFloat(qlAdjustment) || 0;
       const total = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
-      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, 0, pAmt, pQty, adj);
+      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, 0, pAmt, pQty, adj, 0, 0, 0);
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     }
     setShowQuickLog(false);
@@ -1182,6 +1193,17 @@ export default function HouseDashboard() {
                           />
                         </>
                       )}
+                      {/* Credits — measurement */}
+                      <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credits_measurement')}</Text>
+                      <TextInput
+                        testID="ql-credit-input"
+                        style={{ backgroundColor: '#0891b214', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#0891b2', fontSize: 15, borderWidth: 1, borderColor: '#0891b260' }}
+                        placeholder="0.00"
+                        placeholderTextColor="#0891b280"
+                        value={qlCredit}
+                        onChangeText={handleQlCreditChange}
+                        keyboardType="decimal-pad"
+                      />
                     </>
                   ) : (
                     <>
@@ -1193,7 +1215,7 @@ export default function HouseDashboard() {
                     placeholderTextColor={colors.text.tertiary}
                     value={qlAmount}
                     onChangeText={handleQlAmountChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="decimal-pad"
                   />
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.quantity')}</Text>
                   <TextInput
@@ -1203,7 +1225,18 @@ export default function HouseDashboard() {
                     placeholderTextColor={colors.text.tertiary}
                     value={qlQuantity}
                     onChangeText={handleQlQuantityChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="decimal-pad"
+                  />
+                  {/* Credit Amount — financial */}
+                  <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credit_amount_financial')} ({getCurrencySymbol()})</Text>
+                  <TextInput
+                    testID="ql-credit-input"
+                    style={{ backgroundColor: '#0891b214', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#0891b2', fontSize: 15, borderWidth: 1, borderColor: '#0891b260' }}
+                    placeholder="0.00"
+                    placeholderTextColor="#0891b280"
+                    value={qlCredit}
+                    onChangeText={handleQlCreditChange}
+                    keyboardType="decimal-pad"
                   />
                     </>
                   )}

@@ -79,11 +79,8 @@ export default function CalendarAudit({
   const [modalAdjustment, setModalAdjustment] = useState('0');
   const [modalNotes, setModalNotes] = useState('');
   const [modalStatus, setModalStatus] = useState<LogStatus>(null);
-  const [showBulkFill, setShowBulkFill] = useState(false);
-  const [bulkStartDate, setBulkStartDate] = useState('');
-  const [bulkEndDate, setBulkEndDate] = useState('');
-  const [bulkAmount, setBulkAmount] = useState('');
-  const [bulkFilling, setBulkFilling] = useState(false);
+  // Phase 14 — credit ledger
+  const [modalCredit, setModalCredit] = useState('');
   // Phase 13 — dual-channel measurement inputs
   const [modalVal1, setModalVal1] = useState('');
   const [modalVal2, setModalVal2] = useState('');
@@ -103,8 +100,8 @@ export default function CalendarAudit({
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const logMap: Record<string, { amount: number; quantity: number; status: string }> = {};
-  for (const l of logs) logMap[l.log_date] = { amount: l.amount, quantity: l.quantity ?? 0, status: l.log_status ?? 'completed' };
+  const logMap: Record<string, { amount: number; quantity: number; status: string; creditAmount: number }> = {};
+  for (const l of logs) logMap[l.log_date] = { amount: l.amount, quantity: l.quantity ?? 0, status: l.log_status ?? 'completed', creditAmount: l.credit_amount ?? 0 };
 
   const days = eachDayOfInterval({ start: startOfMonth(currentMonth), end: endOfMonth(currentMonth) });
   const firstDow = getDay(days[0]);
@@ -132,6 +129,7 @@ export default function CalendarAudit({
     }
     setModalVal1(!isSystemEntry && existing?.val1 != null && existing.val1 !== 0 ? String(existing.val1) : (ch1Enabled !== 0 && ch1Target ? String(ch1Target) : ''));
     setModalVal2(!isSystemEntry && existing?.val2 != null && existing.val2 !== 0 ? String(existing.val2) : (ch2Enabled !== 0 && ch2Target ? String(ch2Target) : ''));
+    setModalCredit(isSystemEntry ? '0' : String(existing?.credit_amount ?? 0));
     setModalVisible(true);
   };
 
@@ -146,46 +144,39 @@ export default function CalendarAudit({
     if (modalStatus === null) {
       await deleteGemLogForDate(gemId, selectedDate);
     } else if (nonFinancial) {
-      // Measurement gem: no financial penalty logic
+      const credit = Math.max(0, parseFloat(modalCredit) || 0);
       if (modalStatus === 'missed') {
-        // Zero-penalty rule: save missed with val1=0, val2=0, label "No Reading Logged"
-        await upsertGemLog(gemId, selectedDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0);
+        await upsertGemLog(gemId, selectedDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0, 0);
       } else {
         const v1 = parseFloat(modalVal1) || 0;
         const v2 = parseFloat(modalVal2) || 0;
-        await upsertGemLog(gemId, selectedDate, 0, modalNotes, 'completed', 0, 0, 0, 0, v1, v2);
-      }
-      if (selectedDate === today && gemUuid) {
-        await cancelGemNotification(gemUuid);
-        const freshGem = await getGem(gemId).catch(() => null);
-        if (freshGem) await scheduleGemNotification(freshGem, modalStatus as any);
+        await upsertGemLog(gemId, selectedDate, 0, modalNotes, 'completed', 0, 0, 0, 0, v1, v2, credit);
       }
     } else if (modalStatus === 'missed') {
       const pAmt = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
       const pQty = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
       const totalPenalty = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
-      await upsertGemLog(gemId, selectedDate, totalPenalty, modalNotes, 'missed', 0, pAmt, pQty, adj);
-      if (selectedDate === today && gemUuid) {
-        await cancelGemNotification(gemUuid);
-        const freshGem = await getGem(gemId).catch(() => null);
-        if (freshGem) await scheduleGemNotification(freshGem, 'missed');
-      }
+      await upsertGemLog(gemId, selectedDate, totalPenalty, modalNotes, 'missed', 0, pAmt, pQty, adj, 0, 0, 0);
     } else {
       const amount = roundCurrency(parseFloat(modalAmount) || 0);
       const qty = roundCurrency(parseFloat(modalQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
+      const credit = Math.max(0, parseFloat(modalCredit) || 0);
       const totalAmount = roundCurrency(multiplyAndRound(amount, qty) + adj);
-      await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, modalStatus, qty, 0, 0, adj);
-      if (selectedDate === today && gemUuid) {
-        await cancelGemNotification(gemUuid);
-        const freshGem = await getGem(gemId).catch(() => null);
-        if (freshGem) await scheduleGemNotification(freshGem, modalStatus as 'completed' | 'missed');
-      }
+      await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, modalStatus, qty, 0, 0, adj, 0, 0, credit);
     }
     setModalVisible(false);
     loadData();
     getLogsForGem(gemId).then(setAllLogs);
+    // Reschedule notification if we just logged today
+    if (selectedDate === today && gemUuid) {
+      try {
+        await cancelGemNotification(gemUuid);
+        const freshGem = await getGem(gemId).catch(() => null);
+        if (freshGem) await scheduleGemNotification(freshGem, modalStatus as 'completed' | 'missed');
+      } catch {}
+    }
   };
 
   const MAX_LOG_AMOUNT = 1_000_000_000;
@@ -236,49 +227,6 @@ export default function CalendarAudit({
     const num = parseFloat(cleaned) || 0;
     const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setModalAdjustment(capped);
-  };
-
-  const handleBulkFill = async () => {
-    if (!bulkStartDate || !bulkEndDate) {
-      Alert.alert(t('ca.required'), t('ca.required_dates'));
-      return;
-    }
-    const start = new Date(bulkStartDate);
-    const end = new Date(bulkEndDate);
-    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) {
-      Alert.alert(t('ca.invalid_range_title'), t('ca.invalid_range'));
-      return;
-    }
-    setBulkFilling(true);
-    try {
-      const amount = parseFloat(bulkAmount) || 0;
-      const loggedDates = new Set(logs.map(l => l.log_date));
-      const days = eachDayOfInterval({ start, end });
-      const today = format(new Date(), 'yyyy-MM-dd');
-      let filled = 0;
-      let cancelledAlarmForToday = false;
-      const scheduledDayNums = gemFrequency === 'select_days' && gemFrequencyDetails
-        ? gemFrequencyDetails.split(',').map(Number).filter(d => !isNaN(d) && d >= 0 && d <= 6)
-        : null;
-      for (const day of days) {
-        const dateStr = format(day, 'yyyy-MM-dd');
-        if (scheduledDayNums && !scheduledDayNums.includes(day.getDay())) continue;
-        if (!loggedDates.has(dateStr)) {
-          await upsertGemLog(gemId, dateStr, amount, 'Bulk fill', 'completed');
-          filled++;
-          // Cancel alarm if bulk fill includes today
-          if (dateStr === today && !cancelledAlarmForToday) {
-            if (gemUuid) await cancelGemNotification(gemUuid);
-            cancelledAlarmForToday = true;
-          }
-        }
-      }
-      setShowBulkFill(false);
-      await loadData();
-      Alert.alert(t('ca.done_label'), t('ca.filled_msg', { count: filled }));
-    } finally {
-      setBulkFilling(false);
-    }
   };
 
   const handleExportCalendar = async () => {
@@ -338,18 +286,6 @@ export default function CalendarAudit({
           >
             <Text style={[styles.bulkBtnText, { color: '#000' }]}>{t('ca.export_btn')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            testID="bulk-fill-btn"
-            style={[styles.bulkBtn, { borderColor: accent }]}
-            onPress={() => {
-              setBulkStartDate(format(startOfMonth(currentMonth), 'yyyy-MM-dd'));
-              setBulkEndDate(format(endOfMonth(currentMonth), 'yyyy-MM-dd'));
-              setBulkAmount(defaultAmount ? String(defaultAmount) : '');
-              setShowBulkFill(true);
-            }}
-          >
-            <Text style={[styles.bulkBtnText, { color: accent }]}>{t('ca.bulk')}</Text>
-          </TouchableOpacity>
           <TouchableOpacity 
             testID="next-month-btn" 
             onPress={nextMonth} 
@@ -399,6 +335,9 @@ export default function CalendarAudit({
               {entry && (
                 <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
               )}
+              {entry && (entry.creditAmount ?? 0) > 0 && (
+                <View style={[styles.creditDot]} />
+              )}
               {entry && entry.amount > 0 && (
                 <Text style={[styles.dayAmt, { color: statusColor ?? accent }]} numberOfLines={1}>
                   {currencySymbol}{entry.amount >= 1000 ? `${(entry.amount / 1000).toFixed(1)}k` : entry.amount.toFixed(2)}
@@ -416,6 +355,8 @@ export default function CalendarAudit({
         <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>{t('ca.done')}</Text>
         <View style={[styles.legendDot, { backgroundColor: '#EF4444', marginLeft: 12 }]} />
         <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>{t('ca.missed')}</Text>
+        <View style={[styles.legendDot, { backgroundColor: '#0891b2', marginLeft: 12 }]} />
+        <Text style={[styles.legendText, { color: '#0891b2', fontWeight: '600' }]}>{t('gn.label_credits_measurement')}</Text>
       </View>
 
       {/* ── Logs & History Feed ─────────────────────────────────────── */}
@@ -591,29 +532,6 @@ export default function CalendarAudit({
         );
       })()}
 
-      {/* Bulk Fill Modal */}
-      <Modal visible={showBulkFill} transparent animationType="slide" onRequestClose={() => setShowBulkFill(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-          <View style={styles.modalBg}>
-            <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
-              <Text style={[styles.modalTitle, { color: colors.text.primary }]}>{t('ca.bulk_title')}</Text>
-              <Text style={[styles.bulkDesc, { color: colors.text.secondary }]}>{t('ca.bulk_desc')}</Text>
-              <TextInput testID="bulk-start-input" style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]} placeholder={t('ca.bulk_start_ph')} placeholderTextColor={colors.text.tertiary} value={bulkStartDate} onChangeText={setBulkStartDate} />
-              <TextInput testID="bulk-end-input" style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]} placeholder={t('ca.bulk_end_ph')} placeholderTextColor={colors.text.tertiary} value={bulkEndDate} onChangeText={setBulkEndDate} />
-              <TextInput testID="bulk-amount-input" style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]} placeholder={t('ca.bulk_amount_ph')} placeholderTextColor={colors.text.tertiary} value={bulkAmount} onChangeText={setBulkAmount} keyboardType="numeric" />
-              <View style={styles.modalBtns}>
-                <TouchableOpacity testID="cancel-bulk-btn" style={[styles.cancelBtn, { backgroundColor: colors.bg.card }]} onPress={() => setShowBulkFill(false)}>
-                  <Text style={[styles.cancelBtnText, { color: colors.text.secondary }]}>{t('ca.cancel')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity testID="confirm-bulk-btn" style={[styles.saveBtn, { backgroundColor: accent }]} onPress={handleBulkFill} disabled={bulkFilling}>
-                  {bulkFilling ? <ActivityIndicator color="#000" /> : <Text style={styles.saveBtnText}>{t('ca.fill')}</Text>}
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
       {/* Log Modal with Tri-State Status */}
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => { setModalVisible(false); setModalStatus(null); }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
@@ -710,7 +628,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalAmount}
                     onChangeText={handleModalAmountChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="decimal-pad"
                   />
                   <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.quantity')} {unitLabel ? `(${unitLabel})` : ''}</Text>
                   <TextInput
@@ -720,7 +638,18 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalQuantity}
                     onChangeText={handleModalQuantityChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="decimal-pad"
+                  />
+                  {/* Credit Amount — financial gem */}
+                  <Text style={[styles.inputLabel, { color: '#0891b2', fontWeight: '700' }]}>{t('gn.label_credit_amount_financial')} ({getCurrencySymbol()})</Text>
+                  <TextInput
+                    testID="log-credit-input"
+                    style={[styles.input, { backgroundColor: '#0891b214', borderColor: '#0891b260', color: '#0891b2' }]}
+                    placeholder="0.00"
+                    placeholderTextColor="#0891b280"
+                    value={modalCredit}
+                    onChangeText={v => { const c = maskAmountInput(v.replace(/-/g, '')); setModalCredit(c); }}
+                    keyboardType="decimal-pad"
                   />
                 </>
               )}
@@ -730,11 +659,11 @@ export default function CalendarAudit({
                   <TextInput
                     testID="log-penalty-amount-input"
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: '#EF444440', color: '#EF4444' }]}
-                    placeholder="-100.00"
+                    placeholder="100.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={modalPenaltyAmount}
                     onChangeText={handleModalPenaltyAmountChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="decimal-pad"
                   />
                   <Text style={[styles.inputLabel, { color: '#EF4444' }]}>{t('ca.penalty_qty')} {unitLabel ? `(${unitLabel})` : ''}</Text>
                   <TextInput
@@ -744,7 +673,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalPenaltyQuantity}
                     onChangeText={handleModalPenaltyQuantityChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="decimal-pad"
                   />
                 </>
               )}
@@ -760,6 +689,21 @@ export default function CalendarAudit({
                     value={modalAdjustment}
                     onChangeText={handleModalAdjustmentChange}
                     keyboardType="numbers-and-punctuation"
+                  />
+                </>
+              )}
+              {/* Credits — measurement gem */}
+              {isFinancial === 0 && modalStatus === 'completed' && (
+                <>
+                  <Text style={[styles.inputLabel, { color: '#0891b2', fontWeight: '700' }]}>{t('gn.label_credits_measurement')}</Text>
+                  <TextInput
+                    testID="log-credit-input"
+                    style={[styles.input, { backgroundColor: '#0891b214', borderColor: '#0891b260', color: '#0891b2' }]}
+                    placeholder="0.00"
+                    placeholderTextColor="#0891b280"
+                    value={modalCredit}
+                    onChangeText={v => { const c = maskAmountInput(v.replace(/-/g, '')); setModalCredit(c); }}
+                    keyboardType="decimal-pad"
                   />
                 </>
               )}
@@ -843,6 +787,7 @@ const styles = StyleSheet.create({
   todayCell: { backgroundColor: 'rgba(255,255,255,0.08)' },
   dayNum: { fontSize: 12, fontWeight: '500' },
   statusDot: { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
+  creditDot: { width: 5, height: 5, borderRadius: 3, marginTop: 1, backgroundColor: '#0891b2' },
   dayAmt: { fontSize: 7, fontWeight: '700', marginTop: 1 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
