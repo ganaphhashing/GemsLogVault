@@ -1,0 +1,144 @@
+<analysis>**original_problem_statement**:
+The session started with a user request to fix a previously flawed implementation of a credit ledger system. This evolved into a series of detailed directives to build a robust, professional-grade financial tracking and reporting system within the app.
+
+The core requirements implemented were:
+1.  **Comprehensive Ledger Restoration**: Overhauled the logging system to support independent Status and Credit logs for each day. This included major database schema changes, UI updates in modals and the calendar, and the implementation of a sophisticated Balance Sheet calculation engine in the analytics view.
+2.  **Global Data Hardening**: Enforced strict, app-wide numeric input rules, including support for negative values, a cap of ±1 billion, 2-decimal precision, and numeric-only keyboard enforcement.
+3.  **Backend FIFO & Data Persistence Engine**: Implemented a backend First-In-First-Out (FIFO) engine to cap logs at 1,100 entries per Gem and a 3-year rolling purge. This included logic to snapshot balances before deletion to ensure long-term mathematical integrity of totals.
+4.  **Chronology & Calculation Fixes**: Addressed several bugs related to log sorting (ensuring strict  order) and expanded the monthly summary view to include credit totals and a rolling outstanding balance.
+5.  **New Directive**: The session concluded with the user providing a MASTER DIRECTIVE to build a professional Export Reports engine, replacing the simple Share function with a context-aware, multi-format (PDF/JPG) export feature with specific templates and data integrity requirements.
+
+**User's preferred language**: English
+
+**what currently exists?**
+The application features a heavily rebuilt and hardened ledger system.
+- **Database**: The SQLite schema for  and  has been updated to support parallel credit logging (), balance snapshots (), and persistent carried-forward balances ().
+- **Backend Logic**: A robust FIFO (1,100 entry limit) and 3-year purge mechanism is implemented in .
+- **UI (Calendar)**:  now displays interleaved, chronologically sorted status and credit logs. It shows side-by-side status/credit dots, a Log Health counter, and an expanded monthly summary with credit and rolling outstanding balances.
+- **UI (Analytics)**:  features a Balance Sheet engine displaying carried forward, period, and net totals.
+- **Data Integrity**: App-wide numeric input validation is enforced.
+- **Localization**: All new features and text changes have been localized for all 15 supported languages.
+
+**Last working item**:
+- Last item agent was working: The agent received the MASTER DIRECTIVE for a new Export Reports engine. The last action was to begin analyzing the existing codebase and export functionality to formulate a plan.
+- Status: NOT STARTED
+- Agent Testing Done: N
+- Which testing method agent to use? both (This is a complex feature involving UI changes, data processing, and file generation, making it ideal for the testing agent to verify both frontend and backend logic).
+- User Testing Done: N
+
+**All Pending/In progress Issue list**:
+- None.
+
+**In progress Task List**:
+- None.
+
+**Upcoming and Future Tasks**
+- **Upcoming Tasks**:
+    - **P0: Implement Export Reports Engine & UI Reconstruction**: This is the immediate priority based on the user's last directive.
+        - **UI**: Remove the old Share Text button and add a new Export Reports icon to the header of the Analytics, Calendar, and Gem Intent screens.
+        - **Bug Fix**: Solve the critical bug causing undefined values in exported files by ensuring all data is fully loaded before generation.
+        - **Templates**: Create new, professionally formatted PDF (multi-page audit) and JPG (dashboard snapshot) report templates.
+        - **Footer**: Add a mandatory footer with app download links to all reports.
+        - **Data Integrity**: Ensure the export engine respects all existing business logic (FIFO buffer, numeric caps, interleaved chronology).
+        - **Localization**: All report labels and headers must be localized.
+- **Future Tasks**:
+    - **P1: Production Build Readiness**: Perform final checks and strip console logs from the app.
+    - **P1: Generate Technical Blueprint**: Create an architectural report of the application.
+    - **P2: Send Gem via Messaging**: Implement sharing a Gem snapshot for import by another user.
+    - **P2: Refactor **: Decompose the large dashboard component into smaller, manageable pieces.
+    - **P2: Refactor **: Break down the large gem creation component.
+
+**Completed work in this session**
+- **Feature: Comprehensive Ledger & FIFO Engine**: Implemented parallel status/credit logging, a backend FIFO/3-year purge mechanism with balance snapshots, and a Balance Sheet analytics engine.
+- **Feature: UI Overhaul & Data Hardening**: Revamped the calendar and log history UI for chronological sorting and expanded monthly summaries. Enforced global numeric input rules.
+- **Bug Fix: Log Chronology**: Fixed a critical bug where logs were incorrectly sorted by creation time instead of their assigned log date.
+- **Bug Fix: Data Integrity**: Fixed a data loss issue in the backup/restore  function.
+- **Bug Fix: UI Restoration**: Restored a missing credit input field in the calendar's edit modal.
+- **Task: Full Localization**: Updated all 15 locale files with new keys for all implemented features.
+
+**Earlier issues found/mentioned but not fixed**
+- None.
+
+**Known issue recurrence from previous fork**
+- **Issue recurrence in previous fork**: Build Cache Stale-ness (Metro Bundler).
+- **Recurrence count**: High. This environmental issue persisted from the previous fork and required multiple manual interventions during this session (clearing cache and restarting the supervisor) to push code changes to the device.
+- **Status**: RESOLVED (Workaround). The issue is not a code bug but an environmental problem. The workaround is to run  and frontend: ERROR (no such process)
+frontend: ERROR (no such process).
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+- React State Management (, )
+- Local SQLite Database () with complex schema migrations, triggers, and queries.
+- Advanced Date/Time Manipulation () for balance and report calculations.
+- Internationalization () across 15 languages.
+- Expo build process and Metro bundler cache management (critical debugging step).
+
+**key DB schema**
+- **gem_logs**: 
+- **gems**: 
+
+**changes in tech stack**
+- None.
+
+**All files of reference**
+- : Will need an Export Reports button added.
+- : Will need an Export Reports button and will be the source for much of the report data.
+- : Will need an Export Reports button added.
+- : Contains all the data fetching logic that the new report generator will depend on.
+- A new file for report generation (e.g., ) will likely need to be created.
+
+**Areas that need refactoring**:
+- : Remains a very large component responsible for the main dashboard, search, and quick-log modal. It is a high-priority candidate for being broken down.
+- : Also identified as a large component that could be refactored.
+
+**key api endpoints**
+- N/A (Local SQLite database)
+
+**Critical Info for New Agent**
+1.  **Top Priority is Export Reports**: The user's last message was a detailed MASTER DIRECTIVE to build this feature. This is the only task to focus on next. Review the directive in  carefully.
+2.  **Beware the Metro Bundler Cache**: This is a persistent environmental issue. If your code changes don't appear on the device, your first debugging step must be to clear the cache () and restart the frontend (frontend: ERROR (no such process)
+frontend: ERROR (no such process)). This is not a code bug but will block progress if not handled.
+3.  **Data Integrity is Paramount**: The user is extremely focused on correct calculations, sorting, and data persistence. The new Export Reports feature must accurately reflect all the complex logic built into the database and UI (FIFO, chronological sorting, balance calculations).
+
+**documents and test reports created in this job**
+-  (Continuously updated throughout the session)
+- 
+- 
+
+**Last 10 User Messages and any pending HUMAN messages**
+1.  **User**: Provided the MASTER DIRECTIVE for the Export Reports Engine. **(Status: Pending Implementation)**
+2.  **Agent**: Confirmed 57/57 tests passed and explained the latest fixes for log chronology and month summary. **(Status: Completed)**
+3.  **Agent**: Initiated testing for the chronology/summary fixes. **(Status: Completed)**
+4.  **Agent**: Confirmed a new bundle was ready after fixing the log issues. **(Status: Completed)**
+5.  **Agent**: Restarted Metro bundler to push the new fixes. **(Status: Completed)**
+6.  **Agent**: Implemented fixes for log sorting and the expanded month summary card. **(Status: Completed)**
+7.  **User**: Reported new issues: log chronology is incorrect, and the month summary is incomplete. **(Status: Completed)**
+8.  **Agent**: Confirmed new bundle was ready and instructed user on how to reload the app. **(Status: Completed)**
+9.  **Agent**: Explained the bundler cache issue and restarted the frontend service. **(Status: Completed)**
+10. **User**: Stated that the implemented changes were not visible in the app. **(Status: Completed)**
+
+**Project Health Check:**
+- **Stable**: The application is in a healthy, tested state with no known regressions.
+- **Mocked**: The Purchase Bars feature remains a visual placeholder.
+
+**3rd Party Integrations**
+- 
+- , 
+- 
+- 
+- 
+- 
+
+**Testing status**
+- Testing agent used after significant changes: YES (Used multiple times successfully to verify complex features and fixes).
+- Troubleshoot agent used after agent stuck in loop: NO
+- Test files created: None
+- Known regressions: None
+
+**Credentials to test flow:**
+- None required.
+
+**What agent forgot to execute**
+- Nothing. The agent successfully navigated multiple complex user requests, course corrections, and environmental issues to deliver all requested features and fixes.</analysis>
