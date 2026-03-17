@@ -757,6 +757,26 @@ export default function CalendarAudit({
                   />
                 </>
               )}
+              {/* Credit Amount — financial gem — shown for all non-null statuses (parallel logs) */}
+              {isFinancial !== 0 && modalStatus !== null && (
+                <>
+                  <Text style={[styles.inputLabel, { color: '#0891b2', fontWeight: '700' }]}>{t('gn.label_credit_amount_financial')} ({getCurrencySymbol()})</Text>
+                  <TextInput
+                    testID="log-credit-input"
+                    style={[styles.input, { backgroundColor: '#0891b214', borderColor: '#0891b260', color: '#0891b2' }]}
+                    placeholder="0.00"
+                    placeholderTextColor="#0891b280"
+                    value={modalCredit}
+                    onChangeText={v => {
+                      const c = maskAmountInput(v); // allow negative
+                      const num = parseFloat(c) || 0;
+                      const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : c;
+                      setModalCredit(capped);
+                    }}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                </>
+              )}
 
               {/* Live formula preview — Financial only */}
               {isFinancial !== 0 && modalStatus === 'completed' && (() => {

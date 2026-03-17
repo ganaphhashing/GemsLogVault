@@ -773,23 +773,27 @@ export async function importAllData(data: any): Promise<void> {
     const gemUuid = row.gem_uuid || Crypto.randomUUID();
     await db.runAsync(
       `INSERT INTO gems (id, house_id, gem_index, name, description, status, amount, frequency, frequency_details,
-       start_date, start_time, notes, legacy_balance, committed_at, created_at, updated_at,
+       start_date, start_time, notes, legacy_balance, legacy_credit_balance, committed_at, created_at, updated_at,
        is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index, gem_uuid,
        is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [row.id, row.house_id, row.gem_index, row.name, row.description, row.status,
        row.amount, row.frequency, row.frequency_details || '', row.start_date, row.start_time || '09:00',
-       row.notes, row.legacy_balance, row.committed_at, row.created_at, row.updated_at,
+       row.notes, row.legacy_balance, row.legacy_credit_balance ?? 0, row.committed_at, row.created_at, row.updated_at,
        row.is_frequency_on ?? 1, row.frequency_type || 'month', row.custom_interval_days ?? 14,
        row.is_alarm_on ?? 0, row.alarm_sound_index ?? 1, gemUuid,
        row.is_financial ?? 1, row.ch1_enabled ?? 0, row.ch1_label ?? '', row.ch1_target ?? 0,
        row.ch2_enabled ?? 0, row.ch2_label ?? '', row.ch2_target ?? 0]
     );
   }
-  // Restore logs
+  // Restore logs — include all Phase 15 columns for parallel logging preservation
   for (const row of (data.gem_logs || [])) {
-    await db.runAsync('INSERT INTO gem_logs (id, gem_id, log_date, amount, notes, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-      [row.id, row.gem_id, row.log_date, row.amount, row.notes, row.created_at]);
+    await db.runAsync(
+      `INSERT INTO gem_logs (id, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, log_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [row.id, row.gem_id, row.log_date, row.amount ?? 0, row.notes ?? '', row.log_status ?? 'completed',
+       row.quantity ?? 0, row.penalty_amount ?? 0, row.penalty_quantity ?? 0, row.adjustment ?? 0,
+       row.val1 ?? 0, row.val2 ?? 0, row.credit_amount ?? 0, row.log_type ?? 'status', row.created_at]
+    );
   }
   // Restore audit
   for (const row of (data.audit_log || [])) {
