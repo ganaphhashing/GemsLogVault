@@ -15,6 +15,7 @@ interface Props {
   gemFrequency: string;
   gemStartDate?: string;   // gem creation / start date for line initiation
   legacyBalance: number;
+  legacyCreditBalance?: number; // Phase 15: FIFO-persisted credit balance
   accent: string;
   // Phase 13 — Universal Measurement
   isFinancial?: number;
@@ -29,7 +30,7 @@ interface Props {
 type RangeType = 'weekly' | 'monthly' | 'custom' | 'lifetime';
 
 export default function FinancialAnalytics({
-  gemId, gemName, gemAmount, gemFrequency, gemStartDate, legacyBalance, accent,
+  gemId, gemName, gemAmount, gemFrequency, gemStartDate, legacyBalance, legacyCreditBalance = 0, accent,
   isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
   ch2Enabled = 0, ch2Label = '', ch2Target = 0,
 }: Props) {
@@ -53,6 +54,8 @@ export default function FinancialAnalytics({
   const [totalCreditSum, setTotalCreditSum] = useState(0);
   const [totalCostSum, setTotalCostSum] = useState(0);
   const [totalLoggedDays, setTotalLoggedDays] = useState(0);
+  // Phase 15: ALL logs for balance sheet calculation
+  const [allLogsForGem, setAllLogsForGem] = useState<GemLog[]>([]);
   // Chart data (range-aware, 90-day cap)
   const [chartData1, setChartData1] = useState<(number | null)[]>([]);
   const [chartData2, setChartData2] = useState<(number | null)[]>([]);
@@ -220,13 +223,15 @@ export default function FinancialAnalytics({
     loadComparison();
   }, [gemId]);
 
-  // Load lifetime credit + cost totals (once on mount, for Financial Summary)
+  // Load lifetime credit + cost totals (once on mount, for Balance Sheet)
   useEffect(() => {
     getLogsForGem(gemId).then(all => {
-      const completed = all.filter(l => l.log_status === 'completed' || l.log_status === 'done');
-      setTotalCreditSum(completed.reduce((s, l) => s + (l.credit_amount ?? 0), 0));
-      setTotalCostSum(completed.reduce((s, l) => s + l.amount, 0));
-      setTotalLoggedDays(new Set(completed.map(l => l.log_date)).size);
+      setAllLogsForGem(all); // Phase 15: store all logs for balance sheet
+      const creditLogs = all.filter(l => (l.log_type ?? 'status') === 'credit');
+      const statusLogs = all.filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || l.log_status === 'done'));
+      setTotalCreditSum(creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0));
+      setTotalCostSum(statusLogs.reduce((s, l) => s + l.amount, 0));
+      setTotalLoggedDays(new Set(statusLogs.map(l => l.log_date)).size);
     });
   }, [gemId]);
 
@@ -332,9 +337,29 @@ export default function FinancialAnalytics({
       cumulative, finAvg, finMax, finMin, finMedian,
       ch1Vals: ch1Vals.length, ch1Avg, ch1Max, ch1Min, ch1Median,
       ch2Vals: ch2Vals.length, ch2Avg, ch2Max, ch2Min, ch2Median,
-      // Credit ledger
-      periodCredits: completedLogs.reduce((s, l) => s + ((l as any).credit_amount ?? 0), 0),
+      // Credit ledger (period-only, for internal use)
+      periodCredits: 0, // now calculated in balanceSheet
     };
+  })();
+
+  // ── Phase 15: Balance Sheet calculation (FIFO-persistent) ─────────────────
+  const balanceSheet = (() => {
+    const windowStart = rangeStats.startStr;
+    const windowEnd = rangeStats.endStr;
+    const creditLogs = allLogsForGem.filter(l => (l.log_type ?? 'status') === 'credit');
+    const statusLogs = allLogsForGem.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status !== 'system' && (l.log_status === 'completed' || l.log_status === 'done'));
+    // Carried Forward = FIFO-persisted balance + sum of all rows BEFORE window start
+    const cfCredits = legacyCreditBalance + creditLogs.filter(l => l.log_date < windowStart).reduce((s, l) => s + (l.credit_amount ?? 0), 0);
+    const cfOutstanding = legacyBalance + statusLogs.filter(l => l.log_date < windowStart).reduce((s, l) => s + l.amount, 0);
+    // Period = rows within window
+    const periodCredits = creditLogs.filter(l => l.log_date >= windowStart && l.log_date <= windowEnd).reduce((s, l) => s + (l.credit_amount ?? 0), 0);
+    const periodOutstanding = statusLogs.filter(l => l.log_date >= windowStart && l.log_date <= windowEnd).reduce((s, l) => s + l.amount, 0);
+    // Total
+    const totalCredits = cfCredits + periodCredits;
+    const totalOutstanding = cfOutstanding + periodOutstanding;
+    // Net = Credits - Outstanding (positive = surplus, negative = still owed)
+    const netBalance = totalCredits - totalOutstanding;
+    return { cfCredits, cfOutstanding, periodCredits, periodOutstanding, totalCredits, totalOutstanding, netBalance };
   })();
 
   const handleShare = async () => {
@@ -644,29 +669,66 @@ export default function FinancialAnalytics({
         </View>
       )}
 
-      {/* ── Credit Ledger Summary ─────────────────────────────────────── */}
-      <View style={[styles.tableCard, { backgroundColor: colors.bg.card, borderColor: '#0891b2' }]}>
+      {/* ── Balance Sheet Audit Engine ──────────────────────────────────── */}
+      <View testID="balance-sheet-section" style={[styles.tableCard, { backgroundColor: colors.bg.card, borderColor: '#0891b2' }]}>
         <View style={[styles.tableRangeHeader, { borderBottomColor: '#0891b220' }]}>
           <Text style={[styles.tableRangeLabel, { color: '#0891b2', fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 }]}>
-            {nonFinancial ? t('gn.label_credits_measurement') : t('gn.label_credit_amount_financial')} {t('fa.label_report_range')}
+            {t('fa.label_balance_sheet')}
           </Text>
         </View>
-        {[
-          { label: t('fa.tbl_carried_over'), value: nonFinancial ? (legacyBalance > 0 ? String(legacyBalance) : '0') : `₹${legacyBalance.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` },
-          { label: t('fa.tbl_period_credits'), value: nonFinancial ? String(rangeStats.periodCredits) : `₹${rangeStats.periodCredits.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` },
-          { label: t('fa.tbl_period_outstanding'), value: nonFinancial
-              ? String(Math.max(0, (ch1Target || 0) * rangeStats.logged - rangeStats.periodCredits))
-              : `₹${Math.max(0, rangeStats.cumulative - rangeStats.periodCredits).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` },
-          { label: t('fa.tbl_total_credits'), value: nonFinancial ? String(totalCreditSum) : `₹${totalCreditSum.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` },
-          { label: t('fa.tbl_total_outstanding'), value: nonFinancial
-              ? String(Math.max(0, (ch1Target || 0) * totalLoggedDays - totalCreditSum))
-              : `₹${Math.max(0, totalCostSum - totalCreditSum).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` },
-        ].map((row, i) => (
-          <View key={i} style={[styles.tableRow, { borderBottomColor: '#0891b220' }]}>
-            <Text style={[styles.tableRowLabel, { color: colors.text.secondary }]}>{row.label}</Text>
-            <Text style={[styles.tableRowValue, { color: '#0891b2', fontWeight: '700' }]}>{row.value}</Text>
+        {/* Column headers */}
+        <View style={[styles.tableRow, { borderBottomColor: '#0891b235' }]}>
+          <Text style={[styles.tableRowLabel, { color: colors.text.tertiary, fontSize: 11 }]}>{' '}</Text>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            <Text style={{ color: '#0891b2', fontSize: 11, fontWeight: '700', width: 82, textAlign: 'right' }}>{t('fa.label_credits')}</Text>
+            <Text style={{ color: colors.text.secondary, fontSize: 11, fontWeight: '700', width: 82, textAlign: 'right' }}>{t('fa.label_outstanding')}</Text>
           </View>
-        ))}
+        </View>
+        {/* Carried Forward row */}
+        <View style={[styles.tableRow, { borderBottomColor: '#0891b215' }]}>
+          <Text style={[styles.tableRowLabel, { color: colors.text.secondary }]}>{t('fa.label_carried_forward')}</Text>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            <Text style={{ color: '#0891b2', fontSize: 13, fontWeight: '600', width: 82, textAlign: 'right' }}>
+              {nonFinancial ? balanceSheet.cfCredits.toFixed(2) : `₹${Math.abs(balanceSheet.cfCredits).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}
+            </Text>
+            <Text style={{ color: colors.text.primary, fontSize: 13, fontWeight: '600', width: 82, textAlign: 'right' }}>
+              {nonFinancial ? balanceSheet.cfOutstanding.toFixed(2) : `₹${Math.abs(balanceSheet.cfOutstanding).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}
+            </Text>
+          </View>
+        </View>
+        {/* Period row */}
+        <View style={[styles.tableRow, { borderBottomColor: '#0891b215' }]}>
+          <Text style={[styles.tableRowLabel, { color: colors.text.secondary }]}>{t('fa.label_period')}</Text>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            <Text style={{ color: '#0891b2', fontSize: 13, fontWeight: '600', width: 82, textAlign: 'right' }}>
+              {balanceSheet.periodCredits >= 0 ? '+' : ''}{nonFinancial ? balanceSheet.periodCredits.toFixed(2) : `₹${Math.abs(balanceSheet.periodCredits).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}
+            </Text>
+            <Text style={{ color: colors.text.primary, fontSize: 13, fontWeight: '600', width: 82, textAlign: 'right' }}>
+              {balanceSheet.periodOutstanding >= 0 ? '+' : ''}{nonFinancial ? balanceSheet.periodOutstanding.toFixed(2) : `₹${Math.abs(balanceSheet.periodOutstanding).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}
+            </Text>
+          </View>
+        </View>
+        {/* Total row */}
+        <View style={[styles.tableRow, { borderBottomColor: '#0891b235' }]}>
+          <Text style={[styles.tableRowLabel, { color: colors.text.primary, fontWeight: '700' }]}>{t('fa.total')}</Text>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            <Text style={{ color: '#0891b2', fontSize: 14, fontWeight: '800', width: 82, textAlign: 'right' }}>
+              {nonFinancial ? balanceSheet.totalCredits.toFixed(2) : `₹${Math.abs(balanceSheet.totalCredits).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}
+            </Text>
+            <Text style={{ color: colors.text.primary, fontSize: 14, fontWeight: '800', width: 82, textAlign: 'right' }}>
+              {nonFinancial ? balanceSheet.totalOutstanding.toFixed(2) : `₹${Math.abs(balanceSheet.totalOutstanding).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}
+            </Text>
+          </View>
+        </View>
+        {/* Net Totals — the bottom line */}
+        <View style={[styles.tableRow, { borderBottomColor: 'transparent', backgroundColor: (balanceSheet.netBalance >= 0 ? '#22C55E' : '#EF4444') + '10', borderRadius: 8, paddingVertical: 8, marginTop: 4 }]}>
+          <Text style={[styles.tableRowLabel, { color: balanceSheet.netBalance >= 0 ? '#22C55E' : '#EF4444', fontWeight: '800', fontSize: 13 }]}>
+            {t('fa.label_net_total')}
+          </Text>
+          <Text style={{ color: balanceSheet.netBalance >= 0 ? '#22C55E' : '#EF4444', fontSize: 15, fontWeight: '900', textAlign: 'right' }}>
+            {balanceSheet.netBalance >= 0 ? '+' : ''}{nonFinancial ? balanceSheet.netBalance.toFixed(2) : `₹${balanceSheet.netBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          </Text>
+        </View>
       </View>
 
       <View style={styles.buttonRow}>

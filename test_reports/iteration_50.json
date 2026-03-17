@@ -1,0 +1,72 @@
+{
+  "summary": "Phase 15 Ledger Restoration & Data Hardening - Code review and logic tests. 69/69 tests passed. All Phase 15 features are correctly implemented: DB migrations, parallel logging, maskAmountInput with negative support, Log Health counter, FIFO disclaimer, Balance Sheet with 4 rows, and all 15 locale files have the 4 new keys. Two critical issues found via code review: importAllData backup/restore function does NOT preserve Phase 15 data (log_type, credit_amount, log_status, legacy_credit_balance), and financial gems cannot enter credits via CalendarAudit day log modal (only via Quick Log modal).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "CalendarAudit - Log Modal",
+        "issue": "Credit input field (log-credit-input) is only shown for non-financial gems (isFinancial === 0). Financial gems cannot add/edit credits via the calendar day log modal. Only the Quick Log modal supports credit entry for financial gems. This creates an inconsistency - credits added via Quick Log cannot be edited via CalendarAudit.",
+        "selector": "testID='log-credit-input'",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Backup/Restore (importAllData)",
+        "issue": "importAllData function does NOT restore Phase 15 data: (1) gem_logs restored with only 6 columns - missing log_type (all rows default to 'status', destroying parallel credit rows), credit_amount, log_status, quantity, penalty_amount, etc. (2) gems table restore missing legacy_credit_balance column (FIFO-persisted credit balance lost on restore).",
+        "affected_selectors": ["backup/restore functionality in Settings"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_results": {
+    "T1_db_migration_log_type": "PASS - log_type column migration present in Phase 15 try/catch block (line 184)",
+    "T2_db_migration_legacy_credit_balance": "PASS - legacy_credit_balance migration present in gems table (line 185)",
+    "T3_parallel_logging": "PASS - upsertCreditLog function exported, creates separate credit-type rows. handleQuickLogSave and CalendarAudit.saveLog both call upsertGemLog + upsertCreditLog separately",
+    "T4_credit_negative_values": "PASS - handleQlCreditChange uses maskAmountInput (allows '-' at start). Both ql-credit-input and log-credit-input use keyboardType='numbers-and-punctuation'",
+    "T5_hard_cap_validation": "PASS - MAX_LOG_AMOUNT = 1_000_000_000 in both index.tsx and CalendarAudit.tsx. Cap handles both positive and negative (String(-MAX_LOG_AMOUNT))",
+    "T6_decimal_precision": "PASS - maskAmountInput enforces max 2 decimal places. Verified via Python simulation",
+    "T7_calendar_side_by_side_dots": "PASS - dots container uses flexDirection:'row', gap:2. statusDot and creditDot rendered in same View. creditDot style with #0891b2 color defined",
+    "T8_log_health_counter": "PASS - testID='log-health-counter', uses t('ca.label_log_health'), shows logCount/1,100 format. Color changes red when logCount >= 1000",
+    "T9_fifo_disclaimer": "PASS - testID='fifo-disclaimer', uses t('ca.info_fifo_disclaimer'). Located at bottom of log list",
+    "T10_balance_sheet_4_rows": "PASS - testID='balance-sheet-section', has Carried Forward (t('fa.label_carried_forward')), Period (t('fa.label_period')), Total (t('fa.total')), Net Totals (t('fa.label_net_total'))",
+    "T11_balance_sheet_math": "PASS - totalCredits = cfCredits + periodCredits, totalOutstanding = cfOutstanding + periodOutstanding, netBalance = totalCredits - totalOutstanding",
+    "T12_localization_keys": "PASS - All 4 keys (label_log_health, info_fifo_disclaimer, label_carried_forward, label_net_total) present in all 15 locale files",
+    "T13_existing_functionality": "PASS - upsertGemLog still works for status-only logs. deleteGemLogForDate clears both rows. Clear status deletes both rows"
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_phase15_ledger.py",
+    "/app/test_reports/pytest/pytest_phase15.xml"
+  ],
+  "action_items": [
+    "CRITICAL: Fix importAllData() in database.native.ts - gem_logs restore must include log_type, credit_amount, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2 columns to preserve Phase 15 parallel logs",
+    "CRITICAL: Fix importAllData() gems restore to include legacy_credit_balance column to preserve FIFO-carried credit balance",
+    "MEDIUM: Consider adding credit input field to CalendarAudit day log modal for financial gems (currently only non-financial gems can edit credits via calendar, financial gems can only add credits via Quick Log modal)"
+  ],
+  "critical_code_review_comments": [
+    "importAllData backup/restore is BROKEN for Phase 15 data: (a) gem_logs INSERT only has 6 columns - all log_type, credit_amount, log_status, quantity etc are lost; (b) gems INSERT missing legacy_credit_balance - restored gems lose FIFO-persisted credit balance. Any user doing a backup+restore will lose all credit logs and the parallel log architecture",
+    "Financial gem credit inconsistency: CalendarAudit log modal does not show credit input for financial gems (only non-financial). Quick-log modal shows credit input for both. If a user adds credit via Quick Log for a financial gem, they cannot edit/view that credit in the day log modal",
+    "getLogCountForGem counts both status AND credit rows (2 per day). So the 1,100/1,100 health counter is reached in ~550 days with daily credit entries, while FIFO only purges after 3 years. The 1,100 number in the disclaimer may be misleading for users who log credits daily"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_phase15_ledger.py"
+  ],
+  "success_rate": {
+    "backend": "N/A (React Native/Expo app, no REST backend to test)",
+    "frontend": "69/69 code review tests PASSED (100%)"
+  },
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Phase 15 features all correctly implemented in code: DB migrations, parallel logging (upsertCreditLog), log health counter (testID='log-health-counter'), FIFO disclaimer (testID='fifo-disclaimer'), Balance Sheet (testID='balance-sheet-section') with 4 rows, all 15 locales have 4 new keys. Two bugs found: (1) importAllData doesn't restore Phase 15 columns in gem_logs or legacy_credit_balance in gems - critical data loss on backup/restore. (2) Financial gems have no credit input in CalendarAudit day log modal. Tested via 69 pytest code-review tests, all passed.",
+  "rca_of_issues": {
+    "importAllData_data_loss": {
+      "root_cause": "The importAllData function in database.native.ts was not updated when Phase 15 columns were added. The gem_logs INSERT at line 791 only restores (id, gem_id, log_date, amount, notes, created_at) - the 6 original columns from when the function was first written. The gems INSERT at lines 774-787 was updated for many new columns over time but legacy_credit_balance (added in Phase 15) was not added.",
+      "reproduction": "1. Create a gem with credit logs. 2. Export backup. 3. Import backup. 4. All credit rows will have log_type defaulting to 'status' (not 'credit'), destroying the parallel log structure. legacy_credit_balance will be 0.",
+      "mitigation": "Update importAllData() to include all current columns in both gem_logs and gems INSERT statements, specifically: gem_logs needs log_type, credit_amount, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2; gems needs legacy_credit_balance."
+    }
+  }
+}

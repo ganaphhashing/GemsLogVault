@@ -29,6 +29,8 @@ export interface Gem {
   is_trend_on: number;
   // UUID — logical primary key for notifications & future sync
   gem_uuid: string;
+  // Phase 15 — credit balance persistence
+  legacy_credit_balance: number;
   // Phase 13 — Universal Measurement & Dual-Channel
   is_financial: number;
   ch1_enabled: number;
@@ -51,6 +53,8 @@ export interface GemLog {
   val2: number;
   // Phase 14 — credit ledger
   credit_amount: number;
+  // Phase 15 — parallel logging type
+  log_type: string; // 'status' | 'credit'
 }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
@@ -176,6 +180,27 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN adjustment REAL NOT NULL DEFAULT 0`); } catch {}
   // Phase 14 — Credit ledger
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN credit_amount REAL NOT NULL DEFAULT 0`); } catch {}
+  // Phase 15 — Parallel logging (separate credit-type rows) + credit persistence
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN log_type TEXT NOT NULL DEFAULT 'status'`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN legacy_credit_balance REAL NOT NULL DEFAULT 0`); } catch {}
+  // Phase 15 — One-time migration: create credit-type rows from existing credit_amount data
+  try {
+    const creditRows = await db.getAllAsync<{ id: number; gem_id: number; log_date: string; credit_amount: number; created_at: number }>(
+      `SELECT id, gem_id, log_date, credit_amount, created_at FROM gem_logs WHERE credit_amount != 0 AND log_type = 'status'`
+    );
+    for (const row of creditRows) {
+      const existingCredit = await db.getFirstAsync<{ id: number }>(
+        `SELECT id FROM gem_logs WHERE gem_id = ? AND log_date = ? AND log_type = 'credit'`,
+        [row.gem_id, row.log_date]
+      );
+      if (!existingCredit) {
+        await db.runAsync(
+          `INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, log_type, created_at) VALUES (?, ?, 0, '', 'credit', 0, 0, 0, 0, 0, 0, ?, 'credit', ?)`,
+          [row.gem_id, row.log_date, row.credit_amount, row.created_at]
+        );
+      }
+    }
+  } catch { /* silent */ }
 }
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
@@ -482,7 +507,7 @@ export async function getTodayLoggedGems(house_id: number): Promise<Set<number>>
   const db = await getDB();
   const today = new Date().toISOString().split('T')[0];
   const rows = await db.getAllAsync<{ gem_id: number }>(
-    `SELECT DISTINCT gl.gem_id FROM gem_logs gl INNER JOIN gems g ON g.id = gl.gem_id WHERE g.house_id = ? AND gl.log_date = ?`,
+    `SELECT DISTINCT gl.gem_id FROM gem_logs gl INNER JOIN gems g ON g.id = gl.gem_id WHERE g.house_id = ? AND gl.log_date = ? AND (gl.log_type = 'status' OR gl.log_type IS NULL)`,
     [house_id, today]
   );
   return new Set(rows.map(r => r.gem_id));
@@ -507,7 +532,7 @@ export async function upsertGemLog(
 ): Promise<void> {
   const db = await getDB();
   const existing = await db.getFirstAsync<{ id: number }>(
-    'SELECT id FROM gem_logs WHERE gem_id = ? AND log_date = ?', [gem_id, log_date]
+    `SELECT id FROM gem_logs WHERE gem_id = ? AND log_date = ? AND log_type = 'status'`, [gem_id, log_date]
   );
   const now = Date.now();
   if (existing) {
@@ -517,7 +542,7 @@ export async function upsertGemLog(
     );
   } else {
     await db.runAsync(
-      'INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      `INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, log_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'status', ?)`,
       [gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, now]
     );
   }
@@ -552,6 +577,39 @@ export async function deleteGemLog(id: number): Promise<void> {
   const db = await getDB();
   await db.runAsync('DELETE FROM gem_logs WHERE id = ?', [id]);
   await signDB();
+}
+
+// Phase 15 — Parallel credit log: upsert/delete a credit-type row independently
+export async function upsertCreditLog(gem_id: number, log_date: string, credit_amount: number): Promise<void> {
+  const db = await getDB();
+  const existing = await db.getFirstAsync<{ id: number }>(
+    `SELECT id FROM gem_logs WHERE gem_id = ? AND log_date = ? AND log_type = 'credit'`,
+    [gem_id, log_date]
+  );
+  const now = Date.now();
+  if (credit_amount === 0) {
+    if (existing) { await db.runAsync('DELETE FROM gem_logs WHERE id = ?', [existing.id]); await signDB(); }
+    return;
+  }
+  if (existing) {
+    await db.runAsync('UPDATE gem_logs SET credit_amount = ?, created_at = ? WHERE id = ?', [credit_amount, now, existing.id]);
+  } else {
+    await db.runAsync(
+      `INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, log_type, created_at) VALUES (?, ?, 0, '', 'credit', 0, 0, 0, 0, 0, 0, ?, 'credit', ?)`,
+      [gem_id, log_date, credit_amount, now]
+    );
+  }
+  await signDB();
+}
+
+// Phase 15 — Log count (all non-system entries) for Log Health display
+export async function getLogCountForGem(gem_id: number): Promise<number> {
+  const db = await getDB();
+  const row = await db.getFirstAsync<{ count: number }>(
+    `SELECT COUNT(*) as count FROM gem_logs WHERE gem_id = ? AND log_status != 'system'`,
+    [gem_id]
+  );
+  return row?.count ?? 0;
 }
 
 export async function getLastLogCreatedAts(gem_ids: number[]): Promise<Record<number, number | null>> {
@@ -647,20 +705,31 @@ export async function performFIFOPurge(): Promise<number> {
   cutoff.setDate(cutoff.getDate() - 1095);
   const cutoffStr = cutoff.toISOString().split('T')[0];
 
-  const oldLogs = await db.getAllAsync<{ gem_id: number; amount: number }>(
-    'SELECT gem_id, amount FROM gem_logs WHERE log_date < ?', [cutoffStr]
+  const oldLogs = await db.getAllAsync<{ gem_id: number; amount: number; credit_amount: number; log_type: string }>(
+    'SELECT gem_id, amount, credit_amount, log_type FROM gem_logs WHERE log_date < ?', [cutoffStr]
   );
   if (oldLogs.length === 0) return 0;
 
-  // Aggregate by gem
-  const byGem: Record<number, number> = {};
+  // Aggregate by gem — separate status amounts and credit amounts
+  const byGemAmount: Record<number, number> = {};
+  const byGemCredit: Record<number, number> = {};
   for (const log of oldLogs) {
-    byGem[log.gem_id] = (byGem[log.gem_id] || 0) + log.amount;
+    if ((log.log_type ?? 'status') === 'credit') {
+      byGemCredit[log.gem_id] = (byGemCredit[log.gem_id] || 0) + (log.credit_amount ?? 0);
+    } else {
+      byGemAmount[log.gem_id] = (byGemAmount[log.gem_id] || 0) + log.amount;
+    }
   }
 
-  for (const [gemId, total] of Object.entries(byGem)) {
+  for (const [gemId, total] of Object.entries(byGemAmount)) {
     await db.runAsync(
       'UPDATE gems SET legacy_balance = legacy_balance + ? WHERE id = ?',
+      [total, Number(gemId)]
+    );
+  }
+  for (const [gemId, total] of Object.entries(byGemCredit)) {
+    await db.runAsync(
+      'UPDATE gems SET legacy_credit_balance = legacy_credit_balance + ? WHERE id = ?',
       [total, Number(gemId)]
     );
   }

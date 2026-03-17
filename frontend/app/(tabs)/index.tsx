@@ -17,7 +17,7 @@ import BarMeter from '../../components/ui/BarMeter';
 import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem, House, getGems, upsertGemLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
+import { Gem, House, getGems, upsertGemLog, upsertCreditLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
@@ -666,9 +666,9 @@ export default function HouseDashboard() {
   };
 
   const handleQlCreditChange = (text: string) => {
-    const cleaned = maskAmountInput(text.replace(/-/g, '')); // credit always positive
+    const cleaned = maskAmountInput(text); // allow both positive and negative
     const num = parseFloat(cleaned) || 0;
-    const capped = num > MAX_LOG_AMOUNT ? String(MAX_LOG_AMOUNT) : cleaned;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setQlCredit(capped);
   };
 
@@ -679,16 +679,17 @@ export default function HouseDashboard() {
     const logDate = qlDate || format(new Date(), 'yyyy-MM-dd');
     setPeriodStatuses(prev => ({ ...prev, [qlGemId]: qlStatus }));
     if (qlStatus === null) {
-      await deleteGemLogForDate(qlGemId, logDate);
+      await deleteGemLogForDate(qlGemId, logDate); // deletes both status & credit rows
     } else if (nonFinancial) {
       if (qlStatus === 'missed') {
         await upsertGemLog(qlGemId, logDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0, 0);
       } else {
         const v1 = parseInt(qlVal1) || 0;
         const v2 = parseInt(qlVal2) || 0;
-        const credit = parseFloat(qlCredit) || 0;
-        await upsertGemLog(qlGemId, logDate, 0, qlNotes, 'completed', 0, 0, 0, 0, v1, v2, credit);
+        await upsertGemLog(qlGemId, logDate, 0, qlNotes, 'completed', 0, 0, 0, 0, v1, v2, 0);
       }
+      const credit = parseFloat(qlCredit) || 0;
+      await upsertCreditLog(qlGemId, logDate, credit); // independent credit row
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     } else if (qlStatus === 'completed') {
       const amount = parseFloat(qlAmount) || 0;
@@ -696,7 +697,8 @@ export default function HouseDashboard() {
       const adj = parseFloat(qlAdjustment) || 0;
       const credit = parseFloat(qlCredit) || 0;
       const total = roundCurrency(multiplyAndRound(amount, qty) + adj);
-      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, qty, 0, 0, adj, 0, 0, credit);
+      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, qty, 0, 0, adj, 0, 0, 0);
+      await upsertCreditLog(qlGemId, logDate, credit); // independent credit row
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     } else {
       const pAmt = parseFloat(qlPenaltyAmount) || 0;
@@ -1202,7 +1204,7 @@ export default function HouseDashboard() {
                         placeholderTextColor="#0891b280"
                         value={qlCredit}
                         onChangeText={handleQlCreditChange}
-                        keyboardType="decimal-pad"
+                        keyboardType="numbers-and-punctuation"
                       />
                     </>
                   ) : (
@@ -1236,7 +1238,7 @@ export default function HouseDashboard() {
                     placeholderTextColor="#0891b280"
                     value={qlCredit}
                     onChangeText={handleQlCreditChange}
-                    keyboardType="decimal-pad"
+                    keyboardType="numbers-and-punctuation"
                   />
                     </>
                   )}

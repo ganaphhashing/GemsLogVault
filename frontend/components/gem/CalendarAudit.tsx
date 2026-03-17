@@ -6,7 +6,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isBefore, isAfter } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
+import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, upsertCreditLog, getLogCountForGem, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
 import { formatTimestamp12h } from '../../utils/periodUtils';
 import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } from '../../utils/currency';
 import { cancelGemNotification, scheduleGemNotification } from '../../services/alarmService';
@@ -70,6 +70,7 @@ export default function CalendarAudit({
   const [logs, setLogs] = useState<GemLog[]>([]);
   const [allLogs, setAllLogs] = useState<GemLog[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [logCount, setLogCount] = useState(0);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalAmount, setModalAmount] = useState('');
@@ -88,34 +89,44 @@ export default function CalendarAudit({
   const loadData = useCallback(async () => {
     const start = format(startOfMonth(currentMonth), 'yyyy-MM-dd');
     const end = format(endOfMonth(currentMonth), 'yyyy-MM-dd');
-    const [l, a, allL] = await Promise.all([
+    const [l, a, allL, cnt] = await Promise.all([
       getLogsForRange(gemId, start, end),
       getAudit(gemId),
       getLogsForGem(gemId),
+      getLogCountForGem(gemId),
     ]);
     setLogs(l);
     setAudit(a);
     setAllLogs(allL);
+    setLogCount(cnt);
   }, [gemId, currentMonth]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const logMap: Record<string, { amount: number; quantity: number; status: string; creditAmount: number }> = {};
-  for (const l of logs) logMap[l.log_date] = { amount: l.amount, quantity: l.quantity ?? 0, status: l.log_status ?? 'completed', creditAmount: l.credit_amount ?? 0 };
+  // Phase 15 — Split logs into status and credit maps for parallel display
+  const statusMap: Record<string, GemLog> = {};
+  const creditMap: Record<string, GemLog> = {};
+  for (const l of logs) {
+    if ((l.log_type ?? 'status') === 'credit') {
+      creditMap[l.log_date] = l;
+    } else {
+      statusMap[l.log_date] = l;
+    }
+  }
 
   const days = eachDayOfInterval({ start: startOfMonth(currentMonth), end: endOfMonth(currentMonth) });
   const firstDow = getDay(days[0]);
 
   const openDay = (date: string) => {
-    const existing = logs.find(l => l.log_date === date);
+    // Phase 15: separate status and credit entries for parallel logging
+    const existing = logs.find(l => l.log_date === date && (l.log_type ?? 'status') !== 'credit');
+    const existingCredit = logs.find(l => l.log_date === date && (l.log_type ?? 'status') === 'credit');
     const isSystemEntry = existing?.log_status === 'system';
     const existingStatus = isSystemEntry ? null : (existing?.log_status as LogStatus ?? null);
     setSelectedDate(date);
-    // Default to 'completed' for unlogged dates; keep existing status if already logged
     setModalStatus(existingStatus ?? 'completed');
     setModalAdjustment(String(isSystemEntry ? 0 : (existing?.adjustment ?? 0)));
     setModalNotes(isSystemEntry ? '' : (existing?.notes ?? ''));
-    // Always pre-fill penalty from existing or gem defaults (so fields are ready when user selects Missed)
     const prefillPAmt = (!isSystemEntry && existing?.penalty_amount) ? String(existing.penalty_amount) : (defaultPenaltyAmount ? String(defaultPenaltyAmount) : '');
     const prefillPQty = (!isSystemEntry && existing?.penalty_quantity) ? String(existing.penalty_quantity) : (defaultPenaltyQuantity ? String(defaultPenaltyQuantity) : '');
     setModalPenaltyAmount(prefillPAmt);
@@ -129,7 +140,8 @@ export default function CalendarAudit({
     }
     setModalVal1(!isSystemEntry && existing?.val1 != null && existing.val1 !== 0 ? String(existing.val1) : (ch1Enabled !== 0 && ch1Target ? String(ch1Target) : ''));
     setModalVal2(!isSystemEntry && existing?.val2 != null && existing.val2 !== 0 ? String(existing.val2) : (ch2Enabled !== 0 && ch2Target ? String(ch2Target) : ''));
-    setModalCredit(isSystemEntry ? '0' : String(existing?.credit_amount ?? 0));
+    // Credit from the independent credit row (not the status row)
+    setModalCredit(isSystemEntry ? '0' : String(existingCredit?.credit_amount ?? 0));
     setModalVisible(true);
   };
 
@@ -140,35 +152,36 @@ export default function CalendarAudit({
     if (!selectedDate) return;
     const today = format(new Date(), 'yyyy-MM-dd');
     const nonFinancial = isFinancial === 0;
+    const credit = parseFloat(modalCredit) || 0;
 
     if (modalStatus === null) {
-      await deleteGemLogForDate(gemId, selectedDate);
+      await deleteGemLogForDate(gemId, selectedDate); // clears both status and credit rows
     } else if (nonFinancial) {
-      const credit = Math.max(0, parseFloat(modalCredit) || 0);
       if (modalStatus === 'missed') {
         await upsertGemLog(gemId, selectedDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0, 0);
       } else {
         const v1 = parseFloat(modalVal1) || 0;
         const v2 = parseFloat(modalVal2) || 0;
-        await upsertGemLog(gemId, selectedDate, 0, modalNotes, 'completed', 0, 0, 0, 0, v1, v2, credit);
+        await upsertGemLog(gemId, selectedDate, 0, modalNotes, 'completed', 0, 0, 0, 0, v1, v2, 0);
       }
+      await upsertCreditLog(gemId, selectedDate, credit); // independent parallel credit row
     } else if (modalStatus === 'missed') {
       const pAmt = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
       const pQty = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
       const totalPenalty = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(gemId, selectedDate, totalPenalty, modalNotes, 'missed', 0, pAmt, pQty, adj, 0, 0, 0);
+      await upsertCreditLog(gemId, selectedDate, credit); // credit even on missed days
     } else {
       const amount = roundCurrency(parseFloat(modalAmount) || 0);
       const qty = roundCurrency(parseFloat(modalQuantity) || 0);
       const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
-      const credit = Math.max(0, parseFloat(modalCredit) || 0);
       const totalAmount = roundCurrency(multiplyAndRound(amount, qty) + adj);
-      await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, modalStatus, qty, 0, 0, adj, 0, 0, credit);
+      await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, modalStatus, qty, 0, 0, adj, 0, 0, 0);
+      await upsertCreditLog(gemId, selectedDate, credit); // independent parallel credit row
     }
     setModalVisible(false);
     loadData();
-    getLogsForGem(gemId).then(setAllLogs);
     // Reschedule notification if we just logged today
     if (selectedDate === today && gemUuid) {
       try {
@@ -316,8 +329,10 @@ export default function CalendarAudit({
         ))}
         {days.map(d => {
           const dateStr = format(d, 'yyyy-MM-dd');
-          const entry = logMap[dateStr];
-          const statusColor = entry ? STATUS_COLOR[entry.status] : undefined;
+          const statusEntry = statusMap[dateStr];
+          const creditEntry = creditMap[dateStr];
+          const statusColor = statusEntry ? STATUS_COLOR[statusEntry.log_status] : undefined;
+          const hasCreditDot = creditEntry && Math.abs(creditEntry.credit_amount ?? 0) > 0;
           return (
             <TouchableOpacity
               key={dateStr}
@@ -325,23 +340,26 @@ export default function CalendarAudit({
               style={[
                 styles.dayCell,
                 isToday(d) && styles.todayCell,
-                entry && { borderColor: statusColor, borderWidth: 1.5 },
+                statusEntry && { borderColor: statusColor, borderWidth: 1.5 },
               ]}
               onPress={() => openDay(dateStr)}
             >
               <Text style={[styles.dayNum, { color: colors.text.primary }, isToday(d) && { color: accent, fontWeight: '700' }]}>
                 {d.getDate()}
               </Text>
-              {entry && (
-                <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-              )}
-              {entry && (entry.creditAmount ?? 0) > 0 && (
-                <View style={[styles.creditDot]} />
-              )}
-              {entry && entry.amount > 0 && (
+              {/* Side-by-side dots: status + credit */}
+              <View style={{ flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+                {statusEntry && statusEntry.log_status !== 'system' && (
+                  <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+                )}
+                {hasCreditDot && (
+                  <View style={styles.creditDot} />
+                )}
+              </View>
+              {statusEntry && statusEntry.amount > 0 && (
                 <Text style={[styles.dayAmt, { color: statusColor ?? accent }]} numberOfLines={1}>
-                  {currencySymbol}{entry.amount >= 1000 ? `${(entry.amount / 1000).toFixed(1)}k` : entry.amount.toFixed(2)}
-                  {entry.quantity > 0 ? ` · ${entry.quantity <= 99 ? entry.quantity.toFixed(1) : '99+'}${unitLabel ? unitLabel.slice(0, 2) : ''}` : ''}
+                  {currencySymbol}{statusEntry.amount >= 1000 ? `${(statusEntry.amount / 1000).toFixed(1)}k` : statusEntry.amount.toFixed(2)}
+                  {(statusEntry.quantity ?? 0) > 0 ? ` · ${(statusEntry.quantity ?? 0) <= 99 ? (statusEntry.quantity ?? 0).toFixed(1) : '99+'}${unitLabel ? unitLabel.slice(0, 2) : ''}` : ''}
                 </Text>
               )}
             </TouchableOpacity>
@@ -376,15 +394,26 @@ export default function CalendarAudit({
 
         return (
           <>
-            <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '800' }]}>{t('ca.logs_history')}</Text>
+            {/* Logs & History header with Log Health counter */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '800', marginBottom: 0 }]}>{t('ca.logs_history')}</Text>
+              <View testID="log-health-counter" style={{ backgroundColor: logCount >= 1000 ? '#EF444422' : '#22C55E22', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: logCount >= 1000 ? '#EF444455' : '#22C55E55' }}>
+                <Text style={{ color: logCount >= 1000 ? '#EF4444' : '#22C55E', fontSize: 11, fontWeight: '700' }}>
+                  {t('ca.label_log_health')}: {logCount}/1,100
+                </Text>
+              </View>
+            </View>
             {monthKeys.length === 0 && (
               <Text style={[styles.emptyText, { color: colors.text.secondary }]}>{t('ca.no_logs')}</Text>
             )}
             {monthKeys.map(monthKey => {
+              // Only status rows for monthly stats (credit rows are parallel)
               const monthLogs = monthGroups[monthKey];
-              const doneCount = monthLogs.filter(l => l.log_status === 'completed').length;
-              const missedCount = monthLogs.filter(l => l.log_status === 'missed').length;
-              const totalAmt = roundCurrency(monthLogs.reduce((s, l) => s + (l.amount ?? 0), 0));
+              const statusLogs = monthLogs.filter(l => (l.log_type ?? 'status') !== 'credit');
+              const creditLogs = monthLogs.filter(l => (l.log_type ?? 'status') === 'credit');
+              const doneCount = statusLogs.filter(l => l.log_status === 'completed').length;
+              const missedCount = statusLogs.filter(l => l.log_status === 'missed').length;
+              const totalAmt = roundCurrency(statusLogs.reduce((s, l) => s + (l.amount ?? 0), 0));
               const [yr, mo] = monthKey.split('-');
               const monthLabel = new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric' }).format(new Date(Number(yr), Number(mo) - 1));
 
@@ -410,7 +439,7 @@ export default function CalendarAudit({
                           </>
                         ) : (
                           <>
-                            <Text style={[styles.monthStatVal, { color: colors.text.primary }]}>{monthLogs.filter(l => l.log_status === 'completed' && ((l.val1 ?? 0) > 0 || (l.val2 ?? 0) > 0)).length}</Text>
+                            <Text style={[styles.monthStatVal, { color: colors.text.primary }]}>{statusLogs.filter(l => l.log_status === 'completed' && ((l.val1 ?? 0) > 0 || (l.val2 ?? 0) > 0)).length}</Text>
                             <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.readings_label')}</Text>
                           </>
                         )}
@@ -418,8 +447,8 @@ export default function CalendarAudit({
                     </View>
                   </View>
 
-                  {/* Log entries for this month */}
-                  {monthLogs.map(log => {
+                  {/* Log entries for this month — status rows */}
+                  {statusLogs.map(log => {
                     const isSystem = log.log_status === 'system';
                     const isDone = log.log_status === 'completed';
                     const isMissed = log.log_status === 'missed';
@@ -504,9 +533,36 @@ export default function CalendarAudit({
                       </View>
                     );
                   })}
+                  {/* Credit log entries for this month — rendered as parallel rows */}
+                  {creditLogs.map(log => {
+                    const creditAmt = log.credit_amount ?? 0;
+                    const isNeg = creditAmt < 0;
+                    const [logYr, logMo, logDy] = log.log_date.split('-');
+                    const logDateStr = new Date(Number(logYr), Number(logMo) - 1, Number(logDy)).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' });
+                    return (
+                      <View key={`cr-${log.id}`} style={[styles.logEntry, { borderLeftColor: '#0891b2', backgroundColor: '#0891b208' }]} testID={`log-entry-credit-${log.id}`}>
+                        <View style={styles.logEntryTop}>
+                          <View style={[styles.logBadge, { backgroundColor: '#0891b222', borderColor: '#0891b255' }]}>
+                            <Text style={[styles.logBadgeText, { color: '#0891b2' }]}>{t('ca.status_credit')}</Text>
+                          </View>
+                          <Text style={[styles.logDate, { color: colors.text.primary }]}>{logDateStr}</Text>
+                          <Text style={[styles.logTimestamp, { color: colors.text.tertiary }]}>
+                            {log.created_at ? formatTimestamp12h(log.created_at) : ''}
+                          </Text>
+                        </View>
+                        <Text style={{ color: isNeg ? '#EF4444' : '#0891b2', fontSize: 15, fontWeight: '800', marginTop: 2 }}>
+                          {isNeg ? '-' : '+'}{isFinancial !== 0 ? currencySymbol : ''}{Math.abs(creditAmt).toFixed(2)}
+                        </Text>
+                      </View>
+                    );
+                  })}
                 </View>
               );
             })}
+            {/* FIFO Disclaimer footnote */}
+            <Text testID="fifo-disclaimer" style={{ color: colors.text.tertiary, fontSize: 11, textAlign: 'center', marginTop: 10, marginBottom: 4, paddingHorizontal: 16, lineHeight: 16 }}>
+              {t('ca.info_fifo_disclaimer')}
+            </Text>
 
             {/* Change History (audit) */}
             <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '700', marginTop: 20 }]}>{t('ca.change_history')}</Text>
@@ -640,17 +696,6 @@ export default function CalendarAudit({
                     onChangeText={handleModalQuantityChange}
                     keyboardType="decimal-pad"
                   />
-                  {/* Credit Amount — financial gem */}
-                  <Text style={[styles.inputLabel, { color: '#0891b2', fontWeight: '700' }]}>{t('gn.label_credit_amount_financial')} ({getCurrencySymbol()})</Text>
-                  <TextInput
-                    testID="log-credit-input"
-                    style={[styles.input, { backgroundColor: '#0891b214', borderColor: '#0891b260', color: '#0891b2' }]}
-                    placeholder="0.00"
-                    placeholderTextColor="#0891b280"
-                    value={modalCredit}
-                    onChangeText={v => { const c = maskAmountInput(v.replace(/-/g, '')); setModalCredit(c); }}
-                    keyboardType="decimal-pad"
-                  />
                 </>
               )}
               {isFinancial !== 0 && modalStatus === 'missed' && (
@@ -692,8 +737,8 @@ export default function CalendarAudit({
                   />
                 </>
               )}
-              {/* Credits — measurement gem */}
-              {isFinancial === 0 && modalStatus === 'completed' && (
+              {/* Credits — measurement gem — shown for all non-null statuses (parallel logs) */}
+              {isFinancial === 0 && modalStatus !== null && (
                 <>
                   <Text style={[styles.inputLabel, { color: '#0891b2', fontWeight: '700' }]}>{t('gn.label_credits_measurement')}</Text>
                   <TextInput
@@ -702,8 +747,13 @@ export default function CalendarAudit({
                     placeholder="0.00"
                     placeholderTextColor="#0891b280"
                     value={modalCredit}
-                    onChangeText={v => { const c = maskAmountInput(v.replace(/-/g, '')); setModalCredit(c); }}
-                    keyboardType="decimal-pad"
+                    onChangeText={v => {
+                      const c = maskAmountInput(v); // allow negative
+                      const num = parseFloat(c) || 0;
+                      const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : c;
+                      setModalCredit(capped);
+                    }}
+                    keyboardType="numbers-and-punctuation"
                   />
                 </>
               )}

@@ -190,6 +190,7 @@ export default function GemDetailScreen() {
             gemFrequency={gem.frequency}
             gemStartDate={gem.start_date}
             legacyBalance={gem.legacy_balance}
+            legacyCreditBalance={(gem as any).legacy_credit_balance ?? 0}
             accent={theme.accent}
             isFinancial={gem.is_financial ?? 1}
             ch1Enabled={gem.ch1_enabled ?? 0}
