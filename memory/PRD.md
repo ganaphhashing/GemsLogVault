@@ -55,7 +55,12 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## What's Been Implemented (Changelog)
 
-### Phase 15 — Ledger Restoration & Data Hardening (2026-02)
+### Phase 15b — Ledger Chronology & Backend FIFO Engine (2026-02)
+- **Unified Chronological Sorting**: All entries (Status + Credit) in Logs & History are merged into a single list sorted by `created_at DESC` — credits appear exactly when logged, not appended to bottom
+- **FIFO Count Engine**: `performFIFOPurge()` now has Step 1 (per-gem count check: if > 1,100 non-system entries, delete oldest first by `log_date ASC, created_at ASC`) before Step 2 (3-year date purge)
+- **Data Integrity Snapshots**: Before ANY deletion (both FIFO count and 3-year purge), amounts and credits are snapshotted into `legacy_balance`/`legacy_credit_balance` on the gems table, preserving Balance Sheet math permanently
+- **FIFO Footnote**: Upgraded from faded text to a visible bordered card with `testID='fifo-disclaimer'`
+- **All critical fixes from Phase 15a confirmed**: importAllData restores all Phase 15 columns, credit input shown for both financial and measurement gems in CalendarAudit
 - **Parallel Logging**: Credits stored as independent rows (`log_type='credit'`), allowing 2 logs/day (1 status + 1 credit). `upsertCreditLog()` function added.
 - **DB Migrations**: `log_type TEXT DEFAULT 'status'` on `gem_logs`; `legacy_credit_balance REAL DEFAULT 0` on `gems`. One-time migration converts existing `credit_amount` data to separate credit rows.
 - **FIFO Persistence**: `performFIFOPurge` now separately accumulates credit amounts into `legacy_credit_balance` on gems table.
