@@ -11,7 +11,7 @@ import json
 import os
 from playwright.async_api import async_playwright
 
-BASE_URL = "https://trend-removal-verify.preview.emergentagent.com"
+BASE_URL = "https://measurement-tracker-1.preview.emergentagent.com"
 
 results = {}
 
