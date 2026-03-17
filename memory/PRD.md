@@ -235,6 +235,18 @@ All 5 user-reported bugs fixed and verified (iteration_42.json — 100% pass):
 4. **Localization Consistency**: `freq_day` key updated to "Daily" equivalent in all 15 locale files (en, de, es, ja, ko, ru, mr, ta, te, ar, fr, hi, zh, pt, bn).
 5. **Wallet Spacing**: `BarMeter.tsx` count Text has `marginLeft: 8` for proper icon/number spacing.
 
+## Credit Ledger System & Input Validation (Feb 2026)
+Fully verified (iteration_49.json — 100% pass, 8/8 tests):
+- **DB**: `credit_amount REAL DEFAULT 0` column added to `gem_logs` via safe migration
+- **`upsertGemLog`**: 12-param signature; all 8 call sites updated across `index.tsx` and `CalendarAudit.tsx`
+- **Quick-log modal**: Blue credit field — financial: "CREDIT AMOUNT (₹)", measurement: "CREDITS"
+- **Calendar modal**: Blue credit field for completed entries; blue dot (#0891b2) on calendar cells with `credit_amount > 0`
+- **Bulk Entry**: Completely removed from `CalendarAudit.tsx` (states, handler, button, modal)
+- **Analytics Credit Ledger**: New 5-row section (Carried Over, Period Credits, Period Outstanding, Total Credits, Total Outstanding) with blue accent border
+- **Custom date picker**: Prefills with today's date when first opened
+- **Global keyboard types**: Changed `numbers-and-punctuation` → `decimal-pad` on all amount/credit inputs
+- **15 locale files**: Added `label_credits_measurement`, `label_credit_amount_financial`, `tbl_carried_over`, `tbl_period_credits`, `tbl_period_outstanding`, `tbl_total_credits`, `tbl_total_outstanding`
+
 ## Analytics Chart & Reporting Engine Revamp (Feb 2026)
 Fully verified (iteration_48.json — 100% pass, 10/10 tests):
 - **New `MeasurementChart.tsx`**: SVG line chart with broken-line segments (null=gap), ±100% deviation cap with "+" badge, Y-axis auto-scales 0→2×target, dual-series support (ch1/ch2 channels), dashed baseline at target
