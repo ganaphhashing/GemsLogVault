@@ -1,0 +1,51 @@
+{
+  "summary": "Ledger Chronology & Backend FIFO Logic — iteration 51. 63/63 tests passed. All 10 requested features are correctly implemented. Both critical bugs from iteration 50 (importAllData data loss, financial gem credit input missing) have been FIXED in the current code.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "T1_chronological_interleaving": "PASS — Single .map() on [...statusLogs, ...creditLogs].sort((a,b)=>(b.created_at??0)-(a.created_at??0)). Status at 3pm appears above credit at 2pm. Confirmed via 5 interleaving tests.",
+    "T2_fifo_count_limit_1100": "PASS — SELECT gem_id, COUNT(*) as count FROM gem_logs WHERE log_status != 'system' GROUP BY gem_id HAVING COUNT(*) > 1100. Both GROUP BY gem_id and HAVING COUNT(*) > 1100 confirmed present.",
+    "T3_fifo_snapshot_step1": "PASS — amountSum/creditSum computed from toDelete rows, UPDATE gems SET legacy_balance = legacy_balance + ? and legacy_credit_balance = legacy_credit_balance + ? both called BEFORE DELETE.",
+    "T4_fifo_snapshot_step2": "PASS — byGemAmount/byGemCredit accumulated from oldLogs, both legacy_balance and legacy_credit_balance updated per-gem BEFORE DELETE FROM gem_logs WHERE log_date < ?.",
+    "T5_fifo_footnote_card": "PASS — testID='fifo-disclaimer' present on a View with borderWidth: 1, borderRadius: 10, backgroundColor, borderColor. Visible card element confirmed.",
+    "T6_log_health_counter": "PASS — testID='log-health-counter' present, text renders {logCount}/1,100. Color turns red (#EF4444) when logCount >= 1000.",
+    "T7_maskamountu_negative": "PASS — maskAmountInput allows '-' only at position 0. Tested '-50', '-123.45', '-1.999' → '-1.99', '-0', single '-' preserved for in-progress input.",
+    "T8_maskamountu_2decimal": "PASS — Enforces max 2 decimal digits. '123.456' → '123.45', '1.9999' → '1.99'. 21/21 maskAmountInput edge cases PASS.",
+    "T9_credit_input_both_gem_types": "PASS — isFinancial === 0 block (lines 748-766) shows credit input for measurement gems. isFinancial !== 0 block (lines 768-786) shows credit input for financial gems. Both have testID='log-credit-input'. FIX from iteration 50 confirmed.",
+    "T10_single_map_iscredit": "PASS — Single .map() call on merged array with isCredit discriminator: const isCredit = (log.log_type ?? 'status') === 'credit'; NOT two separate .map() calls.",
+    "T11_fifo_both_steps": "PASS — Step 1 (count-based, lines 706-726) and Step 2 (3-year date-based, lines 728-755) both present in performFIFOPurge().",
+    "T12_balance_sheet_rows": "PASS — testID='balance-sheet-section'. fa.label_carried_forward, fa.label_period, fa.total, fa.label_net_total all present. Net = totalCredits - totalOutstanding.",
+    "T13_import_all_data_fix": "PASS — importAllData now restores log_type, credit_amount, log_status, quantity, penalty_amount etc in gem_logs. Also restores legacy_credit_balance in gems. Both critical fixes from iteration 50 confirmed.",
+    "T_fifo_system_exclusion": "PASS — FIFO Step 1 count query uses WHERE log_status != 'system', system logs don't count toward 1100 limit or trigger purge.",
+    "T_fifo_oldest_first": "PASS — toDelete sorted by log_date ASC, created_at ASC — oldest entries purged first."
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_ledger_chronology_fifo.py",
+    "/app/test_reports/pytest/pytest_iteration51.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "DESIGN NOTE (not a bug): getLogCountForGem counts both status AND credit rows (both have log_status != 'system'). A user with daily credit entries reaches 1,100 in ~550 days. FIFO Step 1 is consistent with this count. The X/1,100 display is technically correct but may be surprising to power users.",
+    "MINOR: FIFO Step 2 date purge does not filter system logs from snapshot query (SELECT ... WHERE log_date < ?). Since system logs have amount=0 and credit_amount=0, this causes no balance corruption but slightly over-counts totalDeleted.",
+    "MINOR: When two logs have identical created_at timestamps (edge case), sort order between them is unstable (JS spec doesn't guarantee stability for equal-key sort). In practice this can't happen since both get Date.now() at different instants."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_ledger_chronology_fifo.py"
+  ],
+  "success_rate": {
+    "backend": "N/A (React Native/Expo SQLite app, no REST backend)",
+    "frontend": "63/63 code review + logic simulation tests PASSED (100%)"
+  },
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iteration 51 — All 10 requested Ledger Chronology & FIFO features verified. Both bugs from iteration 50 were fixed by main agent: (1) importAllData now preserves all Phase 15 columns (log_type, credit_amount, legacy_credit_balance), (2) CalendarAudit modal now shows credit input for BOTH financial and non-financial gems. No new bugs found. 63 pytest tests cover: maskAmountInput logic, chronological interleaving sort, FIFO Step 1 count-based purge + snapshots, FIFO Step 2 date-based purge + snapshots, static code structure checks for CalendarAudit.tsx, database.native.ts, and FinancialAnalytics.tsx.",
+  "rca_of_issues": {}
+}

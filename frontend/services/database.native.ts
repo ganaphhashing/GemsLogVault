@@ -701,6 +701,31 @@ export async function verifyDB(): Promise<boolean> {
 // ── FIFO Purge ────────────────────────────────────────────────────────────────
 export async function performFIFOPurge(): Promise<number> {
   const db = await getDB();
+  let totalDeleted = 0;
+
+  // ── Step 1: Per-gem 1,100 entry count limit (Count-based FIFO) ────────────
+  // Count only Status + Credit rows (exclude system metadata)
+  const overcrowdedGems = await db.getAllAsync<{ gem_id: number; count: number }>(
+    `SELECT gem_id, COUNT(*) as count FROM gem_logs WHERE log_status != 'system' GROUP BY gem_id HAVING COUNT(*) > 1100`
+  );
+  for (const { gem_id, count } of overcrowdedGems) {
+    const excessCount = count - 1100;
+    const toDelete = await db.getAllAsync<{ id: number; amount: number; credit_amount: number; log_type: string }>(
+      `SELECT id, amount, credit_amount, log_type FROM gem_logs WHERE gem_id = ? AND log_status != 'system' ORDER BY log_date ASC, created_at ASC LIMIT ?`,
+      [gem_id, excessCount]
+    );
+    if (toDelete.length === 0) continue;
+    // Snapshot amounts into carried-forward balances before deletion
+    const amountSum = toDelete.filter(l => (l.log_type ?? 'status') !== 'credit').reduce((s, l) => s + (l.amount ?? 0), 0);
+    const creditSum = toDelete.filter(l => (l.log_type ?? 'status') === 'credit').reduce((s, l) => s + (l.credit_amount ?? 0), 0);
+    if (amountSum !== 0) await db.runAsync('UPDATE gems SET legacy_balance = legacy_balance + ? WHERE id = ?', [amountSum, gem_id]);
+    if (creditSum !== 0) await db.runAsync('UPDATE gems SET legacy_credit_balance = legacy_credit_balance + ? WHERE id = ?', [creditSum, gem_id]);
+    const ids = toDelete.map(l => l.id).join(',');
+    await db.runAsync(`DELETE FROM gem_logs WHERE id IN (${ids})`);
+    totalDeleted += toDelete.length;
+  }
+
+  // ── Step 2: 3-year rolling date-based purge (1,095 days) ──────────────────
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 1095);
   const cutoffStr = cutoff.toISOString().split('T')[0];
@@ -708,34 +733,29 @@ export async function performFIFOPurge(): Promise<number> {
   const oldLogs = await db.getAllAsync<{ gem_id: number; amount: number; credit_amount: number; log_type: string }>(
     'SELECT gem_id, amount, credit_amount, log_type FROM gem_logs WHERE log_date < ?', [cutoffStr]
   );
-  if (oldLogs.length === 0) return 0;
-
-  // Aggregate by gem — separate status amounts and credit amounts
-  const byGemAmount: Record<number, number> = {};
-  const byGemCredit: Record<number, number> = {};
-  for (const log of oldLogs) {
-    if ((log.log_type ?? 'status') === 'credit') {
-      byGemCredit[log.gem_id] = (byGemCredit[log.gem_id] || 0) + (log.credit_amount ?? 0);
-    } else {
-      byGemAmount[log.gem_id] = (byGemAmount[log.gem_id] || 0) + log.amount;
+  if (oldLogs.length > 0) {
+    // Snapshot carried-forward balances before deletion
+    const byGemAmount: Record<number, number> = {};
+    const byGemCredit: Record<number, number> = {};
+    for (const log of oldLogs) {
+      if ((log.log_type ?? 'status') === 'credit') {
+        byGemCredit[log.gem_id] = (byGemCredit[log.gem_id] || 0) + (log.credit_amount ?? 0);
+      } else {
+        byGemAmount[log.gem_id] = (byGemAmount[log.gem_id] || 0) + log.amount;
+      }
     }
+    for (const [gemId, total] of Object.entries(byGemAmount)) {
+      await db.runAsync('UPDATE gems SET legacy_balance = legacy_balance + ? WHERE id = ?', [total, Number(gemId)]);
+    }
+    for (const [gemId, total] of Object.entries(byGemCredit)) {
+      await db.runAsync('UPDATE gems SET legacy_credit_balance = legacy_credit_balance + ? WHERE id = ?', [total, Number(gemId)]);
+    }
+    await db.runAsync('DELETE FROM gem_logs WHERE log_date < ?', [cutoffStr]);
+    totalDeleted += oldLogs.length;
   }
 
-  for (const [gemId, total] of Object.entries(byGemAmount)) {
-    await db.runAsync(
-      'UPDATE gems SET legacy_balance = legacy_balance + ? WHERE id = ?',
-      [total, Number(gemId)]
-    );
-  }
-  for (const [gemId, total] of Object.entries(byGemCredit)) {
-    await db.runAsync(
-      'UPDATE gems SET legacy_credit_balance = legacy_credit_balance + ? WHERE id = ?',
-      [total, Number(gemId)]
-    );
-  }
-  await db.runAsync('DELETE FROM gem_logs WHERE log_date < ?', [cutoffStr]);
-  await signDB();
-  return oldLogs.length;
+  if (totalDeleted > 0) await signDB();
+  return totalDeleted;
 }
 
 // ── Full DB Export ────────────────────────────────────────────────────────────

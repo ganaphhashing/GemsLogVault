@@ -447,122 +447,129 @@ export default function CalendarAudit({
                     </View>
                   </View>
 
-                  {/* Log entries for this month — status rows */}
-                  {statusLogs.map(log => {
-                    const isSystem = log.log_status === 'system';
-                    const isDone = log.log_status === 'completed';
-                    const isMissed = log.log_status === 'missed';
-                    const statusColor = isSystem ? '#60A5FA' : isDone ? '#22C55E' : isMissed ? '#EF4444' : '#888';
-                    const statusLabel = isSystem ? t('ca.status_event') : isDone ? t('ca.status_done') : isMissed ? t('ca.status_missed') : t('ca.status_cleared');
-                    const [logYr, logMo, logDy] = log.log_date.split('-');
-                    const logDateStr = new Date(Number(logYr), Number(logMo) - 1, Number(logDy)).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' });
+                  {/* All logs for this month — interleaved by timestamp (newest first) */}
+                  {[...statusLogs, ...creditLogs]
+                    .sort((a, b) => (b.created_at ?? 0) - (a.created_at ?? 0))
+                    .map(log => {
+                      const isCredit = (log.log_type ?? 'status') === 'credit';
+                      const [logYr, logMo, logDy] = log.log_date.split('-');
+                      const logDateStr = new Date(Number(logYr), Number(logMo) - 1, Number(logDy)).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' });
 
-                    return (
-                      <View key={log.id} style={[styles.logEntry, { borderLeftColor: statusColor, backgroundColor: isSystem ? statusColor + '10' : colors.bg.card }]} testID={`log-entry-${log.id}`}>
-                        <View style={styles.logEntryTop}>
-                          <View style={[styles.logBadge, { backgroundColor: statusColor + '22', borderColor: statusColor + '55' }]}>
-                            <Text style={[styles.logBadgeText, { color: statusColor }]}>{statusLabel}</Text>
+                      // ── Credit row ──────────────────────────────────────────
+                      if (isCredit) {
+                        const creditAmt = log.credit_amount ?? 0;
+                        const isNeg = creditAmt < 0;
+                        return (
+                          <View key={`cr-${log.id}`} style={[styles.logEntry, { borderLeftColor: '#0891b2', backgroundColor: '#0891b208' }]} testID={`log-entry-credit-${log.id}`}>
+                            <View style={styles.logEntryTop}>
+                              <View style={[styles.logBadge, { backgroundColor: '#0891b222', borderColor: '#0891b255' }]}>
+                                <Text style={[styles.logBadgeText, { color: '#0891b2' }]}>{t('ca.status_credit')}</Text>
+                              </View>
+                              <Text style={[styles.logDate, { color: colors.text.primary }]}>{logDateStr}</Text>
+                              <Text style={[styles.logTimestamp, { color: colors.text.tertiary }]}>
+                                {log.created_at ? formatTimestamp12h(log.created_at) : ''}
+                              </Text>
+                            </View>
+                            <Text style={{ color: isNeg ? '#EF4444' : '#0891b2', fontSize: 15, fontWeight: '800', marginTop: 2 }}>
+                              {isNeg ? '' : '+'}{isFinancial !== 0 ? currencySymbol : ''}{creditAmt < 0 ? '-' : ''}{Math.abs(creditAmt).toFixed(2)}
+                            </Text>
                           </View>
-                          <Text style={[styles.logDate, { color: colors.text.primary }]}>{logDateStr}</Text>
-                          <Text style={[styles.logTimestamp, { color: colors.text.tertiary }]}>
-                            {log.created_at ? formatTimestamp12h(log.created_at) : ''}
-                          </Text>
-                        </View>
-                        {!isSystem && (
-                          <View style={{ marginTop: 2, gap: 2 }}>
-                            {isFinancial === 0 ? (
-                              /* Non-financial: show measurement channel values */
-                              isDone ? (
-                                <View style={{ gap: 2 }}>
-                                  {ch1Enabled !== 0 && ch1Label && (log.val1 ?? 0) !== 0 && (
-                                    <Text style={{ color: '#22C55E', fontSize: 14, fontWeight: '700' }}>
-                                      {ch1Label}: {log.val1}{ch1Target ? ` / ${ch1Target}` : ''}
-                                    </Text>
-                                  )}
-                                  {ch2Enabled !== 0 && ch2Label && (log.val2 ?? 0) !== 0 && (
-                                    <Text style={{ color: '#0891b2', fontSize: 14, fontWeight: '700' }}>
-                                      {ch2Label}: {log.val2}{ch2Target ? ` / ${ch2Target}` : ''}
-                                    </Text>
-                                  )}
-                                  {((ch1Enabled !== 0 && ch1Label && (log.val1 ?? 0) === 0) || (!ch1Label)) && ((ch2Enabled === 0 || !ch2Label) || (log.val2 ?? 0) === 0) && (
-                                    <Text style={{ color: colors.text.tertiary, fontSize: 13 }}>{t('ca.no_values')}</Text>
-                                  )}
-                                </View>
+                        );
+                      }
+
+                      // ── Status row ──────────────────────────────────────────
+                      const isSystem = log.log_status === 'system';
+                      const isDone = log.log_status === 'completed';
+                      const isMissed = log.log_status === 'missed';
+                      const statusColor = isSystem ? '#60A5FA' : isDone ? '#22C55E' : isMissed ? '#EF4444' : '#888';
+                      const statusLabel = isSystem ? t('ca.status_event') : isDone ? t('ca.status_done') : isMissed ? t('ca.status_missed') : t('ca.status_cleared');
+
+                      return (
+                        <View key={log.id} style={[styles.logEntry, { borderLeftColor: statusColor, backgroundColor: isSystem ? statusColor + '10' : colors.bg.card }]} testID={`log-entry-${log.id}`}>
+                          <View style={styles.logEntryTop}>
+                            <View style={[styles.logBadge, { backgroundColor: statusColor + '22', borderColor: statusColor + '55' }]}>
+                              <Text style={[styles.logBadgeText, { color: statusColor }]}>{statusLabel}</Text>
+                            </View>
+                            <Text style={[styles.logDate, { color: colors.text.primary }]}>{logDateStr}</Text>
+                            <Text style={[styles.logTimestamp, { color: colors.text.tertiary }]}>
+                              {log.created_at ? formatTimestamp12h(log.created_at) : ''}
+                            </Text>
+                          </View>
+                          {!isSystem && (
+                            <View style={{ marginTop: 2, gap: 2 }}>
+                              {isFinancial === 0 ? (
+                                /* Non-financial: show measurement channel values */
+                                isDone ? (
+                                  <View style={{ gap: 2 }}>
+                                    {ch1Enabled !== 0 && ch1Label && (log.val1 ?? 0) !== 0 && (
+                                      <Text style={{ color: '#22C55E', fontSize: 14, fontWeight: '700' }}>
+                                        {ch1Label}: {log.val1}{ch1Target ? ` / ${ch1Target}` : ''}
+                                      </Text>
+                                    )}
+                                    {ch2Enabled !== 0 && ch2Label && (log.val2 ?? 0) !== 0 && (
+                                      <Text style={{ color: '#0891b2', fontSize: 14, fontWeight: '700' }}>
+                                        {ch2Label}: {log.val2}{ch2Target ? ` / ${ch2Target}` : ''}
+                                      </Text>
+                                    )}
+                                    {((ch1Enabled !== 0 && ch1Label && (log.val1 ?? 0) === 0) || (!ch1Label)) && ((ch2Enabled === 0 || !ch2Label) || (log.val2 ?? 0) === 0) && (
+                                      <Text style={{ color: colors.text.tertiary, fontSize: 13 }}>{t('ca.no_values')}</Text>
+                                    )}
+                                  </View>
+                                ) : (
+                                  <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '600' }}>{t('ca.no_reading_logged')}</Text>
+                                )
                               ) : (
-                                <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '600' }}>{t('ca.no_reading_logged')}</Text>
-                              )
-                            ) : (
-                              /* Financial: show amount */
-                              <>
-                                <Text style={{ color: isDone ? '#22C55E' : '#EF4444', fontSize: 15, fontWeight: '800' }}>
-                                  {log.amount < 0 ? '-' : ''}{currencySymbol}{Math.abs(roundCurrency(log.amount)).toFixed(2)}
-                                </Text>
-                                {isDone && (log.quantity ?? 0) > 0 && (
-                                  <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
-                                    {(() => {
-                                      const adj = log.adjustment ?? 0;
-                                      const qty = log.quantity ?? 1;
-                                      const base = qty > 0 ? roundCurrency((log.amount - adj) / qty) : 0;
-                                      const parts = [`${currencySymbol}${base.toFixed(2)} × ${qty}`];
-                                      if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} ${t('ca.adj')}`);
-                                      return parts.join('  ');
-                                    })()}
+                                /* Financial: show amount */
+                                <>
+                                  <Text style={{ color: isDone ? '#22C55E' : '#EF4444', fontSize: 15, fontWeight: '800' }}>
+                                    {log.amount < 0 ? '-' : ''}{currencySymbol}{Math.abs(roundCurrency(log.amount)).toFixed(2)}
                                   </Text>
-                                )}
-                                {isMissed && Math.abs(log.penalty_amount ?? 0) > 0 && (
-                                  <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
-                                    {(() => {
-                                      const adj = log.adjustment ?? 0;
-                                      const pAmt = log.penalty_amount ?? 0;
-                                      const absPAmt = Math.abs(pAmt);
-                                      const parts = [`-${currencySymbol}${absPAmt.toFixed(2)} × ${roundCurrency(log.penalty_quantity ?? 0)}`];
-                                      if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} ${t('ca.adj')}`);
-                                      return parts.join('  ');
-                                    })()}
-                                  </Text>
-                                )}
-                              </>
-                            )}
-                          </View>
-                        )}
-                        {log.notes ? (
-                          <Text style={[styles.logNotes, { color: isSystem ? statusColor : colors.text.tertiary }]}>
-                            {isSystem ? translateSystemNote(log.notes, t) : `"${log.notes}"`}
-                          </Text>
-                        ) : null}
-                      </View>
-                    );
-                  })}
-                  {/* Credit log entries for this month — rendered as parallel rows */}
-                  {creditLogs.map(log => {
-                    const creditAmt = log.credit_amount ?? 0;
-                    const isNeg = creditAmt < 0;
-                    const [logYr, logMo, logDy] = log.log_date.split('-');
-                    const logDateStr = new Date(Number(logYr), Number(logMo) - 1, Number(logDy)).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' });
-                    return (
-                      <View key={`cr-${log.id}`} style={[styles.logEntry, { borderLeftColor: '#0891b2', backgroundColor: '#0891b208' }]} testID={`log-entry-credit-${log.id}`}>
-                        <View style={styles.logEntryTop}>
-                          <View style={[styles.logBadge, { backgroundColor: '#0891b222', borderColor: '#0891b255' }]}>
-                            <Text style={[styles.logBadgeText, { color: '#0891b2' }]}>{t('ca.status_credit')}</Text>
-                          </View>
-                          <Text style={[styles.logDate, { color: colors.text.primary }]}>{logDateStr}</Text>
-                          <Text style={[styles.logTimestamp, { color: colors.text.tertiary }]}>
-                            {log.created_at ? formatTimestamp12h(log.created_at) : ''}
-                          </Text>
+                                  {isDone && (log.quantity ?? 0) > 0 && (
+                                    <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
+                                      {(() => {
+                                        const adj = log.adjustment ?? 0;
+                                        const qty = log.quantity ?? 1;
+                                        const base = qty > 0 ? roundCurrency((log.amount - adj) / qty) : 0;
+                                        const parts = [`${currencySymbol}${base.toFixed(2)} × ${qty}`];
+                                        if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} ${t('ca.adj')}`);
+                                        return parts.join('  ');
+                                      })()}
+                                    </Text>
+                                  )}
+                                  {isMissed && Math.abs(log.penalty_amount ?? 0) > 0 && (
+                                    <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
+                                      {(() => {
+                                        const adj = log.adjustment ?? 0;
+                                        const pAmt = log.penalty_amount ?? 0;
+                                        const absPAmt = Math.abs(pAmt);
+                                        const parts = [`-${currencySymbol}${absPAmt.toFixed(2)} × ${roundCurrency(log.penalty_quantity ?? 0)}`];
+                                        if (adj !== 0) parts.push(`${adj > 0 ? '+' : ''}${currencySymbol}${Math.abs(adj).toFixed(2)} ${t('ca.adj')}`);
+                                        return parts.join('  ');
+                                      })()}
+                                    </Text>
+                                  )}
+                                </>
+                              )}
+                            </View>
+                          )}
+                          {log.notes ? (
+                            <Text style={[styles.logNotes, { color: isSystem ? statusColor : colors.text.tertiary }]}>
+                              {isSystem ? translateSystemNote(log.notes, t) : `"${log.notes}"`}
+                            </Text>
+                          ) : null}
                         </View>
-                        <Text style={{ color: isNeg ? '#EF4444' : '#0891b2', fontSize: 15, fontWeight: '800', marginTop: 2 }}>
-                          {isNeg ? '-' : '+'}{isFinancial !== 0 ? currencySymbol : ''}{Math.abs(creditAmt).toFixed(2)}
-                        </Text>
-                      </View>
-                    );
-                  })}
+                      );
+                    })
+                  }
                 </View>
               );
             })}
-            {/* FIFO Disclaimer footnote */}
-            <Text testID="fifo-disclaimer" style={{ color: colors.text.tertiary, fontSize: 11, textAlign: 'center', marginTop: 10, marginBottom: 4, paddingHorizontal: 16, lineHeight: 16 }}>
-              {t('ca.info_fifo_disclaimer')}
-            </Text>
+            {/* FIFO Disclaimer footnote — vault performance info */}
+            <View testID="fifo-disclaimer" style={{ backgroundColor: colors.bg.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border.subtle, marginTop: 12, marginHorizontal: 2, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10 }}>
+              <Text style={{ color: colors.text.secondary, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>
+                {t('ca.info_fifo_disclaimer')}
+              </Text>
+            </View>
 
             {/* Change History (audit) */}
             <Text style={[styles.auditTitle, { color: colors.text.primary, fontWeight: '700', marginTop: 20 }]}>{t('ca.change_history')}</Text>
