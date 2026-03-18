@@ -381,6 +381,10 @@ const de = {
     enter_reading_ph: 'Messwert eingeben...',
     channel_1_default: 'Kanal 1',
     adj: 'Anp.',
+    meas_logged: 'Erfasst',
+    meas_avg: 'Durchschn.',
+    meas_median: 'Median',
+    meas_credits_total: 'Guthaben',
     channel_2_default: 'Kanal 2',
 },
   fa: {

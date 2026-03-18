@@ -379,6 +379,10 @@ const fr = {
     enter_reading_ph: 'Saisir la lecture...',
     channel_1_default: 'Canal 1',
     adj: 'ajust.',
+    meas_logged: 'Enregistré',
+    meas_avg: 'Moy.',
+    meas_median: 'Médiane',
+    meas_credits_total: 'Crédits',
     channel_2_default: 'Canal 2',
 },
   fa: {

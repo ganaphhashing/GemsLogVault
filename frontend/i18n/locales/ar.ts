@@ -439,6 +439,10 @@ const ar = {
     enter_reading_ph: 'أدخل القراءة...',
     channel_1_default: 'القناة 1',
     adj: 'تعديل',
+    meas_logged: 'مسجّل',
+    meas_avg: 'متوسط',
+    meas_median: 'وسيط',
+    meas_credits_total: 'رصيد',
     channel_2_default: 'القناة 2',
 },
   fa: {

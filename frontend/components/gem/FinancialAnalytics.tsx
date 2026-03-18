@@ -212,6 +212,13 @@ export default function FinancialAnalytics({
       end = new Date(customEnd);
       // Guard against invalid date input (partial typing)
       if (isNaN(start.getTime()) || isNaN(end.getTime())) return;
+      // Clamp end to today
+      if (end > today) end = today;
+      // Clamp start to gemStartDate
+      if (gemStartDate) {
+        const gsd = new Date(gemStartDate);
+        if (!isNaN(gsd.getTime()) && start < gsd) start = gsd;
+      }
     }
     const data = await getLogsForRange(gemId, format(start, 'yyyy-MM-dd'), format(end, 'yyyy-MM-dd'));
     setLogs(data.filter(l => l.log_status !== 'system'));
@@ -302,8 +309,14 @@ export default function FinancialAnalytics({
     } else if (range === 'custom' && customStart && customEnd) {
       const s = new Date(customStart), e = new Date(customEnd);
       if (!isNaN(s.getTime()) && !isNaN(e.getTime())) {
-        startStr = customStart; endStr = customEnd;
-        daysInRange = differenceInCalendarDays(e, s) + 1;
+        let effStart = customStart;
+        let effEnd = customEnd;
+        // Clamp end to today
+        if (effEnd > todayStr) effEnd = todayStr;
+        // Clamp start to gemStartDate
+        if (gemStartDate && effStart < gemStartDate) effStart = gemStartDate;
+        startStr = effStart; endStr = effEnd;
+        daysInRange = Math.max(1, differenceInCalendarDays(new Date(effEnd), new Date(effStart)) + 1);
       }
     } else if (range === 'lifetime') {
       const userDates = logs.map(l => l.log_date).sort();
@@ -780,11 +793,33 @@ export default function FinancialAnalytics({
               style={[styles.applyBtn, { backgroundColor: isApplyEnabled ? accent : colors.border.base, opacity: isApplyEnabled ? 1 : 0.5 }]}
               disabled={!isApplyEnabled}
               onPress={() => {
-                const isoStart = ddmmyyyyToISO(customStartDisp);
-                const isoEnd = ddmmyyyyToISO(customEndDisp);
+                let isoStart = ddmmyyyyToISO(customStartDisp);
+                let isoEnd = ddmmyyyyToISO(customEndDisp);
                 if (isoStart && isoEnd) {
+                  let dispStart = customStartDisp;
+                  let dispEnd = customEndDisp;
+                  // 1. Auto-swap if start > end
+                  if (isoStart > isoEnd) {
+                    [isoStart, isoEnd] = [isoEnd, isoStart];
+                    [dispStart, dispEnd] = [dispEnd, dispStart];
+                  }
+                  // 2. Clamp end to today
+                  const todayISO = format(new Date(), 'yyyy-MM-dd');
+                  if (isoEnd > todayISO) {
+                    isoEnd = todayISO;
+                    dispEnd = format(new Date(), 'dd-MM-yyyy');
+                  }
+                  // 3. Clamp start to gemStartDate
+                  if (gemStartDate && isoStart < gemStartDate) {
+                    isoStart = gemStartDate;
+                    const [gy, gm, gd] = gemStartDate.split('-');
+                    dispStart = `${gd}-${gm}-${gy}`;
+                  }
+                  setCustomStartDisp(dispStart);
+                  setCustomEndDisp(dispEnd);
                   setCustomStart(isoStart);
                   setCustomEnd(isoEnd);
+                  setRange('custom');
                 }
                 setShowCustom(false);
               }}

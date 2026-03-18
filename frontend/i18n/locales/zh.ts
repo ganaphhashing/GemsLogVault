@@ -403,6 +403,10 @@ const zh = {
     channel_1_default: '频道 1',
     channel_2_default: '频道 2',
     adj: '调整',
+    meas_logged: '已记录',
+    meas_avg: '均值',
+    meas_median: '中位数',
+    meas_credits_total: '积分',
 },
   fa: {
     last7: '最近7天',

@@ -361,6 +361,10 @@ const mr = {
     enter_reading_ph: 'रीडिंग प्रविष्ट करा...',
     channel_1_default: 'चॅनेल 1',
     adj: 'समायोजन',
+    meas_logged: 'नोंद',
+    meas_avg: 'सरासरी',
+    meas_median: 'मध्यमान',
+    meas_credits_total: 'श्रेय',
     channel_2_default: 'चॅनेल 2',
 },
   fa: {

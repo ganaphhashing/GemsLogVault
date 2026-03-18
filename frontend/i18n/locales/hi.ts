@@ -435,6 +435,10 @@ const hi = {
     enter_reading_ph: 'रीडिंग दर्ज करें...',
     channel_1_default: 'चैनल 1',
     adj: 'समायोजन',
+    meas_logged: 'दर्ज',
+    meas_avg: 'औसत',
+    meas_median: 'माध्यमान',
+    meas_credits_total: 'श्रेय',
     channel_2_default: 'चैनल 2',
 },
   fa: {

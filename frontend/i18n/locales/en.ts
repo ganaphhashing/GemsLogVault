@@ -498,11 +498,15 @@ const en = {
     info_fifo_disclaimer: 'The Vault maintains a rolling 3-year history (max 1,100 entries) per Gem for optimal performance.',
     status_credit: 'CREDIT',
     no_values: 'No values recorded',
-      enter_ph: 'Enter {{label}}...',
+    enter_ph: 'Enter {{label}}...',
     enter_reading_ph: 'Enter reading...',
     channel_1_default: 'Channel 1',
     channel_2_default: 'Channel 2',
     adj: 'adj',
+    meas_logged: 'Logged',
+    meas_avg: 'Avg',
+    meas_median: 'Median',
+    meas_credits_total: 'Credits',
 },
 
   // ── Financial Analytics ────────────────────────────────────────────────────

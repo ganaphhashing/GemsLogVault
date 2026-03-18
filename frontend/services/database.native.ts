@@ -180,6 +180,9 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN adjustment REAL NOT NULL DEFAULT 0`); } catch {}
   // Phase 14 — Credit ledger
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN credit_amount REAL NOT NULL DEFAULT 0`); } catch {}
+  // Phase 17 — Balance snapshot per log for FIFO computational context
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN balance_snapshot REAL NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN credit_snapshot REAL NOT NULL DEFAULT 0`); } catch {}
   // Phase 15 — Parallel logging (separate credit-type rows) + credit persistence
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN log_type TEXT NOT NULL DEFAULT 'status'`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN legacy_credit_balance REAL NOT NULL DEFAULT 0`); } catch {}
@@ -577,6 +580,19 @@ export async function deleteGemLog(id: number): Promise<void> {
   const db = await getDB();
   await db.runAsync('DELETE FROM gem_logs WHERE id = ?', [id]);
   await signDB();
+  // Compute and store balance_snapshot (running total up to and including this log)
+  try {
+    const gemMeta = await db.getFirstAsync<{ legacy_balance: number }>('SELECT legacy_balance FROM gems WHERE id = ?', [gem_id]);
+    const amtRow = await db.getFirstAsync<{ total: number }>(
+      `SELECT COALESCE(SUM(amount), 0) as total FROM gem_logs WHERE gem_id = ? AND log_type = 'status' AND log_status != 'system' AND log_date <= ?`,
+      [gem_id, log_date]
+    );
+    const balSnap = (gemMeta?.legacy_balance ?? 0) + (amtRow?.total ?? 0);
+    await db.runAsync(
+      `UPDATE gem_logs SET balance_snapshot = ? WHERE gem_id = ? AND log_date = ? AND log_type = 'status'`,
+      [balSnap, gem_id, log_date]
+    );
+  } catch { /* silent — non-critical */ }
 }
 
 // Phase 15 — Parallel credit log: upsert/delete a credit-type row independently
@@ -600,6 +616,21 @@ export async function upsertCreditLog(gem_id: number, log_date: string, credit_a
     );
   }
   await signDB();
+  // Compute and store credit_snapshot (running credit total up to and including this log)
+  if (credit_amount !== 0) {
+    try {
+      const gemMeta2 = await db.getFirstAsync<{ legacy_credit_balance: number }>('SELECT legacy_credit_balance FROM gems WHERE id = ?', [gem_id]);
+      const creditRow = await db.getFirstAsync<{ total: number }>(
+        `SELECT COALESCE(SUM(credit_amount), 0) as total FROM gem_logs WHERE gem_id = ? AND log_type = 'credit' AND log_date <= ?`,
+        [gem_id, log_date]
+      );
+      const creditSnap = (gemMeta2?.legacy_credit_balance ?? 0) + (creditRow?.total ?? 0);
+      await db.runAsync(
+        `UPDATE gem_logs SET credit_snapshot = ? WHERE gem_id = ? AND log_date = ? AND log_type = 'credit'`,
+        [creditSnap, gem_id, log_date]
+      );
+    } catch { /* silent — non-critical */ }
+  }
 }
 
 // Phase 15 — Log count (all non-system entries) for Log Health display

@@ -401,6 +401,10 @@ const es = {
     enter_reading_ph: 'Ingresar lectura...',
     channel_1_default: 'Canal 1',
     adj: 'ajuste',
+    meas_logged: 'Registrado',
+    meas_avg: 'Prom.',
+    meas_median: 'Mediana',
+    meas_credits_total: 'Créditos',
     channel_2_default: 'Canal 2',
 },
   fa: {

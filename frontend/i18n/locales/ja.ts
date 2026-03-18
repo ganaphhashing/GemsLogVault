@@ -354,6 +354,10 @@ const ja = {
     enter_reading_ph: '読み値を入力...',
     channel_1_default: 'チャンネル1',
     adj: '調整',
+    meas_logged: '記録',
+    meas_avg: '平均',
+    meas_median: '中央値',
+    meas_credits_total: 'クレジット',
     channel_2_default: 'チャンネル2',
 },
   fa: {

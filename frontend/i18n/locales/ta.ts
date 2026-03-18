@@ -382,6 +382,10 @@ const ta = {
     enter_reading_ph: 'வாசிப்பு உள்ளிடு...',
     channel_1_default: 'சேனல் 1',
     adj: 'சரி.',
+    meas_logged: 'பதிவு',
+    meas_avg: 'சராசரி',
+    meas_median: 'மீடியன்',
+    meas_credits_total: 'கடன்',
     channel_2_default: 'சேனல் 2',
 },
   fa: {

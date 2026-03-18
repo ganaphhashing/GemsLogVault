@@ -379,6 +379,10 @@ const ru = {
     enter_reading_ph: 'Ввести показание...',
     channel_1_default: 'Канал 1',
     adj: 'корр.',
+    meas_logged: 'Записано',
+    meas_avg: 'Среднее',
+    meas_median: 'Медиана',
+    meas_credits_total: 'Кредиты',
     channel_2_default: 'Канал 2',
 },
   fa: {

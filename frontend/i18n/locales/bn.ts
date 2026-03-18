@@ -379,6 +379,10 @@ const bn = {
     enter_reading_ph: 'রিডিং লিখুন...',
     channel_1_default: 'চ্যানেল ১',
     adj: 'সমন্বয়',
+    meas_logged: 'লগ করা হয়েছে',
+    meas_avg: 'গড়',
+    meas_median: 'মধ্যমান',
+    meas_credits_total: 'ক্রেডিট',
     channel_2_default: 'চ্যানেল ২',
 },
   fa: {

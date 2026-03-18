@@ -355,6 +355,10 @@ const te = {
     enter_reading_ph: 'రీడింగ్ నమోదు చేయండి...',
     channel_1_default: 'ఛానెల్ 1',
     adj: 'సర్దుబాటు',
+    meas_logged: 'నమోదు',
+    meas_avg: 'సగటు',
+    meas_median: 'మధ్యగతం',
+    meas_credits_total: 'క్రెడిట్',
     channel_2_default: 'ఛానెల్ 2',
 },
   fa: {

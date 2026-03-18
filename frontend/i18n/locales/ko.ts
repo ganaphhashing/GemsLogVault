@@ -354,6 +354,10 @@ const ko = {
     enter_reading_ph: '수치 입력...',
     channel_1_default: '채널 1',
     adj: '조정',
+    meas_logged: '기록',
+    meas_avg: '평균',
+    meas_median: '중앙값',
+    meas_credits_total: '크레딧',
     channel_2_default: '채널 2',
 },
   fa: {
