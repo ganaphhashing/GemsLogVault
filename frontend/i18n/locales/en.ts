@@ -504,6 +504,7 @@ const en = {
     channel_2_default: 'Channel 2',
     adj: 'adj',
     meas_logged: 'Logged',
+    meas_target: 'target',
     meas_avg: 'Avg',
     meas_median: 'Median',
     meas_credits_total: 'Credits',
@@ -631,7 +632,9 @@ const en = {
     col_type: 'Type',
     col_value: 'Value',
     col_notes: 'Notes',
+    col_net_total: 'Net Total',
     col_logged_at: 'Logged At',
+    section_meas_analytics: 'Channel Analytics',
   },
 };
 

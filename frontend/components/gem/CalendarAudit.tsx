@@ -607,7 +607,7 @@ export default function CalendarAudit({
                                       <View style={{ marginBottom: 2 }}>
                                         <Text style={{ color: colors.text.tertiary, fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{ch1Label}</Text>
                                         <Text style={{ color: '#22C55E', fontSize: 14, fontWeight: '700' }}>
-                                          {t('ca.meas_logged')}: {log.val1}{ch1Target ? `  ·  ${t('ca.target_label')}: ${ch1Target}` : ''}
+                                          {t('ca.meas_logged')}: {log.val1}{ch1Target ? `  ·  ${t('ca.meas_target')}: ${ch1Target}` : ''}
                                         </Text>
                                       </View>
                                     )}
@@ -615,7 +615,7 @@ export default function CalendarAudit({
                                       <View>
                                         <Text style={{ color: colors.text.tertiary, fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{ch2Label}</Text>
                                         <Text style={{ color: '#0891b2', fontSize: 14, fontWeight: '700' }}>
-                                          {t('ca.meas_logged')}: {log.val2}{ch2Target ? `  ·  ${t('ca.target_label')}: ${ch2Target}` : ''}
+                                          {t('ca.meas_logged')}: {log.val2}{ch2Target ? `  ·  ${t('ca.meas_target')}: ${ch2Target}` : ''}
                                         </Text>
                                       </View>
                                     )}

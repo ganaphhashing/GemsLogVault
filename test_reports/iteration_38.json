@@ -1,5 +1,5 @@
 {
-  "summary": "Tested 4 regression bug fixes on GemsLogVault at https://data-entry-clean.preview.emergentagent.com (390px mobile viewport). All 4 fixes verified via code inspection and UI testing.",
+  "summary": "Tested 4 regression bug fixes on GemsLogVault at https://analytics-overhaul-10.preview.emergentagent.com (390px mobile viewport). All 4 fixes verified via code inspection and UI testing.",
   "backend_issues": {
     "critical": [],
     "minor": []
@@ -20,7 +20,7 @@
   "seed_data_creation": "No persistent seed data - app uses in-memory/SQLite storage that resets on reload",
   "retest_needed": false,
   "should_main_agent_self_test": false,
-  "context_for_next_testing_agent": "All 4 P0 regression bugs verified fixed. App URL: https://data-entry-clean.preview.emergentagent.com. Legal consent modal cannot be tested interactively (consent stored in browser localStorage). Use 'Re-read Disclaimer' in Settings → confirms then resets consent key on next reload. Previous iteration 37 noted minor issues (hardcoded strings, duplicate en.ts keys) - still unresolved but non-critical.",
+  "context_for_next_testing_agent": "All 4 P0 regression bugs verified fixed. App URL: https://analytics-overhaul-10.preview.emergentagent.com. Legal consent modal cannot be tested interactively (consent stored in browser localStorage). Use 'Re-read Disclaimer' in Settings → confirms then resets consent key on next reload. Previous iteration 37 noted minor issues (hardcoded strings, duplicate en.ts keys) - still unresolved but non-critical.",
   "test_results": {
     "bug1_header_layout": {
       "status": "PASS",

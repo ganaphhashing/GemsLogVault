@@ -13,7 +13,7 @@ import asyncio
 import pytest
 from playwright.async_api import async_playwright
 
-APP_URL = "https://data-entry-clean.preview.emergentagent.com"
+APP_URL = "https://analytics-overhaul-10.preview.emergentagent.com"
 
 async def setup_gem(page, gem_name="TestGem23"):
     """Helper to create a house + gem, returns gem_id"""
