@@ -356,6 +356,7 @@ const te = {
     channel_1_default: 'ఛానెల్ 1',
     adj: 'సర్దుబాటు',
     meas_logged: 'నమోదు',
+    meas_target: 'లక్ష్యం',
     meas_avg: 'సగటు',
     meas_median: 'మధ్యగతం',
     meas_credits_total: 'క్రెడిట్',
@@ -480,6 +481,8 @@ const te = {
     col_value: 'విలువ',
     col_notes: 'నోట్స్',
     col_logged_at: 'నమోదు సమయం',
+    col_net_total: 'నికర మొత్తం',
+    section_meas_analytics: 'ఛానెల్ విశ్లేషణ',
   },
 };
 

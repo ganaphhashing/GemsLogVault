@@ -380,6 +380,7 @@ const bn = {
     channel_1_default: 'চ্যানেল ১',
     adj: 'সমন্বয়',
     meas_logged: 'লগ করা হয়েছে',
+    meas_target: 'লক্ষ্য',
     meas_avg: 'গড়',
     meas_median: 'মধ্যমান',
     meas_credits_total: 'ক্রেডিট',
@@ -504,6 +505,8 @@ const bn = {
     col_value: 'মান',
     col_notes: 'নোট',
     col_logged_at: 'রেকর্ড করা হয়েছে',
+    col_net_total: 'নেট মোট',
+    section_meas_analytics: 'চ্যানেল বিশ্লেষণ',
   },
 };
 

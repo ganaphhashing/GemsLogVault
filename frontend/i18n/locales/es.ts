@@ -402,6 +402,7 @@ const es = {
     channel_1_default: 'Canal 1',
     adj: 'ajuste',
     meas_logged: 'Registrado',
+    meas_target: 'meta',
     meas_avg: 'Prom.',
     meas_median: 'Mediana',
     meas_credits_total: 'Créditos',
@@ -526,6 +527,8 @@ const es = {
     col_value: 'Valor',
     col_notes: 'Notas',
     col_logged_at: 'Registrado a las',
+    col_net_total: 'Total Neto',
+    section_meas_analytics: 'Análisis de Canales',
   },
 };
 

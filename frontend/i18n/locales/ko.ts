@@ -355,6 +355,7 @@ const ko = {
     channel_1_default: '채널 1',
     adj: '조정',
     meas_logged: '기록',
+    meas_target: '목표',
     meas_avg: '평균',
     meas_median: '중앙값',
     meas_credits_total: '크레딧',
@@ -479,6 +480,8 @@ const ko = {
     col_value: '값',
     col_notes: '메모',
     col_logged_at: '기록 시간',
+    col_net_total: '순 합계',
+    section_meas_analytics: '채널 분석',
   },
 };
 

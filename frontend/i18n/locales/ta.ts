@@ -383,6 +383,7 @@ const ta = {
     channel_1_default: 'சேனல் 1',
     adj: 'சரி.',
     meas_logged: 'பதிவு',
+    meas_target: 'இலக்கு',
     meas_avg: 'சராசரி',
     meas_median: 'மீடியன்',
     meas_credits_total: 'கடன்',
@@ -507,6 +508,8 @@ const ta = {
     col_value: 'மதிப்பு',
     col_notes: 'குறிப்புகள்',
     col_logged_at: 'பதிவு நேரம்',
+    col_net_total: 'நிகர மொத்தம்',
+    section_meas_analytics: 'சேனல் பகுப்பாய்வு',
   },
 };
 

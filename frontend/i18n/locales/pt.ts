@@ -380,6 +380,7 @@ const pt = {
     channel_1_default: 'Canal 1',
     adj: 'ajuste',
     meas_logged: 'Registrado',
+    meas_target: 'meta',
     meas_avg: 'Méd.',
     meas_median: 'Mediana',
     meas_credits_total: 'Créditos',
@@ -504,6 +505,8 @@ const pt = {
     col_value: 'Valor',
     col_notes: 'Notas',
     col_logged_at: 'Registrado em',
+    col_net_total: 'Total Líquido',
+    section_meas_analytics: 'Análise de Canais',
   },
 };
 

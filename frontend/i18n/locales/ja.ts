@@ -355,6 +355,7 @@ const ja = {
     channel_1_default: 'チャンネル1',
     adj: '調整',
     meas_logged: '記録',
+    meas_target: '目標',
     meas_avg: '平均',
     meas_median: '中央値',
     meas_credits_total: 'クレジット',
@@ -479,6 +480,8 @@ const ja = {
     col_value: '金額',
     col_notes: 'メモ',
     col_logged_at: '記録日時',
+    col_net_total: '正味合計',
+    section_meas_analytics: 'チャンネル分析',
   },
 };
 

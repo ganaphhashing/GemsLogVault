@@ -436,6 +436,7 @@ const hi = {
     channel_1_default: 'चैनल 1',
     adj: 'समायोजन',
     meas_logged: 'दर्ज',
+    meas_target: 'लक्ष्य',
     meas_avg: 'औसत',
     meas_median: 'माध्यमान',
     meas_credits_total: 'श्रेय',
@@ -560,6 +561,8 @@ const hi = {
     col_value: 'मूल्य',
     col_notes: 'नोट्स',
     col_logged_at: 'लॉग किया गया',
+    col_net_total: 'शुद्ध कुल',
+    section_meas_analytics: 'चैनल विश्लेषण',
   },
 };
 

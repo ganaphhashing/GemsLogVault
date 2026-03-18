@@ -382,6 +382,7 @@ const de = {
     channel_1_default: 'Kanal 1',
     adj: 'Anp.',
     meas_logged: 'Erfasst',
+    meas_target: 'Ziel',
     meas_avg: 'Durchschn.',
     meas_median: 'Median',
     meas_credits_total: 'Guthaben',
@@ -506,6 +507,8 @@ const de = {
     col_value: 'Wert',
     col_notes: 'Notizen',
     col_logged_at: 'Eingetragen am',
+    col_net_total: 'Nettosumme',
+    section_meas_analytics: 'Kanalanalyse',
   },
 };
 

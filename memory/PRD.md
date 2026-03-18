@@ -28,7 +28,7 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 `{ id, house_id, gem_index, name, description, status, amount, frequency, frequency_details, start_date, start_time, notes, legacy_balance, legacy_credit_balance, committed_at, created_at, updated_at, is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index, gem_uuid, is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target, is_trend_on }`
 
 ### gem_logs
-`{ id, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, log_type ['status'|'credit'], created_at }`
+`{ id, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, log_type ['status'|'credit'], created_at, balance_snapshot, credit_snapshot }`
 
 ## Code Architecture
 ```
@@ -55,12 +55,16 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## What's Been Implemented (Changelog)
 
-### Phase 17 — App-Wide Input Standardization (2026-02)
+### Phase 17 — App-Wide Input Standardization + Phase 17b Extensions (2026-02)
 - **All numeric inputs** now use `keyboardType="numeric"` (numeric pad with `-` and `.` on Android)
 - **Capping**: consistent replace-when-exceeded pattern everywhere — values over ±1B snap to exactly `±1000000000`
 - **Notes**: `maxLength={30}` on quick-log notes input
-- **Date picker (FinancialAnalytics)**: Today as default for both start/end fields; improved `applyDateMask` with range clamping (DD 01-31, MM 01-12, YYYY 20xx); `number-pad` keyboard keeps dot/dash functionally disabled
-- **Exempt**: `custom-interval-input` in `new.tsx` (integer 1-365, `number-pad` intentionally)
+- **Date picker (FinancialAnalytics)**: Today as default for both start/end fields; improved `applyDateMask` with range clamping; auto-swap start/end if entered incorrectly; date range clamped to gem's lifetime
+- **Credit Restriction**: Quick Log modal and CalendarAudit now only show credit input for measurement gems where **only Channel 1 is active** (ch1_enabled !== 0 AND ch2_enabled === 0)
+- **Measurement Gem Analytics**: Monthly summary in CalendarAudit showing Total/Avg/Median per channel, Credits total for Ch1-only gems
+- **DB Schema**: `balance_snapshot` and `credit_snapshot` columns added to `gem_logs` for historical balance tracking
+- **i18n**: Added `ca.meas_target` to all 14 non-English locale files. Added `rp.col_net_total` and `rp.section_meas_analytics` to all 15 locales
+- **Export Reports (Measurement-aware)**: All 3 PDF templates now detect `is_financial` and show: channel analytics (Total/Avg/Median) instead of balance sheet for measurement gems; "Net Total" column in ledger tables using `balance_snapshot`/`credit_snapshot`; channel readings in value column for measurement logs
 
 ### Phase 16 — Export Reports Engine (2026-02)
 - **MASTER DIRECTIVE Implemented**: Complete rebuild of export functionality into a professional-grade "Export Reports" system

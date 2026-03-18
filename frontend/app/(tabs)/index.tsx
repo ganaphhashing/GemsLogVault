@@ -688,8 +688,11 @@ export default function HouseDashboard() {
         const v2 = parseInt(qlVal2) || 0;
         await upsertGemLog(qlGemId, logDate, 0, qlNotes, 'completed', 0, 0, 0, 0, v1, v2, 0);
       }
-      const credit = parseFloat(qlCredit) || 0;
-      await upsertCreditLog(qlGemId, logDate, credit); // independent credit row
+      // Credit only allowed for measurement gems where Ch1 is active and Ch2 is NOT
+      if (gem?.ch1_enabled !== 0 && gem?.ch2_enabled === 0) {
+        const credit = parseFloat(qlCredit) || 0;
+        await upsertCreditLog(qlGemId, logDate, credit); // independent credit row
+      }
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     } else if (qlStatus === 'completed') {
       const amount = parseFloat(qlAmount) || 0;
@@ -1205,17 +1208,21 @@ export default function HouseDashboard() {
                           />
                         </>
                       )}
-                      {/* Credits — measurement */}
-                      <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credits_measurement')}</Text>
-                      <TextInput
-                        testID="ql-credit-input"
-                        style={{ backgroundColor: '#0891b214', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#0891b2', fontSize: 15, borderWidth: 1, borderColor: '#0891b260' }}
-                        placeholder="0.00"
-                        placeholderTextColor="#0891b280"
-                        value={qlCredit}
-                        onChangeText={handleQlCreditChange}
-                        keyboardType="numeric"
-                      />
+                      {/* Credits — measurement gem: only when Ch1 is active AND Ch2 is NOT active */}
+                      {qlGem?.ch1_enabled !== 0 && qlGem?.ch2_enabled === 0 && (
+                        <>
+                          <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credits_measurement')}</Text>
+                          <TextInput
+                            testID="ql-credit-input"
+                            style={{ backgroundColor: '#0891b214', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#0891b2', fontSize: 15, borderWidth: 1, borderColor: '#0891b260' }}
+                            placeholder="0.00"
+                            placeholderTextColor="#0891b280"
+                            value={qlCredit}
+                            onChangeText={handleQlCreditChange}
+                            keyboardType="numeric"
+                          />
+                        </>
+                      )}
                     </>
                   ) : (
                     <>

@@ -380,6 +380,7 @@ const fr = {
     channel_1_default: 'Canal 1',
     adj: 'ajust.',
     meas_logged: 'Enregistré',
+    meas_target: 'objectif',
     meas_avg: 'Moy.',
     meas_median: 'Médiane',
     meas_credits_total: 'Crédits',
@@ -504,6 +505,8 @@ const fr = {
     col_value: 'Valeur',
     col_notes: 'Notes',
     col_logged_at: 'Enregistré à',
+    col_net_total: 'Total Net',
+    section_meas_analytics: 'Analyse des Canaux',
   },
 };
 

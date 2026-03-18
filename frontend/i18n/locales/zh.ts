@@ -404,6 +404,7 @@ const zh = {
     channel_2_default: '频道 2',
     adj: '调整',
     meas_logged: '已记录',
+    meas_target: '目标',
     meas_avg: '均值',
     meas_median: '中位数',
     meas_credits_total: '积分',
@@ -527,6 +528,8 @@ const zh = {
     col_value: '金额',
     col_notes: '备注',
     col_logged_at: '记录时间',
+    col_net_total: '净总额',
+    section_meas_analytics: '频道分析',
   },
 };
 

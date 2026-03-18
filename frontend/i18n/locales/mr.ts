@@ -362,6 +362,7 @@ const mr = {
     channel_1_default: 'चॅनेल 1',
     adj: 'समायोजन',
     meas_logged: 'नोंद',
+    meas_target: 'लक्ष्य',
     meas_avg: 'सरासरी',
     meas_median: 'मध्यमान',
     meas_credits_total: 'श्रेय',
@@ -486,6 +487,8 @@ const mr = {
     col_value: 'मूल्य',
     col_notes: 'नोट्स',
     col_logged_at: 'नोंद केली',
+    col_net_total: 'निव्वळ एकूण',
+    section_meas_analytics: 'चॅनेल विश्लेषण',
   },
 };
 

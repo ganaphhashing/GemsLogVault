@@ -440,6 +440,7 @@ const ar = {
     channel_1_default: 'القناة 1',
     adj: 'تعديل',
     meas_logged: 'مسجّل',
+    meas_target: 'هدف',
     meas_avg: 'متوسط',
     meas_median: 'وسيط',
     meas_credits_total: 'رصيد',
@@ -564,6 +565,8 @@ const ar = {
     col_value: 'القيمة',
     col_notes: 'ملاحظات',
     col_logged_at: 'وقت التسجيل',
+    col_net_total: 'الإجمالي الصافي',
+    section_meas_analytics: 'تحليلات القناة',
   },
 };
 

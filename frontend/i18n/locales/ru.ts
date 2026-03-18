@@ -380,6 +380,7 @@ const ru = {
     channel_1_default: 'Канал 1',
     adj: 'корр.',
     meas_logged: 'Записано',
+    meas_target: 'цель',
     meas_avg: 'Среднее',
     meas_median: 'Медиана',
     meas_credits_total: 'Кредиты',
@@ -504,6 +505,8 @@ const ru = {
     col_value: 'Значение',
     col_notes: 'Заметки',
     col_logged_at: 'Записано в',
+    col_net_total: 'Чистый итог',
+    section_meas_analytics: 'Аналитика Каналов',
   },
 };
 

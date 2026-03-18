@@ -55,6 +55,9 @@ export interface GemLog {
   credit_amount: number;
   // Phase 15 — parallel logging type
   log_type: string; // 'status' | 'credit'
+  // Phase 17 — snapshots for reporting
+  balance_snapshot?: number;
+  credit_snapshot?: number;
 }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
