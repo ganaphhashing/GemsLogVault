@@ -553,6 +553,19 @@ export async function upsertGemLog(
     );
   }
   await signDB();
+  // Phase 17 — Compute and store balance_snapshot (running cost total up to and including this date)
+  try {
+    const gemMeta = await db.getFirstAsync<{ legacy_balance: number }>('SELECT legacy_balance FROM gems WHERE id = ?', [gem_id]);
+    const amtRow = await db.getFirstAsync<{ total: number }>(
+      `SELECT COALESCE(SUM(amount), 0) as total FROM gem_logs WHERE gem_id = ? AND log_type = 'status' AND log_status = 'completed' AND log_date <= ?`,
+      [gem_id, log_date]
+    );
+    const balSnap = (gemMeta?.legacy_balance ?? 0) + (amtRow?.total ?? 0);
+    await db.runAsync(
+      `UPDATE gem_logs SET balance_snapshot = ? WHERE gem_id = ? AND log_date = ? AND log_type = 'status'`,
+      [balSnap, gem_id, log_date]
+    );
+  } catch { /* silent — non-critical */ }
 }
 
 export async function getRecentLogs(gem_id: number, limit = 90): Promise<GemLog[]> {
@@ -583,19 +596,6 @@ export async function deleteGemLog(id: number): Promise<void> {
   const db = await getDB();
   await db.runAsync('DELETE FROM gem_logs WHERE id = ?', [id]);
   await signDB();
-  // Compute and store balance_snapshot (running total up to and including this log)
-  try {
-    const gemMeta = await db.getFirstAsync<{ legacy_balance: number }>('SELECT legacy_balance FROM gems WHERE id = ?', [gem_id]);
-    const amtRow = await db.getFirstAsync<{ total: number }>(
-      `SELECT COALESCE(SUM(amount), 0) as total FROM gem_logs WHERE gem_id = ? AND log_type = 'status' AND log_status != 'system' AND log_date <= ?`,
-      [gem_id, log_date]
-    );
-    const balSnap = (gemMeta?.legacy_balance ?? 0) + (amtRow?.total ?? 0);
-    await db.runAsync(
-      `UPDATE gem_logs SET balance_snapshot = ? WHERE gem_id = ? AND log_date = ? AND log_type = 'status'`,
-      [balSnap, gem_id, log_date]
-    );
-  } catch { /* silent — non-critical */ }
 }
 
 // Phase 15 — Parallel credit log: upsert/delete a credit-type row independently

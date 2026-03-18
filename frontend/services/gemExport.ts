@@ -58,7 +58,34 @@ function badgeCls(log: GemLog): string {
   return 'cleared';
 }
 
-/** Returns HTML-safe value string — uses correct log fields, never "undefined" */
+// ── Snapshot Backfill (in-memory, for exports) ────────────────────────────────
+/**
+ * Computes balance_snapshot and credit_snapshot for ALL logs in-memory.
+ * This handles both old logs (null snapshots) and ensures consistent values
+ * for the report export regardless of when the logs were originally created.
+ * Mutates the GemLog objects in-place — call once per export function.
+ */
+function computeSnapshotsInMemory(allLogs: GemLog[], legacyBal: number, legacyCreditBal: number): void {
+  const statusLogs = allLogs
+    .filter(l => (l.log_type ?? 'status') !== 'credit')
+    .sort((a, b) => a.log_date.localeCompare(b.log_date));
+  const creditLogs = allLogs
+    .filter(l => (l.log_type ?? 'status') === 'credit')
+    .sort((a, b) => a.log_date.localeCompare(b.log_date));
+
+  let runBal = legacyBal;
+  for (const l of statusLogs) {
+    if (l.log_status === 'completed') runBal += l.amount ?? 0;
+    l.balance_snapshot = runBal;
+  }
+  let runCred = legacyCreditBal;
+  for (const l of creditLogs) {
+    runCred += l.credit_amount ?? 0;
+    l.credit_snapshot = runCred;
+  }
+}
+
+
 function entryValueHtml(log: GemLog, locale: string, isFinancial: boolean = true, ch1Label?: string, ch2Label?: string): string {
   if ((log.log_type ?? 'status') === 'credit') {
     const c = log.credit_amount ?? 0;
@@ -223,12 +250,18 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
     let netTotalCell = '';
     if (showNetTotal) {
       const isCredit = (l.log_type ?? 'status') === 'credit';
-      const snap = isCredit ? (l.credit_snapshot ?? null) : (l.balance_snapshot ?? null);
-      if (snap !== null && snap !== 0) {
-        const fmtSnap = Math.abs(snap).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        netTotalCell = isCredit
+      if (isCredit) {
+        const snap = l.credit_snapshot ?? null;
+        const fmtSnap = snap != null ? Math.abs(snap).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null;
+        netTotalCell = fmtSnap != null
           ? `<span class="val-credit">+${isFinancial ? '₹' : ''}${fmtSnap}</span>`
-          : `<span class="val-done">${isFinancial ? '₹' : ''}${fmtSnap}</span>`;
+          : '<span class="val-neutral">—</span>';
+      } else if (isFinancial) {
+        const snap = l.balance_snapshot ?? null;
+        const fmtSnap = snap != null ? snap.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null;
+        netTotalCell = fmtSnap != null
+          ? `<span class="val-done">₹${fmtSnap}</span>`
+          : '<span class="val-neutral">—</span>';
       } else {
         netTotalCell = '<span class="val-neutral">—</span>';
       }
@@ -261,6 +294,7 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
 function buildLineSvg(
   series: Array<{ label: string; color: string; values: number[] }>,
   xLabels: string[],
+  refLines: Array<{ value: number; color: string; label: string }> = [],
   width: number = 560,
   height: number = 180
 ): string {
@@ -269,10 +303,13 @@ function buildLineSvg(
   const plotH = height - padT - padB;
   const n = xLabels.length;
   if (n === 0) return '';
-  const allVals = series.flatMap(s => s.values.filter(v => !isNaN(v)));
+  const allVals = [
+    ...series.flatMap(s => s.values.filter(v => !isNaN(v))),
+    ...refLines.map(r => r.value)
+  ];
   if (allVals.length === 0) return '';
-  const yMin = Math.min(...allVals);
-  const yMax = Math.max(...allVals);
+  const yMin = Math.min(0, ...allVals);
+  const yMax = Math.max(...allVals) * 1.05;
   const yRange = yMax - yMin || 1;
   const xPos = (i: number) => padL + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
   const yPos = (v: number) => padT + plotH - ((v - yMin) / yRange) * plotH;
@@ -286,12 +323,18 @@ function buildLineSvg(
     svg += `<text x="${padL - 4}" y="${(y + 4).toFixed(0)}" font-size="9" text-anchor="end" fill="#6b7280">${Number.isInteger(val) ? val : val.toFixed(1)}</text>`;
   }
   // Axes
-  svg += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#9ca3af" stroke-width="1"/>`;
-  svg += `<line x1="${padL}" y1="${padT + plotH}" x2="${width - padR}" y2="${padT + plotH}" stroke="#9ca3af" stroke-width="1"/>`;
+  svg += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#9ca3af" stroke-width="1.5"/>`;
+  svg += `<line x1="${padL}" y1="${padT + plotH}" x2="${width - padR}" y2="${padT + plotH}" stroke="#9ca3af" stroke-width="1.5"/>`;
   // X labels (max 8)
   const step = Math.max(1, Math.ceil(n / 8));
   for (let i = 0; i < n; i += step) {
     svg += `<text x="${xPos(i).toFixed(0)}" y="${padT + plotH + 14}" font-size="8" text-anchor="middle" fill="#6b7280">${xLabels[i]}</text>`;
+  }
+  // Reference lines (dashed, drawn before data lines so data is on top)
+  for (const r of refLines) {
+    const y = yPos(r.value).toFixed(1);
+    svg += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="${r.color}" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.75"/>`;
+    svg += `<text x="${width - padR + 2}" y="${(Number(y) + 4).toFixed(0)}" font-size="8" fill="${r.color}" font-weight="bold">${r.label}: ${r.value}</text>`;
   }
   // Series lines + dots
   for (const s of series) {
@@ -303,12 +346,17 @@ function buildLineSvg(
       });
     }
   }
-  // Legend
+  // Legend (data series + ref lines)
   let lx = padL;
   for (const s of series) {
     svg += `<rect x="${lx}" y="${height - 11}" width="12" height="4" fill="${s.color}" rx="2"/>`;
     svg += `<text x="${lx + 15}" y="${height - 7}" font-size="9" fill="#374151">${s.label}</text>`;
     lx += Math.max(s.label.length * 6, 50) + 20;
+  }
+  for (const r of refLines) {
+    svg += `<line x1="${lx}" y1="${height - 9}" x2="${lx + 12}" y2="${height - 9}" stroke="${r.color}" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+    svg += `<text x="${lx + 15}" y="${height - 5}" font-size="9" fill="${r.color}">${r.label}</text>`;
+    lx += Math.max(r.label.length * 6, 50) + 20;
   }
   svg += '</svg>';
   return svg;
@@ -381,16 +429,32 @@ function chartsHtml(completedLogs: GemLog[], gem: any, locale: string): string {
     return `${p[2]}/${p[1]}`;
   });
 
-  let lineSeries, barSeries;
+  // Build reference lines from gem intent
+  const refLines: Array<{ value: number; color: string; label: string }> = [];
+  let lineSeries: Array<{ label: string; color: string; values: number[] }>;
+  let barSeries: Array<{ label: string; color: string; values: number[] }>;
+
   if (isFinancial) {
-    let running = 0;
-    const cumulative = sorted.map(l => { running += l.amount ?? 0; return running; });
+    // Line chart: individual logged amounts with base reference line
     const amounts = sorted.map(l => l.amount ?? 0);
-    lineSeries = [{ label: i18n.t('fa.tbl_cumulative'), color: '#16a34a', values: cumulative }];
+    const baseAmt = gem.amount ?? 0;
+    if (baseAmt > 0) {
+      refLines.push({ value: baseAmt, color: '#dc2626', label: i18n.t('oi.planned_amt') });
+    }
+    lineSeries = [{ label: i18n.t('fa.tbl_logged'), color: '#16a34a', values: amounts }];
     barSeries = [{ label: i18n.t('fa.tbl_logged'), color: '#4ade80', values: amounts }];
   } else {
+    // Line chart: channel readings with target reference lines
     const ch1Vals = sorted.map(l => l.val1 ?? 0);
     const ch2Vals = sorted.map(l => l.val2 ?? 0);
+    const ch1Target = gem.ch1_target;
+    const ch2Target = gem.ch2_target;
+    if (ch1Target != null && Number(ch1Target) > 0) {
+      refLines.push({ value: Number(ch1Target), color: '#d97706', label: ch1Label });
+    }
+    if (ch2Enabled && ch2Target != null && Number(ch2Target) > 0) {
+      refLines.push({ value: Number(ch2Target), color: '#0369a1', label: ch2Label });
+    }
     lineSeries = [
       { label: ch1Label, color: '#f59e0b', values: ch1Vals },
       ...(ch2Enabled ? [{ label: ch2Label, color: '#0891b2', values: ch2Vals }] : [])
@@ -403,9 +467,9 @@ function chartsHtml(completedLogs: GemLog[], gem: any, locale: string): string {
 
   return `<div class="section">
   <h2>${i18n.t('rp.section_charts')}</h2>
-  <div style="margin-bottom:20px">
+  <div style="margin-bottom:24px">
     <div style="font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">${i18n.t('rp.chart_trend')}</div>
-    ${buildLineSvg(lineSeries, xLabels)}
+    ${buildLineSvg(lineSeries, xLabels, refLines)}
   </div>
   <div>
     <div style="font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">${i18n.t('rp.chart_distribution')}</div>
@@ -514,6 +578,9 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
     const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
     const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
 
+    // Compute running balance/credit snapshots in-memory (backfills old entries)
+    computeSnapshotsInMemory(allLogs, legacyBal, legacyCreditBal);
+
     const settingsHtml = `
       <div class="igrid">
         <div class="iitem"><div class="ilbl">${i18n.t('oi.gem_name')}</div><div class="ival">${gem.name}</div></div>
@@ -615,8 +682,15 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
     const startStr = format(monthStart, 'yyyy-MM-dd');
     const endStr = format(monthEnd, 'yyyy-MM-dd');
 
-    // Fetch logs — both status and credit — correct field names
-    const allMonthLogs = await getLogsForRange(gemId, startStr, endStr);
+    // Fetch ALL gem logs (needed for correct balance snapshot history)
+    const allGemLogs = await getLogsForGem(gemId);
+    const legacyBal = (gem as any).legacy_balance ?? 0;
+    const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
+    // Compute running snapshots across full history in-memory
+    computeSnapshotsInMemory(allGemLogs, legacyBal, legacyCreditBal);
+
+    // Filter to current month
+    const allMonthLogs = allGemLogs.filter(l => l.log_date >= startStr && l.log_date <= endStr);
     const statusLogs = allMonthLogs.filter(l => (l.log_type ?? 'status') !== 'credit');
     const creditLogs = allMonthLogs.filter(l => (l.log_type ?? 'status') === 'credit');
 
@@ -741,8 +815,12 @@ export async function exportAnalyticsPDF(
 
     // Fetch ALL logs for balance sheet + range logs for stats table
     const allLogs = await getLogsForGem(gemId);
+    // Compute running snapshots across full history in-memory (handles old entries with null snapshots)
+    computeSnapshotsInMemory(allLogs, legacyBal, legacyCreditBal);
+
+    // Use allLogs for range filtering (so snapshot mutations carry through to range items)
     const rangeLogs = rangeStart
-      ? await getLogsForRange(gemId, rangeStart, rangeEnd)
+      ? allLogs.filter(l => l.log_date >= rangeStart && l.log_date <= rangeEnd)
       : allLogs;
 
     // Separate by type — use correct log_type and log_status fields
