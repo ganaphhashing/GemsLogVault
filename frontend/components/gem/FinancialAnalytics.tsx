@@ -44,8 +44,8 @@ export default function FinancialAnalytics({
   const [logs, setLogs] = useState<GemLog[]>([]);
   const [customStart, setCustomStart] = useState('');      // YYYY-MM-DD internal
   const [customEnd, setCustomEnd] = useState('');          // YYYY-MM-DD internal
-  const [customStartDisp, setCustomStartDisp] = useState(''); // DD-MM-YYYY display
-  const [customEndDisp, setCustomEndDisp] = useState('');     // DD-MM-YYYY display
+  const [customStartDisp, setCustomStartDisp] = useState(() => format(new Date(), 'dd-MM-yyyy')); // DD-MM-YYYY display
+  const [customEndDisp, setCustomEndDisp] = useState(() => format(new Date(), 'dd-MM-yyyy'));     // DD-MM-YYYY display
   const [showCustom, setShowCustom] = useState(false);
   const [sparkData, setSparkData] = useState<{ date: string; amount: number; label: string }[]>([]);
   const [thisMonthTotal, setThisMonthTotal] = useState(0);
@@ -67,7 +67,24 @@ export default function FinancialAnalytics({
 
   // ── DD-MM-YYYY input mask helpers ────────────────────────────────────────
   const applyDateMask = (raw: string): string => {
-    const d = raw.replace(/[^0-9]/g, '').slice(0, 8);
+    // Strip non-digits, limit to 8
+    let d = raw.replace(/[^0-9]/g, '').slice(0, 8);
+    // Clamp DD to 01–31 (once 2 digits present)
+    if (d.length >= 2) {
+      const dd = parseInt(d.slice(0, 2));
+      if (dd > 31) d = '31' + d.slice(2);
+      else if (dd < 1) d = '01' + d.slice(2);
+    }
+    // Clamp MM to 01–12 (once both MM digits present)
+    if (d.length >= 4) {
+      const mm = parseInt(d.slice(2, 4));
+      if (mm > 12) d = d.slice(0, 2) + '12' + d.slice(4);
+      else if (mm < 1) d = d.slice(0, 2) + '01' + d.slice(4);
+    }
+    // Force year to start with '2' then '20'
+    if (d.length >= 5 && d[4] !== '2') d = d.slice(0, 4) + '2' + d.slice(5);
+    if (d.length >= 6 && d.slice(4, 6) !== '20') d = d.slice(0, 4) + '20' + d.slice(6);
+    // Insert dashes
     if (d.length > 4) return `${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4)}`;
     if (d.length > 2) return `${d.slice(0, 2)}-${d.slice(2)}`;
     return d;

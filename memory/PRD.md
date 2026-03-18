@@ -56,11 +56,11 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ## What's Been Implemented (Changelog)
 
 ### Phase 17 — App-Wide Input Standardization (2026-02)
-- **All numeric inputs** now support positive and negative values, up to 2 decimal points, capped at ±1,000,000,000
-- **Exempt**: `custom-interval-input` (calendar period chooser in `new.tsx`) — intentionally remains integer-only (1-365)
-- **Files changed**: `LogEntryModal.tsx` (added `MAX_LOG_AMOUNT` constant + cap in all 5 handlers), `CalendarAudit.tsx` (all 8 numeric inputs including credit, val1, val2), `index.tsx` quick-log modal (all 9 numeric inputs + `maxLength=30` on notes), `new.tsx` (all 6 gem-creation inputs + ch1/ch2 targets)
-- **Keyboard type**: All financial/numeric fields changed from `decimal-pad`/`numeric` → `numbers-and-punctuation` to enable `-` key on iOS
-- **Notes character limit**: `maxLength={30}` enforced on quick-log notes input in `index.tsx`
+- **All numeric inputs** now use `keyboardType="numeric"` (numeric pad with `-` and `.` on Android)
+- **Capping**: consistent replace-when-exceeded pattern everywhere — values over ±1B snap to exactly `±1000000000`
+- **Notes**: `maxLength={30}` on quick-log notes input
+- **Date picker (FinancialAnalytics)**: Today as default for both start/end fields; improved `applyDateMask` with range clamping (DD 01-31, MM 01-12, YYYY 20xx); `number-pad` keyboard keeps dot/dash functionally disabled
+- **Exempt**: `custom-interval-input` in `new.tsx` (integer 1-365, `number-pad` intentionally)
 
 ### Phase 16 — Export Reports Engine (2026-02)
 - **MASTER DIRECTIVE Implemented**: Complete rebuild of export functionality into a professional-grade "Export Reports" system

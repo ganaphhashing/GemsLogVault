@@ -1177,9 +1177,10 @@ export default function HouseDashboard() {
                             onChangeText={v => {
                               const c = maskAmountInput(v);
                               const num = parseFloat(c) || 0;
-                              if (Math.abs(num) <= 1_000_000_000) setQlVal1(c);
+                              const capped = Math.abs(num) > 1_000_000_000 ? (num < 0 ? String(-1_000_000_000) : String(1_000_000_000)) : c;
+                              setQlVal1(capped);
                             }}
-                            keyboardType="numbers-and-punctuation"
+                            keyboardType="numeric"
                           />
                         </>
                       )}
@@ -1197,9 +1198,10 @@ export default function HouseDashboard() {
                             onChangeText={v => {
                               const c = maskAmountInput(v);
                               const num = parseFloat(c) || 0;
-                              if (Math.abs(num) <= 1_000_000_000) setQlVal2(c);
+                              const capped = Math.abs(num) > 1_000_000_000 ? (num < 0 ? String(-1_000_000_000) : String(1_000_000_000)) : c;
+                              setQlVal2(capped);
                             }}
-                            keyboardType="numbers-and-punctuation"
+                            keyboardType="numeric"
                           />
                         </>
                       )}
@@ -1212,7 +1214,7 @@ export default function HouseDashboard() {
                         placeholderTextColor="#0891b280"
                         value={qlCredit}
                         onChangeText={handleQlCreditChange}
-                        keyboardType="numbers-and-punctuation"
+                        keyboardType="numeric"
                       />
                     </>
                   ) : (
@@ -1225,7 +1227,7 @@ export default function HouseDashboard() {
                     placeholderTextColor={colors.text.tertiary}
                     value={qlAmount}
                     onChangeText={handleQlAmountChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.quantity')}</Text>
                   <TextInput
@@ -1235,7 +1237,7 @@ export default function HouseDashboard() {
                     placeholderTextColor={colors.text.tertiary}
                     value={qlQuantity}
                     onChangeText={handleQlQuantityChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                   {/* Credit Amount — financial */}
                   <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credit_amount_financial')} ({getCurrencySymbol()})</Text>
@@ -1246,7 +1248,7 @@ export default function HouseDashboard() {
                     placeholderTextColor="#0891b280"
                     value={qlCredit}
                     onChangeText={handleQlCreditChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                     </>
                   )}
@@ -1271,7 +1273,7 @@ export default function HouseDashboard() {
                     placeholderTextColor={colors.text.tertiary}
                     value={qlPenaltyAmount}
                     onChangeText={handleQlPenaltyAmountChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                   <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>{t('dp.penalty_qty')}</Text>
                   <TextInput
@@ -1281,7 +1283,7 @@ export default function HouseDashboard() {
                     placeholderTextColor={colors.text.tertiary}
                     value={qlPenaltyQuantity}
                     onChangeText={handleQlPenaltyQuantityChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                     </>
                   )}
@@ -1299,7 +1301,7 @@ export default function HouseDashboard() {
                     placeholderTextColor={colors.text.tertiary}
                     value={qlAdjustment}
                     onChangeText={handleQlAdjustmentChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                 </>
               )}

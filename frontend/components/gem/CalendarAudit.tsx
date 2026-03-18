@@ -694,9 +694,10 @@ export default function CalendarAudit({
                         onChangeText={v => {
                           const c = maskAmountInput(v);
                           const num = parseFloat(c) || 0;
-                          if (Math.abs(num) <= MAX_LOG_AMOUNT) setModalVal1(c);
+                          const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : c;
+                          setModalVal1(capped);
                         }}
-                        keyboardType="numbers-and-punctuation"
+                        keyboardType="numeric"
                       />
                     </>
                   )}
@@ -712,9 +713,10 @@ export default function CalendarAudit({
                         onChangeText={v => {
                           const c = maskAmountInput(v);
                           const num = parseFloat(c) || 0;
-                          if (Math.abs(num) <= MAX_LOG_AMOUNT) setModalVal2(c);
+                          const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : c;
+                          setModalVal2(capped);
                         }}
-                        keyboardType="numbers-and-punctuation"
+                        keyboardType="numeric"
                       />
                     </>
                   )}
@@ -737,7 +739,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalAmount}
                     onChangeText={handleModalAmountChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                   <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.quantity')} {unitLabel ? `(${unitLabel})` : ''}</Text>
                   <TextInput
@@ -747,7 +749,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalQuantity}
                     onChangeText={handleModalQuantityChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                 </>
               )}
@@ -761,7 +763,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalPenaltyAmount}
                     onChangeText={handleModalPenaltyAmountChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                   <Text style={[styles.inputLabel, { color: '#EF4444' }]}>{t('ca.penalty_qty')} {unitLabel ? `(${unitLabel})` : ''}</Text>
                   <TextInput
@@ -771,7 +773,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalPenaltyQuantity}
                     onChangeText={handleModalPenaltyQuantityChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                 </>
               )}
@@ -786,7 +788,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalAdjustment}
                     onChangeText={handleModalAdjustmentChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                 </>
               )}
@@ -806,7 +808,7 @@ export default function CalendarAudit({
                       const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : c;
                       setModalCredit(capped);
                     }}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                 </>
               )}
@@ -826,7 +828,7 @@ export default function CalendarAudit({
                       const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : c;
                       setModalCredit(capped);
                     }}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                 </>
               )}

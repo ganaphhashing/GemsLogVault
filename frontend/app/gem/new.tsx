@@ -567,7 +567,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={amount}
               onChangeText={handleAmountChange}
-              keyboardType="numbers-and-punctuation"
+              keyboardType="numeric"
             />
             <View style={styles.amountQtySep}>
               <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>×</Text>
@@ -579,7 +579,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={quantity}
               onChangeText={handleQtyChange}
-              keyboardType="numbers-and-punctuation"
+              keyboardType="numeric"
             />
             {/* Read-only Total Label - show LIMIT if over cap */}
             <View style={[styles.totalLabel, { 
@@ -613,7 +613,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={penaltyAmount}
               onChangeText={handlePenaltyAmountChange}
-              keyboardType="numbers-and-punctuation"
+              keyboardType="numeric"
             />
             <View style={styles.amountQtySep}>
               <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>x</Text>
@@ -625,7 +625,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={penaltyQuantity}
               onChangeText={handlePenaltyQtyChange}
-              keyboardType="numbers-and-punctuation"
+              keyboardType="numeric"
             />
             {/* Read-only Penalty Total Label - show LIMIT if over cap */}
             <View style={[styles.totalLabel, { 
@@ -690,9 +690,10 @@ export default function NewGemScreen() {
                 onChangeText={v => {
                   const c = maskAmountInput(v);
                   const num = parseFloat(c) || 0;
-                  if (Math.abs(num) <= MAX_AMOUNT) setCh1Target(c);
+                  const capped = Math.abs(num) > MAX_AMOUNT ? (num < 0 ? String(-MAX_AMOUNT) : String(MAX_AMOUNT)) : c;
+                  setCh1Target(capped);
                 }}
-                keyboardType="numbers-and-punctuation"
+                keyboardType="numeric"
                 maxLength={15}
                 editable={ch1Enabled}
               />
@@ -736,9 +737,10 @@ export default function NewGemScreen() {
                 onChangeText={v => {
                   const c = maskAmountInput(v);
                   const num = parseFloat(c) || 0;
-                  if (Math.abs(num) <= MAX_AMOUNT) setCh2Target(c);
+                  const capped = Math.abs(num) > MAX_AMOUNT ? (num < 0 ? String(-MAX_AMOUNT) : String(MAX_AMOUNT)) : c;
+                  setCh2Target(capped);
                 }}
-                keyboardType="numbers-and-punctuation"
+                keyboardType="numeric"
                 maxLength={15}
                 editable={ch2Enabled}
               />

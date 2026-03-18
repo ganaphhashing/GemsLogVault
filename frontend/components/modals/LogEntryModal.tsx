@@ -256,7 +256,7 @@ export default function LogEntryModal({
                     placeholderTextColor={colors.text.tertiary}
                     value={amount}
                     onChangeText={handleAmountChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                   <Text style={[styles.label, { color: colors.text.secondary }]}>
                     {t('ca.quantity')}{unitLabel ? ` (${unitLabel})` : ''}
@@ -268,7 +268,7 @@ export default function LogEntryModal({
                     placeholderTextColor={colors.text.tertiary}
                     value={quantity}
                     onChangeText={handleQuantityChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                 </>
               )}
@@ -286,7 +286,7 @@ export default function LogEntryModal({
                     placeholderTextColor={colors.text.tertiary}
                     value={penaltyAmount}
                     onChangeText={handlePenaltyAmountChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                   <Text style={[styles.label, { color: '#EF4444' }]}>
                     {t('ca.penalty_qty')}{unitLabel ? ` (${unitLabel})` : ''}
@@ -298,7 +298,7 @@ export default function LogEntryModal({
                     placeholderTextColor={colors.text.tertiary}
                     value={penaltyQuantity}
                     onChangeText={handlePenaltyQuantityChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                 </>
               )}
@@ -316,7 +316,7 @@ export default function LogEntryModal({
                     placeholderTextColor={colors.text.tertiary}
                     value={adjustment}
                     onChangeText={handleAdjustmentChange}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="numeric"
                   />
                 </>
               )}
