@@ -55,6 +55,7 @@ export default function LogEntryModal({
   const colors = useThemeColors();
   const { t } = useTranslation();
   const currencySymbol = getCurrencySymbol();
+  const MAX_LOG_AMOUNT = 1_000_000_000;
 
   // Form state
   const [status, setStatus] = useState<LogStatus>(null);
@@ -97,27 +98,31 @@ export default function LogEntryModal({
     }
   }, [visible, existingLog, defaultAmount, defaultQuantity, defaultPenaltyAmount, defaultPenaltyQuantity]);
 
-  // Input validation with mutual auto-fill
+  // Input validation with mutual auto-fill and ±1B cap
   const handleAmountChange = useCallback((text: string) => {
-    const capped = maskAmountInput(text);
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setAmount(capped);
-    // Auto-fill quantity to 1 if amount has value and quantity is empty/zero
     if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(quantity) === 0 || quantity === '')) {
       setQuantity('1');
     }
   }, [quantity]);
 
   const handleQuantityChange = useCallback((text: string) => {
-    const capped = maskAmountInput(text);
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setQuantity(capped);
-    // Auto-fill amount if quantity has value and amount is empty/zero
     if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(amount) === 0 || amount === '')) {
       setAmount(String(defaultAmount));
     }
   }, [amount, defaultAmount]);
 
   const handlePenaltyAmountChange = useCallback((text: string) => {
-    const capped = maskAmountInput(text);
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setPenaltyAmount(capped);
     if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(penaltyQuantity) === 0 || penaltyQuantity === '')) {
       setPenaltyQuantity('1');
@@ -125,7 +130,9 @@ export default function LogEntryModal({
   }, [penaltyQuantity]);
 
   const handlePenaltyQuantityChange = useCallback((text: string) => {
-    const capped = maskAmountInput(text);
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setPenaltyQuantity(capped);
     if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(penaltyAmount) === 0 || penaltyAmount === '')) {
       setPenaltyAmount(String(defaultPenaltyAmount));
@@ -133,7 +140,10 @@ export default function LogEntryModal({
   }, [penaltyAmount, defaultPenaltyAmount]);
 
   const handleAdjustmentChange = useCallback((text: string) => {
-    setAdjustment(maskAmountInput(text));
+    const cleaned = maskAmountInput(text);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
+    setAdjustment(capped);
   }, []);
 
   // Calculate totals for display
@@ -345,6 +355,7 @@ export default function LogEntryModal({
                 placeholderTextColor={colors.text.tertiary}
                 value={notes}
                 onChangeText={setNotes}
+                maxLength={30}
                 multiline
               />
 

@@ -691,8 +691,12 @@ export default function CalendarAudit({
                         placeholder={t('ca.enter_ph', { label: ch1Label })}
                         placeholderTextColor={colors.text.tertiary}
                         value={modalVal1}
-                        onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,12}(\.\d{0,2})?$/.test(c)) setModalVal1(c); }}
-                        keyboardType="decimal-pad"
+                        onChangeText={v => {
+                          const c = maskAmountInput(v);
+                          const num = parseFloat(c) || 0;
+                          if (Math.abs(num) <= MAX_LOG_AMOUNT) setModalVal1(c);
+                        }}
+                        keyboardType="numbers-and-punctuation"
                       />
                     </>
                   )}
@@ -705,8 +709,12 @@ export default function CalendarAudit({
                         placeholder={t('ca.enter_ph', { label: ch2Label })}
                         placeholderTextColor={colors.text.tertiary}
                         value={modalVal2}
-                        onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,12}(\.\d{0,2})?$/.test(c)) setModalVal2(c); }}
-                        keyboardType="decimal-pad"
+                        onChangeText={v => {
+                          const c = maskAmountInput(v);
+                          const num = parseFloat(c) || 0;
+                          if (Math.abs(num) <= MAX_LOG_AMOUNT) setModalVal2(c);
+                        }}
+                        keyboardType="numbers-and-punctuation"
                       />
                     </>
                   )}
@@ -729,7 +737,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalAmount}
                     onChangeText={handleModalAmountChange}
-                    keyboardType="decimal-pad"
+                    keyboardType="numbers-and-punctuation"
                   />
                   <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.quantity')} {unitLabel ? `(${unitLabel})` : ''}</Text>
                   <TextInput
@@ -739,7 +747,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalQuantity}
                     onChangeText={handleModalQuantityChange}
-                    keyboardType="decimal-pad"
+                    keyboardType="numbers-and-punctuation"
                   />
                 </>
               )}
@@ -753,7 +761,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalPenaltyAmount}
                     onChangeText={handleModalPenaltyAmountChange}
-                    keyboardType="decimal-pad"
+                    keyboardType="numbers-and-punctuation"
                   />
                   <Text style={[styles.inputLabel, { color: '#EF4444' }]}>{t('ca.penalty_qty')} {unitLabel ? `(${unitLabel})` : ''}</Text>
                   <TextInput
@@ -763,7 +771,7 @@ export default function CalendarAudit({
                     placeholderTextColor={colors.text.tertiary}
                     value={modalPenaltyQuantity}
                     onChangeText={handleModalPenaltyQuantityChange}
-                    keyboardType="decimal-pad"
+                    keyboardType="numbers-and-punctuation"
                   />
                 </>
               )}
@@ -868,6 +876,7 @@ export default function CalendarAudit({
                 placeholderTextColor={colors.text.tertiary}
                 value={modalNotes}
                 onChangeText={setModalNotes}
+                maxLength={30}
               />
               <View style={styles.modalBtns}>
                 <TouchableOpacity testID="cancel-log-btn" style={[styles.cancelBtn, { backgroundColor: colors.bg.card }]} onPress={() => setModalVisible(false)}>

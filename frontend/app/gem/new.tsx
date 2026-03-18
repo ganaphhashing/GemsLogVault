@@ -264,9 +264,11 @@ export default function NewGemScreen() {
 
   const handleQtyChange = (text: string) => {
     const cleaned = maskAmountInput(text); // Support negative qty for returns
-    setQuantity(cleaned);
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_AMOUNT ? (num < 0 ? String(-MAX_AMOUNT) : String(MAX_AMOUNT)) : cleaned;
+    setQuantity(capped);
     // Mutual dependency: if qty > 0 and amount is 0, default amount to 1
-    if (Math.abs(parseFloat(cleaned)) > 0 && (parseFloat(amount) === 0 || amount === '')) {
+    if (Math.abs(parseFloat(capped)) > 0 && (parseFloat(amount) === 0 || amount === '')) {
       setAmount('1');
     }
   };
@@ -276,16 +278,19 @@ export default function NewGemScreen() {
     // Penalty is always a cost (negative) — force negative if user enters positive
     const num = parseFloat(cleaned);
     const enforced = !isNaN(num) && num > 0 ? String(-num) : cleaned;
-    setPenaltyAmount(enforced);
-    if (Math.abs(parseFloat(enforced) || 0) > 0 && (parseFloat(penaltyQuantity) === 0 || penaltyQuantity === '')) {
+    const capped = Math.abs(parseFloat(enforced) || 0) > MAX_AMOUNT ? String(-MAX_AMOUNT) : enforced;
+    setPenaltyAmount(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(penaltyQuantity) === 0 || penaltyQuantity === '')) {
       setPenaltyQuantity('1');
     }
   };
 
   const handlePenaltyQtyChange = (text: string) => {
     const cleaned = maskAmountInput(text);
-    setPenaltyQuantity(cleaned);
-    if (Math.abs(parseFloat(cleaned) || 0) > 0 && (parseFloat(penaltyAmount) === 0 || penaltyAmount === '-0' || penaltyAmount === '')) {
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_AMOUNT ? (num < 0 ? String(-MAX_AMOUNT) : String(MAX_AMOUNT)) : cleaned;
+    setPenaltyQuantity(capped);
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(penaltyAmount) === 0 || penaltyAmount === '-0' || penaltyAmount === '')) {
       setPenaltyAmount('-1');
     }
   };
@@ -562,7 +567,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={amount}
               onChangeText={handleAmountChange}
-              keyboardType="numeric"
+              keyboardType="numbers-and-punctuation"
             />
             <View style={styles.amountQtySep}>
               <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>×</Text>
@@ -574,7 +579,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={quantity}
               onChangeText={handleQtyChange}
-              keyboardType="numeric"
+              keyboardType="numbers-and-punctuation"
             />
             {/* Read-only Total Label - show LIMIT if over cap */}
             <View style={[styles.totalLabel, { 
@@ -608,7 +613,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={penaltyAmount}
               onChangeText={handlePenaltyAmountChange}
-              keyboardType="numeric"
+              keyboardType="numbers-and-punctuation"
             />
             <View style={styles.amountQtySep}>
               <Text style={[styles.amountQtySepText, { color: colors.text.tertiary }]}>x</Text>
@@ -620,7 +625,7 @@ export default function NewGemScreen() {
               placeholderTextColor={colors.text.tertiary}
               value={penaltyQuantity}
               onChangeText={handlePenaltyQtyChange}
-              keyboardType="numeric"
+              keyboardType="numbers-and-punctuation"
             />
             {/* Read-only Penalty Total Label - show LIMIT if over cap */}
             <View style={[styles.totalLabel, { 
@@ -682,8 +687,12 @@ export default function NewGemScreen() {
                 placeholder={t('gn.ch_target_ph')}
                 placeholderTextColor={colors.text.tertiary}
                 value={ch1Target}
-                onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,10}(\.\d{0,2})?$/.test(c)) setCh1Target(c); }}
-                keyboardType="decimal-pad"
+                onChangeText={v => {
+                  const c = maskAmountInput(v);
+                  const num = parseFloat(c) || 0;
+                  if (Math.abs(num) <= MAX_AMOUNT) setCh1Target(c);
+                }}
+                keyboardType="numbers-and-punctuation"
                 maxLength={15}
                 editable={ch1Enabled}
               />
@@ -724,8 +733,12 @@ export default function NewGemScreen() {
                 placeholder={t('gn.ch_target_ph')}
                 placeholderTextColor={colors.text.tertiary}
                 value={ch2Target}
-                onChangeText={v => { const c = v.replace(/[^0-9.-]/g, '').replace(/^(-?)(.*)$/, (_, s, d) => s + d.replace(/-/g, '')); if (/^-?\d{0,10}(\.\d{0,2})?$/.test(c)) setCh2Target(c); }}
-                keyboardType="decimal-pad"
+                onChangeText={v => {
+                  const c = maskAmountInput(v);
+                  const num = parseFloat(c) || 0;
+                  if (Math.abs(num) <= MAX_AMOUNT) setCh2Target(c);
+                }}
+                keyboardType="numbers-and-punctuation"
                 maxLength={15}
                 editable={ch2Enabled}
               />

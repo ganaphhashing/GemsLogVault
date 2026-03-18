@@ -249,6 +249,16 @@ export async function deleteGemLogForDate(gem_id: number, log_date: string): Pro
   _logs = _logs.filter(l => !(l.gem_id === gem_id && l.log_date === log_date));
 }
 export async function deleteGemLog(id: number): Promise<void> { _logs = _logs.filter(l => l.id !== id); }
+export async function upsertCreditLog(gem_id: number, log_date: string, credit_amount: number): Promise<void> {
+  if (credit_amount === 0) { _logs = _logs.filter(l => !(l.gem_id === gem_id && l.log_date === log_date && (l.log_type ?? 'status') === 'credit')); return; }
+  const existing = _logs.find(l => l.gem_id === gem_id && l.log_date === log_date && (l.log_type ?? 'status') === 'credit');
+  if (existing) { existing.credit_amount = credit_amount; } else {
+    _logs.push({ id: Date.now(), gem_id, log_date, amount: 0, notes: '', log_status: 'credit', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, val1: 0, val2: 0, credit_amount, log_type: 'credit', created_at: Date.now() } as any);
+  }
+}
+export async function getLogCountForGem(gem_id: number): Promise<number> {
+  return _logs.filter(l => l.gem_id === gem_id && l.log_status !== 'system').length;
+}
 export async function getLastLogDates(gem_ids: number[]): Promise<Record<number, string | null>> {
   const result: Record<number, string | null> = {};
   for (const id of gem_ids) result[id] = null;

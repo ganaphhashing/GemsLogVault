@@ -1174,8 +1174,12 @@ export default function HouseDashboard() {
                             placeholder={t('ca.enter_ph', { label: qlGem?.ch1_label || t('ca.channel_1_default') })}
                             placeholderTextColor={colors.text.tertiary}
                             value={qlVal1}
-                            onChangeText={v => setQlVal1(v.replace(/[^0-9]/g, '').slice(0, 9))}
-                            keyboardType="numeric"
+                            onChangeText={v => {
+                              const c = maskAmountInput(v);
+                              const num = parseFloat(c) || 0;
+                              if (Math.abs(num) <= 1_000_000_000) setQlVal1(c);
+                            }}
+                            keyboardType="numbers-and-punctuation"
                           />
                         </>
                       )}
@@ -1190,8 +1194,12 @@ export default function HouseDashboard() {
                             placeholder={t('ca.enter_ph', { label: qlGem?.ch2_label || t('ca.channel_2_default') })}
                             placeholderTextColor={colors.text.tertiary}
                             value={qlVal2}
-                            onChangeText={v => setQlVal2(v.replace(/[^0-9]/g, '').slice(0, 9))}
-                            keyboardType="numeric"
+                            onChangeText={v => {
+                              const c = maskAmountInput(v);
+                              const num = parseFloat(c) || 0;
+                              if (Math.abs(num) <= 1_000_000_000) setQlVal2(c);
+                            }}
+                            keyboardType="numbers-and-punctuation"
                           />
                         </>
                       )}
@@ -1217,7 +1225,7 @@ export default function HouseDashboard() {
                     placeholderTextColor={colors.text.tertiary}
                     value={qlAmount}
                     onChangeText={handleQlAmountChange}
-                    keyboardType="decimal-pad"
+                    keyboardType="numbers-and-punctuation"
                   />
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.quantity')}</Text>
                   <TextInput
@@ -1227,7 +1235,7 @@ export default function HouseDashboard() {
                     placeholderTextColor={colors.text.tertiary}
                     value={qlQuantity}
                     onChangeText={handleQlQuantityChange}
-                    keyboardType="decimal-pad"
+                    keyboardType="numbers-and-punctuation"
                   />
                   {/* Credit Amount — financial */}
                   <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credit_amount_financial')} ({getCurrencySymbol()})</Text>
@@ -1342,6 +1350,7 @@ export default function HouseDashboard() {
                 placeholderTextColor={colors.text.tertiary}
                 value={qlNotes}
                 onChangeText={setQlNotes}
+                maxLength={30}
               />
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <TouchableOpacity testID="ql-cancel-btn" onPress={() => setShowQuickLog(false)} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: colors.bg.card }}>
