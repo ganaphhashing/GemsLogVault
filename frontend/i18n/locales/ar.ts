@@ -567,6 +567,9 @@ const ar = {
     col_logged_at: 'وقت التسجيل',
     col_net_total: 'الإجمالي الصافي',
     section_meas_analytics: 'تحليلات القناة',
+    section_charts: 'المخططات',
+    chart_trend: 'الاتجاه',
+    chart_distribution: 'التوزيع',
   },
 };
 

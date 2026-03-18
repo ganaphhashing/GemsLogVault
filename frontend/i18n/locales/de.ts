@@ -509,6 +509,9 @@ const de = {
     col_logged_at: 'Eingetragen am',
     col_net_total: 'Nettosumme',
     section_meas_analytics: 'Kanalanalyse',
+    section_charts: 'Diagramme',
+    chart_trend: 'Trend',
+    chart_distribution: 'Verteilung',
   },
 };
 

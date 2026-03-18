@@ -563,6 +563,9 @@ const hi = {
     col_logged_at: 'लॉग किया गया',
     col_net_total: 'शुद्ध कुल',
     section_meas_analytics: 'चैनल विश्लेषण',
+    section_charts: 'चार्ट',
+    chart_trend: 'प्रवृत्ति',
+    chart_distribution: 'वितरण',
   },
 };
 

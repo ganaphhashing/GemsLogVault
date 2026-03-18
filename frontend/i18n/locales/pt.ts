@@ -507,6 +507,9 @@ const pt = {
     col_logged_at: 'Registrado em',
     col_net_total: 'Total Líquido',
     section_meas_analytics: 'Análise de Canais',
+    section_charts: 'Gráficos',
+    chart_trend: 'Tendência',
+    chart_distribution: 'Distribuição',
   },
 };
 

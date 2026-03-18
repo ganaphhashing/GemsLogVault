@@ -529,6 +529,9 @@ const es = {
     col_logged_at: 'Registrado a las',
     col_net_total: 'Total Neto',
     section_meas_analytics: 'Análisis de Canales',
+    section_charts: 'Gráficos',
+    chart_trend: 'Tendencia',
+    chart_distribution: 'Distribución',
   },
 };
 

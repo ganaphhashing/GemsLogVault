@@ -483,6 +483,9 @@ const te = {
     col_logged_at: 'నమోదు సమయం',
     col_net_total: 'నికర మొత్తం',
     section_meas_analytics: 'ఛానెల్ విశ్లేషణ',
+    section_charts: 'చార్టులు',
+    chart_trend: 'ధోరణి',
+    chart_distribution: 'పంపిణీ',
   },
 };
 

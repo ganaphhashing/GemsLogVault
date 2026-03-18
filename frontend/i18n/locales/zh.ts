@@ -530,6 +530,9 @@ const zh = {
     col_logged_at: '记录时间',
     col_net_total: '净总额',
     section_meas_analytics: '频道分析',
+    section_charts: '图表',
+    chart_trend: '趋势',
+    chart_distribution: '分布',
   },
 };
 

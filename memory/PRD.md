@@ -55,7 +55,15 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## What's Been Implemented (Changelog)
 
-### Phase 17 — App-Wide Input Standardization + Phase 17b Extensions (2026-02)
+### Phase 18 — Report Engine Complete Overhaul (2026-03)
+- **User-defined labels**: Channel 1/2 names now shown from `gem.ch1_label`/`gem.ch2_label` in all ledger value cells across all 3 PDF reports
+- **Channel targets context**: Intent Report settings now shows ch1/ch2 target values for measurement gems
+- **Net Total column**: Only shown for financial gems OR ch1-only measurement gems; hidden for dual-channel measurement gems
+- **Net Total bug fix**: Shows '—' for null/zero snapshots (old data before balance_snapshot migration), non-zero values shown correctly
+- **SVG Charts**: Both Line (trend) + Bar (distribution) charts added to all 3 PDF reports. Financial gems: cumulative cost trend + per-entry amounts. Measurement gems: per-channel readings over time
+- **Measurement analytics section**: ch1/ch2 custom labels used throughout (Total/Avg/Median)
+- **i18n**: Added `rp.section_charts`, `rp.chart_trend`, `rp.chart_distribution` to all 15 locale files
+- **Credit restriction**: Quick Log modal enforces ch1-only restriction for measurement gem credits
 - **All numeric inputs** now use `keyboardType="numeric"` (numeric pad with `-` and `.` on Android)
 - **Capping**: consistent replace-when-exceeded pattern everywhere — values over ±1B snap to exactly `±1000000000`
 - **Notes**: `maxLength={30}` on quick-log notes input

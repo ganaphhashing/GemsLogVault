@@ -507,6 +507,9 @@ const bn = {
     col_logged_at: 'রেকর্ড করা হয়েছে',
     col_net_total: 'নেট মোট',
     section_meas_analytics: 'চ্যানেল বিশ্লেষণ',
+    section_charts: 'চার্ট',
+    chart_trend: 'প্রবণতা',
+    chart_distribution: 'বিতরণ',
   },
 };
 

@@ -59,17 +59,18 @@ function badgeCls(log: GemLog): string {
 }
 
 /** Returns HTML-safe value string — uses correct log fields, never "undefined" */
-function entryValueHtml(log: GemLog, locale: string, isFinancial: boolean = true): string {
+function entryValueHtml(log: GemLog, locale: string, isFinancial: boolean = true, ch1Label?: string, ch2Label?: string): string {
   if ((log.log_type ?? 'status') === 'credit') {
     const c = log.credit_amount ?? 0;
     return `<span class="val-credit">${c >= 0 ? '+' : ''}${isFinancial ? '₹' : ''}${Math.abs(c).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
   }
   if (log.log_status === 'system') return '<span class="val-neutral">—</span>';
   if (!isFinancial) {
-    // Measurement gem: show channel readings
+    const lbl1 = ch1Label || i18n.t('ca.channel_1_default');
+    const lbl2 = ch2Label || i18n.t('ca.channel_2_default');
     const parts = [];
-    if ((log.val1 ?? 0) !== 0) parts.push(`<span class="val-done">${i18n.t('ca.channel_1_default')}: ${log.val1}</span>`);
-    if ((log.val2 ?? 0) !== 0) parts.push(`<span style="color:#0891b2;font-weight:700">${i18n.t('ca.channel_2_default')}: ${log.val2}</span>`);
+    if ((log.val1 ?? 0) !== 0) parts.push(`<span class="val-done">${lbl1}: ${log.val1}</span>`);
+    if ((log.val2 ?? 0) !== 0) parts.push(`<span style="color:#0891b2;font-weight:700">${lbl2}: ${log.val2}</span>`);
     return parts.length > 0 ? parts.join(' &nbsp;|&nbsp; ') : '<span class="val-neutral">—</span>';
   }
   const a = log.amount ?? 0;
@@ -216,19 +217,29 @@ function balanceSheetHtml(
     </table>`;
 }
 
-function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = true): string {
+function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = true, showNetTotal: boolean = true, ch1Label?: string, ch2Label?: string): string {
   if (logs.length === 0) return `<p style="color:#888">${i18n.t('rp.no_logs')}</p>`;
   const rows = logs.map(l => {
-    const netTotal = (l.log_type ?? 'status') === 'credit'
-      ? (l.credit_snapshot != null ? `<span class="val-credit">+${isFinancial ? '₹' : ''}${Math.abs(l.credit_snapshot).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : '—')
-      : (l.balance_snapshot != null && isFinancial ? `<span class="val-done">₹${Math.abs(l.balance_snapshot).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : '—');
+    let netTotalCell = '';
+    if (showNetTotal) {
+      const isCredit = (l.log_type ?? 'status') === 'credit';
+      const snap = isCredit ? (l.credit_snapshot ?? null) : (l.balance_snapshot ?? null);
+      if (snap !== null && snap !== 0) {
+        const fmtSnap = Math.abs(snap).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        netTotalCell = isCredit
+          ? `<span class="val-credit">+${isFinancial ? '₹' : ''}${fmtSnap}</span>`
+          : `<span class="val-done">${isFinancial ? '₹' : ''}${fmtSnap}</span>`;
+      } else {
+        netTotalCell = '<span class="val-neutral">—</span>';
+      }
+    }
     return `
     <tr>
       <td>${fmtLogDate(l.log_date, locale)}</td>
       <td><span class="badge badge-${badgeCls(l)}">${entryLabel(l)}</span></td>
-      <td>${entryValueHtml(l, locale, isFinancial)}</td>
+      <td>${entryValueHtml(l, locale, isFinancial, ch1Label, ch2Label)}</td>
       <td>${l.notes ? `<em style="color:#888">"${l.notes}"</em>` : '—'}</td>
-      <td>${netTotal}</td>
+      ${showNetTotal ? `<td>${netTotalCell}</td>` : ''}
       <td style="color:#aaa;font-size:10px">${fmtTs(l.created_at, locale)}</td>
     </tr>`;
   }).join('');
@@ -239,11 +250,168 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
         <th>${i18n.t('rp.col_type')}</th>
         <th>${i18n.t('rp.col_value')}</th>
         <th>${i18n.t('rp.col_notes')}</th>
-        <th>${i18n.t('rp.col_net_total')}</th>
+        ${showNetTotal ? `<th>${i18n.t('rp.col_net_total')}</th>` : ''}
         <th>${i18n.t('rp.col_logged_at')}</th>
       </tr>
       ${rows}
     </table>`;
+}
+
+/** Generates an inline SVG line chart */
+function buildLineSvg(
+  series: Array<{ label: string; color: string; values: number[] }>,
+  xLabels: string[],
+  width: number = 560,
+  height: number = 180
+): string {
+  const padL = 52, padR = 16, padT = 16, padB = 36;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const n = xLabels.length;
+  if (n === 0) return '';
+  const allVals = series.flatMap(s => s.values.filter(v => !isNaN(v)));
+  if (allVals.length === 0) return '';
+  const yMin = Math.min(...allVals);
+  const yMax = Math.max(...allVals);
+  const yRange = yMax - yMin || 1;
+  const xPos = (i: number) => padL + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
+  const yPos = (v: number) => padT + plotH - ((v - yMin) / yRange) * plotH;
+
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`;
+  // Grid lines
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (g / 4) * plotH;
+    const val = yMax - (g / 4) * yRange;
+    svg += `<line x1="${padL}" y1="${y.toFixed(0)}" x2="${width - padR}" y2="${y.toFixed(0)}" stroke="#e5e7eb" stroke-width="1"/>`;
+    svg += `<text x="${padL - 4}" y="${(y + 4).toFixed(0)}" font-size="9" text-anchor="end" fill="#6b7280">${Number.isInteger(val) ? val : val.toFixed(1)}</text>`;
+  }
+  // Axes
+  svg += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#9ca3af" stroke-width="1"/>`;
+  svg += `<line x1="${padL}" y1="${padT + plotH}" x2="${width - padR}" y2="${padT + plotH}" stroke="#9ca3af" stroke-width="1"/>`;
+  // X labels (max 8)
+  const step = Math.max(1, Math.ceil(n / 8));
+  for (let i = 0; i < n; i += step) {
+    svg += `<text x="${xPos(i).toFixed(0)}" y="${padT + plotH + 14}" font-size="8" text-anchor="middle" fill="#6b7280">${xLabels[i]}</text>`;
+  }
+  // Series lines + dots
+  for (const s of series) {
+    const pts = s.values.map((v, i) => `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(' ');
+    svg += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (n <= 30) {
+      s.values.forEach((v, i) => {
+        svg += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="2.5" fill="${s.color}"/>`;
+      });
+    }
+  }
+  // Legend
+  let lx = padL;
+  for (const s of series) {
+    svg += `<rect x="${lx}" y="${height - 11}" width="12" height="4" fill="${s.color}" rx="2"/>`;
+    svg += `<text x="${lx + 15}" y="${height - 7}" font-size="9" fill="#374151">${s.label}</text>`;
+    lx += Math.max(s.label.length * 6, 50) + 20;
+  }
+  svg += '</svg>';
+  return svg;
+}
+
+/** Generates an inline SVG bar chart */
+function buildBarSvg(
+  series: Array<{ label: string; color: string; values: number[] }>,
+  xLabels: string[],
+  width: number = 560,
+  height: number = 160
+): string {
+  const padL = 52, padR = 16, padT = 16, padB = 36;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const n = xLabels.length;
+  if (n === 0) return '';
+  const allVals = series.flatMap(s => s.values.filter(v => !isNaN(v) && v > 0));
+  if (allVals.length === 0) return '';
+  const yMax = Math.max(...allVals) * 1.1;
+  const nS = series.length;
+  const slotW = plotW / n;
+  const barW = Math.min(Math.max(slotW / (nS + 1), 3), 24);
+
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`;
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (g / 4) * plotH;
+    const val = yMax - (g / 4) * yMax;
+    svg += `<line x1="${padL}" y1="${y.toFixed(0)}" x2="${width - padR}" y2="${y.toFixed(0)}" stroke="#e5e7eb" stroke-width="1"/>`;
+    svg += `<text x="${padL - 4}" y="${(y + 4).toFixed(0)}" font-size="9" text-anchor="end" fill="#6b7280">${Number.isInteger(val) ? val : val.toFixed(1)}</text>`;
+  }
+  svg += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#9ca3af" stroke-width="1"/>`;
+  svg += `<line x1="${padL}" y1="${padT + plotH}" x2="${width - padR}" y2="${padT + plotH}" stroke="#9ca3af" stroke-width="1"/>`;
+  const step = Math.max(1, Math.ceil(n / 8));
+  for (let i = 0; i < n; i += step) {
+    const x = padL + (i + 0.5) * slotW;
+    svg += `<text x="${x.toFixed(0)}" y="${padT + plotH + 14}" font-size="8" text-anchor="middle" fill="#6b7280">${xLabels[i]}</text>`;
+  }
+  for (let i = 0; i < n; i++) {
+    for (let s = 0; s < nS; s++) {
+      const val = series[s].values[i] ?? 0;
+      if (val <= 0) continue;
+      const barH = (val / yMax) * plotH;
+      const offset = (s - (nS - 1) / 2) * (barW + 1);
+      const x = padL + (i + 0.5) * slotW + offset - barW / 2;
+      const y = padT + plotH - barH;
+      svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${barH.toFixed(1)}" fill="${series[s].color}" rx="2" opacity="0.85"/>`;
+    }
+  }
+  let lx = padL;
+  for (const s of series) {
+    svg += `<rect x="${lx}" y="${height - 11}" width="12" height="8" fill="${s.color}" rx="2"/>`;
+    svg += `<text x="${lx + 15}" y="${height - 4}" font-size="9" fill="#374151">${s.label}</text>`;
+    lx += Math.max(s.label.length * 6, 50) + 20;
+  }
+  svg += '</svg>';
+  return svg;
+}
+
+/** Builds charts section for both financial and measurement gems */
+function chartsHtml(completedLogs: GemLog[], gem: any, locale: string): string {
+  if (completedLogs.length < 2) return '';
+  const sorted = [...completedLogs].sort((a, b) => a.log_date.localeCompare(b.log_date));
+  const isFinancial = (gem.is_financial ?? 1) !== 0;
+  const ch1Label = gem.ch1_label || i18n.t('ca.channel_1_default');
+  const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
+  const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
+  const xLabels = sorted.map(l => {
+    const p = l.log_date.split('-');
+    return `${p[2]}/${p[1]}`;
+  });
+
+  let lineSeries, barSeries;
+  if (isFinancial) {
+    let running = 0;
+    const cumulative = sorted.map(l => { running += l.amount ?? 0; return running; });
+    const amounts = sorted.map(l => l.amount ?? 0);
+    lineSeries = [{ label: i18n.t('fa.tbl_cumulative'), color: '#16a34a', values: cumulative }];
+    barSeries = [{ label: i18n.t('fa.tbl_logged'), color: '#4ade80', values: amounts }];
+  } else {
+    const ch1Vals = sorted.map(l => l.val1 ?? 0);
+    const ch2Vals = sorted.map(l => l.val2 ?? 0);
+    lineSeries = [
+      { label: ch1Label, color: '#f59e0b', values: ch1Vals },
+      ...(ch2Enabled ? [{ label: ch2Label, color: '#0891b2', values: ch2Vals }] : [])
+    ];
+    barSeries = [
+      { label: ch1Label, color: '#fbbf24', values: ch1Vals },
+      ...(ch2Enabled ? [{ label: ch2Label, color: '#22d3ee', values: ch2Vals }] : [])
+    ];
+  }
+
+  return `<div class="section">
+  <h2>${i18n.t('rp.section_charts')}</h2>
+  <div style="margin-bottom:20px">
+    <div style="font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">${i18n.t('rp.chart_trend')}</div>
+    ${buildLineSvg(lineSeries, xLabels)}
+  </div>
+  <div>
+    <div style="font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">${i18n.t('rp.chart_distribution')}</div>
+    ${buildBarSvg(barSeries, xLabels)}
+  </div>
+</div>`;
 }
 
 /** Measurement gem channel analytics HTML section */
@@ -342,14 +510,20 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
     const lifetimeTotal = totalLogged + legacyBal;
     const netBalance = (totalCredits + legacyCreditBal) - lifetimeTotal;
     const isFinancial = (gem.is_financial ?? 1) !== 0;
+    const ch1Label = gem.ch1_label || i18n.t('ca.channel_1_default');
+    const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
+    const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
 
     const settingsHtml = `
       <div class="igrid">
         <div class="iitem"><div class="ilbl">${i18n.t('oi.gem_name')}</div><div class="ival">${gem.name}</div></div>
-        ${(gem.is_financial ?? 1) !== 0 ? `
+        ${isFinancial ? `
         <div class="iitem"><div class="ilbl">${i18n.t('oi.planned_amt')}</div><div class="ival">₹${(gem.amount ?? 0).toLocaleString(locale, { minimumFractionDigits: 2 })}</div></div>
         <div class="iitem"><div class="ilbl">${i18n.t('oi.quantity')}</div><div class="ival">${gem.quantity ?? 1}${gem.unit_label ? ` ${gem.unit_label}` : ''}</div></div>
-        ` : ''}
+        ` : `
+        ${(gem.ch1_enabled ?? 0) !== 0 ? `<div class="iitem"><div class="ilbl">${ch1Label} ${i18n.t('oi.target_label')}</div><div class="ival">${gem.ch1_target ?? '—'}</div></div>` : ''}
+        ${ch2Enabled ? `<div class="iitem"><div class="ilbl">${ch2Label} ${i18n.t('oi.target_label')}</div><div class="ival">${gem.ch2_target ?? '—'}</div></div>` : ''}
+        `}
         <div class="iitem"><div class="ilbl">${i18n.t('oi.frequency')}</div><div class="ival">${fmtFreq(gem)}</div></div>
         <div class="iitem"><div class="ilbl">${i18n.t('oi.start_date')}</div><div class="ival">${gem.start_date || '—'}</div></div>
         <div class="iitem"><div class="ilbl">${i18n.t('oi.alarm')}</div><div class="ival">${gem.is_alarm_on ? i18n.t('oi.enabled') : i18n.t('oi.off')}</div></div>
@@ -389,6 +563,8 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
   <h2>${i18n.t('rp.section_settings')}</h2>
   ${settingsHtml}
 </div>
+
+${chartsHtml(statusLogs.filter(l => l.log_status === 'completed'), gem, locale)}
 
 ${isFinancial ? `
 <div class="section">
@@ -450,6 +626,10 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
     const totalAmt = completedLogs.reduce((s, l) => s + l.amount, 0);
     const totalCreditAmt = creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0);
     const isFinancial = (gem.is_financial ?? 1) !== 0;
+    const ch1Label = gem.ch1_label || i18n.t('ca.channel_1_default');
+    const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
+    const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
+    const showNetTotal = isFinancial || !ch2Enabled;
 
     // Calendar grid — build from log_date field
     const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
@@ -504,6 +684,8 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
 
 ${!isFinancial ? measurementAnalyticsHtml(statusLogs, creditLogs, gem, locale) : ''}
 
+${chartsHtml(completedLogs, gem, locale)}
+
 <div class="section">
   <h2>${i18n.t('rp.section_calendar')}</h2>
   <table class="cal-g">
@@ -519,7 +701,7 @@ ${!isFinancial ? measurementAnalyticsHtml(statusLogs, creditLogs, gem, locale) :
 
 <div class="section" style="page-break-before:always">
   <h2>${i18n.t('rp.section_ledger')} (${ledger.length})</h2>
-  ${ledgerTableHtml(ledger, locale, isFinancial)}
+  ${ledgerTableHtml(ledger, locale, isFinancial, showNetTotal, ch1Label, ch2Label)}
   <div class="fifo-note">${i18n.t('ca.info_fifo_disclaimer')}</div>
 </div>
 
@@ -585,6 +767,10 @@ export async function exportAnalyticsPDF(
 
     // Balance Sheet calculation — FIFO-persistent (mirrors FinancialAnalytics component)
     const isFinancial = (gem.is_financial ?? 1) !== 0;
+    const ch1Label = gem.ch1_label || i18n.t('ca.channel_1_default');
+    const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
+    const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
+    const showNetTotal = isFinancial || !ch2Enabled;
     const cfCredits = legacyCreditBal + (rangeStart
       ? allCredit.filter(l => l.log_date < rangeStart).reduce((s, l) => s + (l.credit_amount ?? 0), 0)
       : 0);
@@ -644,9 +830,11 @@ ${isFinancial ? `
 </div>
 ` : measurementAnalyticsHtml(rangeStatus, rangeCredit, gem, locale)}
 
+${chartsHtml(rangeCompleted, gem, locale)}
+
 <div class="section" style="page-break-before:always">
   <h2>${i18n.t('rp.section_ledger')} (${ledger.length} ${i18n.t('fa.entries')})</h2>
-  ${ledgerTableHtml(ledger, locale, isFinancial)}
+  ${ledgerTableHtml(ledger, locale, isFinancial, showNetTotal, ch1Label, ch2Label)}
   <div class="fifo-note">${i18n.t('ca.info_fifo_disclaimer')}</div>
 </div>
 

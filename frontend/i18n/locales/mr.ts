@@ -489,6 +489,9 @@ const mr = {
     col_logged_at: 'नोंद केली',
     col_net_total: 'निव्वळ एकूण',
     section_meas_analytics: 'चॅनेल विश्लेषण',
+    section_charts: 'आलेख',
+    chart_trend: 'प्रवृत्ती',
+    chart_distribution: 'वितरण',
   },
 };
 

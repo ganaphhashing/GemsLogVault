@@ -510,6 +510,9 @@ const ta = {
     col_logged_at: 'பதிவு நேரம்',
     col_net_total: 'நிகர மொத்தம்',
     section_meas_analytics: 'சேனல் பகுப்பாய்வு',
+    section_charts: 'வரைபடங்கள்',
+    chart_trend: 'போக்கு',
+    chart_distribution: 'விநியோகம்',
   },
 };
 

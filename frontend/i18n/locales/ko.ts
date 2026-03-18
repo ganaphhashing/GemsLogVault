@@ -482,6 +482,9 @@ const ko = {
     col_logged_at: '기록 시간',
     col_net_total: '순 합계',
     section_meas_analytics: '채널 분석',
+    section_charts: '차트',
+    chart_trend: '추세',
+    chart_distribution: '분포',
   },
 };
 

@@ -507,6 +507,9 @@ const ru = {
     col_logged_at: 'Записано в',
     col_net_total: 'Чистый итог',
     section_meas_analytics: 'Аналитика Каналов',
+    section_charts: 'Графики',
+    chart_trend: 'Тенденция',
+    chart_distribution: 'Распределение',
   },
 };
 

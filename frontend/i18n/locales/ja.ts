@@ -482,6 +482,9 @@ const ja = {
     col_logged_at: '記録日時',
     col_net_total: '正味合計',
     section_meas_analytics: 'チャンネル分析',
+    section_charts: 'グラフ',
+    chart_trend: 'トレンド',
+    chart_distribution: '分布',
   },
 };
 

@@ -507,6 +507,9 @@ const fr = {
     col_logged_at: 'Enregistré à',
     col_net_total: 'Total Net',
     section_meas_analytics: 'Analyse des Canaux',
+    section_charts: 'Graphiques',
+    chart_trend: 'Tendance',
+    chart_distribution: 'Distribution',
   },
 };
 

@@ -635,6 +635,9 @@ const en = {
     col_net_total: 'Net Total',
     col_logged_at: 'Logged At',
     section_meas_analytics: 'Channel Analytics',
+    section_charts: 'Charts',
+    chart_trend: 'Trend',
+    chart_distribution: 'Distribution',
   },
 };
 
