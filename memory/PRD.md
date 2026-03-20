@@ -137,10 +137,28 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 - "Send Gem" via Messaging — share Gem snapshot for import by another user
 - Refactor `index.tsx` — break down into smaller components and hooks (file is ~1,641 lines)
 - Refactor `new.tsx` — break down large component
+- Quick Date Presets — add preset bar to custom date range modal
 
 ### P3 — Backlog
 - Log Health: consider whether credit rows should count toward 1,100 limit separately from status rows
 - Review gap between FIFO purge (1,095 days) and Log Health display (1,100) for consistency
+
+---
+
+## Completed Sessions Log
+
+### Phase 19: House Daily Report + Quantity Analytics (Feb 2026) — COMPLETE
+- Added `exportHouseDailyPDF(houseId)` to `pdfExport.ts` — Today-only PDF with summary header and per-gem rows (Status → Info → Goal → Actual → Credits → Net → Logged At), handles Financial and Measurement gems, unlogged gems shown in amber for manager overview
+- Added quantity (`×qty`) to financial ledger rows in `gemExport.ts`; added Qty stat card and stats table row (Avg/Max/Min/Median) in analytics reports
+- Removed CSV/Excel buttons from `report.tsx`; added "Daily" button + renamed "PDF" to "Summary"
+- Fixed unescaped apostrophe bug in `fr.ts` locale
+
+### Phase 18: Reporting Engine Overhaul (Prior Session) — COMPLETE
+- Fixed balance_snapshot and credit_snapshot calculation in upsertGemLog
+- Added custom user-defined channel labels, target reference lines, SVG charts to gemExport.ts
+- Conditionally hidden net totals for non-credit measurement gems
+- Reduced new-install wallet balance from 50 to 10
+- Injected i18n keys for House Daily Report across all 15 locales
 
 ---
 

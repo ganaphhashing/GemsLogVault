@@ -123,7 +123,7 @@ async function initDB(db: SQLite.SQLiteDatabase) {
       value TEXT NOT NULL
     );
   `);
-  await db.runAsync('INSERT OR IGNORE INTO wallet (id, balance, reserved) VALUES (1, 50, 0)');
+  await db.runAsync('INSERT OR IGNORE INTO wallet (id, balance, reserved) VALUES (1, 10, 0)');
   // Schema migration: add frequency_details for existing databases
   try {
     await db.execAsync(`ALTER TABLE gems ADD COLUMN frequency_details TEXT NOT NULL DEFAULT ''`);

@@ -48,7 +48,7 @@ export interface GemLog {
 }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
-let _wallet: Wallet = { balance: 50, reserved: 0 };
+let _wallet: Wallet = { balance: 10, reserved: 0 };
 let _houses: House[] = [];
 let _gems: Gem[] = [];
 let _logs: GemLog[] = [];
@@ -328,7 +328,7 @@ export async function exportAllData(): Promise<object> {
   return { wallet: [_wallet], houses: _houses, gems: _gems, gem_logs: _logs, audit_log: _audit, metadata: [] };
 }
 export async function importAllData(data: any): Promise<void> {
-  _wallet = data.wallet?.[0] ?? { balance: 50, reserved: 0 };
+  _wallet = data.wallet?.[0] ?? { balance: 10, reserved: 0 };
   _houses = data.houses ?? [];
   _gems = data.gems ?? [];
   _logs = data.gem_logs ?? [];

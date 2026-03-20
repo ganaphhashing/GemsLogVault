@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator, Alert, Platform } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import * as FileSystem from 'expo-file-system';
-import * as XLSX from 'xlsx';
 import { useTranslation } from 'react-i18next';
 import { getHouses, getGems, getLogsForGem, getAudit, Gem, GemLog, AuditEntry, House } from '../../../services/database';
+import { exportHouseDailyPDF } from '../../../services/pdfExport';
 import { getDeviceFingerprint } from '../../../services/crypto';
 import { THEMES } from '../../../constants/Themes';
 import { useThemeColors } from '../../../hooks/useThemeColors';
@@ -146,86 +145,16 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
     }
   };
 
-  /** Build the flat log data array used for both CSV and Excel */
-  const buildLogRows = () => {
-    const rows: Record<string, string | number>[] = [];
-    for (const g of gems) {
-      const logs = allLogs[g.id] || [];
-      for (const l of logs) {
-        rows.push({
-          'House': house?.name || String(houseIdNum),
-          'Gem #': `#${String(g.gem_index).padStart(2, '0')}`,
-          'Gem Name': g.name,
-          'Date': l.log_date,
-          'Status': l.log_status,
-          'Amount (₹)': roundCurrency(l.amount),
-          'Quantity': roundCurrency(l.quantity ?? 0),
-          'Penalty Amount (₹)': roundCurrency(l.penalty_amount ?? 0),
-          'Penalty Quantity': roundCurrency(l.penalty_quantity ?? 0),
-          'Adjustment (₹)': roundCurrency(l.adjustment ?? 0),
-          'Effective (₹)': roundCurrency((l.amount ?? 0) + (l.adjustment ?? 0)),
-          'Notes': l.notes || '',
-        });
-      }
-    }
-    return rows;
-  };
-
-  const handleExportCSV = async () => {
+  /** Daily report for today (00:00 – 23:59 device time) */
+  const handleExportDaily = async () => {
     setExporting(true);
     try {
-      const rows = buildLogRows();
-      if (rows.length === 0) { Alert.alert(t('rp.no_data_title'), t('rp.no_logs')); return; }
-      const headers = Object.keys(rows[0]);
-      const csvContent = [
-        headers.join(','),
-        ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))
-      ].join('\n');
-      const fname = `${t('gn.app_name')}_${house?.name || houseId}_${new Date().toISOString().slice(0, 10)}.csv`;
-      if (Platform.OS === 'web') {
-        const blob = new Blob([csvContent], { type: 'text/csv' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; a.download = fname; a.click();
-        URL.revokeObjectURL(url);
-      } else {
-        const uri = FileSystem.documentDirectory + fname;
-        await FileSystem.writeAsStringAsync(uri, csvContent, { encoding: FileSystem.EncodingType.UTF8 });
-        const canShare = await Sharing.isAvailableAsync();
-        if (canShare) await Sharing.shareAsync(uri, { mimeType: 'text/csv', dialogTitle: t('gn.app_name') });
-        else Alert.alert(t('rp.saved'), `CSV saved to: ${uri}`);
+      const result = await exportHouseDailyPDF(houseIdNum);
+      if (!result.success) {
+        Alert.alert(t('rp.export_failed'), result.message);
       }
     } catch (e: any) {
-      Alert.alert(t('rp.export_failed'), e.message || 'Could not generate CSV.');
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const handleExportExcel = async () => {
-    setExporting(true);
-    try {
-      const rows = buildLogRows();
-      if (rows.length === 0) { Alert.alert(t('rp.no_data_title'), t('rp.no_logs')); return; }
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Logs');
-      const wbout = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
-      const fname = `${t('gn.app_name')}_${house?.name || houseId}_${new Date().toISOString().slice(0, 10)}.xlsx`;
-      if (Platform.OS === 'web') {
-        const byteArr = Uint8Array.from(atob(wbout), c => c.charCodeAt(0));
-        const blob = new Blob([byteArr], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; a.download = fname; a.click();
-        URL.revokeObjectURL(url);
-      } else {
-        const uri = FileSystem.documentDirectory + fname;
-        await FileSystem.writeAsStringAsync(uri, wbout, { encoding: FileSystem.EncodingType.Base64 });
-        const canShare = await Sharing.isAvailableAsync();
-        if (canShare) await Sharing.shareAsync(uri, { mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', dialogTitle: t('gn.app_name') });
-        else Alert.alert(t('rp.saved'), `Excel saved to: ${uri}`);
-      }
-    } catch (e: any) {
-      Alert.alert(t('rp.export_failed'), e.message || 'Could not generate Excel file.');
+      Alert.alert(t('rp.export_failed'), e.message || 'Could not generate Daily PDF.');
     } finally {
       setExporting(false);
     }
@@ -259,24 +188,20 @@ ${house?.description ? `<div class="description">${house.description}</div>` : '
               {exporting ? (
                 <ActivityIndicator size="small" color="#000" />
               ) : (
-                <Text style={styles.pdfBtnText}>PDF</Text>
+                <Text style={styles.pdfBtnText}>Summary</Text>
               )}
             </TouchableOpacity>
             <TouchableOpacity
-              testID="export-csv-btn"
-              style={[styles.pdfBtn, { backgroundColor: '#22C55E' }]}
-              onPress={handleExportCSV}
+              testID="export-daily-btn"
+              style={[styles.pdfBtn, { backgroundColor: '#0891b2' }]}
+              onPress={handleExportDaily}
               disabled={exporting}
             >
-              <Text style={styles.pdfBtnText}>CSV</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              testID="export-excel-btn"
-              style={[styles.pdfBtn, { backgroundColor: '#3B82F6' }]}
-              onPress={handleExportExcel}
-              disabled={exporting}
-            >
-              <Text style={styles.pdfBtnText}>Excel</Text>
+              {exporting ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={[styles.pdfBtnText, { color: '#fff' }]}>Daily</Text>
+              )}
             </TouchableOpacity>
           </View>
         </View>

@@ -20,7 +20,7 @@
   "seed_data_creation": "No persistent seed data - app uses SQLite storage that resets on reload",
   "retest_needed": false,
   "should_main_agent_self_test": false,
-  "context_for_next_testing_agent": "App URL: https://analytics-overhaul-10.preview.emergentagent.com. All 3 new features verified. Code review confirms implementation at index.tsx lines 550-584 and all 15 locale files have gn.future_log_restriction key. Previous iterations 37-38 tested regression fixes (header layout, disclaimer button, language picker sync, rate_sub translations).",
+  "context_for_next_testing_agent": "App URL: https://gem-snapshot-daily.preview.emergentagent.com. All 3 new features verified. Code review confirms implementation at index.tsx lines 550-584 and all 15 locale files have gn.future_log_restriction key. Previous iterations 37-38 tested regression fixes (header layout, disclaimer button, language picker sync, rate_sub translations).",
   "test_results": {
     "test_1_app_loads_gems_render": {
       "status": "PASS",

@@ -101,8 +101,12 @@ function entryValueHtml(log: GemLog, locale: string, isFinancial: boolean = true
     return parts.length > 0 ? parts.join(' &nbsp;|&nbsp; ') : '<span class="val-neutral">—</span>';
   }
   const a = log.amount ?? 0;
+  const qty = log.quantity ?? 0;
   const cls = log.log_status === 'completed' ? 'val-done' : 'val-missed';
-  return `<span class="${cls}">${log.log_status === 'missed' ? '-' : ''}₹${Math.abs(a).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
+  const qtyStr = (qty > 0 && log.log_status === 'completed')
+    ? ` <span style="color:#888;font-size:10px">×${qty % 1 === 0 ? qty : qty.toFixed(2)}</span>`
+    : '';
+  return `<span class="${cls}">${log.log_status === 'missed' ? '-' : ''}₹${Math.abs(a).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>${qtyStr}`;
 }
 
 /** Builds interleaved log list sorted by log_date DESC, created_at DESC (mirrors app display) */
@@ -843,6 +847,17 @@ export async function exportAnalyticsPDF(
       : sorted.length % 2 === 0 ? (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
       : sorted[Math.floor(sorted.length / 2)];
 
+    // Quantity stats for financial gems
+    const quantities = rangeCompleted.map(l => l.quantity ?? 0).filter(q => q > 0);
+    const totalQty = quantities.reduce((s, q) => s + q, 0);
+    const avgQty = quantities.length ? totalQty / quantities.length : 0;
+    const maxQty = quantities.length ? Math.max(...quantities) : 0;
+    const minQty = quantities.length ? Math.min(...quantities) : 0;
+    const sortedQty = [...quantities].sort((a, b) => a - b);
+    const medianQty = sortedQty.length === 0 ? 0
+      : sortedQty.length % 2 === 0 ? (sortedQty[sortedQty.length / 2 - 1] + sortedQty[sortedQty.length / 2]) / 2
+      : sortedQty[Math.floor(sortedQty.length / 2)];
+
     // Balance Sheet calculation — FIFO-persistent (mirrors FinancialAnalytics component)
     const isFinancial = (gem.is_financial ?? 1) !== 0;
     const ch1Label = gem.ch1_label || i18n.t('ca.channel_1_default');
@@ -882,22 +897,32 @@ export async function exportAnalyticsPDF(
     ${isFinancial ? `
     <div class="stat"><div class="stat-lbl">${i18n.t('fa.tbl_cumulative')}</div><div class="stat-val">₹${rangeCumulative.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat"><div class="stat-lbl">${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+₹${periodCreditTotal.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
+    ${totalQty > 0 ? `<div class="stat"><div class="stat-lbl">${i18n.t('rp.col_qty')}</div><div class="stat-val">${totalQty % 1 === 0 ? totalQty : totalQty.toFixed(2)}</div></div>` : ''}
     ` : ''}
   </div>
   ${isFinancial ? `
   <table style="margin-top:12px">
     <tr>
+      <th style="width:80px"></th>
       <th>${i18n.t('fa.tbl_average')}</th>
       <th>${i18n.t('fa.tbl_max')}</th>
       <th>${i18n.t('fa.tbl_min')}</th>
       <th>${i18n.t('fa.tbl_median')}</th>
     </tr>
     <tr>
+      <td style="font-weight:700;color:#555;font-size:10px;text-transform:uppercase">${i18n.t('rp.col_amount')}</td>
       <td>₹${avg.toFixed(2)}</td>
       <td>₹${maxAmt.toFixed(2)}</td>
       <td>₹${minAmt.toFixed(2)}</td>
       <td>₹${median.toFixed(2)}</td>
     </tr>
+    ${quantities.length > 0 ? `<tr>
+      <td style="font-weight:700;color:#555;font-size:10px;text-transform:uppercase">${i18n.t('rp.col_qty')}</td>
+      <td>${avgQty.toFixed(2)}</td>
+      <td>${maxQty % 1 === 0 ? maxQty : maxQty.toFixed(2)}</td>
+      <td>${minQty % 1 === 0 ? minQty : minQty.toFixed(2)}</td>
+      <td>${medianQty.toFixed(2)}</td>
+    </tr>` : ''}
   </table>` : ''}
 </div>
 
