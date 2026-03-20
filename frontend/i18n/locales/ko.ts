@@ -503,6 +503,7 @@ const ko = {
     alarm_off: '알람: 꺼짐',
     no_events_today: '오늘 로그가 없습니다.',
     status_unlogged: '미기록',
+    report_for: '보고서',
   },
 };
 

@@ -503,6 +503,7 @@ const ja = {
     alarm_off: 'アラーム: OFF',
     no_events_today: '今日のログはありません。',
     status_unlogged: '未記録',
+    report_for: 'レポート',
   },
 };
 

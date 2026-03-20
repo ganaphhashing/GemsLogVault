@@ -510,6 +510,7 @@ const mr = {
     alarm_off: 'अलार्म: बंद',
     no_events_today: 'आजचे कोणते लॉग नाहीत.',
     status_unlogged: 'नोंदवलेले नाही',
+    report_for: 'अहवाल',
   },
 };
 

@@ -656,6 +656,7 @@ const en = {
     alarm_off: 'Alarm: Off',
     no_events_today: 'No logs for today.',
     status_unlogged: 'UNLOGGED',
+    report_for: 'Report for',
   },
 };
 

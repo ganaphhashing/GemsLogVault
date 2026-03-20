@@ -550,6 +550,7 @@ const es = {
     alarm_off: 'Alarma: Desactivada',
     no_events_today: 'Sin registros para hoy.',
     status_unlogged: 'SIN REGISTRAR',
+    report_for: 'Informe del',
   },
 };
 

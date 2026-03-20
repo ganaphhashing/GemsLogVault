@@ -584,6 +584,7 @@ const hi = {
     alarm_off: 'अलार्म: बंद',
     no_events_today: 'आज का कोई लॉग नहीं।',
     status_unlogged: 'अनलॉग्ड',
+    report_for: 'रिपोर्ट',
   },
 };
 

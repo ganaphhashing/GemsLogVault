@@ -531,6 +531,7 @@ const ta = {
     alarm_off: 'அலாரம்: ஆஃப்',
     no_events_today: 'இன்றைக்கு பதிவுகள் இல்லை.',
     status_unlogged: 'பதிவிடப்படவில்லை',
+    report_for: 'அறிக்கை',
   },
 };
 

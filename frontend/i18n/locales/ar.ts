@@ -588,6 +588,7 @@ const ar = {
     alarm_off: 'تنبيه: إيقاف',
     no_events_today: 'لا سجلات لليوم.',
     status_unlogged: 'غير مسجل',
+    report_for: 'تقرير',
   },
 };
 

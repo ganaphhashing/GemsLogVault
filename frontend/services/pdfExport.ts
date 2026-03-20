@@ -189,8 +189,276 @@ ${houseBlocks}
 
 
 // ============================================================
-// HOUSE DAILY REPORT — Today Only (00:00 to 23:59, device local time)
+// HOUSE UNIFIED REPORT — merged daily + summary (one PDF export)
 // ============================================================
+export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success: boolean; message: string }> {
+  try {
+    const house = await getHouse(houseId);
+    const theme = THEMES[house?.theme_index ?? 0];
+    const locale = getCurrentLocale();
+
+    // Today in device local time
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const todayFormatted = now.toLocaleDateString(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const timestamp = formatPdfDateTime(Date.now());
+
+    const allGems = await getGems(houseId);
+    const gems = allGems.filter(g => g.status !== 'draft');
+
+    if (gems.length === 0) {
+      return { success: false, message: 'No active gems in this house.' };
+    }
+
+    // Fetch today's logs and all-time logs + audit per gem
+    interface UnifiedGemData {
+      gem: Gem;
+      statusLog: GemLog | null;
+      creditLog: GemLog | null;
+      allStatusLogs: GemLog[];
+      audit: any[];
+    }
+    const gemData: UnifiedGemData[] = await Promise.all(gems.map(async (gem) => {
+      const tLogs = await getLogsForRange(gem.id, todayStr, todayStr);
+      const allLogs = await getLogsForGem(gem.id);
+      const audit = await getAudit(gem.id);
+      return {
+        gem,
+        statusLog: tLogs.find(l => (l.log_type ?? 'status') === 'status' && l.log_status !== 'system') ?? null,
+        creditLog: tLogs.find(l => (l.log_type ?? 'status') === 'credit') ?? null,
+        allStatusLogs: allLogs.filter(l => l.log_status !== 'system' && (l.log_type ?? 'status') === 'status'),
+        audit: audit.slice(0, 5),
+      };
+    }));
+
+    // Summary counts
+    const doneCount = gemData.filter(d => d.statusLog?.log_status === 'completed').length;
+    const missedCount = gemData.filter(d => d.statusLog?.log_status === 'missed').length;
+    const unloggedCount = gemData.filter(d => !d.statusLog).length;
+    const totalCount = gems.length;
+    const executionPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+    // ── Today's Activity rows ────────────────────────────────────────────
+    const todayRows = gemData.map(({ gem, statusLog, creditLog }) => {
+      const isFinancial = (gem.is_financial ?? 1) !== 0;
+      const isAlarmOn = (gem.is_alarm_on ?? 0) !== 0;
+
+      let statusBadge: string; let rowStyle = '';
+      if (!statusLog) {
+        statusBadge = `<span class="badge badge-unlogged">${i18n.t('rp.status_unlogged')}</span>`; rowStyle = 'background:#fffbeb';
+      } else if (statusLog.log_status === 'completed') {
+        statusBadge = `<span class="badge badge-done">${i18n.t('ca.status_done')}</span>`; rowStyle = 'background:#f0fdf4';
+      } else if (statusLog.log_status === 'missed') {
+        statusBadge = `<span class="badge badge-missed">${i18n.t('ca.status_missed')}</span>`; rowStyle = 'background:#fef2f2';
+      } else {
+        statusBadge = `<span class="badge badge-cleared">${i18n.t('ca.status_cleared')}</span>`;
+      }
+
+      const gemTypeLabel = isFinancial ? i18n.t('rp.gem_type_fin') : i18n.t('rp.gem_type_meas');
+      const alarmLabel = isAlarmOn ? i18n.t('rp.alarm_on') : i18n.t('rp.alarm_off');
+      const infoCell = `<div style="font-weight:700;font-size:12px">${i18n.t('gn.gem_badge', { n: String(gem.gem_index).padStart(2, '0') })} ${gem.name}</div>
+        <div style="font-size:10px;color:#888;margin-top:2px">${gemTypeLabel} · ${fmtFreqI18n(gem)}</div>
+        <div style="font-size:10px;color:#aaa">${alarmLabel}</div>`;
+
+      let goalCell: string; let actualCell: string; let creditsCell: string; let netCell: string; let loggedAtCell: string;
+
+      if (isFinancial) {
+        const planAmt = gem.amount ?? 0; const planQty = gem.quantity ?? 1; const planPenalty = gem.penalty_amount ?? 0;
+        goalCell = `<div style="font-size:11px">₹${fmt2dp(planAmt, locale)}</div>
+          <div style="font-size:10px;color:#888">${i18n.t('rp.col_qty')}: ${planQty % 1 === 0 ? planQty : planQty.toFixed(2)}</div>
+          ${planPenalty > 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(planPenalty, locale)}</div>` : ''}`;
+        if (statusLog?.log_status === 'completed') {
+          const actAmt = statusLog.amount ?? 0; const actQty = statusLog.quantity ?? 0; const actPenalty = statusLog.penalty_amount ?? 0;
+          actualCell = `<div style="font-size:13px;color:#16a34a;font-weight:700">₹${fmt2dp(actAmt, locale)}</div>
+            ${actQty > 0 ? `<div style="font-size:10px;color:#555">${i18n.t('rp.col_qty')}: ${actQty % 1 === 0 ? actQty : actQty.toFixed(2)}</div>` : ''}
+            ${actPenalty !== 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(Math.abs(actPenalty), locale)}</div>` : ''}`;
+        } else if (statusLog?.log_status === 'missed') {
+          const penAmt = statusLog.penalty_amount ?? 0;
+          actualCell = `<div style="font-size:11px;color:#dc2626;font-weight:700">${i18n.t('ca.status_missed')}</div>
+            ${penAmt !== 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(Math.abs(penAmt), locale)}</div>` : ''}`;
+        } else { actualCell = `<span style="color:#ccc">—</span>`; }
+        const creditAmt = creditLog?.credit_amount ?? 0;
+        creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">+₹${fmt2dp(Math.abs(creditAmt), locale)}</span>` : `<span style="color:#ccc">—</span>`;
+        const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0) : 0;
+        const actPenaltyNet = statusLog?.penalty_amount ?? 0;
+        const net = creditAmt - actExpense - Math.abs(actPenaltyNet);
+        netCell = (statusLog || creditAmt !== 0) ? `<span style="font-weight:700;color:${net >= 0 ? '#16a34a' : '#dc2626'}">${net >= 0 ? '+' : ''}₹${fmt2dp(net, locale)}</span>` : `<span style="color:#ccc">—</span>`;
+        loggedAtCell = statusLog?.created_at ? `<span style="font-size:10px;color:#555">${fmtTimeOnly(statusLog.created_at)}</span>` : `<span style="color:#ccc">—</span>`;
+      } else {
+        const ch1Label = gem.ch1_label || i18n.t('ca.channel_1_default'); const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
+        const ch1Enabled = (gem.ch1_enabled ?? 0) !== 0; const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
+        const ch1Target = (gem as any).ch1_target; const ch2Target = (gem as any).ch2_target;
+        goalCell = '';
+        if (ch1Enabled && ch1Target > 0) goalCell += `<div style="font-size:11px;color:#d97706">${ch1Label} ${i18n.t('ca.meas_target')}: ${ch1Target}</div>`;
+        if (ch2Enabled && ch2Target > 0) goalCell += `<div style="font-size:11px;color:#0369a1">${ch2Label} ${i18n.t('ca.meas_target')}: ${ch2Target}</div>`;
+        if (!goalCell) goalCell = `<span style="color:#ccc">—</span>`;
+        if (statusLog?.log_status === 'completed') {
+          const v1 = statusLog.val1 ?? 0; const v2 = statusLog.val2 ?? 0;
+          actualCell = '';
+          if (ch1Enabled && v1 !== 0) actualCell += `<div style="font-size:12px;color:#f59e0b;font-weight:700">${ch1Label}: ${v1}</div>`;
+          if (ch2Enabled && v2 !== 0) actualCell += `<div style="font-size:12px;color:#0891b2;font-weight:700">${ch2Label}: ${v2}</div>`;
+          if (!actualCell) actualCell = `<span style="color:#16a34a">${i18n.t('ca.status_done')}</span>`;
+        } else if (statusLog?.log_status === 'missed') {
+          actualCell = `<span style="color:#dc2626">${i18n.t('ca.status_missed')}</span>`;
+        } else { actualCell = `<span style="color:#ccc">—</span>`; }
+        const creditAmt = creditLog?.credit_amount ?? 0;
+        creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">+${creditAmt}</span>` : `<span style="color:#ccc">—</span>`;
+        netCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">+${creditAmt}</span>` : `<span style="color:#ccc">—</span>`;
+        loggedAtCell = statusLog?.created_at ? `<span style="font-size:10px;color:#555">${fmtTimeOnly(statusLog.created_at)}</span>` : `<span style="color:#ccc">—</span>`;
+      }
+
+      return `<tr style="${rowStyle}">
+        <td style="text-align:center;vertical-align:middle;width:70px">${statusBadge}</td>
+        <td style="vertical-align:top;width:155px">${infoCell}</td>
+        <td style="vertical-align:top;width:110px">${goalCell}</td>
+        <td style="vertical-align:top;width:110px">${actualCell}</td>
+        <td style="text-align:center;vertical-align:top;width:68px">${creditsCell}</td>
+        <td style="text-align:center;vertical-align:top;width:68px">${netCell}</td>
+        <td style="vertical-align:top">${loggedAtCell}</td>
+      </tr>`;
+    }).join('');
+
+    // ── Gem Overview rows ────────────────────────────────────────────────
+    const overviewRows = gemData.map(({ gem, allStatusLogs }) => {
+      const isFin = (gem.is_financial ?? 1) !== 0;
+      const completedLogs = allStatusLogs.filter(l => l.log_status === 'completed');
+      const total = completedLogs.reduce((s, l) => s + (l.amount ?? 0), 0);
+      return `<tr>
+        <td>#${String(gem.gem_index).padStart(2, '0')} ${gem.name}</td>
+        <td>${isFin ? `₹${fmt2dp(gem.amount ?? 0, locale)}` : '—'}</td>
+        <td>${fmtFreqI18n(gem)}</td>
+        <td>${allStatusLogs.length}</td>
+        <td>${isFin ? `₹${fmt2dp(total, locale)}` : '—'}</td>
+      </tr>`;
+    }).join('');
+
+    // ── Financial Summary rows ───────────────────────────────────────────
+    const financialRows = gemData.map(({ gem, allStatusLogs }) => {
+      const isFin = (gem.is_financial ?? 1) !== 0;
+      const logged = allStatusLogs.filter(l => l.log_status === 'completed').reduce((s, l) => s + (l.amount ?? 0), 0);
+      const lifetime = logged + (gem.legacy_balance ?? 0);
+      return `<tr>
+        <td>${gem.name}</td>
+        <td>${isFin ? `₹${fmt2dp(logged, locale)}` : '—'}</td>
+        <td>${isFin ? `₹${fmt2dp(gem.legacy_balance ?? 0, locale)}` : '—'}</td>
+        <td>${isFin ? `₹${fmt2dp(lifetime, locale)}` : '—'}</td>
+      </tr>`;
+    }).join('');
+
+    // ── Activity Log rows ────────────────────────────────────────────────
+    const activityRows = gemData
+      .flatMap(({ gem, audit }) => audit.map((a: any) => ({ gemName: gem.name, a })))
+      .sort((x, y) => y.a.timestamp - x.a.timestamp)
+      .slice(0, 40)
+      .map(({ gemName, a }) =>
+        `<tr><td>${gemName}</td><td>${a.action}</td><td>${new Date(a.timestamp).toLocaleDateString(locale)}</td></tr>`
+      ).join('');
+
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+<style>
+  body { font-family: -apple-system, Arial, sans-serif; color: #111; padding: 18px; max-width: 940px; margin: 0 auto; font-size: 11px; line-height: 1.4; }
+  .hdr { background: linear-gradient(135deg, ${theme.gradientStart}dd, ${theme.gradientStart}99); color: white; padding: 16px 20px; border-radius: 12px; margin-bottom: 16px; }
+  .hdr .app-tag { font-size: 10px; opacity: .65; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .hdr h1 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+  .hdr .report-for { font-size: 14px; font-weight: 700; opacity: .95; }
+  .hdr .ts { font-size: 10px; opacity: .55; margin-top: 5px; }
+  .sumbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .scard { background: #f8f8f8; padding: 9px 12px; border-radius: 8px; flex: 1; min-width: 66px; text-align: center; }
+  .scard-lbl { font-size: 8px; color: #888; text-transform: uppercase; letter-spacing: .5px; }
+  .scard-val { font-size: 18px; font-weight: 800; color: #333; margin-top: 2px; }
+  .sc-done .scard-val { color: #16a34a; } .sc-missed .scard-val { color: #dc2626; }
+  .sc-unlogged .scard-val { color: #d97706; } .sc-exec .scard-val { color: #0891b2; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 20px; }
+  th { background: #1a1a1a; color: white; padding: 7px 9px; text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .5px; }
+  td { padding: 7px 9px; border-bottom: 1px solid #eee; vertical-align: top; }
+  .badge { display: inline-block; padding: 3px 7px; border-radius: 10px; font-size: 9px; font-weight: 700; white-space: nowrap; }
+  .badge-done { background: #22c55e20; color: #16a34a; border: 1px solid #22c55e50; }
+  .badge-missed { background: #ef444420; color: #dc2626; border: 1px solid #ef444450; }
+  .badge-unlogged { background: #f59e0b20; color: #d97706; border: 1px solid #f59e0b50; }
+  .badge-cleared { background: #88888820; color: #888; border: 1px solid #88888850; }
+  .footer { margin-top: 24px; padding: 8px 0 4px; border-top: 2px solid #ddd; font-size: 10px; color: #888; text-align: center; line-height: 1.8; }
+  .footer strong { color: #555; }
+</style>
+</head><body>
+
+<div class="hdr">
+  <div class="app-tag">${i18n.t('gn.app_name')}</div>
+  <h1>${house?.name ?? i18n.t('gn.house_badge', { n: String(houseId).padStart(2, '0') })}</h1>
+  <div class="report-for">${i18n.t('rp.report_for')}: ${todayFormatted}</div>
+  <div class="ts">${i18n.t('rp.generated')}: ${timestamp}</div>
+</div>
+
+<div class="sumbar">
+  <div class="scard"><div class="scard-lbl">${i18n.t('rp.scheduled')}</div><div class="scard-val">${totalCount}</div></div>
+  <div class="scard sc-done"><div class="scard-lbl">${i18n.t('ca.status_done')}</div><div class="scard-val">${doneCount}</div></div>
+  <div class="scard sc-missed"><div class="scard-lbl">${i18n.t('ca.status_missed')}</div><div class="scard-val">${missedCount}</div></div>
+  <div class="scard sc-unlogged"><div class="scard-lbl">${i18n.t('rp.unlogged')}</div><div class="scard-val">${unloggedCount}</div></div>
+  <div class="scard sc-exec"><div class="scard-lbl">${i18n.t('rp.exec_pct')}</div><div class="scard-val">${executionPct}%</div></div>
+</div>
+
+<table>
+  <thead><tr>
+    <th>${i18n.t('dp.status')}</th>
+    <th>${i18n.t('rp.col_gem_name')}</th>
+    <th>${i18n.t('rp.plan')}</th>
+    <th>${i18n.t('fa.tbl_logged')}</th>
+    <th>${i18n.t('rp.col_credits')}</th>
+    <th>${i18n.t('rp.net_today')}</th>
+    <th>${i18n.t('rp.logged_at_time')}</th>
+  </tr></thead>
+  <tbody>${todayRows || `<tr><td colspan="7" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
+</table>
+
+<table>
+  <thead><tr>
+    <th>${i18n.t('rp.col_gem_name')}</th>
+    <th>${i18n.t('rp.col_amount')}</th>
+    <th>${i18n.t('rp.col_frequency')}</th>
+    <th>${i18n.t('rp.col_entries')}</th>
+    <th>${i18n.t('rp.col_total')}</th>
+  </tr></thead>
+  <tbody>${overviewRows || `<tr><td colspan="5" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
+</table>
+
+<table>
+  <thead><tr>
+    <th>${i18n.t('rp.col_gem_name')}</th>
+    <th>${i18n.t('rp.col_logged')} (₹)</th>
+    <th>${i18n.t('rp.col_legacy')} (₹)</th>
+    <th>${i18n.t('rp.col_lifetime')} (₹)</th>
+  </tr></thead>
+  <tbody>${financialRows || `<tr><td colspan="4" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
+</table>
+
+<table>
+  <thead><tr>
+    <th>${i18n.t('rp.col_gem')}</th>
+    <th>${i18n.t('rp.col_action')}</th>
+    <th>${i18n.t('rp.col_date')}</th>
+  </tr></thead>
+  <tbody>${activityRows || `<tr><td colspan="3" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
+</table>
+
+<div class="footer">
+  Tracked with <strong>${i18n.t('gn.app_name')}</strong> &nbsp;|&nbsp; ${i18n.t('rp.footer_download', { appName: i18n.t('gn.app_name') })}<br/>
+  <span>${i18n.t('rp.pdf_exported', { date: timestamp })}</span>
+</div>
+</body></html>`;
+
+    const { uri } = await Print.printToFileAsync({ html, base64: false });
+    const canShare = await Sharing.isAvailableAsync();
+    if (canShare) {
+      await Sharing.shareAsync(uri, {
+        mimeType: 'application/pdf',
+        dialogTitle: `${house?.name ?? ''} — ${i18n.t('rp.report_for')}: ${todayStr}`,
+      });
+      return { success: true, message: `Report exported: ${doneCount}/${totalCount} done.` };
+    }
+    return { success: true, message: `PDF saved to: ${uri}` };
+  } catch (e: any) {
+    return { success: false, message: `Export failed: ${e?.message ?? 'Unknown error'}` };
+  }
+}
 export async function exportHouseDailyPDF(houseId: number): Promise<{ success: boolean; message: string }> {
   try {
     const house = await getHouse(houseId);

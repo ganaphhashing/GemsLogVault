@@ -504,6 +504,7 @@ const te = {
     alarm_off: 'అలారం: ఆఫ్',
     no_events_today: 'ఈ రోజు నమోదులు లేవు.',
     status_unlogged: 'నమోదు కాలేదు',
+    report_for: 'నివేదిక',
   },
 };
 

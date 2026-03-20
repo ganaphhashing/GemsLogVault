@@ -528,6 +528,7 @@ const ru = {
     alarm_off: 'Будильник: Выкл',
     no_events_today: 'Нет записей за сегодня.',
     status_unlogged: 'НЕ ЗАПИСАНО',
+    report_for: 'Отчёт за',
   },
 };
 

@@ -528,6 +528,7 @@ const fr = {
     alarm_off: 'Alarme: Off',
     no_events_today: "Aucun journal pour aujourd'hui.",
     status_unlogged: 'NON ENREGISTRÉ',
+    report_for: 'Rapport du',
   },
 };
 

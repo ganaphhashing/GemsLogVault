@@ -147,7 +147,16 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## Completed Sessions Log
 
-### Phase 19: House Daily Report + Quantity Analytics (Feb 2026) — COMPLETE
+### Phase 20: Unified House Report Screen + PDF (Mar 2026) — COMPLETE
+- Merged "Summary" + "Daily" reports into one unified report screen and one PDF (`exportHouseUnifiedPDF`)
+- On-screen preview shows: "Report for: [Date]" header + live summary bar (Scheduled/Done/Missed/Unlogged/Exec%) + Today's Activity table (color-coded status per gem) + Gem Overview + Financial Summary + Activity Log
+- All section number headings removed — tables are identified by their column headers only
+- Empty cells show "—" instead of text placeholder
+- Single "PDF" button exports the full merged report; no separate Summary/Daily buttons
+- `rp.report_for` key added to all 15 locale files
+- `exportHouseDailyPDF` kept for backwards compat; `exportHouseUnifiedPDF` is the primary export
+
+---
 - Added `exportHouseDailyPDF(houseId)` to `pdfExport.ts` — Today-only PDF with summary header and per-gem rows (Status → Info → Goal → Actual → Credits → Net → Logged At), handles Financial and Measurement gems, unlogged gems shown in amber for manager overview
 - Added quantity (`×qty`) to financial ledger rows in `gemExport.ts`; added Qty stat card and stats table row (Avg/Max/Min/Median) in analytics reports
 - Removed CSV/Excel buttons from `report.tsx`; added "Daily" button + renamed "PDF" to "Summary"

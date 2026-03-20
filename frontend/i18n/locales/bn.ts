@@ -528,6 +528,7 @@ const bn = {
     alarm_off: 'অ্যালার্ম: বন্ধ',
     no_events_today: 'আজকের জন্য কোনো লগ নেই।',
     status_unlogged: 'UNLOGGED',
+    report_for: 'রিপোর্ট',
   },
 };
 

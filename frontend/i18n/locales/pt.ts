@@ -528,6 +528,7 @@ const pt = {
     alarm_off: 'Alarme: Desligado',
     no_events_today: 'Sem registros para hoje.',
     status_unlogged: 'NÃO REGISTRADO',
+    report_for: 'Relatório de',
   },
 };
 

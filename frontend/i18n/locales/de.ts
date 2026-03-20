@@ -530,6 +530,7 @@ const de = {
     alarm_off: 'Alarm: Aus',
     no_events_today: 'Keine Einträge für heute.',
     status_unlogged: 'NICHT ERFASST',
+    report_for: 'Bericht für',
   },
 };
 
