@@ -40,11 +40,11 @@ function fmtTs(ts: number | undefined | null, locale: string): string {
   return `${d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })}, ${h12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
-/** Returns localized entry type label — uses correct log_status field */
+/** Returns localized entry type label with universal symbol — uses correct log_status field */
 function entryLabel(log: GemLog): string {
-  if ((log.log_type ?? 'status') === 'credit') return i18n.t('ca.status_credit');
-  if (log.log_status === 'completed') return i18n.t('ca.status_done');
-  if (log.log_status === 'missed') return i18n.t('ca.status_missed');
+  if ((log.log_type ?? 'status') === 'credit') return `● ${i18n.t('ca.status_credit')}`;
+  if (log.log_status === 'completed') return `✓ ${i18n.t('ca.status_done')}`;
+  if (log.log_status === 'missed') return `✗ ${i18n.t('ca.status_missed')}`;
   if (log.log_status === 'system') return i18n.t('ca.status_event');
   return i18n.t('ca.status_cleared');
 }
@@ -89,7 +89,7 @@ function computeSnapshotsInMemory(allLogs: GemLog[], legacyBal: number, legacyCr
 function entryValueHtml(log: GemLog, locale: string, isFinancial: boolean = true, ch1Label?: string, ch2Label?: string): string {
   if ((log.log_type ?? 'status') === 'credit') {
     const c = log.credit_amount ?? 0;
-    return `<span class="val-credit">${c >= 0 ? '+' : ''}${isFinancial ? '₹' : ''}${Math.abs(c).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
+    return `<span class="val-credit">● ${c >= 0 ? '+' : ''}${isFinancial ? '₹' : ''}${Math.abs(c).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
   }
   if (log.log_status === 'system') return '<span class="val-neutral">—</span>';
   if (!isFinancial) {
@@ -626,7 +626,7 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
     <div class="stat"><div class="stat-lbl">${i18n.t('gn.label_credits_measurement')}</div><div class="stat-val">₹${totalCredits.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat"><div class="stat-lbl">${i18n.t('rp.col_lifetime')}</div><div class="stat-val">₹${lifetimeTotal.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     ` : ''}
-    <div class="stat"><div class="stat-lbl">${i18n.t('ca.status_done')} / ${i18n.t('ca.status_missed')}</div><div class="stat-val">${completedCount} / ${missedCount}</div></div>
+    <div class="stat"><div class="stat-lbl">✓ ${i18n.t('ca.status_done')} / ✗ ${i18n.t('ca.status_missed')}</div><div class="stat-val">${completedCount} / ${missedCount}</div></div>
   </div>
 </div>
 
@@ -730,7 +730,12 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
       else if (sl?.log_status === 'missed') cls = 'c-missed';
       const amt = sl && sl.amount > 0 ? `<div class="cda">₹${sl.amount >= 1000 ? `${(sl.amount/1000).toFixed(1)}k` : sl.amount.toFixed(0)}</div>` : '';
       const crd = cl && (cl.credit_amount ?? 0) !== 0 ? `<div class="cdc">+₹${Math.abs(cl.credit_amount ?? 0) >= 1000 ? `${(Math.abs(cl.credit_amount ?? 0)/1000).toFixed(1)}k` : Math.abs(cl.credit_amount ?? 0).toFixed(0)}</div>` : '';
-      calRows += `<td class="${cls}"><div class="cdn">${day.getDate()}</div>${amt}${crd}</td>`;
+      const sym = sl?.log_status === 'completed'
+        ? '<span style="color:#16a34a;font-size:10px;font-weight:900">✓</span>'
+        : sl?.log_status === 'missed'
+        ? '<span style="color:#dc2626;font-size:10px;font-weight:900">✗</span>'
+        : '';
+      calRows += `<td class="${cls}"><div class="cdn">${day.getDate()}</div>${sym}${amt}${crd}</td>`;
       cellCount++;
       if (cellCount % 7 === 0) calRows += '</tr><tr>';
     }
@@ -751,11 +756,11 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
 <div class="section">
   <h2>${i18n.t('rp.section_summary')}</h2>
   <div class="stats">
-    <div class="stat"><div class="stat-lbl">${i18n.t('ca.status_done')}</div><div class="stat-val" style="color:#16a34a">${completedLogs.length}</div></div>
-    <div class="stat"><div class="stat-lbl">${i18n.t('ca.status_missed')}</div><div class="stat-val" style="color:#dc2626">${missedLogs.length}</div></div>
+    <div class="stat"><div class="stat-lbl">✓ ${i18n.t('ca.status_done')}</div><div class="stat-val" style="color:#16a34a">${completedLogs.length}</div></div>
+    <div class="stat"><div class="stat-lbl">✗ ${i18n.t('ca.status_missed')}</div><div class="stat-val" style="color:#dc2626">${missedLogs.length}</div></div>
     ${isFinancial ? `
     <div class="stat"><div class="stat-lbl">${i18n.t('fa.tbl_cumulative')}</div><div class="stat-val">₹${totalAmt.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
-    <div class="stat"><div class="stat-lbl">${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+₹${totalCreditAmt.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
+    <div class="stat"><div class="stat-lbl">● ${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+₹${totalCreditAmt.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     ` : ''}
   </div>
 </div>
@@ -771,8 +776,8 @@ ${chartsHtml(completedLogs, gem, locale)}
     ${calRows}
   </table>
   <div class="irow">
-    <span><span style="display:inline-block;width:12px;height:12px;background:#f0fdf4;border:1px solid #22c55e;border-radius:2px;margin-right:4px"></span>${i18n.t('ca.status_done')}</span>
-    <span><span style="display:inline-block;width:12px;height:12px;background:#fef2f2;border:1px solid #ef4444;border-radius:2px;margin-right:4px"></span>${i18n.t('ca.status_missed')}</span>
+    <span><span style="color:#16a34a;font-weight:900;margin-right:4px">✓</span>${i18n.t('ca.status_done')}</span>
+    <span><span style="color:#dc2626;font-weight:900;margin-right:4px">✗</span>${i18n.t('ca.status_missed')}</span>
     <span style="color:#0891b2">● ${i18n.t('ca.status_credit')}</span>
   </div>
 </div>
@@ -892,11 +897,11 @@ export async function exportAnalyticsPDF(
 <div class="section">
   <h2>${i18n.t('fa.label_report_range')}: ${rangeLabelFull}</h2>
   <div class="stats">
-    <div class="stat"><div class="stat-lbl">${i18n.t('fa.tbl_logged')}</div><div class="stat-val" style="color:#16a34a">${rangeCompleted.length}</div></div>
-    <div class="stat"><div class="stat-lbl">${i18n.t('fa.tbl_missed')}</div><div class="stat-val" style="color:#dc2626">${rangeMissed.length}</div></div>
+    <div class="stat"><div class="stat-lbl">✓ ${i18n.t('fa.tbl_logged')}</div><div class="stat-val" style="color:#16a34a">${rangeCompleted.length}</div></div>
+    <div class="stat"><div class="stat-lbl">✗ ${i18n.t('fa.tbl_missed')}</div><div class="stat-val" style="color:#dc2626">${rangeMissed.length}</div></div>
     ${isFinancial ? `
     <div class="stat"><div class="stat-lbl">${i18n.t('fa.tbl_cumulative')}</div><div class="stat-val">₹${rangeCumulative.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
-    <div class="stat"><div class="stat-lbl">${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+₹${periodCreditTotal.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
+    <div class="stat"><div class="stat-lbl">● ${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+₹${periodCreditTotal.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     ${totalQty > 0 ? `<div class="stat"><div class="stat-lbl">${i18n.t('rp.col_qty')}</div><div class="stat-val">${totalQty % 1 === 0 ? totalQty : totalQty.toFixed(2)}</div></div>` : ''}
     ` : ''}
   </div>

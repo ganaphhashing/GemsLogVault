@@ -357,9 +357,9 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
 
 <div class="sumbar">
   <div class="scard"><div class="scard-lbl">${i18n.t('rp.scheduled')}</div><div class="scard-val">${totalCount}</div></div>
-  <div class="scard sc-done"><div class="scard-lbl">${i18n.t('ca.status_done')}</div><div class="scard-val">${doneCount}</div></div>
-  <div class="scard sc-missed"><div class="scard-lbl">${i18n.t('ca.status_missed')}</div><div class="scard-val">${missedCount}</div></div>
-  <div class="scard sc-unlogged"><div class="scard-lbl">${i18n.t('rp.unlogged')}</div><div class="scard-val">${unloggedCount}</div></div>
+  <div class="scard sc-done"><div class="scard-lbl">✓ ${i18n.t('ca.status_done')}</div><div class="scard-val">${doneCount}</div></div>
+  <div class="scard sc-missed"><div class="scard-lbl">✗ ${i18n.t('ca.status_missed')}</div><div class="scard-val">${missedCount}</div></div>
+  <div class="scard sc-unlogged"><div class="scard-lbl">— ${i18n.t('rp.unlogged')}</div><div class="scard-val">${unloggedCount}</div></div>
   <div class="scard sc-exec"><div class="scard-lbl">${i18n.t('rp.exec_pct')}</div><div class="scard-val">${executionPct}%</div></div>
 </div>
 
@@ -620,9 +620,9 @@ export async function exportHouseDailyPDF(houseId: number): Promise<{ success: b
 
 <div class="sumbar">
   <div class="scard"><div class="scard-lbl">${i18n.t('rp.scheduled')}</div><div class="scard-val">${totalCount}</div></div>
-  <div class="scard sc-done"><div class="scard-lbl">${i18n.t('ca.status_done')}</div><div class="scard-val">${doneCount}</div></div>
-  <div class="scard sc-missed"><div class="scard-lbl">${i18n.t('ca.status_missed')}</div><div class="scard-val">${missedCount}</div></div>
-  <div class="scard sc-unlogged"><div class="scard-lbl">${i18n.t('rp.unlogged')}</div><div class="scard-val">${unloggedCount}</div></div>
+  <div class="scard sc-done"><div class="scard-lbl">✓ ${i18n.t('ca.status_done')}</div><div class="scard-val">${doneCount}</div></div>
+  <div class="scard sc-missed"><div class="scard-lbl">✗ ${i18n.t('ca.status_missed')}</div><div class="scard-val">${missedCount}</div></div>
+  <div class="scard sc-unlogged"><div class="scard-lbl">— ${i18n.t('rp.unlogged')}</div><div class="scard-val">${unloggedCount}</div></div>
   <div class="scard sc-exec"><div class="scard-lbl">${i18n.t('rp.exec_pct')}</div><div class="scard-val">${executionPct}%</div></div>
 </div>
 
