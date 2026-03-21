@@ -384,6 +384,9 @@ const ru = {
     meas_avg: 'Среднее',
     meas_median: 'Медиана',
     meas_credits_total: 'Кредиты',
+    off_day_txn: 'Нераб. Txn',
+    off_day_label: 'Транзакция Нераб. Дня',
+    off_day_hint: 'Влияет только на баланс — исключено из Выполнено/Пропущено',
     channel_2_default: 'Канал 2',
 },
   fa: {

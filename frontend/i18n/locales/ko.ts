@@ -359,6 +359,9 @@ const ko = {
     meas_avg: '평균',
     meas_median: '중앙값',
     meas_credits_total: '크레딧',
+    off_day_txn: '휴일 거래',
+    off_day_label: '휴일 거래',
+    off_day_hint: '잔액에만 영향 — 완료/미완료에서 제외',
     channel_2_default: '채널 2',
 },
   fa: {

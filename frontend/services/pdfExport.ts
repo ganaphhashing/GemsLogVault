@@ -231,8 +231,8 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
       const legacyBal = gem.legacy_balance ?? 0;
       const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
       const bfOutstanding = legacyBal + logsBeforeToday
-        // KEY FIX: Include missed entries with non-zero amounts (e.g., salary still due despite absence)
-        .filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || (l.log_status === 'missed' && (l.amount ?? 0) !== 0)))
+        // KEY FIX: Include missed and cleared entries with non-zero amounts
+        .filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0)))
         .reduce((s, l) => s + Math.abs(l.amount ?? 0), 0);
       const bfCredits = legacyCreditBal + logsBeforeToday
         .filter(l => (l.log_type ?? 'status') === 'credit')
@@ -302,6 +302,12 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
           actualCell = `<div style="font-size:13px;color:#16a34a;font-weight:700">₹${fmt2dp(actAmt, locale)}</div>
             ${actQty > 0 ? `<div style="font-size:10px;color:#555">${i18n.t('rp.col_qty')}: ${actQty % 1 === 0 ? actQty : actQty.toFixed(2)}</div>` : ''}
             ${actPenalty !== 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(Math.abs(actPenalty), locale)}</div>` : ''}`;
+        } else if (statusLog?.log_status === 'cleared' && Math.abs(statusLog.amount ?? 0) > 0) {
+          const adjAmt = Math.abs(statusLog.adjustment ?? 0);
+          const totalTxn = Math.abs(statusLog.amount ?? 0);
+          actualCell = `<div style="font-size:11px;color:#2563eb;font-weight:700">— ${i18n.t('ca.off_day_txn')}</div>
+            ${adjAmt > 0 ? `<div style="font-size:10px;color:#2563eb">${i18n.t('ca.adjustment')}: +₹${fmt2dp(adjAmt, locale)}</div>` : ''}
+            <div style="font-size:11px;color:#2563eb;font-weight:700">₹${fmt2dp(totalTxn, locale)}</div>`;
         } else if (statusLog?.log_status === 'missed') {
           const penAmt = Math.abs(statusLog.penalty_amount ?? 0);
           const adjAmt = Math.abs(statusLog.adjustment ?? 0);
@@ -313,9 +319,9 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
         } else { actualCell = `<span style="color:#ccc">—</span>`; }
         const creditAmt = creditLog?.credit_amount ?? 0;
         creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">● +₹${fmt2dp(Math.abs(creditAmt), locale)}</span>` : `<span style="color:#ccc">—</span>`;
-        // KEY FIX: actExpense includes missed amounts (penalty + adjustment = total debt for that day)
+        // Include completed, missed, and cleared off-day transactions in actExpense
         const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0)
-          : statusLog?.log_status === 'missed' ? Math.abs(statusLog.amount ?? 0) : 0;
+          : (statusLog?.log_status === 'missed' || statusLog?.log_status === 'cleared') ? Math.abs(statusLog.amount ?? 0) : 0;
         const todayNet = creditAmt - actExpense;
         const runningNet = bfNet + todayNet;
         netCell = (statusLog || creditAmt !== 0)
@@ -535,6 +541,12 @@ export async function exportHouseDailyPDF(houseId: number): Promise<{ success: b
             ${actQty > 0 ? `<div style="font-size:10px;color:#555">${i18n.t('rp.col_qty')}: ${actQty % 1 === 0 ? actQty : actQty.toFixed(2)}</div>` : ''}
             ${actPenalty !== 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(Math.abs(actPenalty), locale)}</div>` : ''}
             ${actAdj !== 0 ? `<div style="font-size:10px;color:#888">adj: ${actAdj >= 0 ? '+' : ''}${fmt2dp(actAdj, locale)}</div>` : ''}`;
+        } else if (statusLog?.log_status === 'cleared' && Math.abs(statusLog.amount ?? 0) > 0) {
+          const adjAmt = Math.abs(statusLog.adjustment ?? 0);
+          const totalTxn = Math.abs(statusLog.amount ?? 0);
+          actualCell = `<div style="font-size:11px;color:#2563eb;font-weight:700">— ${i18n.t('ca.off_day_txn')}</div>
+            ${adjAmt > 0 ? `<div style="font-size:10px;color:#2563eb">${i18n.t('ca.adjustment')}: +₹${fmt2dp(adjAmt, locale)}</div>` : ''}
+            <div style="font-size:11px;color:#2563eb;font-weight:700">₹${fmt2dp(totalTxn, locale)}</div>`;
         } else if (statusLog?.log_status === 'missed') {
           const penQty = statusLog.penalty_quantity ?? 0;
           const penAmt = Math.abs(statusLog.penalty_amount ?? 0);
@@ -555,10 +567,9 @@ export async function exportHouseDailyPDF(houseId: number): Promise<{ success: b
           ? `<span style="color:#0891b2;font-weight:700">● +₹${fmt2dp(Math.abs(creditAmt), locale)}</span>`
           : `<span style="color:#ccc">—</span>`;
 
-        // ── Net (today: credits − expense; missed amount = penalty×qty + adjustment) ─
-        // KEY FIX: actExpense includes missed amounts so net reflects the day's full obligation
+        // ── Net: includes completed, missed, and cleared off-day transactions ─
         const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0)
-          : statusLog?.log_status === 'missed' ? Math.abs(statusLog.amount ?? 0) : 0;
+          : (statusLog?.log_status === 'missed' || statusLog?.log_status === 'cleared') ? Math.abs(statusLog.amount ?? 0) : 0;
         const net = creditAmt - actExpense;
         if (statusLog || creditAmt !== 0) {
           const netColor = net >= 0 ? '#16a34a' : '#dc2626';

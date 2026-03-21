@@ -444,6 +444,9 @@ const ar = {
     meas_avg: 'متوسط',
     meas_median: 'وسيط',
     meas_credits_total: 'رصيد',
+    off_day_txn: 'معاملة إجازة',
+    off_day_label: 'معاملة يوم إجازة',
+    off_day_hint: 'يؤثر على الرصيد فقط — مستثنى من تم/فات',
     channel_2_default: 'القناة 2',
 },
   fa: {

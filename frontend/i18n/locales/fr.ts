@@ -384,6 +384,9 @@ const fr = {
     meas_avg: 'Moy.',
     meas_median: 'Médiane',
     meas_credits_total: 'Crédits',
+    off_day_txn: 'Txn Hors-Jour',
+    off_day_label: 'Transaction Hors-Journée',
+    off_day_hint: 'Affecte uniquement le solde — exclu de Fait/Manqué',
     channel_2_default: 'Canal 2',
 },
   fa: {

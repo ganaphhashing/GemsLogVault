@@ -384,6 +384,9 @@ const pt = {
     meas_avg: 'Méd.',
     meas_median: 'Mediana',
     meas_credits_total: 'Créditos',
+    off_day_txn: 'Txn Dia Folga',
+    off_day_label: 'Transação Dia Folga',
+    off_day_hint: 'Afeta apenas o saldo — excluído de Feito/Perdido',
     channel_2_default: 'Canal 2',
 },
   fa: {

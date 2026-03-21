@@ -248,6 +248,9 @@ export async function getPeriodLogStatus(gem_id: number, startDate: string, endD
 export async function deleteGemLogForDate(gem_id: number, log_date: string): Promise<void> {
   _logs = _logs.filter(l => !(l.gem_id === gem_id && l.log_date === log_date));
 }
+export async function deleteStatusLogForDate(gem_id: number, log_date: string): Promise<void> {
+  _logs = _logs.filter(l => !(l.gem_id === gem_id && l.log_date === log_date && (l.log_type ?? 'status') === 'status'));
+}
 export async function deleteGemLog(id: number): Promise<void> { _logs = _logs.filter(l => l.id !== id); }
 export async function upsertCreditLog(gem_id: number, log_date: string, credit_amount: number): Promise<void> {
   if (credit_amount === 0) { _logs = _logs.filter(l => !(l.gem_id === gem_id && l.log_date === log_date && (l.log_type ?? 'status') === 'credit')); return; }

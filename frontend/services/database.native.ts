@@ -557,7 +557,7 @@ export async function upsertGemLog(
   try {
     const gemMeta = await db.getFirstAsync<{ legacy_balance: number }>('SELECT legacy_balance FROM gems WHERE id = ?', [gem_id]);
     const amtRow = await db.getFirstAsync<{ total: number }>(
-      `SELECT COALESCE(SUM(amount), 0) as total FROM gem_logs WHERE gem_id = ? AND log_type = 'status' AND log_status = 'completed' AND log_date <= ?`,
+      `SELECT COALESCE(SUM(ABS(amount)), 0) as total FROM gem_logs WHERE gem_id = ? AND log_type = 'status' AND (log_status = 'completed' OR (log_status IN ('missed','cleared') AND amount != 0)) AND log_date <= ?`,
       [gem_id, log_date]
     );
     const balSnap = (gemMeta?.legacy_balance ?? 0) + (amtRow?.total ?? 0);
@@ -589,6 +589,13 @@ export async function getPeriodLogStatus(gem_id: number, startDate: string, endD
 export async function deleteGemLogForDate(gem_id: number, log_date: string): Promise<void> {
   const db = await getDB();
   await db.runAsync('DELETE FROM gem_logs WHERE gem_id = ? AND log_date = ?', [gem_id, log_date]);
+  await signDB();
+}
+
+// Deletes ONLY the status-type row — leaves credit row intact
+export async function deleteStatusLogForDate(gem_id: number, log_date: string): Promise<void> {
+  const db = await getDB();
+  await db.runAsync("DELETE FROM gem_logs WHERE gem_id = ? AND log_date = ? AND log_type = 'status'", [gem_id, log_date]);
   await signDB();
 }
 

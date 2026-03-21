@@ -384,6 +384,9 @@ const bn = {
     meas_avg: 'গড়',
     meas_median: 'মধ্যমান',
     meas_credits_total: 'ক্রেডিট',
+    off_day_txn: 'ছুটির টাকা',
+    off_day_label: 'ছুটির দিনের লেনদেন',
+    off_day_hint: 'শুধু ব্যালেন্সে প্রভাব — করা/মিস থেকে বাদ',
     channel_2_default: 'চ্যানেল ২',
 },
   fa: {

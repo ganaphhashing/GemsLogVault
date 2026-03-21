@@ -138,6 +138,15 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## Prioritized Backlog
 
+### P0 — ✅ COMPLETE: Off-Day / Unlogged Transaction Engine (Phase 23 — Feb 2026)
+- `'cleared'` log_status now supports financial data: saving adj/notes on a Clear day creates an off-day transaction
+- Added `deleteStatusLogForDate()` to all 3 database stubs for granular row control
+- CalendarAudit: Adjustment+Credit fields visible when Clear is selected; formula preview shown; calendar shows `+` indicator on cleared days with transactions
+- Log history: `— Off-Day Txn (+₹500.00)` badge in blue, amount shown with `+` prefix
+- All balance/outstanding calcs in CalendarAudit, gemExport, pdfExport include `log_status = 'cleared'` entries
+- PDF reports: `— Off-Day Txn` in status column, blue value display; Execution % unaffected
+- 15 locale files updated with `off_day_txn`, `off_day_label`, `off_day_hint` keys
+
 ### P0 — ✅ COMPLETE: "Missed but Due" Reconciliation Logic Fix (Phase 22 — Feb 2026)
 - Decoupled visual `log_status` from mathematical calculations for missed entries
 - Penalty and adjustment now stored as absolute (positive) values  

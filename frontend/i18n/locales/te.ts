@@ -360,6 +360,9 @@ const te = {
     meas_avg: 'సగటు',
     meas_median: 'మధ్యగతం',
     meas_credits_total: 'క్రెడిట్',
+    off_day_txn: 'సెలవు రోజు',
+    off_day_label: 'సెలవు రోజు లావాదేవీ',
+    off_day_hint: 'నిల్వపై మాత్రమే ప్రభావం — చేసింది/మిస్ నుండి మినహాయించబడింది',
     channel_2_default: 'ఛానెల్ 2',
 },
   fa: {

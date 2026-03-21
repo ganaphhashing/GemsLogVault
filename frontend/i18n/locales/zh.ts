@@ -408,6 +408,9 @@ const zh = {
     meas_avg: '均值',
     meas_median: '中位数',
     meas_credits_total: '积分',
+    off_day_txn: '假日交易',
+    off_day_label: '休息日交易',
+    off_day_hint: '仅影响余额 — 不计入完成/缺席',
 },
   fa: {
     last7: '最近7天',

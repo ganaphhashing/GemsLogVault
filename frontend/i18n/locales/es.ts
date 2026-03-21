@@ -406,6 +406,9 @@ const es = {
     meas_avg: 'Prom.',
     meas_median: 'Mediana',
     meas_credits_total: 'Créditos',
+    off_day_txn: 'Txn Día Libre',
+    off_day_label: 'Transacción Día Libre',
+    off_day_hint: 'Afecta solo al saldo — excluido de Hecho/Omitido',
     channel_2_default: 'Canal 2',
 },
   fa: {

@@ -260,6 +260,9 @@ export async function getPeriodLogStatus(gem_id: number, startDate: string, endD
 export async function deleteGemLogForDate(gem_id: number, log_date: string): Promise<void> {
   _logs = _logs.filter(l => !(l.gem_id === gem_id && l.log_date === log_date));
 }
+export async function deleteStatusLogForDate(gem_id: number, log_date: string): Promise<void> {
+  _logs = _logs.filter(l => !(l.gem_id === gem_id && l.log_date === log_date && (l.log_type ?? 'status') === 'status'));
+}
 export async function deleteGemLog(id: number): Promise<void> { _logs = _logs.filter(l => l.id !== id); }
 
 // Phase 15 — stubs for parallel credit logging

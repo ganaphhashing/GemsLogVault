@@ -508,6 +508,9 @@ const en = {
     meas_avg: 'Avg',
     meas_median: 'Median',
     meas_credits_total: 'Credits',
+    off_day_txn: 'Off-Day Txn',
+    off_day_label: 'Off-Day Transaction',
+    off_day_hint: 'Affects balance only — excluded from Done/Missed counts',
 },
 
   // ── Financial Analytics ────────────────────────────────────────────────────

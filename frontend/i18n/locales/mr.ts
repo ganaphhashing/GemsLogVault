@@ -366,6 +366,9 @@ const mr = {
     meas_avg: 'सरासरी',
     meas_median: 'मध्यमान',
     meas_credits_total: 'श्रेय',
+    off_day_txn: 'सुट्टी व्यवहार',
+    off_day_label: 'सुट्टीचा दिवस व्यवहार',
+    off_day_hint: 'फक्त शिल्लकवर परिणाम — केले/चुकले मधून वगळलेले',
     channel_2_default: 'चॅनेल 2',
 },
   fa: {

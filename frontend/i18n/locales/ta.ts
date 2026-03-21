@@ -387,6 +387,9 @@ const ta = {
     meas_avg: 'சராசரி',
     meas_median: 'மீடியன்',
     meas_credits_total: 'கடன்',
+    off_day_txn: 'விடுமுறை பரிவர்த்தனை',
+    off_day_label: 'விடுமுறை நாள் பரிவர்த்தனை',
+    off_day_hint: 'இருப்பை மட்டுமே பாதிக்கும் — செய்யப்பட்டது/தவறிவிட்டது இலிருந்து விலக்கு',
     channel_2_default: 'சேனல் 2',
 },
   fa: {

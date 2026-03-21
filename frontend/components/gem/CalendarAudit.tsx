@@ -6,7 +6,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isBefore, isAfter } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, upsertCreditLog, getLogCountForGem, deleteGemLogForDate, AuditEntry, GemLog } from '../../services/database';
+import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, upsertCreditLog, getLogCountForGem, deleteGemLogForDate, deleteStatusLogForDate, AuditEntry, GemLog } from '../../services/database';
 import { formatTimestamp12h } from '../../utils/periodUtils';
 import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } from '../../utils/currency';
 import { cancelGemNotification, scheduleGemNotification } from '../../services/alarmService';
@@ -131,15 +131,17 @@ export default function CalendarAudit({
     const existingCredit = logs.find(l => l.log_date === date && (l.log_type ?? 'status') === 'credit');
     const isSystemEntry = existing?.log_status === 'system';
     const existingStatus = isSystemEntry ? null : (existing?.log_status as LogStatus ?? null);
+    // 'cleared' off-day transactions display with Clear button selected (null)
+    const statusForModal: LogStatus = existingStatus === 'cleared' ? null : existingStatus;
     setSelectedDate(date);
-    setModalStatus(existingStatus ?? 'completed');
+    setModalStatus(statusForModal);
     setModalAdjustment(String(isSystemEntry ? 0 : Math.abs(existing?.adjustment ?? 0)));
     setModalNotes(isSystemEntry ? '' : (existing?.notes ?? ''));
     const prefillPAmt = (!isSystemEntry && existing?.penalty_amount) ? String(Math.abs(existing.penalty_amount)) : (defaultPenaltyAmount ? String(Math.abs(defaultPenaltyAmount)) : '');
     const prefillPQty = (!isSystemEntry && existing?.penalty_quantity) ? String(existing.penalty_quantity) : (defaultPenaltyQuantity ? String(defaultPenaltyQuantity) : '');
     setModalPenaltyAmount(prefillPAmt);
     setModalPenaltyQuantity(prefillPQty);
-    if (isSystemEntry || existingStatus === 'missed') {
+    if (isSystemEntry || existingStatus === 'missed' || existingStatus === 'cleared') {
       setModalAmount('');
       setModalQuantity('');
     } else {
@@ -163,7 +165,22 @@ export default function CalendarAudit({
     const credit = parseFloat(modalCredit) || 0;
 
     if (modalStatus === null) {
-      await deleteGemLogForDate(gemId, selectedDate); // clears both status and credit rows
+      // Off-Day Transaction: if adjustment or notes provided → save as 'cleared' (contributes to net balance)
+      // Otherwise → truly delete the log (no financial impact)
+      const adj = roundCurrency(Math.abs(parseFloat(modalAdjustment) || 0));
+      const notes = modalNotes.trim();
+      if (adj > 0 || notes) {
+        // Save as 'cleared' off-day transaction: Base = 0, adjustment is the transaction amount
+        await upsertGemLog(gemId, selectedDate, adj, modalNotes, 'cleared', 0, 0, 0, adj, 0, 0, 0);
+        await upsertCreditLog(gemId, selectedDate, credit); // handles credit independently
+      } else if (credit !== 0) {
+        // Credit only (no status data) — delete status row, keep credit
+        await deleteStatusLogForDate(gemId, selectedDate);
+        await upsertCreditLog(gemId, selectedDate, credit);
+      } else {
+        // No data at all — full delete (removes both status and credit rows)
+        await deleteGemLogForDate(gemId, selectedDate);
+      }
     } else if (nonFinancial) {
       if (modalStatus === 'missed') {
         await upsertGemLog(gemId, selectedDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0, 0);
@@ -360,18 +377,22 @@ export default function CalendarAudit({
               </Text>
               {/* Side-by-side symbols: status + credit */}
               <View style={{ flexDirection: 'row', gap: 1, alignItems: 'center', justifyContent: 'center', marginTop: 0 }}>
-                {statusEntry && statusEntry.log_status !== 'system' && (
+                {statusEntry && statusEntry.log_status !== 'system' && statusEntry.log_status !== 'cleared' && (
                   <Text style={{ color: statusColor, fontSize: 7, fontWeight: '900', lineHeight: 8, includeFontPadding: false }}>
                     {statusEntry.log_status === 'completed' ? '✓' : '✗'}
                   </Text>
+                )}
+                {/* Off-day transaction indicator: show '+' for cleared entries with a non-zero amount */}
+                {statusEntry && statusEntry.log_status === 'cleared' && Math.abs(statusEntry.amount ?? 0) > 0 && (
+                  <Text style={{ color: '#60A5FA', fontSize: 8, fontWeight: '900', lineHeight: 8, includeFontPadding: false }}>+</Text>
                 )}
                 {hasCreditDot && (
                   <Text style={{ color: '#0891b2', fontSize: 9, fontWeight: '900', lineHeight: 8, includeFontPadding: false }}>●</Text>
                 )}
               </View>
-              {statusEntry && statusEntry.amount > 0 && (
-                <Text style={[styles.dayAmt, { color: statusColor ?? accent }]} numberOfLines={1}>
-                  {currencySymbol}{statusEntry.amount >= 1000 ? `${(statusEntry.amount / 1000).toFixed(1)}k` : statusEntry.amount.toFixed(2)}
+              {statusEntry && Math.abs(statusEntry.amount ?? 0) > 0 && (
+                <Text style={[styles.dayAmt, { color: statusEntry.log_status === 'cleared' ? '#60A5FA' : (statusColor ?? accent) }]} numberOfLines={1}>
+                  {currencySymbol}{Math.abs(statusEntry.amount) >= 1000 ? `${(Math.abs(statusEntry.amount) / 1000).toFixed(1)}k` : Math.abs(statusEntry.amount).toFixed(2)}
                   {(statusEntry.quantity ?? 0) > 0 ? ` · ${(statusEntry.quantity ?? 0) <= 99 ? (statusEntry.quantity ?? 0).toFixed(1) : '99+'}${unitLabel ? unitLabel.slice(0, 2) : ''}` : ''}
                 </Text>
               )}
@@ -431,12 +452,12 @@ export default function CalendarAudit({
               const [yr, mo] = monthKey.split('-');
               const monthLabel = new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric' }).format(new Date(Number(yr), Number(mo) - 1));
               // Rolling outstanding = legacy + all costs up to end of this month − legacy credit − all credits up to end of this month
-              // *** KEY FIX: Include missed entries with non-zero amounts (e.g., salary still due despite absence) ***
+              // *** KEY FIX: Include missed and cleared entries with non-zero amounts ***
               const monthEndStr = `${monthKey}-31`; // safe: string compare, always > any day in month
               const costsUpToMonth = allLogs.filter(l =>
                 (l.log_type ?? 'status') !== 'credit' &&
                 l.log_status !== 'system' &&
-                (l.log_status === 'completed' || (l.log_status === 'missed' && (l.amount ?? 0) !== 0)) &&
+                (l.log_status === 'completed' || (l.log_status === 'missed' && (l.amount ?? 0) !== 0) || (l.log_status === 'cleared' && (l.amount ?? 0) !== 0)) &&
                 l.log_date <= monthEndStr
               ).reduce((s, l) => s + Math.abs(l.amount ?? 0), 0);
               const creditsUpToMonth = allLogs.filter(l => (l.log_type ?? 'status') === 'credit' && l.log_date <= monthEndStr).reduce((s, l) => s + (l.credit_amount ?? 0), 0);
@@ -594,12 +615,17 @@ export default function CalendarAudit({
                       const isSystem = log.log_status === 'system';
                       const isDone = log.log_status === 'completed';
                       const isMissed = log.log_status === 'missed';
-                      const statusColor = isSystem ? '#60A5FA' : isDone ? '#22C55E' : isMissed ? '#EF4444' : '#888';
-                      // For missed entries: show adjustment inline if present — e.g. "✗ Missed (Adj: +₹1,500.00)"
+                      const isCleared = log.log_status === 'cleared';
+                      const isClearedTxn = isCleared && Math.abs(log.amount ?? 0) > 0;
+                      const statusColor = isSystem ? '#60A5FA' : isDone ? '#22C55E' : isMissed ? '#EF4444' : isClearedTxn ? '#60A5FA' : '#888';
+                      // For missed entries: show adjustment inline — e.g. "✗ Missed (Adj: +₹1,500.00)"
                       const missedAdj = isMissed && isFinancial !== 0 ? Math.abs(log.adjustment ?? 0) : 0;
-                      const statusLabel = isSystem ? t('ca.status_event') : isDone ? `✓ ${t('ca.status_done')}` : isMissed
-                        ? `✗ ${t('ca.status_missed')}${missedAdj > 0 ? ` (${t('ca.adj')}: +${currencySymbol}${missedAdj.toFixed(2)})` : ''}`
-                        : t('ca.status_cleared');
+                      const clearedTxnAdj = isClearedTxn && isFinancial !== 0 ? Math.abs(log.adjustment ?? 0) : 0;
+                      const statusLabel = isSystem ? t('ca.status_event') :
+                        isDone ? `✓ ${t('ca.status_done')}` :
+                        isMissed ? `✗ ${t('ca.status_missed')}${missedAdj > 0 ? ` (${t('ca.adj')}: +${currencySymbol}${missedAdj.toFixed(2)})` : ''}` :
+                        isClearedTxn ? `— ${t('ca.off_day_txn')}${clearedTxnAdj > 0 ? ` (+${currencySymbol}${clearedTxnAdj.toFixed(2)})` : ''}` :
+                        t('ca.status_cleared');
 
                       return (
                         <View key={log.id} style={[styles.logEntry, { borderLeftColor: statusColor, backgroundColor: isSystem ? statusColor + '10' : colors.bg.card }]} testID={`log-entry-${log.id}`}>
@@ -644,9 +670,9 @@ export default function CalendarAudit({
                               ) : (
                                 /* Financial: show amount */
                                 <>
-                                  {(isDone || (isMissed && Math.abs(log.amount ?? 0) > 0)) && (
-                                    <Text style={{ color: isDone ? '#22C55E' : '#EF4444', fontSize: 15, fontWeight: '800' }}>
-                                      {currencySymbol}{Math.abs(roundCurrency(log.amount)).toFixed(2)}
+                                  {(isDone || (isMissed && Math.abs(log.amount ?? 0) > 0) || isClearedTxn) && (
+                                    <Text style={{ color: isDone ? '#22C55E' : isClearedTxn ? '#60A5FA' : '#EF4444', fontSize: 15, fontWeight: '800' }}>
+                                      {isClearedTxn ? '+' : ''}{currencySymbol}{Math.abs(roundCurrency(log.amount)).toFixed(2)}
                                     </Text>
                                   )}
                                   {isDone && (log.quantity ?? 0) > 0 && (
@@ -865,8 +891,8 @@ export default function CalendarAudit({
                   />
                 </>
               )}
-              {/* Adjustment — financial mode only */}
-              {isFinancial !== 0 && modalStatus !== null && (
+              {/* Adjustment — financial mode: show for all statuses including Clear (off-day transactions) */}
+              {isFinancial !== 0 && (
                 <>
                   <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.adjustment')}</Text>
                   <TextInput
@@ -880,8 +906,8 @@ export default function CalendarAudit({
                   />
                 </>
               )}
-              {/* Credits — measurement gem — shown for all non-null statuses (parallel logs) */}
-              {isFinancial === 0 && ch1Enabled !== 0 && ch2Enabled === 0 && modalStatus !== null && (
+              {/* Credits — measurement gem — shown for all statuses including Clear */}
+              {isFinancial === 0 && ch1Enabled !== 0 && ch2Enabled === 0 && (
                 <>
                   <Text style={[styles.inputLabel, { color: '#0891b2', fontWeight: '700' }]}>{t('gn.label_credits_measurement')}</Text>
                   <TextInput
@@ -900,8 +926,8 @@ export default function CalendarAudit({
                   />
                 </>
               )}
-              {/* Credit Amount — financial gem — shown for all non-null statuses (parallel logs) */}
-              {isFinancial !== 0 && modalStatus !== null && (
+              {/* Credit Amount — financial gem — shown for all statuses including Clear */}
+              {isFinancial !== 0 && (
                 <>
                   <Text style={[styles.inputLabel, { color: '#0891b2', fontWeight: '700' }]}>{t('gn.label_credit_amount_financial')} ({getCurrencySymbol()})</Text>
                   <TextInput
@@ -921,6 +947,24 @@ export default function CalendarAudit({
                 </>
               )}
 
+              {/* Off-Day Transaction preview — shown when Clear is active and adjustment > 0 */}
+              {isFinancial !== 0 && modalStatus === null && (() => {
+                const adj = roundCurrency(Math.abs(parseFloat(modalAdjustment) || 0));
+                const cr = parseFloat(modalCredit) || 0;
+                if (adj === 0 && cr === 0) return null;
+                return (
+                  <View style={{ backgroundColor: '#60A5FA12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#60A5FA30' }}>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.off_day_label')}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
+                        {adj > 0 ? `${t('ca.adjustment')}: +${currencySymbol}${adj.toFixed(2)}` : '—'}
+                      </Text>
+                      <Text style={{ color: '#60A5FA', fontSize: 17, fontWeight: '800' }}>= {currencySymbol}{adj.toFixed(2)}</Text>
+                    </View>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.off_day_hint')}</Text>
+                  </View>
+                );
+              })()}
               {/* Live formula preview — Financial only */}
               {isFinancial !== 0 && modalStatus === 'completed' && (() => {
                 const a = roundCurrency(parseFloat(modalAmount) || 0);

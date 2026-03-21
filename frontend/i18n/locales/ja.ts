@@ -359,6 +359,9 @@ const ja = {
     meas_avg: '平均',
     meas_median: '中央値',
     meas_credits_total: 'クレジット',
+    off_day_txn: '休日取引',
+    off_day_label: '休日取引',
+    off_day_hint: '残高のみに影響 — 完了/未完了から除外',
     channel_2_default: 'チャンネル2',
 },
   fa: {

@@ -386,6 +386,9 @@ const de = {
     meas_avg: 'Durchschn.',
     meas_median: 'Median',
     meas_credits_total: 'Guthaben',
+    off_day_txn: 'Freier-Tag Txn',
+    off_day_label: 'Transaktion Freier Tag',
+    off_day_hint: 'Betrifft nur Saldo — ausgenommen von Erledigt/Verpasst',
     channel_2_default: 'Kanal 2',
 },
   fa: {

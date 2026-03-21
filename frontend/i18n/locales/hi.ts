@@ -440,6 +440,9 @@ const hi = {
     meas_avg: 'औसत',
     meas_median: 'माध्यमान',
     meas_credits_total: 'श्रेय',
+    off_day_txn: 'ऑफ-डे लेनदेन',
+    off_day_label: 'अवकाश दिवस लेनदेन',
+    off_day_hint: 'केवल शेष को प्रभावित करता है — किया/चूका से बाहर',
     channel_2_default: 'चैनल 2',
 },
   fa: {
