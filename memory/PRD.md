@@ -147,6 +147,14 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 - PDF reports: `— Off-Day Txn` in status column, blue value display; Execution % unaffected
 - 15 locale files updated with `off_day_txn`, `off_day_label`, `off_day_hint` keys
 
+### P0 — ✅ COMPLETE: Signed +/- Numeric Inputs & Quick Log UI Fix (Phase 24 — Mar 2026)
+- **Quick Log default**: Now always defaults to "Done (completed)" on open, not Clear
+- **Quick Log fields for financial gems**: Adjustment, Credit Amount, Notes now visible for ALL statuses (Done, Missed, Clear); Penalty, Amount, Qty shown by status
+- **Quick Log Clear mode**: Now saves off-day 'cleared' transaction if adj/notes present (matches CalendarAudit behavior); credit-only row if only credit entered; full delete if empty
+- **Penalty bidirectional**: Penalty Amount and Penalty Quantity now accept +/- natively; forced-negative conversion removed
+- **pdfExport.ts `exportHouseDailyPDF`**: Removed `Math.abs()` from `actExpense` — signed amounts now flow through net calculations correctly (matching `exportHouseUnifiedPDF` which was already fixed)
+- All numeric cells (amount, qty, penalty amt, penalty qty, adjustment, credit) accept +/- up to 2 decimals, 1 billion cap, numeric keyboard retained
+
 ### P0 — ✅ COMPLETE: "Missed but Due" Reconciliation Logic Fix (Phase 22 — Feb 2026)
 - Decoupled visual `log_status` from mathematical calculations for missed entries
 - Penalty and adjustment now stored as absolute (positive) values  

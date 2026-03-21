@@ -568,7 +568,7 @@ export async function exportHouseDailyPDF(houseId: number): Promise<{ success: b
 
         // ── Net: includes completed, missed, and cleared off-day transactions ─
         const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0)
-          : (statusLog?.log_status === 'missed' || statusLog?.log_status === 'cleared') ? Math.abs(statusLog.amount ?? 0) : 0;
+          : (statusLog?.log_status === 'missed' || statusLog?.log_status === 'cleared') ? (statusLog.amount ?? 0) : 0;
         const net = creditAmt - actExpense;
         if (statusLog || creditAmt !== 0) {
           const netColor = net >= 0 ? '#16a34a' : '#dc2626';

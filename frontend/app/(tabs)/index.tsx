@@ -17,7 +17,7 @@ import BarMeter from '../../components/ui/BarMeter';
 import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem, House, getGems, upsertGemLog, upsertCreditLog, getPeriodLogStatus, deleteGemLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
+import { Gem, House, getGems, upsertGemLog, upsertCreditLog, getPeriodLogStatus, deleteGemLogForDate, deleteStatusLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
@@ -610,8 +610,8 @@ export default function HouseDashboard() {
     // Pre-fill channel inputs with gem's target value for non-financial gems (editable by user)
     setQlVal1(gem.is_financial === 0 && gem.ch1_enabled !== 0 ? String(gem.ch1_target ?? '') : '');
     setQlVal2(gem.is_financial === 0 && gem.ch2_enabled !== 0 ? String(gem.ch2_target ?? '') : '');
-    // Default to 'completed' for unlogged/reset gems; keep existing display status if already logged today
-    setQlStatus(displayStatuses[gemId] ?? 'completed');
+    // Default to 'completed' for unlogged/reset gems; preserve 'missed' if already logged missed
+    setQlStatus(displayStatuses[gemId] === 'missed' ? 'missed' : 'completed');
     setShowQuickLog(true);
   }, [localGems, globalGems, displayStatuses, t]);
 
@@ -638,10 +638,10 @@ export default function HouseDashboard() {
   };
 
   const handleQlPenaltyAmountChange = (text: string) => {
+    // Bidirectional: +ve = penalty/fine (deducts from net), -ve = reversal (reduces deduction)
     const cleaned = maskAmountInput(text);
-    const num = parseFloat(cleaned);
-    const enforced = !isNaN(num) && num > 0 ? String(-num) : cleaned;
-    const capped = Math.abs(parseFloat(enforced) || 0) > MAX_LOG_AMOUNT ? String(-MAX_LOG_AMOUNT) : enforced;
+    const num = parseFloat(cleaned) || 0;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setQlPenaltyAmount(capped);
     if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(qlPenaltyQuantity) === 0 || qlPenaltyQuantity === '')) {
       setQlPenaltyQuantity('1');
@@ -653,8 +653,8 @@ export default function HouseDashboard() {
     const num = parseFloat(cleaned) || 0;
     const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setQlPenaltyQuantity(capped);
-    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(qlPenaltyAmount) === 0 || qlPenaltyAmount === '-0' || qlPenaltyAmount === '')) {
-      setQlPenaltyAmount('-1');
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(qlPenaltyAmount) === 0 || qlPenaltyAmount === '')) {
+      setQlPenaltyAmount('1');
     }
   };
 
@@ -679,7 +679,24 @@ export default function HouseDashboard() {
     const logDate = qlDate || format(new Date(), 'yyyy-MM-dd');
     setPeriodStatuses(prev => ({ ...prev, [qlGemId]: qlStatus }));
     if (qlStatus === null) {
-      await deleteGemLogForDate(qlGemId, logDate); // deletes both status & credit rows
+      // Clear mode: save off-day transaction if adj/notes present; credit-only if just credit; else delete
+      if (!nonFinancial) {
+        const adj = roundCurrency(parseFloat(qlAdjustment) || 0);
+        const credit = parseFloat(qlCredit) || 0;
+        const notes = qlNotes.trim();
+        if (adj !== 0 || notes) {
+          // Off-Day Transaction: saves as 'cleared' with the adjustment as amount
+          await upsertGemLog(qlGemId, logDate, adj, qlNotes, 'cleared', 0, 0, 0, adj, 0, 0, 0);
+          await upsertCreditLog(qlGemId, logDate, credit);
+        } else if (credit !== 0) {
+          await deleteStatusLogForDate(qlGemId, logDate);
+          await upsertCreditLog(qlGemId, logDate, credit);
+        } else {
+          await deleteGemLogForDate(qlGemId, logDate); // full delete — no financial data
+        }
+      } else {
+        await deleteGemLogForDate(qlGemId, logDate); // deletes both status & credit rows
+      }
     } else if (nonFinancial) {
       if (qlStatus === 'missed') {
         await upsertGemLog(qlGemId, logDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0, 0);
@@ -1246,17 +1263,6 @@ export default function HouseDashboard() {
                     onChangeText={handleQlQuantityChange}
                     keyboardType="numeric"
                   />
-                  {/* Credit Amount — financial */}
-                  <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credit_amount_financial')} ({getCurrencySymbol()})</Text>
-                  <TextInput
-                    testID="ql-credit-input"
-                    style={{ backgroundColor: '#0891b214', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#0891b2', fontSize: 15, borderWidth: 1, borderColor: '#0891b260' }}
-                    placeholder="0.00"
-                    placeholderTextColor="#0891b280"
-                    value={qlCredit}
-                    onChangeText={handleQlCreditChange}
-                    keyboardType="numeric"
-                  />
                     </>
                   )}
                 </>
@@ -1276,7 +1282,7 @@ export default function HouseDashboard() {
                   <TextInput
                     testID="ql-penalty-amount-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#EF4444', fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
-                    placeholder="-100.00"
+                    placeholder="100.00 or -100.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlPenaltyAmount}
                     onChangeText={handleQlPenaltyAmountChange}
@@ -1297,8 +1303,8 @@ export default function HouseDashboard() {
                 </>
               )}
 
-              {/* Adjustment — shown ONLY for financial gems when status selected */}
-              {qlStatus !== null && qlGem?.is_financial !== 0 && (
+              {/* Adjustment — shown for ALL financial gems (Done, Missed, Clear / off-day) */}
+              {qlGem?.is_financial !== 0 && (
                 <>
                   <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.adjustment')}</Text>
                   <TextInput
@@ -1348,6 +1354,39 @@ export default function HouseDashboard() {
                       <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(total).toFixed(2)}</Text>
                     </View>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.penalty_formula', { adj: adj !== 0 ? '+ Adj ' : '' })}</Text>
+                  </View>
+                );
+              })()}
+
+              {/* Credit Amount — shown for ALL financial statuses (Done, Missed, Clear) */}
+              {qlGem?.is_financial !== 0 && (
+                <>
+                  <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credit_amount_financial')} ({getCurrencySymbol()})</Text>
+                  <TextInput
+                    testID="ql-credit-input"
+                    style={{ backgroundColor: '#0891b214', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#0891b2', fontSize: 15, borderWidth: 1, borderColor: '#0891b260' }}
+                    placeholder="0.00"
+                    placeholderTextColor="#0891b280"
+                    value={qlCredit}
+                    onChangeText={handleQlCreditChange}
+                    keyboardType="numeric"
+                  />
+                </>
+              )}
+
+              {/* Off-Day transaction preview for Clear mode */}
+              {qlStatus === null && qlGem?.is_financial !== 0 && (() => {
+                const adj = parseFloat(qlAdjustment) || 0;
+                const credit = parseFloat(qlCredit) || 0;
+                if (adj === 0 && credit === 0) return null;
+                return (
+                  <View style={{ backgroundColor: '#2563eb12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#2563eb30' }}>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.off_day_hint')}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
+                      {adj !== 0 && <Text style={{ color: '#2563eb', fontSize: 13 }}>{t('ca.adjustment')}: {adj >= 0 ? '+' : ''}{getCurrencySymbol()}{Math.abs(adj).toFixed(2)}</Text>}
+                      {credit !== 0 && <Text style={{ color: '#0891b2', fontSize: 13 }}>● +{getCurrencySymbol()}{credit.toFixed(2)}</Text>}
+                    </View>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.off_day_label')}</Text>
                   </View>
                 );
               })()}
