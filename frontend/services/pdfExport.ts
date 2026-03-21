@@ -210,26 +210,29 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
       return { success: false, message: 'No active gems in this house.' };
     }
 
-    // Fetch today's logs and all-time logs + audit per gem
+    // Fetch today's logs per gem
     interface UnifiedGemData {
       gem: Gem;
       statusLog: GemLog | null;
       creditLog: GemLog | null;
-      allStatusLogs: GemLog[];
-      audit: any[];
     }
     const gemData: UnifiedGemData[] = await Promise.all(gems.map(async (gem) => {
       const tLogs = await getLogsForRange(gem.id, todayStr, todayStr);
-      const allLogs = await getLogsForGem(gem.id);
-      const audit = await getAudit(gem.id);
       return {
         gem,
         statusLog: tLogs.find(l => (l.log_type ?? 'status') === 'status' && l.log_status !== 'system') ?? null,
         creditLog: tLogs.find(l => (l.log_type ?? 'status') === 'credit') ?? null,
-        allStatusLogs: allLogs.filter(l => l.log_status !== 'system' && (l.log_type ?? 'status') === 'status'),
-        audit: audit.slice(0, 5),
       };
     }));
+    // Sort: Done (0) → Missed (1) → Unlogged (2)
+    gemData.sort((a, b) => {
+      const ord = (d: UnifiedGemData) => {
+        if (d.statusLog?.log_status === 'completed') return 0;
+        if (d.statusLog?.log_status === 'missed') return 1;
+        return 2;
+      };
+      return ord(a) - ord(b);
+    });
 
     // Summary counts
     const doneCount = gemData.filter(d => d.statusLog?.log_status === 'completed').length;
@@ -245,11 +248,11 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
 
       let statusBadge: string; let rowStyle = '';
       if (!statusLog) {
-        statusBadge = `<span class="badge badge-unlogged">${i18n.t('rp.status_unlogged')}</span>`; rowStyle = 'background:#fffbeb';
+        statusBadge = `<span class="badge badge-unlogged">— ${i18n.t('rp.status_unlogged')}</span>`; rowStyle = 'background:#fffbeb';
       } else if (statusLog.log_status === 'completed') {
-        statusBadge = `<span class="badge badge-done">${i18n.t('ca.status_done')}</span>`; rowStyle = 'background:#f0fdf4';
+        statusBadge = `<span class="badge badge-done">✓ ${i18n.t('ca.status_done')}</span>`; rowStyle = 'background:#f0fdf4';
       } else if (statusLog.log_status === 'missed') {
-        statusBadge = `<span class="badge badge-missed">${i18n.t('ca.status_missed')}</span>`; rowStyle = 'background:#fef2f2';
+        statusBadge = `<span class="badge badge-missed">✗ ${i18n.t('ca.status_missed')}</span>`; rowStyle = 'background:#fef2f2';
       } else {
         statusBadge = `<span class="badge badge-cleared">${i18n.t('ca.status_cleared')}</span>`;
       }
@@ -278,7 +281,7 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
             ${penAmt !== 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(Math.abs(penAmt), locale)}</div>` : ''}`;
         } else { actualCell = `<span style="color:#ccc">—</span>`; }
         const creditAmt = creditLog?.credit_amount ?? 0;
-        creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">+₹${fmt2dp(Math.abs(creditAmt), locale)}</span>` : `<span style="color:#ccc">—</span>`;
+        creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">● +₹${fmt2dp(Math.abs(creditAmt), locale)}</span>` : `<span style="color:#ccc">—</span>`;
         const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0) : 0;
         const actPenaltyNet = statusLog?.penalty_amount ?? 0;
         const net = creditAmt - actExpense - Math.abs(actPenaltyNet);
@@ -302,8 +305,8 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
           actualCell = `<span style="color:#dc2626">${i18n.t('ca.status_missed')}</span>`;
         } else { actualCell = `<span style="color:#ccc">—</span>`; }
         const creditAmt = creditLog?.credit_amount ?? 0;
-        creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">+${creditAmt}</span>` : `<span style="color:#ccc">—</span>`;
-        netCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">+${creditAmt}</span>` : `<span style="color:#ccc">—</span>`;
+        creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">● +${creditAmt}</span>` : `<span style="color:#ccc">—</span>`;
+        netCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">● +${creditAmt}</span>` : `<span style="color:#ccc">—</span>`;
         loggedAtCell = statusLog?.created_at ? `<span style="font-size:10px;color:#555">${fmtTimeOnly(statusLog.created_at)}</span>` : `<span style="color:#ccc">—</span>`;
       }
 
@@ -317,42 +320,6 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
         <td style="vertical-align:top">${loggedAtCell}</td>
       </tr>`;
     }).join('');
-
-    // ── Gem Overview rows ────────────────────────────────────────────────
-    const overviewRows = gemData.map(({ gem, allStatusLogs }) => {
-      const isFin = (gem.is_financial ?? 1) !== 0;
-      const completedLogs = allStatusLogs.filter(l => l.log_status === 'completed');
-      const total = completedLogs.reduce((s, l) => s + (l.amount ?? 0), 0);
-      return `<tr>
-        <td>#${String(gem.gem_index).padStart(2, '0')} ${gem.name}</td>
-        <td>${isFin ? `₹${fmt2dp(gem.amount ?? 0, locale)}` : '—'}</td>
-        <td>${fmtFreqI18n(gem)}</td>
-        <td>${allStatusLogs.length}</td>
-        <td>${isFin ? `₹${fmt2dp(total, locale)}` : '—'}</td>
-      </tr>`;
-    }).join('');
-
-    // ── Financial Summary rows ───────────────────────────────────────────
-    const financialRows = gemData.map(({ gem, allStatusLogs }) => {
-      const isFin = (gem.is_financial ?? 1) !== 0;
-      const logged = allStatusLogs.filter(l => l.log_status === 'completed').reduce((s, l) => s + (l.amount ?? 0), 0);
-      const lifetime = logged + (gem.legacy_balance ?? 0);
-      return `<tr>
-        <td>${gem.name}</td>
-        <td>${isFin ? `₹${fmt2dp(logged, locale)}` : '—'}</td>
-        <td>${isFin ? `₹${fmt2dp(gem.legacy_balance ?? 0, locale)}` : '—'}</td>
-        <td>${isFin ? `₹${fmt2dp(lifetime, locale)}` : '—'}</td>
-      </tr>`;
-    }).join('');
-
-    // ── Activity Log rows ────────────────────────────────────────────────
-    const activityRows = gemData
-      .flatMap(({ gem, audit }) => audit.map((a: any) => ({ gemName: gem.name, a })))
-      .sort((x, y) => y.a.timestamp - x.a.timestamp)
-      .slice(0, 40)
-      .map(({ gemName, a }) =>
-        `<tr><td>${gemName}</td><td>${a.action}</td><td>${new Date(a.timestamp).toLocaleDateString(locale)}</td></tr>`
-      ).join('');
 
     const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <style>
@@ -407,36 +374,6 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
     <th>${i18n.t('rp.logged_at_time')}</th>
   </tr></thead>
   <tbody>${todayRows || `<tr><td colspan="7" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
-</table>
-
-<table>
-  <thead><tr>
-    <th>${i18n.t('rp.col_gem_name')}</th>
-    <th>${i18n.t('rp.col_amount')}</th>
-    <th>${i18n.t('rp.col_frequency')}</th>
-    <th>${i18n.t('rp.col_entries')}</th>
-    <th>${i18n.t('rp.col_total')}</th>
-  </tr></thead>
-  <tbody>${overviewRows || `<tr><td colspan="5" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
-</table>
-
-<table>
-  <thead><tr>
-    <th>${i18n.t('rp.col_gem_name')}</th>
-    <th>${i18n.t('rp.col_logged')} (₹)</th>
-    <th>${i18n.t('rp.col_legacy')} (₹)</th>
-    <th>${i18n.t('rp.col_lifetime')} (₹)</th>
-  </tr></thead>
-  <tbody>${financialRows || `<tr><td colspan="4" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
-</table>
-
-<table>
-  <thead><tr>
-    <th>${i18n.t('rp.col_gem')}</th>
-    <th>${i18n.t('rp.col_action')}</th>
-    <th>${i18n.t('rp.col_date')}</th>
-  </tr></thead>
-  <tbody>${activityRows || `<tr><td colspan="3" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
 </table>
 
 <div class="footer">
@@ -506,13 +443,13 @@ export async function exportHouseDailyPDF(houseId: number): Promise<{ success: b
       let statusBadge: string;
       let rowStyle = '';
       if (!statusLog) {
-        statusBadge = `<span class="badge badge-unlogged">${i18n.t('rp.status_unlogged')}</span>`;
+        statusBadge = `<span class="badge badge-unlogged">— ${i18n.t('rp.status_unlogged')}</span>`;
         rowStyle = 'background:#fffbeb';
       } else if (statusLog.log_status === 'completed') {
-        statusBadge = `<span class="badge badge-done">${i18n.t('ca.status_done')}</span>`;
+        statusBadge = `<span class="badge badge-done">✓ ${i18n.t('ca.status_done')}</span>`;
         rowStyle = 'background:#f0fdf4';
       } else if (statusLog.log_status === 'missed') {
-        statusBadge = `<span class="badge badge-missed">${i18n.t('ca.status_missed')}</span>`;
+        statusBadge = `<span class="badge badge-missed">✗ ${i18n.t('ca.status_missed')}</span>`;
         rowStyle = 'background:#fef2f2';
       } else {
         statusBadge = `<span class="badge badge-cleared">${i18n.t('ca.status_cleared')}</span>`;
@@ -564,7 +501,7 @@ export async function exportHouseDailyPDF(houseId: number): Promise<{ success: b
         // ── Credits ────────────────────────────────────────────────────────
         const creditAmt = creditLog?.credit_amount ?? 0;
         creditsCell = creditAmt !== 0
-          ? `<span style="color:#0891b2;font-weight:700">+₹${fmt2dp(Math.abs(creditAmt), locale)}</span>`
+          ? `<span style="color:#0891b2;font-weight:700">● +₹${fmt2dp(Math.abs(creditAmt), locale)}</span>`
           : `<span style="color:#ccc">—</span>`;
 
         // ── Net (today: credits − expense − penalty) ───────────────────────
@@ -620,12 +557,12 @@ export async function exportHouseDailyPDF(houseId: number): Promise<{ success: b
         // Credits
         const creditAmt = creditLog?.credit_amount ?? 0;
         creditsCell = creditAmt !== 0
-          ? `<span style="color:#0891b2;font-weight:700">+${creditAmt % 1 === 0 ? creditAmt : creditAmt.toFixed(2)}</span>`
+          ? `<span style="color:#0891b2;font-weight:700">● +${creditAmt % 1 === 0 ? creditAmt : creditAmt.toFixed(2)}</span>`
           : `<span style="color:#ccc">—</span>`;
 
         // Net = credits only for measurement
         netCell = creditAmt !== 0
-          ? `<span style="color:#0891b2;font-weight:700">+${creditAmt % 1 === 0 ? creditAmt : creditAmt.toFixed(2)}</span>`
+          ? `<span style="color:#0891b2;font-weight:700">● +${creditAmt % 1 === 0 ? creditAmt : creditAmt.toFixed(2)}</span>`
           : `<span style="color:#ccc">—</span>`;
 
         loggedAtCell = statusLog?.created_at

@@ -38,22 +38,51 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 │   ├── gem/[gemId].tsx        # Gem detail screen with segment tabs
 │   ├── gem/new.tsx            # Create gem
 │   ├── gem/edit.tsx           # Edit gem
-│   └── gem/review.tsx         # Review screen
+│   ├── gem/review.tsx         # Review screen
+│   └── house/[houseId]/report.tsx  # Unified Master Table Report
 ├── components/gem
-│   ├── CalendarAudit.tsx      # Calendar screen + log modal + log health
+│   ├── CalendarAudit.tsx      # Calendar screen + log modal + log history (✓/✗/● symbols)
 │   └── FinancialAnalytics.tsx # Analytics + Balance Sheet
 ├── components/charts
 │   ├── MeasurementChart.tsx
 │   └── SparklineChart.tsx
 ├── services
 │   ├── database.native.ts     # Real SQLite implementation
-│   └── database.ts            # Web/stub implementation
+│   ├── database.ts            # Web/stub implementation
+│   ├── pdfExport.ts           # House PDF reports (Master Table + symbols)
+│   └── gemExport.ts           # Gem analytics PDF export
 └── i18n/locales/              # 15 language files (en, hi, zh, es, ar, fr, bn, pt, ru, de, ja, ko, te, ta, mr)
 ```
 
 ---
 
 ## What's Been Implemented (Changelog)
+
+### Phase 21: Universal Symbols + Master Table Report (Mar 2026) — COMPLETE
+- **Universal Symbol System**: Replaced color-only status indicators with ✓ (Done), ✗ (Missed), — (Unlogged), ● (Credit) symbols across:
+  - `CalendarAudit.tsx`: Log History feed badges now show `✓ Done`, `✗ Missed`, `● Credit` text labels
+  - `pdfExport.ts`: All PDF status badges now carry symbols: `✓ Done`, `✗ Missed`, `— Unlogged`, `● +credits`
+  - Calendar grid already had symbols; Home Screen Gem Cards intentionally unchanged
+- **Reconstructed "Gem House" Report (Master Table)**:
+  - `report.tsx`: Single Master Table replaces 4 fragmented tables. Columns: Status symbol + #Gem Name / Type·Freq·Alarm / LoggedAt | Expense+Qty+Penalty / Notes | Credits+Net. Sorted: Done → Missed → Unlogged
+  - `pdfExport.ts` (`exportHouseUnifiedPDF`): Same Master Table consolidation. Only today's logs fetched (removed all-time allStatusLogs + audit queries). 3 legacy tables (Gem Overview, Financial Summary, Activity Log) removed from HTML
+  - Top summary bar: Scheduled, ✓ Done, ✗ Missed, Unlogged, Exec%
+  - Footer: "Tracked with GemsLogVault | Search 'GemsLogVault' on App Store & Google Play"
+
+### Phase 20: Unified House Report Screen + PDF (Mar 2026) — COMPLETE
+- Merged "Summary" + "Daily" reports into one unified report screen and one PDF (`exportHouseUnifiedPDF`)
+- On-screen preview shows: "Report for: [Date]" header + live summary bar (Scheduled/Done/Missed/Unlogged/Exec%) + Today's Activity table (color-coded status per gem) + Gem Overview + Financial Summary + Activity Log
+- All section number headings removed — tables are identified by their column headers only
+- Empty cells show "—" instead of text placeholder
+- Single "PDF" button exports the full merged report; no separate Summary/Daily buttons
+- `rp.report_for` key added to all 15 locale files
+- `exportHouseDailyPDF` kept for backwards compat; `exportHouseUnifiedPDF` is the primary export
+
+---
+- Added `exportHouseDailyPDF(houseId)` to `pdfExport.ts` — Today-only PDF with summary header and per-gem rows (Status → Info → Goal → Actual → Credits → Net → Logged At), handles Financial and Measurement gems, unlogged gems shown in amber for manager overview
+- Added quantity (`×qty`) to financial ledger rows in `gemExport.ts`; added Qty stat card and stats table row (Avg/Max/Min/Median) in analytics reports
+- Removed CSV/Excel buttons from `report.tsx`; added "Daily" button + renamed "PDF" to "Summary"
+- Fixed unescaped apostrophe bug in `fr.ts` locale
 
 ### Phase 18 — Report Engine Complete Overhaul (2026-03)
 - **User-defined labels**: Channel 1/2 names now shown from `gem.ch1_label`/`gem.ch2_label` in all ledger value cells across all 3 PDF reports
@@ -86,50 +115,22 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 - **Mandatory Footer**: Every PDF includes "Tracked with GemsLogVault | Search 'GemsLogVault' on App Store & Google Play" + generation timestamp
 - **Calendar Grid**: Monthly Calendar Audit includes color-coded HTML calendar grid with Done (green) / Missed (red) / Credit (blue) visual indicators
 - **FIFO Footnote**: FIFO disclaimer appears on Calendar and Analytics reports
-- **Localization**: 14 new i18n keys added to all 15 locale files (`rp.footer_download`, `rp.pdf_exported`, `rp.report_intent`, `rp.report_calendar`, `rp.report_analytics`, `rp.section_ledger`, `rp.section_settings`, `rp.section_calendar`, `rp.section_summary`, `rp.col_type`, `rp.col_value`, `rp.col_notes`, `rp.col_logged_at` + existing button key updates)
+- **Localization**: 14 new i18n keys added to all 15 locale files
 
 ### Phase 15b — Ledger Chronology & Backend FIFO Engine (2026-02)
-- **Unified Chronological Sorting**: All entries (Status + Credit) in Logs & History are merged into a single list sorted by `created_at DESC` — credits appear exactly when logged, not appended to bottom
-- **FIFO Count Engine**: `performFIFOPurge()` now has Step 1 (per-gem count check: if > 1,100 non-system entries, delete oldest first by `log_date ASC, created_at ASC`) before Step 2 (3-year date purge)
-- **Data Integrity Snapshots**: Before ANY deletion (both FIFO count and 3-year purge), amounts and credits are snapshotted into `legacy_balance`/`legacy_credit_balance` on the gems table, preserving Balance Sheet math permanently
-- **FIFO Footnote**: Upgraded from faded text to a visible bordered card with `testID='fifo-disclaimer'`
-- **All critical fixes from Phase 15a confirmed**: importAllData restores all Phase 15 columns, credit input shown for both financial and measurement gems in CalendarAudit
-- **Parallel Logging**: Credits stored as independent rows (`log_type='credit'`), allowing 2 logs/day (1 status + 1 credit). `upsertCreditLog()` function added.
-- **DB Migrations**: `log_type TEXT DEFAULT 'status'` on `gem_logs`; `legacy_credit_balance REAL DEFAULT 0` on `gems`. One-time migration converts existing `credit_amount` data to separate credit rows.
-- **FIFO Persistence**: `performFIFOPurge` now separately accumulates credit amounts into `legacy_credit_balance` on gems table.
-- **Balance Sheet Audit Engine**: Analytics screen replaced old 5-row "Credit Ledger" with new 4-row Balance Sheet: Carried Forward, Period, Total, Net Totals. Fully FIFO-persistent.
-- **Unified Numeric Validation**: All credit/amount inputs allow ±1B cap, max 2 decimal places, negative values allowed, `numbers-and-punctuation` keyboard.
-- **Calendar Side-by-Side Dots**: Status dot (green/red) and Credit dot (blue) now render horizontally side-by-side.
-- **Log Health Counter**: "Log Health: X/1,100" badge in Logs & History header with red/green color coding.
-- **FIFO Disclaimer Footnote**: Localized text at bottom of calendar log list.
-- **Credit input for Financial Gems in CalendarAudit**: Credit field now appears for both financial AND measurement gems in the day log modal.
-- **importAllData Fix**: Backup/restore now fully preserves Phase 15 columns (log_type, credit_amount, val1, val2, legacy_credit_balance).
-- **Localization**: 4 new keys added across all 15 locale files: `label_log_health`, `info_fifo_disclaimer`, `label_carried_forward`, `label_net_total`. Additional keys: `label_balance_sheet`, `label_period`, `label_credits`, `label_outstanding`.
-
-### Phase 14 — Credit Ledger System & Bulk Entry Removal (2026-01)
-- Context-aware credit tracking (Financial vs Measurement gems)
-- Blue dot calendar indicator for credit entries
-- Analytics credit summary sections
-- Complete removal of legacy "Bulk Entry" feature
-- Strict numeric input validation across all relevant fields
-
-### Phase 13 — Analytics Chart Revamp (2026-01)
-- New charting engine with regressive rendering, 90-day cap, broken lines for gaps, deviation capping
-- Restored DD-MM-YYYY masked input for custom date picker
-
-### Phase 12 — Trend Line Removal (2026-01)
-- Completely removed trend line feature from entire codebase (components, logic, state, DB)
+- **Unified Chronological Sorting**: All entries (Status + Credit) in Logs & History are merged into a single list sorted by `created_at DESC`
+- **FIFO Count Engine**: `performFIFOPurge()` now has Step 1 (per-gem count check) before Step 2 (3-year date purge)
+- **Data Integrity Snapshots**: Before ANY deletion, amounts and credits are snapshotted into `legacy_balance`/`legacy_credit_balance`
+- **Parallel Logging**: Credits stored as independent rows (`log_type='credit'`), allowing 2 logs/day
+- **Balance Sheet Audit Engine**: Analytics screen with Carried Forward, Period, Total, Net Totals
 
 ---
 
 ## Prioritized Backlog
 
-### P0 — ✅ COMPLETE: Export Reports Engine (Phase 16)
-- All 3 PDF report templates implemented and tested
-- Critical undefined/UNKNOWN bugs fixed
+### P0 — ✅ COMPLETE: Universal Symbols + Master Table (Phase 21)
 
 ### P1 — Production Ready
-- Gem Data Export & Sharing (Image/PDF export for analytics)
 - Strip console logs for production build
 - Generate Technical Blueprint / architecture report
 
@@ -145,36 +146,11 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ---
 
-## Completed Sessions Log
-
-### Phase 20: Unified House Report Screen + PDF (Mar 2026) — COMPLETE
-- Merged "Summary" + "Daily" reports into one unified report screen and one PDF (`exportHouseUnifiedPDF`)
-- On-screen preview shows: "Report for: [Date]" header + live summary bar (Scheduled/Done/Missed/Unlogged/Exec%) + Today's Activity table (color-coded status per gem) + Gem Overview + Financial Summary + Activity Log
-- All section number headings removed — tables are identified by their column headers only
-- Empty cells show "—" instead of text placeholder
-- Single "PDF" button exports the full merged report; no separate Summary/Daily buttons
-- `rp.report_for` key added to all 15 locale files
-- `exportHouseDailyPDF` kept for backwards compat; `exportHouseUnifiedPDF` is the primary export
-
----
-- Added `exportHouseDailyPDF(houseId)` to `pdfExport.ts` — Today-only PDF with summary header and per-gem rows (Status → Info → Goal → Actual → Credits → Net → Logged At), handles Financial and Measurement gems, unlogged gems shown in amber for manager overview
-- Added quantity (`×qty`) to financial ledger rows in `gemExport.ts`; added Qty stat card and stats table row (Avg/Max/Min/Median) in analytics reports
-- Removed CSV/Excel buttons from `report.tsx`; added "Daily" button + renamed "PDF" to "Summary"
-- Fixed unescaped apostrophe bug in `fr.ts` locale
-
-### Phase 18: Reporting Engine Overhaul (Prior Session) — COMPLETE
-- Fixed balance_snapshot and credit_snapshot calculation in upsertGemLog
-- Added custom user-defined channel labels, target reference lines, SVG charts to gemExport.ts
-- Conditionally hidden net totals for non-credit measurement gems
-- Reduced new-install wallet balance from 50 to 10
-- Injected i18n keys for House Daily Report across all 15 locales
-
----
-
 ## Known Mocked / Placeholder Features
 - "Purchase Bars" in wallet screen — visual placeholder only
 
 ## Notes for New Agent
 1. **Clear Metro cache** before testing: `rm -rf /tmp/metro-*` then `sudo supervisorctl restart expo`
 2. **No REST backend** — all data is in SQLite on device
-3. **Testing pattern**: Use `testing_agent_v4_fork` for all significant changes
+3. **Home Screen Gem Cards**: Do NOT add symbols to these — intentional exclusion
+4. **Testing pattern**: Use `testing_agent_v4_fork` for all significant changes

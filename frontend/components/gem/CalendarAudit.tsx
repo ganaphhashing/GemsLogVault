@@ -567,7 +567,7 @@ export default function CalendarAudit({
                           <View key={`cr-${log.id}`} style={[styles.logEntry, { borderLeftColor: '#0891b2', backgroundColor: '#0891b208' }]} testID={`log-entry-credit-${log.id}`}>
                             <View style={styles.logEntryTop}>
                               <View style={[styles.logBadge, { backgroundColor: '#0891b222', borderColor: '#0891b255' }]}>
-                                <Text style={[styles.logBadgeText, { color: '#0891b2' }]}>{t('ca.status_credit')}</Text>
+                                <Text style={[styles.logBadgeText, { color: '#0891b2' }]}>● {t('ca.status_credit')}</Text>
                               </View>
                               <Text style={[styles.logDate, { color: colors.text.primary }]}>{logDateStr}</Text>
                               <Text style={[styles.logTimestamp, { color: colors.text.tertiary }]}>
@@ -586,7 +586,7 @@ export default function CalendarAudit({
                       const isDone = log.log_status === 'completed';
                       const isMissed = log.log_status === 'missed';
                       const statusColor = isSystem ? '#60A5FA' : isDone ? '#22C55E' : isMissed ? '#EF4444' : '#888';
-                      const statusLabel = isSystem ? t('ca.status_event') : isDone ? t('ca.status_done') : isMissed ? t('ca.status_missed') : t('ca.status_cleared');
+                      const statusLabel = isSystem ? t('ca.status_event') : isDone ? `✓ ${t('ca.status_done')}` : isMissed ? `✗ ${t('ca.status_missed')}` : t('ca.status_cleared');
 
                       return (
                         <View key={log.id} style={[styles.logEntry, { borderLeftColor: statusColor, backgroundColor: isSystem ? statusColor + '10' : colors.bg.card }]} testID={`log-entry-${log.id}`}>
