@@ -355,13 +355,15 @@ export default function CalendarAudit({
               <Text style={[styles.dayNum, { color: colors.text.primary }, isToday(d) && { color: accent, fontWeight: '700' }]}>
                 {d.getDate()}
               </Text>
-              {/* Side-by-side dots: status + credit */}
-              <View style={{ flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+              {/* Side-by-side symbols: status + credit */}
+              <View style={{ flexDirection: 'row', gap: 1, alignItems: 'center', justifyContent: 'center', marginTop: 0 }}>
                 {statusEntry && statusEntry.log_status !== 'system' && (
-                  <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+                  <Text style={{ color: statusColor, fontSize: 7, fontWeight: '900', lineHeight: 8, includeFontPadding: false }}>
+                    {statusEntry.log_status === 'completed' ? '✓' : '✗'}
+                  </Text>
                 )}
                 {hasCreditDot && (
-                  <View style={styles.creditDot} />
+                  <Text style={{ color: '#0891b2', fontSize: 9, fontWeight: '900', lineHeight: 8, includeFontPadding: false }}>●</Text>
                 )}
               </View>
               {statusEntry && statusEntry.amount > 0 && (
@@ -377,11 +379,11 @@ export default function CalendarAudit({
 
       {/* Legend */}
       <View style={styles.legendRow}>
-        <View style={[styles.legendDot, { backgroundColor: '#22C55E' }]} />
+        <Text style={{ color: '#22C55E', fontSize: 13, fontWeight: '900' }}>✓</Text>
         <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>{t('ca.done')}</Text>
-        <View style={[styles.legendDot, { backgroundColor: '#EF4444', marginLeft: 12 }]} />
+        <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '900', marginLeft: 12 }}>✗</Text>
         <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>{t('ca.missed')}</Text>
-        <View style={[styles.legendDot, { backgroundColor: '#0891b2', marginLeft: 12 }]} />
+        <Text style={{ color: '#0891b2', fontSize: 13, fontWeight: '900', marginLeft: 12 }}>●</Text>
         <Text style={[styles.legendText, { color: '#0891b2', fontWeight: '600' }]}>{t('gn.label_credits_measurement')}</Text>
       </View>
 
