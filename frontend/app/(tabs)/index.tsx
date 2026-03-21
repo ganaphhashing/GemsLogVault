@@ -424,6 +424,7 @@ export default function HouseDashboard() {
   const [qlPenaltyAmount, setQlPenaltyAmount] = useState('0');
   const [qlPenaltyQuantity, setQlPenaltyQuantity] = useState('0');
   const [qlAdjustment, setQlAdjustment] = useState('0');
+  const [qlNoLogQty, setQlNoLogQty] = useState('1'); // ±Quantity for No Log mode
   const [qlNotes, setQlNotes] = useState('');
   const [qlStatus, setQlStatus] = useState<'completed' | 'missed' | null>(null);
   // Phase 13 — dual-channel quick-log
@@ -679,23 +680,23 @@ export default function HouseDashboard() {
     const logDate = qlDate || format(new Date(), 'yyyy-MM-dd');
     setPeriodStatuses(prev => ({ ...prev, [qlGemId]: qlStatus }));
     if (qlStatus === null) {
-      // Clear mode: save off-day transaction if adj/notes present; credit-only if just credit; else delete
+      // No Log Transaction: ±Amount × ±Qty
       if (!nonFinancial) {
-        const adj = roundCurrency(parseFloat(qlAdjustment) || 0);
-        const credit = parseFloat(qlCredit) || 0;
+        const unitAmt = roundCurrency(parseFloat(qlAdjustment) || 0);
+        const noLogQty = roundCurrency(parseFloat(qlNoLogQty) || 1);
+        const noLogTotal = roundCurrency(multiplyAndRound(unitAmt, noLogQty));
         const notes = qlNotes.trim();
-        if (adj !== 0 || notes) {
-          // Off-Day Transaction: saves as 'cleared' with the adjustment as amount
-          await upsertGemLog(qlGemId, logDate, adj, qlNotes, 'cleared', 0, 0, 0, adj, 0, 0, 0);
-          await upsertCreditLog(qlGemId, logDate, credit);
-        } else if (credit !== 0) {
+        if (noLogTotal !== 0 || notes) {
+          await upsertGemLog(qlGemId, logDate, noLogTotal, qlNotes, 'cleared', noLogQty, 0, 0, unitAmt, 0, 0, 0);
+          await upsertCreditLog(qlGemId, logDate, parseFloat(qlCredit) || 0);
+        } else if ((parseFloat(qlCredit) || 0) !== 0) {
           await deleteStatusLogForDate(qlGemId, logDate);
-          await upsertCreditLog(qlGemId, logDate, credit);
+          await upsertCreditLog(qlGemId, logDate, parseFloat(qlCredit) || 0);
         } else {
-          await deleteGemLogForDate(qlGemId, logDate); // full delete — no financial data
+          await deleteGemLogForDate(qlGemId, logDate);
         }
       } else {
-        await deleteGemLogForDate(qlGemId, logDate); // deletes both status & credit rows
+        await deleteGemLogForDate(qlGemId, logDate);
       }
     } else if (nonFinancial) {
       if (qlStatus === 'missed') {
@@ -708,24 +709,25 @@ export default function HouseDashboard() {
       // Credit only allowed for measurement gems where Ch1 is active and Ch2 is NOT
       if (gem?.ch1_enabled !== 0 && gem?.ch2_enabled === 0) {
         const credit = parseFloat(qlCredit) || 0;
-        await upsertCreditLog(qlGemId, logDate, credit); // independent credit row
+        await upsertCreditLog(qlGemId, logDate, credit);
       }
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     } else if (qlStatus === 'completed') {
+      // Done: ±Amount × ±Qty — adjustment removed
       const amount = parseFloat(qlAmount) || 0;
       const qty = parseFloat(qlQuantity) || 1;
-      const adj = parseFloat(qlAdjustment) || 0;
       const credit = parseFloat(qlCredit) || 0;
-      const total = roundCurrency(multiplyAndRound(amount, qty) + adj);
-      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, qty, 0, 0, adj, 0, 0, 0);
-      await upsertCreditLog(qlGemId, logDate, credit); // independent credit row
+      const total = roundCurrency(multiplyAndRound(amount, qty));
+      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, qty, 0, 0, 0, 0, 0, 0);
+      await upsertCreditLog(qlGemId, logDate, credit);
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     } else {
+      // Missed: ±Amount × ±Qty — adjustment removed
       const pAmt = parseFloat(qlPenaltyAmount) || 0;
-      const pQty = parseFloat(qlPenaltyQuantity) || 0;
-      const adj = parseFloat(qlAdjustment) || 0;
-      const total = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
-      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, 0, pAmt, pQty, adj, 0, 0, 0);
+      const pQty = parseFloat(qlPenaltyQuantity) || 1;
+      const total = roundCurrency(multiplyAndRound(pAmt, pQty));
+      await upsertGemLog(qlGemId, logDate, total, qlNotes, qlStatus, 0, pAmt, pQty, 0, 0, 0, 0);
+      await upsertCreditLog(qlGemId, logDate, parseFloat(qlCredit) || 0);
       if (gem?.gem_uuid) await cancelGemNotification(gem.gem_uuid);
     }
     setShowQuickLog(false);
@@ -1247,7 +1249,7 @@ export default function HouseDashboard() {
                   <TextInput
                     testID="ql-amount-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
-                    placeholder={`${t('dp.amount')} ${getCurrencySymbol()}`}
+                    placeholder="100.00 or -100.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlAmount}
                     onChangeText={handleQlAmountChange}
@@ -1257,7 +1259,7 @@ export default function HouseDashboard() {
                   <TextInput
                     testID="ql-quantity-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
-                    placeholder={t('dp.quantity')}
+                    placeholder="1"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlQuantity}
                     onChangeText={handleQlQuantityChange}
@@ -1265,8 +1267,6 @@ export default function HouseDashboard() {
                   />
                     </>
                   )}
-                </>
-              )}
 
               {/* Missed fields */}
               {qlStatus === 'missed' && (
@@ -1278,17 +1278,17 @@ export default function HouseDashboard() {
                     </View>
                   ) : (
                     <>
-                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>{t('dp.penalty_amt')}</Text>
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.penalty_amt')}</Text>
                   <TextInput
                     testID="ql-penalty-amount-input"
-                    style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#EF4444', fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
+                    style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
                     placeholder="100.00 or -100.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlPenaltyAmount}
                     onChangeText={handleQlPenaltyAmountChange}
                     keyboardType="numeric"
                   />
-                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>{t('dp.penalty_qty')}</Text>
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.penalty_qty')}</Text>
                   <TextInput
                     testID="ql-penalty-quantity-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#EF444440' }}
@@ -1303,62 +1303,37 @@ export default function HouseDashboard() {
                 </>
               )}
 
-              {/* Adjustment — shown for ALL financial gems (Done, Missed, Clear / off-day) */}
-              {qlGem?.is_financial !== 0 && (
+              {/* No Log mode — ±Amount + ±Quantity */}
+              {qlStatus === null && qlGem?.is_financial !== 0 && (
                 <>
-                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.adjustment')}</Text>
+                  <Text style={{ color: '#60A5FA', fontSize: 12, fontWeight: '600' }}>{t('dp.adjustment')}</Text>
                   <TextInput
                     testID="ql-adjustment-input"
-                    style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
-                    placeholder="+0.00 or -0.00"
+                    style={{ backgroundColor: '#60A5FA0D', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#60A5FA40' }}
+                    placeholder="100.00 or -100.00"
                     placeholderTextColor={colors.text.tertiary}
                     value={qlAdjustment}
                     onChangeText={handleQlAdjustmentChange}
                     keyboardType="numeric"
                   />
+                  <Text style={{ color: '#60A5FA', fontSize: 12, fontWeight: '600' }}>{t('dp.quantity')}</Text>
+                  <TextInput
+                    testID="ql-nolog-qty-input"
+                    style={{ backgroundColor: '#60A5FA0D', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: '#60A5FA40' }}
+                    placeholder="1"
+                    placeholderTextColor={colors.text.tertiary}
+                    value={qlNoLogQty}
+                    onChangeText={v => {
+                      const c = maskAmountInput(v);
+                      const n = parseFloat(c) || 0;
+                      setQlNoLogQty(Math.abs(n) > 1_000_000_000 ? (n < 0 ? '-1000000000' : '1000000000') : c);
+                    }}
+                    keyboardType="numeric"
+                  />
                 </>
               )}
 
-              {/* Live formula preview — financial gems only */}
-              {qlStatus === 'completed' && qlGem?.is_financial !== 0 && (() => {
-                const a = parseFloat(qlAmount) || 0;
-                const q = parseFloat(qlQuantity) || 1;
-                const adj = parseFloat(qlAdjustment) || 0;
-                const total = roundCurrency(multiplyAndRound(a, q) + adj);
-                return (
-                  <View style={{ backgroundColor: '#22C55E12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#22C55E30' }}>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('dp.calc_preview')}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
-                        {getCurrencySymbol()}{a.toFixed(2)} × {q} {adj !== 0 ? `${adj > 0 ? '+' : ''}${getCurrencySymbol()}${Math.abs(adj).toFixed(2)}` : ''}
-                      </Text>
-                      <Text style={{ color: '#22C55E', fontSize: 17, fontWeight: '800' }}>= {getCurrencySymbol()}{total.toFixed(2)}</Text>
-                    </View>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.calc_formula', { adj: adj !== 0 ? '+ Adj ' : '' })}</Text>
-                  </View>
-                );
-              })()}
-              {qlStatus === 'missed' && qlGem?.is_financial !== 0 && (() => {
-                const pA = parseFloat(qlPenaltyAmount) || 0;
-                const pQ = parseFloat(qlPenaltyQuantity) || 0;
-                const adj = parseFloat(qlAdjustment) || 0;
-                const total = roundCurrency(multiplyAndRound(pA, pQ) + adj);
-                const absPA = Math.abs(pA);
-                return (
-                  <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('dp.penalty_preview')}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
-                        -{getCurrencySymbol()}{absPA.toFixed(2)} × {pQ} {adj !== 0 ? `${adj > 0 ? '+' : ''}${getCurrencySymbol()}${Math.abs(adj).toFixed(2)}` : ''}
-                      </Text>
-                      <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(total).toFixed(2)}</Text>
-                    </View>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.penalty_formula', { adj: adj !== 0 ? '+ Adj ' : '' })}</Text>
-                  </View>
-                );
-              })()}
-
-              {/* Credit Amount — shown for ALL financial statuses (Done, Missed, Clear) */}
+              {/* Credit Amount — ALL financial statuses */}
               {qlGem?.is_financial !== 0 && (
                 <>
                   <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credit_amount_financial')} ({getCurrencySymbol()})</Text>
@@ -1374,23 +1349,78 @@ export default function HouseDashboard() {
                 </>
               )}
 
-              {/* Off-Day transaction preview for Clear mode */}
-              {qlStatus === null && qlGem?.is_financial !== 0 && (() => {
-                const adj = parseFloat(qlAdjustment) || 0;
-                const credit = parseFloat(qlCredit) || 0;
-                if (adj === 0 && credit === 0) return null;
+              {/* Entry Preview — Done */}
+              {qlStatus === 'completed' && qlGem?.is_financial !== 0 && (() => {
+                const a = parseFloat(qlAmount) || 0;
+                const q = parseFloat(qlQuantity) || 1;
+                const total = roundCurrency(multiplyAndRound(a, q));
+                const cr = parseFloat(qlCredit) || 0;
+                const netBal = roundCurrency(cr - total);
+                const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : colors.text.secondary;
+                const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
                 return (
-                  <View style={{ backgroundColor: '#2563eb12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#2563eb30' }}>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.off_day_hint')}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
-                      {adj !== 0 && <Text style={{ color: '#2563eb', fontSize: 13 }}>{t('ca.adjustment')}: {adj >= 0 ? '+' : ''}{getCurrencySymbol()}{Math.abs(adj).toFixed(2)}</Text>}
-                      {credit !== 0 && <Text style={{ color: '#0891b2', fontSize: 13 }}>● +{getCurrencySymbol()}{credit.toFixed(2)}</Text>}
+                  <View style={{ backgroundColor: '#22C55E12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#22C55E30' }}>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('dp.calc_preview')}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ color: colors.text.secondary, fontSize: 13 }}>{getCurrencySymbol()}{a.toFixed(2)} × {q}</Text>
+                      <Text style={{ color: totalColor, fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(total).toFixed(2)}</Text>
                     </View>
-                    <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.off_day_label')}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: '#22C55E30' }}>
+                      <Text style={{ color: colors.text.tertiary, fontSize: 11 }}>{t('ca.net_balance')}</Text>
+                      <Text style={{ color: netColor, fontSize: 13, fontWeight: '700' }}>{netBal < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(netBal).toFixed(2)}</Text>
+                    </View>
                   </View>
                 );
               })()}
 
+              {/* Entry Preview — Missed */}
+              {qlStatus === 'missed' && qlGem?.is_financial !== 0 && (() => {
+                const pA = parseFloat(qlPenaltyAmount) || 0;
+                const pQ = parseFloat(qlPenaltyQuantity) || 1;
+                const total = roundCurrency(multiplyAndRound(pA, pQ));
+                const cr = parseFloat(qlCredit) || 0;
+                const netBal = roundCurrency(cr - total);
+                const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : colors.text.secondary;
+                const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
+                return (
+                  <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('dp.penalty_preview')}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ color: colors.text.secondary, fontSize: 13 }}>{getCurrencySymbol()}{pA.toFixed(2)} × {pQ}</Text>
+                      <Text style={{ color: totalColor, fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(total).toFixed(2)}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: '#EF444430' }}>
+                      <Text style={{ color: colors.text.tertiary, fontSize: 11 }}>{t('ca.net_balance')}</Text>
+                      <Text style={{ color: netColor, fontSize: 13, fontWeight: '700' }}>{netBal < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(netBal).toFixed(2)}</Text>
+                    </View>
+                  </View>
+                );
+              })()}
+
+              {/* Entry Preview — No Log */}
+              {qlStatus === null && qlGem?.is_financial !== 0 && (() => {
+                const unitAmt = parseFloat(qlAdjustment) || 0;
+                const qty = parseFloat(qlNoLogQty) || 1;
+                const total = roundCurrency(multiplyAndRound(unitAmt, qty));
+                const cr = parseFloat(qlCredit) || 0;
+                const netBal = roundCurrency(cr - total);
+                if (total === 0 && cr === 0) return null;
+                const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : '#60A5FA';
+                const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
+                return (
+                  <View style={{ backgroundColor: '#60A5FA12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#60A5FA30' }}>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.off_day_label')}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ color: colors.text.secondary, fontSize: 13 }}>{getCurrencySymbol()}{unitAmt.toFixed(2)} × {qty}</Text>
+                      <Text style={{ color: totalColor, fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(total).toFixed(2)}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: '#60A5FA30' }}>
+                      <Text style={{ color: colors.text.tertiary, fontSize: 11 }}>{t('ca.net_balance')}</Text>
+                      <Text style={{ color: netColor, fontSize: 13, fontWeight: '700' }}>{netBal < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(netBal).toFixed(2)}</Text>
+                    </View>
+                  </View>
+                );
+              })()}
               <TextInput
                 testID="ql-notes-input"
                 style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}

@@ -147,7 +147,16 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 - PDF reports: `— Off-Day Txn` in status column, blue value display; Execution % unaffected
 - 15 locale files updated with `off_day_txn`, `off_day_label`, `off_day_hint` keys
 
-### P0 — ✅ COMPLETE: Signed +/- Numeric Inputs & Quick Log UI Fix (Phase 24 — Mar 2026)
+### P0 — ✅ COMPLETE: Universal Transaction & Ledger Engine (Phase 25 — Mar 2026)
+- **Unified log modes**: Done / Missed / No Log (was "Clear") all use ±Amount × ±Quantity formula. Adjustment removed from all modes.
+- **No Log mode**: Replaces "Clear"; shows ±Amount + ±Quantity inputs; saves as 'cleared' with ±Amount × ±Qty total contributing to Net Balance
+- **Auto-populate**: Done pre-fills from gem default; Missed pre-fills from gem penalty defaults
+- **Net Balance**: "Outstanding" renamed to "Net Balance" app-wide; formula = Total Credits − Total Amount (Done + Missed + No Log)
+- **Net Balance in entry preview**: All 3 modes show "Credit − Amount = Net Balance" live calculation in modal
+- **Value-based color coding**: Amount text in log list, calendar rows = Green (>0) / Red (<0); status badges unchanged (Done=green ✓, Missed=red ✗)
+- **Month summary**: "Total Amount" | Avg | Median added for financial gems; "Net Balance" label replaces "Outstanding"
+- **All 15 locale files updated**: ±Amount, ±Quantity, "No Log", "Total Amount", "Net Balance", "Net Balance" in reports
+- **Reports updated**: `rp.running_net` = "Net Balance", `rp.col_penalty` = "±Amount", `fa.label_outstanding` = "Net Balance"
 - **Quick Log default**: Now always defaults to "Done (completed)" on open, not Clear
 - **Quick Log fields for financial gems**: Adjustment, Credit Amount, Notes now visible for ALL statuses (Done, Missed, Clear); Penalty, Amount, Qty shown by status
 - **Quick Log Clear mode**: Now saves off-day 'cleared' transaction if adj/notes present (matches CalendarAudit behavior); credit-only row if only credit entered; full delete if empty
