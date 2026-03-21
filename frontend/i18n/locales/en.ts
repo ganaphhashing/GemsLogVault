@@ -657,6 +657,8 @@ const en = {
     no_events_today: 'No logs for today.',
     status_unlogged: 'UNLOGGED',
     report_for: 'Report for',
+    brought_forward: 'Brought Forward',
+    running_net: 'Running Net',
   },
 };
 

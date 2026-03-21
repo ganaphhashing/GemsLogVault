@@ -589,6 +589,8 @@ const ar = {
     no_events_today: 'لا سجلات لليوم.',
     status_unlogged: 'غير مسجل',
     report_for: 'تقرير',
+    brought_forward: 'رصيد مرحّل',
+    running_net: 'صافي متراكم',
   },
 };
 

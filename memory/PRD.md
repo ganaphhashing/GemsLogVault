@@ -58,7 +58,17 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## What's Been Implemented (Changelog)
 
-### Phase 21: Universal Symbols + Master Table Report (Mar 2026) — COMPLETE
+### Phase 22: Continuous Audit Reconciliation Engine (Mar 2026) — COMPLETE
+- **"Bank Statement" Logic**: All gem reports now show Brought Forward → Transaction Rows → Running Net, exactly like a bank statement
+- **`ledgerTableHtml` (gemExport.ts)**: Accepts `bfOutstanding` and `bfCredits` params. First row is a highlighted blue "● Brought Forward" header row showing the starting balance. Net column renamed to "Running Net" and computed row-by-row: each entry adds/subtracts its value from the previous running total; MISSED entries with penalties also reduce running net. Replaces the old static snapshot-based NET TOTAL column.
+- **`exportMonthlyCalendarPDF`**: Computes B/F by summing all completed+credit logs BEFORE the month start (+ legacy balance). Shows B/F stat card in summary. Passes B/F to ledger.
+- **`exportAnalyticsPDF`**: Uses existing cfOutstanding/cfCredits as B/F. New "Brought Forward" and "Running Net" highlighted stat cards in summary section. Passes B/F to ledger.
+- **`exportGemPDF`**: Uses legacy_balance/legacy_credit_balance as B/F. Shows B/F stat card in summary.
+- **`exportHouseUnifiedPDF` (pdfExport.ts)**: Fetches all historical logs per gem (via getLogsForGem). Per-gem B/F computed. Master Table now has 9 columns: Status | Gem Name & # | Brought Forward | Plan | Logged | Credits | Running Net | Timestamp | Notes. Running Net = B/F + today's credits - today's expense - today's penalty.
+- **`report.tsx` (on-screen preview)**: Also computes per-gem B/F and shows it in the MasterRow.
+- **15 Locales**: Added `rp.brought_forward` and `rp.running_net` keys with proper translations to all 15 language files (en, hi, zh, es, ar, fr, bn, pt, ru, de, ja, ko, te, ta, mr)
+
+
 - **Universal Symbol System**: Replaced color-only status indicators with ✓ (Done), ✗ (Missed), — (Unlogged), ● (Credit) symbols across:
   - `CalendarAudit.tsx`: Log History feed badges now show `✓ Done`, `✗ Missed`, `● Credit` text labels
   - `pdfExport.ts`: All PDF status badges now carry symbols: `✓ Done`, `✗ Missed`, `— Unlogged`, `● +credits`

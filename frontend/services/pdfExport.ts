@@ -210,18 +210,39 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
       return { success: false, message: 'No active gems in this house.' };
     }
 
-    // Fetch today's logs per gem
+    // Fetch today's logs AND historical logs per gem to compute Brought Forward
     interface UnifiedGemData {
       gem: Gem;
       statusLog: GemLog | null;
       creditLog: GemLog | null;
+      bfNet: number;
+      bfOutstanding: number;
+      bfCredits: number;
     }
+    const prevDayStr = (() => {
+      const d = new Date(todayStr);
+      d.setDate(d.getDate() - 1);
+      return d.toISOString().split('T')[0];
+    })();
     const gemData: UnifiedGemData[] = await Promise.all(gems.map(async (gem) => {
       const tLogs = await getLogsForRange(gem.id, todayStr, todayStr);
+      const histLogs = await getLogsForGem(gem.id);
+      const logsBeforeToday = histLogs.filter(l => l.log_date <= prevDayStr);
+      const legacyBal = gem.legacy_balance ?? 0;
+      const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
+      const bfOutstanding = legacyBal + logsBeforeToday
+        .filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed')
+        .reduce((s, l) => s + (l.amount ?? 0), 0);
+      const bfCredits = legacyCreditBal + logsBeforeToday
+        .filter(l => (l.log_type ?? 'status') === 'credit')
+        .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
       return {
         gem,
         statusLog: tLogs.find(l => (l.log_type ?? 'status') === 'status' && l.log_status !== 'system') ?? null,
         creditLog: tLogs.find(l => (l.log_type ?? 'status') === 'credit') ?? null,
+        bfNet: bfCredits - bfOutstanding,
+        bfOutstanding,
+        bfCredits,
       };
     }));
     // Sort: Done (0) → Missed (1) → Unlogged (2)
@@ -242,7 +263,7 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
     const executionPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
     // ── Today's Activity rows ────────────────────────────────────────────
-    const todayRows = gemData.map(({ gem, statusLog, creditLog }) => {
+    const todayRows = gemData.map(({ gem, statusLog, creditLog, bfNet, bfOutstanding, bfCredits }) => {
       const isFinancial = (gem.is_financial ?? 1) !== 0;
       const isAlarmOn = (gem.is_alarm_on ?? 0) !== 0;
 
@@ -259,9 +280,14 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
 
       const gemTypeLabel = isFinancial ? i18n.t('rp.gem_type_fin') : i18n.t('rp.gem_type_meas');
       const alarmLabel = isAlarmOn ? i18n.t('rp.alarm_on') : i18n.t('rp.alarm_off');
-      const infoCell = `<div style="font-weight:700;font-size:12px">${i18n.t('gn.gem_badge', { n: String(gem.gem_index).padStart(2, '0') })} ${gem.name}</div>
+      const infoCell = `<div style="font-weight:700;font-size:12px">${i18n.t('gn.gem_badge', { n: String(gem.gem_index).padStart(2, '00') })} ${gem.name}</div>
         <div style="font-size:10px;color:#888;margin-top:2px">${gemTypeLabel} · ${fmtFreqI18n(gem)}</div>
         <div style="font-size:10px;color:#aaa">${alarmLabel}</div>`;
+
+      // Brought Forward cell
+      const bfNetCell = isFinancial
+        ? `<span style="color:${bfNet >= 0 ? '#0891b2' : '#dc2626'};font-weight:700">${bfNet >= 0 ? '+' : ''}₹${fmt2dp(bfNet, locale)}</span>`
+        : `<span style="color:#888">—</span>`;
 
       let goalCell: string; let actualCell: string; let creditsCell: string; let netCell: string; let loggedAtCell: string;
 
@@ -283,9 +309,14 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
         const creditAmt = creditLog?.credit_amount ?? 0;
         creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">● +₹${fmt2dp(Math.abs(creditAmt), locale)}</span>` : `<span style="color:#ccc">—</span>`;
         const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0) : 0;
-        const actPenaltyNet = statusLog?.penalty_amount ?? 0;
-        const net = creditAmt - actExpense - Math.abs(actPenaltyNet);
-        netCell = (statusLog || creditAmt !== 0) ? `<span style="font-weight:700;color:${net >= 0 ? '#16a34a' : '#dc2626'}">${net >= 0 ? '+' : ''}₹${fmt2dp(net, locale)}</span>` : `<span style="color:#ccc">—</span>`;
+        const actPenaltyNet = Math.abs(statusLog?.penalty_amount ?? 0);
+        const todayNet = creditAmt - actExpense - actPenaltyNet;
+        const runningNet = bfNet + todayNet;
+        netCell = (statusLog || creditAmt !== 0)
+          ? `<span style="font-weight:700;color:${runningNet >= 0 ? '#16a34a' : '#dc2626'}">${runningNet >= 0 ? '+' : ''}₹${fmt2dp(runningNet, locale)}</span>`
+          : bfNet !== 0
+            ? `<span style="color:#0891b2;font-weight:700">${bfNet >= 0 ? '+' : ''}₹${fmt2dp(bfNet, locale)}</span>`
+            : `<span style="color:#ccc">—</span>`;
         loggedAtCell = statusLog?.created_at ? `<span style="font-size:10px;color:#555">${fmtTimeOnly(statusLog.created_at)}</span>` : `<span style="color:#ccc">—</span>`;
       } else {
         const ch1Label = gem.ch1_label || i18n.t('ca.channel_1_default'); const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
@@ -306,18 +337,26 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
         } else { actualCell = `<span style="color:#ccc">—</span>`; }
         const creditAmt = creditLog?.credit_amount ?? 0;
         creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">● +${creditAmt}</span>` : `<span style="color:#ccc">—</span>`;
-        netCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">● +${creditAmt}</span>` : `<span style="color:#ccc">—</span>`;
+        netCell = creditAmt !== 0
+          ? `<span style="color:#0891b2;font-weight:700">● +${creditAmt}</span>`
+          : bfNet !== 0
+            ? `<span style="color:#0891b2;font-weight:700">${bfNet >= 0 ? '+' : ''}${bfNet.toFixed(2)}</span>`
+            : `<span style="color:#ccc">—</span>`;
         loggedAtCell = statusLog?.created_at ? `<span style="font-size:10px;color:#555">${fmtTimeOnly(statusLog.created_at)}</span>` : `<span style="color:#ccc">—</span>`;
       }
 
+      const notesCell = statusLog?.notes ? `<em style="font-size:10px;color:#888">"${statusLog.notes}"</em>` : `<span style="color:#ccc">—</span>`;
+
       return `<tr style="${rowStyle}">
         <td style="text-align:center;vertical-align:middle;width:70px">${statusBadge}</td>
-        <td style="vertical-align:top;width:155px">${infoCell}</td>
-        <td style="vertical-align:top;width:110px">${goalCell}</td>
-        <td style="vertical-align:top;width:110px">${actualCell}</td>
-        <td style="text-align:center;vertical-align:top;width:68px">${creditsCell}</td>
-        <td style="text-align:center;vertical-align:top;width:68px">${netCell}</td>
-        <td style="vertical-align:top">${loggedAtCell}</td>
+        <td style="vertical-align:top;width:145px">${infoCell}</td>
+        <td style="text-align:right;vertical-align:top;width:80px">${bfNetCell}</td>
+        <td style="vertical-align:top;width:100px">${goalCell}</td>
+        <td style="vertical-align:top;width:100px">${actualCell}</td>
+        <td style="text-align:center;vertical-align:top;width:65px">${creditsCell}</td>
+        <td style="text-align:center;vertical-align:top;width:75px">${netCell}</td>
+        <td style="vertical-align:top;width:55px">${loggedAtCell}</td>
+        <td style="vertical-align:top">${notesCell}</td>
       </tr>`;
     }).join('');
 
@@ -367,13 +406,15 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
   <thead><tr>
     <th>${i18n.t('dp.status')}</th>
     <th>${i18n.t('rp.col_gem_name')}</th>
+    <th style="text-align:right">${i18n.t('rp.brought_forward')}</th>
     <th>${i18n.t('rp.plan')}</th>
     <th>${i18n.t('fa.tbl_logged')}</th>
     <th>${i18n.t('rp.col_credits')}</th>
-    <th>${i18n.t('rp.net_today')}</th>
+    <th>${i18n.t('rp.running_net')}</th>
     <th>${i18n.t('rp.logged_at_time')}</th>
+    <th>${i18n.t('rp.col_notes')}</th>
   </tr></thead>
-  <tbody>${todayRows || `<tr><td colspan="7" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
+  <tbody>${todayRows || `<tr><td colspan="9" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
 </table>
 
 <div class="footer">

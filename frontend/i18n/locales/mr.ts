@@ -511,6 +511,8 @@ const mr = {
     no_events_today: 'आजचे कोणते लॉग नाहीत.',
     status_unlogged: 'नोंदवलेले नाही',
     report_for: 'अहवाल',
+    brought_forward: 'पुढे आणलेले',
+    running_net: 'चालू निव्वळ',
   },
 };
 

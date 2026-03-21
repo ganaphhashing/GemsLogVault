@@ -504,6 +504,8 @@ const ja = {
     no_events_today: '今日のログはありません。',
     status_unlogged: '未記録',
     report_for: 'レポート',
+    brought_forward: '繰越残高',
+    running_net: '累計純額',
   },
 };
 

@@ -529,6 +529,8 @@ const ru = {
     no_events_today: 'Нет записей за сегодня.',
     status_unlogged: 'НЕ ЗАПИСАНО',
     report_for: 'Отчёт за',
+    brought_forward: 'Входящий Остаток',
+    running_net: 'Текущее Сальдо',
   },
 };
 

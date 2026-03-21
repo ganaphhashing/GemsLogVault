@@ -585,6 +585,8 @@ const hi = {
     no_events_today: 'आज का कोई लॉग नहीं।',
     status_unlogged: 'अनलॉग्ड',
     report_for: 'रिपोर्ट',
+    brought_forward: 'आगे लाया गया',
+    running_net: 'चालू शुद्ध',
   },
 };
 

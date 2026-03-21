@@ -529,6 +529,8 @@ const bn = {
     no_events_today: 'আজকের জন্য কোনো লগ নেই।',
     status_unlogged: 'UNLOGGED',
     report_for: 'রিপোর্ট',
+    brought_forward: 'এগিয়ে আনা',
+    running_net: 'চলমান নেট',
   },
 };
 

@@ -532,6 +532,8 @@ const ta = {
     no_events_today: 'இன்றைக்கு பதிவுகள் இல்லை.',
     status_unlogged: 'பதிவிடப்படவில்லை',
     report_for: 'அறிக்கை',
+    brought_forward: 'முன்னோக்கி கொண்டுவரப்பட்டது',
+    running_net: 'நடப்பு தொகை',
   },
 };
 

@@ -552,6 +552,8 @@ const zh = {
     no_events_today: '今天没有日志。',
     status_unlogged: '未记录',
     report_for: '报告日期',
+    brought_forward: '上期结转',
+    running_net: '累计净额',
   },
 };
 

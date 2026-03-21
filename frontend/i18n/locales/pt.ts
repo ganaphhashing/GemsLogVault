@@ -529,6 +529,8 @@ const pt = {
     no_events_today: 'Sem registros para hoje.',
     status_unlogged: 'NÃO REGISTRADO',
     report_for: 'Relatório de',
+    brought_forward: 'Saldo Anterior',
+    running_net: 'Total Líquido',
   },
 };
 

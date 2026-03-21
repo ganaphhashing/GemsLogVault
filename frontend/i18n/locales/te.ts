@@ -505,6 +505,8 @@ const te = {
     no_events_today: 'ఈ రోజు నమోదులు లేవు.',
     status_unlogged: 'నమోదు కాలేదు',
     report_for: 'నివేదిక',
+    brought_forward: 'ముందుకు తీసుకువచ్చిన',
+    running_net: 'నడుస్తున్న నికర',
   },
 };
 

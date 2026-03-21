@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, Act
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n/index';
-import { getHouse, getGems, getLogsForRange, Gem, GemLog, House } from '../../../services/database';
+import { getHouse, getGems, getLogsForRange, getLogsForGem, Gem, GemLog, House } from '../../../services/database';
 import { exportHouseUnifiedPDF } from '../../../services/pdfExport';
 import { THEMES } from '../../../constants/Themes';
 import { useThemeColors } from '../../../hooks/useThemeColors';
@@ -12,6 +12,7 @@ import { roundCurrency } from '../../../utils/currency';
 interface TodayData {
   statusLog: GemLog | null;
   creditLog: GemLog | null;
+  bfNet: number;
 }
 
 function SummaryCard({ label, value, color }: { label: string; value: string | number; color?: string }) {
@@ -39,12 +40,13 @@ function gemFreqShort(gem: Gem): string {
   return f.charAt(0).toUpperCase() + f.slice(1);
 }
 
-function MasterRow({ gem, statusLog, creditLog, t, colors }: {
+function MasterRow({ gem, statusLog, creditLog, t, colors, bfNet }: {
   gem: Gem;
   statusLog: GemLog | null;
   creditLog: GemLog | null;
   t: (key: string, opts?: any) => string;
   colors: any;
+  bfNet: number;
 }) {
   const isFinancial = (gem.is_financial ?? 1) !== 0;
   const isAlarmOn = (gem.is_alarm_on ?? 0) !== 0;
@@ -96,8 +98,9 @@ function MasterRow({ gem, statusLog, creditLog, t, colors }: {
   const creditAmt = creditLog?.credit_amount ?? 0;
   const actExpense = isDone ? (statusLog!.amount ?? 0) : 0;
   const actPenalty = Math.abs(statusLog?.penalty_amount ?? 0);
-  const net = creditAmt - actExpense - actPenalty;
-  const hasFinancialNet = isFinancial && !!(statusLog || creditAmt !== 0);
+  const todayNet = creditAmt - actExpense - actPenalty;
+  const runningNet = bfNet + todayNet;
+  const hasFinancialNet = isFinancial;
 
   // Logged at time
   const loggedAt = statusLog?.created_at
@@ -152,8 +155,13 @@ function MasterRow({ gem, statusLog, creditLog, t, colors }: {
         ) : null}
       </View>
 
-      {/* Col 3: Credits + Net */}
+      {/* Col 3: B/F + Running Net + Credits + Notes */}
       <View style={{ flex: 2 }}>
+        {isFinancial && (
+          <Text style={{ color: '#0891b2', fontSize: 9, fontWeight: '600', marginBottom: 1 }}>
+            {t('rp.brought_forward')}: {bfNet >= 0 ? '+' : ''}₹{roundCurrency(Math.abs(bfNet)).toFixed(2)}
+          </Text>
+        )}
         {creditAmt !== 0 && (
           <Text style={{ color: '#0891b2', fontSize: 11, fontWeight: '700' }}>
             ● {isFinancial
@@ -162,8 +170,8 @@ function MasterRow({ gem, statusLog, creditLog, t, colors }: {
           </Text>
         )}
         {hasFinancialNet && (
-          <Text style={{ color: net >= 0 ? '#16a34a' : '#dc2626', fontWeight: '700', fontSize: 11, marginTop: creditAmt !== 0 ? 2 : 0 }}>
-            {net >= 0 ? '+' : ''}₹{roundCurrency(Math.abs(net)).toFixed(2)}
+          <Text style={{ color: runningNet >= 0 ? '#16a34a' : '#dc2626', fontWeight: '800', fontSize: 12, marginTop: 1 }}>
+            {runningNet >= 0 ? '+' : ''}₹{roundCurrency(Math.abs(runningNet)).toFixed(2)}
           </Text>
         )}
         {!isFinancial && creditAmt !== 0 && (
@@ -174,6 +182,11 @@ function MasterRow({ gem, statusLog, creditLog, t, colors }: {
         {isUnlogged && creditAmt === 0 && (
           <Text style={{ color: colors.text.tertiary, fontSize: 10 }}>—</Text>
         )}
+        {statusLog?.notes ? (
+          <Text style={{ color: colors.text.tertiary, fontSize: 10, marginTop: 2, fontStyle: 'italic' }} numberOfLines={2}>
+            "{statusLog.notes}"
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -207,9 +220,20 @@ export default function HouseReport() {
       const todayMap: Record<number, TodayData> = {};
       for (const gem of activeGems) {
         const tLogs = await getLogsForRange(gem.id, todayStr, todayStr);
+        const allHist = await getLogsForGem(gem.id);
+        const prevLogs = allHist.filter(l => l.log_date < todayStr);
+        const legacyBal = gem.legacy_balance ?? 0;
+        const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
+        const bfOut = legacyBal + prevLogs
+          .filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed')
+          .reduce((s, l) => s + (l.amount ?? 0), 0);
+        const bfCred = legacyCreditBal + prevLogs
+          .filter(l => (l.log_type ?? 'status') === 'credit')
+          .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
         todayMap[gem.id] = {
           statusLog: tLogs.find(l => (l.log_type ?? 'status') === 'status' && l.log_status !== 'system') ?? null,
           creditLog: tLogs.find(l => (l.log_type ?? 'status') === 'credit') ?? null,
+          bfNet: bfCred - bfOut,
         };
       }
       setTodayData(todayMap);
@@ -331,6 +355,7 @@ export default function HouseReport() {
                 creditLog={todayData[g.id]?.creditLog ?? null}
                 t={t}
                 colors={colors}
+                bfNet={todayData[g.id]?.bfNet ?? 0}
               />
             ))
           }

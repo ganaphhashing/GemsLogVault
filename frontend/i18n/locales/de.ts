@@ -531,6 +531,8 @@ const de = {
     no_events_today: 'Keine Einträge für heute.',
     status_unlogged: 'NICHT ERFASST',
     report_for: 'Bericht für',
+    brought_forward: 'Vortrag',
+    running_net: 'Laufendes Netto',
   },
 };
 

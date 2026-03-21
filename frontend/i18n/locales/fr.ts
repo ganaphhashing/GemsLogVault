@@ -529,6 +529,8 @@ const fr = {
     no_events_today: "Aucun journal pour aujourd'hui.",
     status_unlogged: 'NON ENREGISTRÉ',
     report_for: 'Rapport du',
+    brought_forward: 'Solde Reporté',
+    running_net: 'Solde Courant',
   },
 };
 

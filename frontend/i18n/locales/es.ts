@@ -551,6 +551,8 @@ const es = {
     no_events_today: 'Sin registros para hoy.',
     status_unlogged: 'SIN REGISTRAR',
     report_for: 'Informe del',
+    brought_forward: 'Saldo Anterior',
+    running_net: 'Total Neto Acumulado',
   },
 };
 

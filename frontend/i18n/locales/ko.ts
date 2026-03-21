@@ -504,6 +504,8 @@ const ko = {
     no_events_today: '오늘 로그가 없습니다.',
     status_unlogged: '미기록',
     report_for: '보고서',
+    brought_forward: '이월 잔액',
+    running_net: '누적 순액',
   },
 };
 

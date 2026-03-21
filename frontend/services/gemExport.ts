@@ -248,27 +248,34 @@ function balanceSheetHtml(
     </table>`;
 }
 
-function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = true, showNetTotal: boolean = true, ch1Label?: string, ch2Label?: string): string {
+function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = true, showNetTotal: boolean = true, ch1Label?: string, ch2Label?: string, bfOutstanding: number = 0, bfCredits: number = 0): string {
   if (logs.length === 0) return `<p style="color:#888">${i18n.t('rp.no_logs')}</p>`;
+
+  // Running reconciliation state — starts at Brought Forward
+  const bfNet = bfCredits - bfOutstanding;
+  let runOut = bfOutstanding;
+  let runCred = bfCredits;
+
+  const fmtNet = (n: number) => isFinancial
+    ? `${n >= 0 ? '+' : ''}₹${Math.abs(n).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : `${n >= 0 ? '+' : ''}${Math.abs(n).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
   const rows = logs.map(l => {
+    const isCredit = (l.log_type ?? 'status') === 'credit';
+    if (isCredit) {
+      runCred += l.credit_amount ?? 0;
+    } else if (l.log_status === 'completed') {
+      runOut += l.amount ?? 0;
+    } else if (l.log_status === 'missed') {
+      const pen = Math.abs(l.penalty_amount ?? 0);
+      if (pen > 0) runOut += pen;
+    }
+    const runNet = runCred - runOut;
+
     let netTotalCell = '';
     if (showNetTotal) {
-      const isCredit = (l.log_type ?? 'status') === 'credit';
-      if (isCredit) {
-        const snap = l.credit_snapshot ?? null;
-        const fmtSnap = snap != null ? Math.abs(snap).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null;
-        netTotalCell = fmtSnap != null
-          ? `<span class="val-credit">+${isFinancial ? '₹' : ''}${fmtSnap}</span>`
-          : '<span class="val-neutral">—</span>';
-      } else if (isFinancial) {
-        const snap = l.balance_snapshot ?? null;
-        const fmtSnap = snap != null ? snap.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null;
-        netTotalCell = fmtSnap != null
-          ? `<span class="val-done">₹${fmtSnap}</span>`
-          : '<span class="val-neutral">—</span>';
-      } else {
-        netTotalCell = '<span class="val-neutral">—</span>';
-      }
+      const netCls = runNet >= 0 ? 'val-credit' : 'val-done';
+      netTotalCell = `<span class="${netCls}" style="font-weight:700">${fmtNet(runNet)}</span>`;
     }
     return `
     <tr>
@@ -280,6 +287,17 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
       <td style="color:#aaa;font-size:10px">${fmtTs(l.created_at, locale)}</td>
     </tr>`;
   }).join('');
+
+  // Brought Forward header row
+  const bfRow = showNetTotal ? `
+    <tr style="background:#e0f2fe;font-weight:700;font-style:italic;color:#0c4a6e">
+      <td colspan="2" style="color:#0891b2;font-weight:900">● ${i18n.t('rp.brought_forward')}</td>
+      <td style="color:#888">—</td>
+      <td style="color:#888">—</td>
+      <td><span class="${bfNet >= 0 ? 'val-credit' : 'val-done'}" style="font-weight:900;font-size:13px">${fmtNet(bfNet)}</span></td>
+      <td style="color:#888">—</td>
+    </tr>` : '';
+
   return `
     <table>
       <tr>
@@ -287,9 +305,10 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
         <th>${i18n.t('rp.col_type')}</th>
         <th>${i18n.t('rp.col_value')}</th>
         <th>${i18n.t('rp.col_notes')}</th>
-        ${showNetTotal ? `<th>${i18n.t('rp.col_net_total')}</th>` : ''}
+        ${showNetTotal ? `<th>${i18n.t('rp.running_net')}</th>` : ''}
         <th>${i18n.t('rp.col_logged_at')}</th>
       </tr>
+      ${bfRow}
       ${rows}
     </table>`;
 }
@@ -582,8 +601,13 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
     const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
     const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
 
-    // Compute running balance/credit snapshots in-memory (backfills old entries)
+    // Compute running snapshots across full history in-memory
     computeSnapshotsInMemory(allLogs, legacyBal, legacyCreditBal);
+
+    // Brought Forward = all activity before the current FIFO window (legacy) + activity up to today in window
+    const bfOutstanding = legacyBal;
+    const bfCredits = legacyCreditBal;
+    const bfNet = bfCredits - bfOutstanding;
 
     const settingsHtml = `
       <div class="igrid">
@@ -622,6 +646,7 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
   <h2>${i18n.t('rp.section_summary')}</h2>
   <div class="stats">
     ${isFinancial ? `
+    <div class="stat" style="background:#e0f2fe;border:1px solid #0891b2"><div class="stat-lbl" style="color:#0891b2">● ${i18n.t('rp.brought_forward')}</div><div class="stat-val" style="color:${bfNet >= 0 ? '#0891b2' : '#dc2626'}">${bfNet >= 0 ? '+' : ''}₹${Math.abs(bfNet).toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat"><div class="stat-lbl">${i18n.t('rp.col_logged')}</div><div class="stat-val">₹${totalLogged.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat"><div class="stat-lbl">${i18n.t('gn.label_credits_measurement')}</div><div class="stat-val">₹${totalCredits.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat"><div class="stat-lbl">${i18n.t('rp.col_lifetime')}</div><div class="stat-val">₹${lifetimeTotal.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
@@ -693,6 +718,16 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
     // Compute running snapshots across full history in-memory
     computeSnapshotsInMemory(allGemLogs, legacyBal, legacyCreditBal);
 
+    // Brought Forward = all completed/credit activity BEFORE this month
+    const logsBeforeMonth = allGemLogs.filter(l => l.log_date < startStr);
+    const bfOutstanding = legacyBal + logsBeforeMonth
+      .filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed')
+      .reduce((s, l) => s + (l.amount ?? 0), 0);
+    const bfCredits = legacyCreditBal + logsBeforeMonth
+      .filter(l => (l.log_type ?? 'status') === 'credit')
+      .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
+    const bfNet = bfCredits - bfOutstanding;
+
     // Filter to current month
     const allMonthLogs = allGemLogs.filter(l => l.log_date >= startStr && l.log_date <= endStr);
     const statusLogs = allMonthLogs.filter(l => (l.log_type ?? 'status') !== 'credit');
@@ -759,8 +794,10 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
     <div class="stat"><div class="stat-lbl">✓ ${i18n.t('ca.status_done')}</div><div class="stat-val" style="color:#16a34a">${completedLogs.length}</div></div>
     <div class="stat"><div class="stat-lbl">✗ ${i18n.t('ca.status_missed')}</div><div class="stat-val" style="color:#dc2626">${missedLogs.length}</div></div>
     ${isFinancial ? `
+    <div class="stat" style="background:#e0f2fe;border:1px solid #0891b2"><div class="stat-lbl" style="color:#0891b2">● ${i18n.t('rp.brought_forward')}</div><div class="stat-val" style="color:${bfNet >= 0 ? '#0891b2' : '#dc2626'}">${bfNet >= 0 ? '+' : ''}₹${Math.abs(bfNet).toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat"><div class="stat-lbl">${i18n.t('fa.tbl_cumulative')}</div><div class="stat-val">₹${totalAmt.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat"><div class="stat-lbl">● ${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+₹${totalCreditAmt.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
+    <div class="stat" style="background:#f0fdf4;border:1px solid #16a34a"><div class="stat-lbl" style="color:#16a34a">${i18n.t('rp.running_net')}</div><div class="stat-val" style="color:${(bfNet + totalCreditAmt - totalAmt) >= 0 ? '#16a34a' : '#dc2626'}">${(bfNet + totalCreditAmt - totalAmt) >= 0 ? '+' : ''}₹${Math.abs(bfNet + totalCreditAmt - totalAmt).toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     ` : ''}
   </div>
 </div>
@@ -784,7 +821,7 @@ ${chartsHtml(completedLogs, gem, locale)}
 
 <div class="section" style="page-break-before:always">
   <h2>${i18n.t('rp.section_ledger')} (${ledger.length})</h2>
-  ${ledgerTableHtml(ledger, locale, isFinancial, showNetTotal, ch1Label, ch2Label)}
+  ${ledgerTableHtml(ledger, locale, isFinancial, showNetTotal, ch1Label, ch2Label, bfOutstanding, bfCredits)}
   <div class="fifo-note">${i18n.t('ca.info_fifo_disclaimer')}</div>
 </div>
 
@@ -875,6 +912,7 @@ export async function exportAnalyticsPDF(
     const cfOutstanding = legacyBal + (rangeStart
       ? allStatus.filter(l => l.log_date < rangeStart && (l.log_status === 'completed' || l.log_status === 'done')).reduce((s, l) => s + l.amount, 0)
       : 0);
+    const bfNet = cfCredits - cfOutstanding;
     const periodOutstanding = rangeCompleted.reduce((s, l) => s + l.amount, 0);
     const totalCredits = cfCredits + periodCreditTotal;
     const totalOutstanding = cfOutstanding + periodOutstanding;
@@ -900,8 +938,10 @@ export async function exportAnalyticsPDF(
     <div class="stat"><div class="stat-lbl">✓ ${i18n.t('fa.tbl_logged')}</div><div class="stat-val" style="color:#16a34a">${rangeCompleted.length}</div></div>
     <div class="stat"><div class="stat-lbl">✗ ${i18n.t('fa.tbl_missed')}</div><div class="stat-val" style="color:#dc2626">${rangeMissed.length}</div></div>
     ${isFinancial ? `
+    <div class="stat" style="background:#e0f2fe;border:1px solid #0891b2"><div class="stat-lbl" style="color:#0891b2">● ${i18n.t('rp.brought_forward')}</div><div class="stat-val" style="color:${bfNet >= 0 ? '#0891b2' : '#dc2626'}">${bfNet >= 0 ? '+' : ''}₹${Math.abs(bfNet).toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat"><div class="stat-lbl">${i18n.t('fa.tbl_cumulative')}</div><div class="stat-val">₹${rangeCumulative.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat"><div class="stat-lbl">● ${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+₹${periodCreditTotal.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
+    <div class="stat" style="background:#f0fdf4;border:1px solid #16a34a"><div class="stat-lbl" style="color:#16a34a">${i18n.t('rp.running_net')}</div><div class="stat-val" style="color:${netBalance >= 0 ? '#16a34a' : '#dc2626'}">${netBalance >= 0 ? '+' : ''}₹${Math.abs(netBalance).toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     ${totalQty > 0 ? `<div class="stat"><div class="stat-lbl">${i18n.t('rp.col_qty')}</div><div class="stat-val">${totalQty % 1 === 0 ? totalQty : totalQty.toFixed(2)}</div></div>` : ''}
     ` : ''}
   </div>
@@ -942,7 +982,7 @@ ${chartsHtml(rangeCompleted, gem, locale)}
 
 <div class="section" style="page-break-before:always">
   <h2>${i18n.t('rp.section_ledger')} (${ledger.length} ${i18n.t('fa.entries')})</h2>
-  ${ledgerTableHtml(ledger, locale, isFinancial, showNetTotal, ch1Label, ch2Label)}
+  ${ledgerTableHtml(ledger, locale, isFinancial, showNetTotal, ch1Label, ch2Label, cfOutstanding, cfCredits)}
   <div class="fifo-note">${i18n.t('ca.info_fifo_disclaimer')}</div>
 </div>
 
