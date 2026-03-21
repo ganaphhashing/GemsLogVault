@@ -75,7 +75,12 @@ function computeSnapshotsInMemory(allLogs: GemLog[], legacyBal: number, legacyCr
 
   let runBal = legacyBal;
   for (const l of statusLogs) {
-    if (l.log_status === 'completed') runBal += l.amount ?? 0;
+    // KEY FIX: Include missed entries with non-zero amounts (e.g., salary still due despite absence)
+    if (l.log_status === 'completed') {
+      runBal += l.amount ?? 0;
+    } else if (l.log_status === 'missed' && (l.amount ?? 0) !== 0) {
+      runBal += Math.abs(l.amount ?? 0); // Use abs for backward compat with old negative penalty amounts
+    }
     l.balance_snapshot = runBal;
   }
   let runCred = legacyCreditBal;
@@ -103,10 +108,11 @@ function entryValueHtml(log: GemLog, locale: string, isFinancial: boolean = true
   const a = log.amount ?? 0;
   const qty = log.quantity ?? 0;
   const cls = log.log_status === 'completed' ? 'val-done' : 'val-missed';
+  // For missed: show absolute value in red (it's the amount owed/due, not a deduction)
   const qtyStr = (qty > 0 && log.log_status === 'completed')
     ? ` <span style="color:#888;font-size:10px">×${qty % 1 === 0 ? qty : qty.toFixed(2)}</span>`
     : '';
-  return `<span class="${cls}">${log.log_status === 'missed' ? '-' : ''}₹${Math.abs(a).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>${qtyStr}`;
+  return `<span class="${cls}">₹${Math.abs(a).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>${qtyStr}`;
 }
 
 /** Builds interleaved log list sorted by log_date DESC, created_at DESC (mirrors app display) */
@@ -266,9 +272,10 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
       runCred += l.credit_amount ?? 0;
     } else if (l.log_status === 'completed') {
       runOut += l.amount ?? 0;
-    } else if (l.log_status === 'missed') {
-      const pen = Math.abs(l.penalty_amount ?? 0);
-      if (pen > 0) runOut += pen;
+    } else if (l.log_status === 'missed' && (l.amount ?? 0) !== 0) {
+      // KEY FIX: Missed entries with non-zero amounts (penalty + adjustment) add to outstanding
+      // Use abs for backward compat with old data where penalty was stored as negative
+      runOut += Math.abs(l.amount ?? 0);
     }
     const runNet = runCred - runOut;
 
@@ -590,7 +597,8 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
 
     const completedCount = statusLogs.filter(l => l.log_status === 'completed').length;
     const missedCount = statusLogs.filter(l => l.log_status === 'missed').length;
-    const totalLogged = statusLogs.filter(l => l.log_status === 'completed').reduce((s, l) => s + l.amount, 0);
+    const totalLogged = statusLogs.filter(l => l.log_status === 'completed').reduce((s, l) => s + l.amount, 0)
+      + statusLogs.filter(l => l.log_status === 'missed' && (l.amount ?? 0) !== 0).reduce((s, l) => s + Math.abs(l.amount ?? 0), 0);
     const totalCredits = creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0);
     const legacyBal = gem.legacy_balance ?? 0;
     const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
@@ -719,10 +727,11 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
     computeSnapshotsInMemory(allGemLogs, legacyBal, legacyCreditBal);
 
     // Brought Forward = all completed/credit activity BEFORE this month
+    // KEY FIX: Also include missed entries with non-zero amounts
     const logsBeforeMonth = allGemLogs.filter(l => l.log_date < startStr);
     const bfOutstanding = legacyBal + logsBeforeMonth
-      .filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed')
-      .reduce((s, l) => s + (l.amount ?? 0), 0);
+      .filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || (l.log_status === 'missed' && (l.amount ?? 0) !== 0)))
+      .reduce((s, l) => s + Math.abs(l.amount ?? 0), 0);
     const bfCredits = legacyCreditBal + logsBeforeMonth
       .filter(l => (l.log_type ?? 'status') === 'credit')
       .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
@@ -910,10 +919,12 @@ export async function exportAnalyticsPDF(
       ? allCredit.filter(l => l.log_date < rangeStart).reduce((s, l) => s + (l.credit_amount ?? 0), 0)
       : 0);
     const cfOutstanding = legacyBal + (rangeStart
-      ? allStatus.filter(l => l.log_date < rangeStart && (l.log_status === 'completed' || l.log_status === 'done')).reduce((s, l) => s + l.amount, 0)
+      // KEY FIX: Include missed entries with non-zero amounts in brought-forward outstanding
+      ? allStatus.filter(l => l.log_date < rangeStart && (l.log_status === 'completed' || l.log_status === 'done' || (l.log_status === 'missed' && l.amount !== 0))).reduce((s, l) => s + Math.abs(l.amount), 0)
       : 0);
     const bfNet = cfCredits - cfOutstanding;
-    const periodOutstanding = rangeCompleted.reduce((s, l) => s + l.amount, 0);
+    const periodOutstanding = rangeCompleted.reduce((s, l) => s + l.amount, 0)
+      + rangeMissed.filter(l => (l.amount ?? 0) !== 0).reduce((s, l) => s + Math.abs(l.amount ?? 0), 0);
     const totalCredits = cfCredits + periodCreditTotal;
     const totalOutstanding = cfOutstanding + periodOutstanding;
     const netBalance = totalCredits - totalOutstanding;

@@ -231,8 +231,9 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
       const legacyBal = gem.legacy_balance ?? 0;
       const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
       const bfOutstanding = legacyBal + logsBeforeToday
-        .filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed')
-        .reduce((s, l) => s + (l.amount ?? 0), 0);
+        // KEY FIX: Include missed entries with non-zero amounts (e.g., salary still due despite absence)
+        .filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || (l.log_status === 'missed' && (l.amount ?? 0) !== 0)))
+        .reduce((s, l) => s + Math.abs(l.amount ?? 0), 0);
       const bfCredits = legacyCreditBal + logsBeforeToday
         .filter(l => (l.log_type ?? 'status') === 'credit')
         .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
@@ -302,15 +303,20 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
             ${actQty > 0 ? `<div style="font-size:10px;color:#555">${i18n.t('rp.col_qty')}: ${actQty % 1 === 0 ? actQty : actQty.toFixed(2)}</div>` : ''}
             ${actPenalty !== 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(Math.abs(actPenalty), locale)}</div>` : ''}`;
         } else if (statusLog?.log_status === 'missed') {
-          const penAmt = statusLog.penalty_amount ?? 0;
-          actualCell = `<div style="font-size:11px;color:#dc2626;font-weight:700">${i18n.t('ca.status_missed')}</div>
-            ${penAmt !== 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(Math.abs(penAmt), locale)}</div>` : ''}`;
+          const penAmt = Math.abs(statusLog.penalty_amount ?? 0);
+          const adjAmt = Math.abs(statusLog.adjustment ?? 0);
+          const totalDue = Math.abs(statusLog.amount ?? 0);
+          actualCell = `<div style="font-size:11px;color:#dc2626;font-weight:700">✗ ${i18n.t('ca.status_missed')}</div>
+            ${penAmt > 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(penAmt, locale)}</div>` : ''}
+            ${adjAmt > 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('ca.adj')}: +₹${fmt2dp(adjAmt, locale)}</div>` : ''}
+            ${totalDue > 0 ? `<div style="font-size:11px;color:#dc2626;font-weight:700">${i18n.t('ca.adj')} Due: ₹${fmt2dp(totalDue, locale)}</div>` : ''}`;
         } else { actualCell = `<span style="color:#ccc">—</span>`; }
         const creditAmt = creditLog?.credit_amount ?? 0;
         creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">● +₹${fmt2dp(Math.abs(creditAmt), locale)}</span>` : `<span style="color:#ccc">—</span>`;
-        const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0) : 0;
-        const actPenaltyNet = Math.abs(statusLog?.penalty_amount ?? 0);
-        const todayNet = creditAmt - actExpense - actPenaltyNet;
+        // KEY FIX: actExpense includes missed amounts (penalty + adjustment = total debt for that day)
+        const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0)
+          : statusLog?.log_status === 'missed' ? Math.abs(statusLog.amount ?? 0) : 0;
+        const todayNet = creditAmt - actExpense;
         const runningNet = bfNet + todayNet;
         netCell = (statusLog || creditAmt !== 0)
           ? `<span style="font-weight:700;color:${runningNet >= 0 ? '#16a34a' : '#dc2626'}">${runningNet >= 0 ? '+' : ''}₹${fmt2dp(runningNet, locale)}</span>`
@@ -531,10 +537,14 @@ export async function exportHouseDailyPDF(houseId: number): Promise<{ success: b
             ${actAdj !== 0 ? `<div style="font-size:10px;color:#888">adj: ${actAdj >= 0 ? '+' : ''}${fmt2dp(actAdj, locale)}</div>` : ''}`;
         } else if (statusLog?.log_status === 'missed') {
           const penQty = statusLog.penalty_quantity ?? 0;
-          const penAmt = statusLog.penalty_amount ?? 0;
-          actualCell = `<div style="font-size:11px;color:#dc2626;font-weight:700">${i18n.t('ca.status_missed')}</div>
-            ${penAmt !== 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(Math.abs(penAmt), locale)}</div>` : ''}
-            ${penQty > 0 ? `<div style="font-size:10px;color:#888">${i18n.t('rp.col_qty')}: ${penQty}</div>` : ''}`;
+          const penAmt = Math.abs(statusLog.penalty_amount ?? 0);
+          const adjAmt = Math.abs(statusLog.adjustment ?? 0);
+          const totalDue = Math.abs(statusLog.amount ?? 0);
+          actualCell = `<div style="font-size:11px;color:#dc2626;font-weight:700">✗ ${i18n.t('ca.status_missed')}</div>
+            ${penAmt > 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('rp.col_penalty')}: ₹${fmt2dp(penAmt, locale)}</div>` : ''}
+            ${penQty > 0 && penAmt > 0 ? `<div style="font-size:10px;color:#888">${i18n.t('rp.col_qty')}: ${penQty}</div>` : ''}
+            ${adjAmt > 0 ? `<div style="font-size:10px;color:#dc2626">${i18n.t('ca.adj')}: +₹${fmt2dp(adjAmt, locale)}</div>` : ''}
+            ${totalDue > 0 ? `<div style="font-size:11px;color:#dc2626;font-weight:700">Due: ₹${fmt2dp(totalDue, locale)}</div>` : ''}`;
         } else {
           actualCell = `<span style="color:#aaa;font-size:10px">—</span>`;
         }
@@ -545,10 +555,11 @@ export async function exportHouseDailyPDF(houseId: number): Promise<{ success: b
           ? `<span style="color:#0891b2;font-weight:700">● +₹${fmt2dp(Math.abs(creditAmt), locale)}</span>`
           : `<span style="color:#ccc">—</span>`;
 
-        // ── Net (today: credits − expense − penalty) ───────────────────────
-        const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0) : 0;
-        const actPenaltyNet = statusLog?.penalty_amount ?? 0;
-        const net = creditAmt - actExpense - Math.abs(actPenaltyNet);
+        // ── Net (today: credits − expense; missed amount = penalty×qty + adjustment) ─
+        // KEY FIX: actExpense includes missed amounts so net reflects the day's full obligation
+        const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0)
+          : statusLog?.log_status === 'missed' ? Math.abs(statusLog.amount ?? 0) : 0;
+        const net = creditAmt - actExpense;
         if (statusLog || creditAmt !== 0) {
           const netColor = net >= 0 ? '#16a34a' : '#dc2626';
           netCell = `<span style="font-weight:700;color:${netColor}">${net >= 0 ? '+' : ''}₹${fmt2dp(net, locale)}</span>`;

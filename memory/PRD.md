@@ -138,6 +138,12 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## Prioritized Backlog
 
+### P0 — ✅ COMPLETE: "Missed but Due" Reconciliation Logic Fix (Phase 22 — Feb 2026)
+- Decoupled visual `log_status` from mathematical calculations for missed entries
+- Penalty and adjustment now stored as absolute (positive) values  
+- Monthly outstanding, balance snapshots, and all PDF reports now include missed entries with non-zero amounts
+- UI badge shows `✗ Missed (Adj: +₹X.XX)` when adjustment is present
+
 ### P0 — ✅ COMPLETE: Universal Symbols + Master Table (Phase 21)
 
 ### P1 — Production Ready
