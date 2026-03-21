@@ -76,11 +76,11 @@ function computeSnapshotsInMemory(allLogs: GemLog[], legacyBal: number, legacyCr
 
   let runBal = legacyBal;
   for (const l of statusLogs) {
-    // Include completed, and missed/cleared entries with non-zero amounts
+    // Use signed amounts: positive = adds to outstanding, negative = credit/reversal
     if (l.log_status === 'completed') {
       runBal += l.amount ?? 0;
     } else if ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0) {
-      runBal += Math.abs(l.amount ?? 0);
+      runBal += l.amount ?? 0; // signed — negative amount means net credit on that day
     }
     l.balance_snapshot = runBal;
   }
@@ -275,8 +275,8 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
     } else if (l.log_status === 'completed') {
       runOut += l.amount ?? 0;
     } else if ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0) {
-      // Include missed AND cleared off-day transactions in outstanding
-      runOut += Math.abs(l.amount ?? 0);
+      // Signed amounts: positive = debt added, negative = credit/reversal
+      runOut += l.amount ?? 0;
     }
     const runNet = runCred - runOut;
 
@@ -599,7 +599,7 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
     const completedCount = statusLogs.filter(l => l.log_status === 'completed').length;
     const missedCount = statusLogs.filter(l => l.log_status === 'missed').length;
     const totalLogged = statusLogs.filter(l => l.log_status === 'completed').reduce((s, l) => s + l.amount, 0)
-      + statusLogs.filter(l => (l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0).reduce((s, l) => s + Math.abs(l.amount ?? 0), 0);
+      + statusLogs.filter(l => (l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0).reduce((s, l) => s + (l.amount ?? 0), 0);
     const totalCredits = creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0);
     const legacyBal = gem.legacy_balance ?? 0;
     const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
@@ -732,7 +732,7 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
     const logsBeforeMonth = allGemLogs.filter(l => l.log_date < startStr);
     const bfOutstanding = legacyBal + logsBeforeMonth
       .filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0)))
-      .reduce((s, l) => s + Math.abs(l.amount ?? 0), 0);
+      .reduce((s, l) => s + (l.amount ?? 0), 0); // signed amounts
     const bfCredits = legacyCreditBal + logsBeforeMonth
       .filter(l => (l.log_type ?? 'status') === 'credit')
       .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
@@ -920,13 +920,12 @@ export async function exportAnalyticsPDF(
       ? allCredit.filter(l => l.log_date < rangeStart).reduce((s, l) => s + (l.credit_amount ?? 0), 0)
       : 0);
     const cfOutstanding = legacyBal + (rangeStart
-      // KEY FIX: Include missed and cleared entries with non-zero amounts in brought-forward outstanding
-      ? allStatus.filter(l => l.log_date < rangeStart && (l.log_status === 'completed' || l.log_status === 'done' || ((l.log_status === 'missed' || l.log_status === 'cleared') && l.amount !== 0))).reduce((s, l) => s + Math.abs(l.amount), 0)
+      ? allStatus.filter(l => l.log_date < rangeStart && (l.log_status === 'completed' || l.log_status === 'done' || ((l.log_status === 'missed' || l.log_status === 'cleared') && l.amount !== 0))).reduce((s, l) => s + l.amount, 0)
       : 0);
     const bfNet = cfCredits - cfOutstanding;
     const periodOutstanding = rangeCompleted.reduce((s, l) => s + l.amount, 0)
-      + rangeMissed.filter(l => (l.amount ?? 0) !== 0).reduce((s, l) => s + Math.abs(l.amount ?? 0), 0)
-      + (allStatus.filter(l => l.log_status === 'cleared' && (l.amount ?? 0) !== 0 && l.log_date >= (rangeStart ?? '') && l.log_date <= (rangeEnd ?? '9999')).reduce((s, l) => s + Math.abs(l.amount ?? 0), 0));
+      + rangeMissed.filter(l => (l.amount ?? 0) !== 0).reduce((s, l) => s + (l.amount ?? 0), 0)
+      + (allStatus.filter(l => l.log_status === 'cleared' && (l.amount ?? 0) !== 0 && l.log_date >= (rangeStart ?? '') && l.log_date <= (rangeEnd ?? '9999')).reduce((s, l) => s + (l.amount ?? 0), 0));
     const totalCredits = cfCredits + periodCreditTotal;
     const totalOutstanding = cfOutstanding + periodOutstanding;
     const netBalance = totalCredits - totalOutstanding;

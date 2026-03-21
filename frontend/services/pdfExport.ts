@@ -231,9 +231,8 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
       const legacyBal = gem.legacy_balance ?? 0;
       const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
       const bfOutstanding = legacyBal + logsBeforeToday
-        // KEY FIX: Include missed and cleared entries with non-zero amounts
         .filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0)))
-        .reduce((s, l) => s + Math.abs(l.amount ?? 0), 0);
+        .reduce((s, l) => s + (l.amount ?? 0), 0); // signed amounts
       const bfCredits = legacyCreditBal + logsBeforeToday
         .filter(l => (l.log_type ?? 'status') === 'credit')
         .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
@@ -319,9 +318,9 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
         } else { actualCell = `<span style="color:#ccc">—</span>`; }
         const creditAmt = creditLog?.credit_amount ?? 0;
         creditsCell = creditAmt !== 0 ? `<span style="color:#0891b2;font-weight:700">● +₹${fmt2dp(Math.abs(creditAmt), locale)}</span>` : `<span style="color:#ccc">—</span>`;
-        // Include completed, missed, and cleared off-day transactions in actExpense
+        // Signed amounts: positive = debt, negative = credit/reversal
         const actExpense = statusLog?.log_status === 'completed' ? (statusLog.amount ?? 0)
-          : (statusLog?.log_status === 'missed' || statusLog?.log_status === 'cleared') ? Math.abs(statusLog.amount ?? 0) : 0;
+          : (statusLog?.log_status === 'missed' || statusLog?.log_status === 'cleared') ? (statusLog.amount ?? 0) : 0;
         const todayNet = creditAmt - actExpense;
         const runningNet = bfNet + todayNet;
         netCell = (statusLog || creditAmt !== 0)

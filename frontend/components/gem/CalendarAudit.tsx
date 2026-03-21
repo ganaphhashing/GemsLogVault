@@ -132,12 +132,12 @@ export default function CalendarAudit({
     const isSystemEntry = existing?.log_status === 'system';
     const existingStatus = isSystemEntry ? null : (existing?.log_status as LogStatus ?? null);
     // 'cleared' off-day transactions display with Clear button selected (null)
-    const statusForModal: LogStatus = existingStatus === 'cleared' ? null : existingStatus;
+    const statusForModal: LogStatus = existingStatus === 'cleared' ? null : (existingStatus ?? 'completed');
     setSelectedDate(date);
     setModalStatus(statusForModal);
-    setModalAdjustment(String(isSystemEntry ? 0 : Math.abs(existing?.adjustment ?? 0)));
+    setModalAdjustment(String(isSystemEntry ? 0 : (existing?.adjustment ?? 0)));
     setModalNotes(isSystemEntry ? '' : (existing?.notes ?? ''));
-    const prefillPAmt = (!isSystemEntry && existing?.penalty_amount) ? String(Math.abs(existing.penalty_amount)) : (defaultPenaltyAmount ? String(Math.abs(defaultPenaltyAmount)) : '');
+    const prefillPAmt = (!isSystemEntry && existing?.penalty_amount) ? String(existing.penalty_amount) : (defaultPenaltyAmount ? String(defaultPenaltyAmount) : '');
     const prefillPQty = (!isSystemEntry && existing?.penalty_quantity) ? String(existing.penalty_quantity) : (defaultPenaltyQuantity ? String(defaultPenaltyQuantity) : '');
     setModalPenaltyAmount(prefillPAmt);
     setModalPenaltyQuantity(prefillPQty);
@@ -167,12 +167,12 @@ export default function CalendarAudit({
     if (modalStatus === null) {
       // Off-Day Transaction: if adjustment or notes provided → save as 'cleared' (contributes to net balance)
       // Otherwise → truly delete the log (no financial impact)
-      const adj = roundCurrency(Math.abs(parseFloat(modalAdjustment) || 0));
+      const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
       const notes = modalNotes.trim();
-      if (adj > 0 || notes) {
-        // Save as 'cleared' off-day transaction: Base = 0, adjustment is the transaction amount
+      if (adj !== 0 || notes) {
+        // Off-Day Transaction: Base = 0, amount = adjustment (signed)
         await upsertGemLog(gemId, selectedDate, adj, modalNotes, 'cleared', 0, 0, 0, adj, 0, 0, 0);
-        await upsertCreditLog(gemId, selectedDate, credit); // handles credit independently
+        await upsertCreditLog(gemId, selectedDate, credit);
       } else if (credit !== 0) {
         // Credit only (no status data) — delete status row, keep credit
         await deleteStatusLogForDate(gemId, selectedDate);
@@ -191,10 +191,10 @@ export default function CalendarAudit({
       }
       await upsertCreditLog(gemId, selectedDate, credit); // independent parallel credit row
     } else if (modalStatus === 'missed') {
-      // Always store as absolute values — amount represents total monetary obligation for this missed day
-      const pAmt = roundCurrency(Math.abs(parseFloat(modalPenaltyAmount) || 0));
-      const pQty = roundCurrency(Math.abs(parseFloat(modalPenaltyQuantity) || 0));
-      const adj = roundCurrency(Math.abs(parseFloat(modalAdjustment) || 0));
+      // Signed values — formula: total = penalty × penQty + adjustment (penalty is a deduction/charge on missed days)
+      const pAmt = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
+      const pQty = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
+      const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
       const totalAmount = roundCurrency(multiplyAndRound(pAmt, pQty) + adj);
       await upsertGemLog(gemId, selectedDate, totalAmount, modalNotes, 'missed', 0, pAmt, pQty, adj, 0, 0, 0);
       await upsertCreditLog(gemId, selectedDate, credit); // credit even on missed days
@@ -241,32 +241,32 @@ export default function CalendarAudit({
   };
 
   const handleModalPenaltyAmountChange = (text: string) => {
-    // Always take absolute value — penalty is a positive amount owed for a missed day
-    const cleaned = maskAmountInput(text.replace(/^-/, ''));
+    // Bidirectional: +ve = penalty/fine (adds to outstanding), -ve = reversal/credit (reduces outstanding)
+    const cleaned = maskAmountInput(text);
     const num = parseFloat(cleaned) || 0;
-    const capped = num > MAX_LOG_AMOUNT ? String(MAX_LOG_AMOUNT) : cleaned;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setModalPenaltyAmount(capped);
-    if (num > 0 && (parseFloat(modalPenaltyQuantity) === 0 || modalPenaltyQuantity === '')) {
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(modalPenaltyQuantity) === 0 || modalPenaltyQuantity === '')) {
       setModalPenaltyQuantity('1');
     }
   };
 
   const handleModalPenaltyQuantityChange = (text: string) => {
-    // Quantity is always a positive absolute value
-    const cleaned = maskAmountInput(text.replace(/^-/, ''));
+    // Bidirectional quantity
+    const cleaned = maskAmountInput(text);
     const num = parseFloat(cleaned) || 0;
-    const capped = num > MAX_LOG_AMOUNT ? String(MAX_LOG_AMOUNT) : cleaned;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setModalPenaltyQuantity(capped);
-    if (num > 0 && (parseFloat(modalPenaltyAmount) === 0 || modalPenaltyAmount === '')) {
+    if (Math.abs(parseFloat(capped) || 0) > 0 && (parseFloat(modalPenaltyAmount) === 0 || modalPenaltyAmount === '')) {
       setModalPenaltyAmount('1');
     }
   };
 
   const handleModalAdjustmentChange = (text: string) => {
-    // Always take absolute value — adjustment is a positive amount added to outstanding
-    const cleaned = maskAmountInput(text.replace(/^-/, ''));
+    // Bidirectional: +ve adds to cost amount, -ve reduces cost amount
+    const cleaned = maskAmountInput(text);
     const num = parseFloat(cleaned) || 0;
-    const capped = num > MAX_LOG_AMOUNT ? String(MAX_LOG_AMOUNT) : cleaned;
+    const capped = Math.abs(num) > MAX_LOG_AMOUNT ? (num < 0 ? String(-MAX_LOG_AMOUNT) : String(MAX_LOG_AMOUNT)) : cleaned;
     setModalAdjustment(capped);
   };
 
@@ -452,14 +452,14 @@ export default function CalendarAudit({
               const [yr, mo] = monthKey.split('-');
               const monthLabel = new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric' }).format(new Date(Number(yr), Number(mo) - 1));
               // Rolling outstanding = legacy + all costs up to end of this month − legacy credit − all credits up to end of this month
-              // *** KEY FIX: Include missed and cleared entries with non-zero amounts ***
-              const monthEndStr = `${monthKey}-31`; // safe: string compare, always > any day in month
+              // Uses signed amounts so negative amounts (e.g., reversal/credit on a missed day) correctly reduce outstanding
+              const monthEndStr = `${monthKey}-31`;
               const costsUpToMonth = allLogs.filter(l =>
                 (l.log_type ?? 'status') !== 'credit' &&
                 l.log_status !== 'system' &&
                 (l.log_status === 'completed' || (l.log_status === 'missed' && (l.amount ?? 0) !== 0) || (l.log_status === 'cleared' && (l.amount ?? 0) !== 0)) &&
                 l.log_date <= monthEndStr
-              ).reduce((s, l) => s + Math.abs(l.amount ?? 0), 0);
+              ).reduce((s, l) => s + (l.amount ?? 0), 0);
               const creditsUpToMonth = allLogs.filter(l => (l.log_type ?? 'status') === 'credit' && l.log_date <= monthEndStr).reduce((s, l) => s + (l.credit_amount ?? 0), 0);
               const rollingOutstanding = roundCurrency(gemLegacyBalance + costsUpToMonth - gemLegacyCreditBalance - creditsUpToMonth);
               const periodCreditsTotal = roundCurrency(creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0));
@@ -690,12 +690,12 @@ export default function CalendarAudit({
                                   {isMissed && Math.abs(log.amount ?? 0) > 0 && (
                                     <Text style={[styles.logMeta, { color: colors.text.secondary }]}>
                                       {(() => {
-                                        const adj = Math.abs(log.adjustment ?? 0);
-                                        const pAmt = Math.abs(log.penalty_amount ?? 0);
+                                        const adj = log.adjustment ?? 0;
+                                        const pAmt = log.penalty_amount ?? 0;
                                         const pQty = roundCurrency(log.penalty_quantity ?? 0);
                                         const parts: string[] = [];
-                                        if (pAmt > 0) parts.push(`${currencySymbol}${pAmt.toFixed(2)} × ${pQty}`);
-                                        if (adj > 0) parts.push(`+${currencySymbol}${adj.toFixed(2)} ${t('ca.adj')}`);
+                                        if (pAmt !== 0) parts.push(`${pAmt < 0 ? '-' : ''}${currencySymbol}${Math.abs(pAmt).toFixed(2)} × ${pQty}`);
+                                        if (adj !== 0) parts.push(`${adj > 0 ? '+' : '-'}${currencySymbol}${Math.abs(adj).toFixed(2)} ${t('ca.adj')}`);
                                         return parts.length > 0 ? parts.join('  ') : `${currencySymbol}${Math.abs(log.amount).toFixed(2)}`;
                                       })()}
                                     </Text>
@@ -985,18 +985,18 @@ export default function CalendarAudit({
                 );
               })()}
               {isFinancial !== 0 && modalStatus === 'missed' && (() => {
-                const pA = roundCurrency(Math.abs(parseFloat(modalPenaltyAmount) || 0));
-                const pQ = roundCurrency(Math.abs(parseFloat(modalPenaltyQuantity) || 0));
-                const adj = roundCurrency(Math.abs(parseFloat(modalAdjustment) || 0));
+                const pA = roundCurrency(parseFloat(modalPenaltyAmount) || 0);
+                const pQ = roundCurrency(parseFloat(modalPenaltyQuantity) || 0);
+                const adj = roundCurrency(parseFloat(modalAdjustment) || 0);
                 const total = roundCurrency(multiplyAndRound(pA, pQ) + adj);
                 return (
                   <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.penalty_preview')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>
-                        {pA > 0 ? `${currencySymbol}${pA.toFixed(2)} × ${pQ}` : ''}{pA > 0 && adj > 0 ? '  ' : ''}{adj > 0 ? `+${currencySymbol}${adj.toFixed(2)} ${t('ca.adj')}` : ''}{pA === 0 && adj === 0 ? '—' : ''}
+                        {pA !== 0 ? `${pA < 0 ? '-' : ''}${currencySymbol}${Math.abs(pA).toFixed(2)} × ${pQ}` : ''}{pA !== 0 && adj !== 0 ? '  ' : ''}{adj !== 0 ? `${adj > 0 ? '+' : '-'}${currencySymbol}${Math.abs(adj).toFixed(2)} ${t('ca.adj')}` : ''}{pA === 0 && adj === 0 ? '—' : ''}
                       </Text>
-                      <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {currencySymbol}{total.toFixed(2)}</Text>
+                      <Text style={{ color: '#EF4444', fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{currencySymbol}{Math.abs(total).toFixed(2)}</Text>
                     </View>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, marginTop: 4 }}>{t('ca.penalty_formula', { adj: adj !== 0 ? '+ Adj ' : '' })}</Text>
                   </View>
