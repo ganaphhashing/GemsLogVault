@@ -1267,6 +1267,8 @@ export default function HouseDashboard() {
                   />
                     </>
                   )}
+                </>
+              )}
 
               {/* Missed fields */}
               {qlStatus === 'missed' && (
