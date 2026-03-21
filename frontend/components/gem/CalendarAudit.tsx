@@ -447,11 +447,6 @@ export default function CalendarAudit({
               const monthLogs = monthGroups[monthKey];
               const statusLogs = monthLogs.filter(l => (l.log_type ?? 'status') !== 'credit');
               const creditLogs = monthLogs.filter(l => (l.log_type ?? 'status') === 'credit');
-              // Build per-date credit map for Net Balance column
-              const creditByDate: Record<string, number> = {};
-              for (const cl of creditLogs) {
-                creditByDate[cl.log_date] = (creditByDate[cl.log_date] ?? 0) + (cl.credit_amount ?? 0);
-              }
               const doneCount = statusLogs.filter(l => l.log_status === 'completed').length;
               const missedCount = statusLogs.filter(l => l.log_status === 'missed').length;
               const totalAmt = roundCurrency(statusLogs.reduce((s, l) => s + (l.amount ?? 0), 0));
@@ -470,6 +465,43 @@ export default function CalendarAudit({
               const creditsUpToMonth = allLogs.filter(l => (l.log_type ?? 'status') === 'credit' && l.log_date <= monthEndStr).reduce((s, l) => s + (l.credit_amount ?? 0), 0);
               const rollingOutstanding = roundCurrency(gemLegacyBalance + costsUpToMonth - gemLegacyCreditBalance - creditsUpToMonth);
               const periodCreditsTotal = roundCurrency(creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0));
+
+              // ── Running cumulative Net Balance per log entry ──────────────────
+              // Starting balance = all prior credits − all prior costs + legacy adjustment
+              const monthStartStr = `${yr}-${mo}-01`;
+              const credsBefore = allLogs
+                .filter(l => (l.log_type ?? 'status') === 'credit' && l.log_date < monthStartStr)
+                .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
+              const costsBefore = allLogs
+                .filter(l =>
+                  (l.log_type ?? 'status') !== 'credit' &&
+                  l.log_status !== 'system' &&
+                  l.log_date < monthStartStr
+                )
+                .reduce((s, l) => s + (l.amount ?? 0), 0);
+              const startNetBalance = roundCurrency(
+                (gemLegacyCreditBalance ?? 0) + credsBefore - (gemLegacyBalance ?? 0) - costsBefore
+              );
+              // Sort chronologically: credits applied before status costs for same day
+              const chronoLogs = [...monthLogs].sort((a, b) => {
+                const dc = a.log_date.localeCompare(b.log_date);
+                if (dc !== 0) return dc;
+                const aIsCredit = (a.log_type ?? 'status') === 'credit';
+                const bIsCredit = (b.log_type ?? 'status') === 'credit';
+                if (aIsCredit && !bIsCredit) return -1;
+                if (!aIsCredit && bIsCredit) return 1;
+                return 0;
+              });
+              let runningNet = startNetBalance;
+              const netBalByLogId: Record<number, number> = {};
+              for (const clog of chronoLogs) {
+                if ((clog.log_type ?? 'status') === 'credit') {
+                  runningNet = roundCurrency(runningNet + (clog.credit_amount ?? 0));
+                } else if (clog.log_status !== 'system') {
+                  runningNet = roundCurrency(runningNet - (clog.amount ?? 0));
+                }
+                netBalByLogId[clog.id] = runningNet;
+              }
 
               // ── Measurement monthly stats ──────────────────────────────────
               const calcMed = (arr: number[]) => {
@@ -523,35 +555,34 @@ export default function CalendarAudit({
                       const medAmt = sortedAmts.length === 0 ? 0 : sortedAmts.length % 2 === 0 ? (sortedAmts[sortedAmts.length/2-1] + sortedAmts[sortedAmts.length/2]) / 2 : sortedAmts[Math.floor(sortedAmts.length/2)];
                       const netBalVal = roundCurrency(periodCreditsTotal - totalAmt);
                       return (
-                        <>
-                          <View style={[styles.monthCardStats, { marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border.subtle }]}>
-                            <View style={styles.monthStat}>
-                              <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 14 }]}>
-                                {periodCreditsTotal < 0 ? '-' : '+'}{currencySymbol}{Math.abs(periodCreditsTotal) >= 1000 ? `${(Math.abs(periodCreditsTotal) / 1000).toFixed(1)}k` : Math.abs(periodCreditsTotal).toFixed(2)}
-                              </Text>
-                              <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('fa.label_credits')}</Text>
-                            </View>
-                            <View style={[styles.monthStat, { borderLeftWidth: 1, borderLeftColor: colors.border.subtle }]}>
-                              <Text style={[styles.monthStatVal, { color: netBalVal >= 0 ? '#22C55E' : '#EF4444', fontSize: 14 }]}>
-                                {netBalVal < 0 ? '-' : ''}{currencySymbol}{Math.abs(netBalVal) >= 1000 ? `${(Math.abs(netBalVal) / 1000).toFixed(1)}k` : Math.abs(netBalVal).toFixed(2)}
-                              </Text>
-                              <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_outstanding')}</Text>
-                            </View>
+                        <View style={[styles.monthCardStats, { marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border.subtle, flexWrap: 'nowrap' }]}>
+                          <View style={styles.monthStat}>
+                            <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 13 }]}>
+                              {periodCreditsTotal < 0 ? '-' : '+'}{currencySymbol}{Math.abs(periodCreditsTotal) >= 1000 ? `${(Math.abs(periodCreditsTotal) / 1000).toFixed(1)}k` : Math.abs(periodCreditsTotal).toFixed(2)}
+                            </Text>
+                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('fa.label_credits')}</Text>
+                          </View>
+                          <View style={[styles.monthStat, { borderLeftWidth: 1, borderLeftColor: colors.border.subtle }]}>
+                            <Text style={[styles.monthStatVal, { color: netBalVal >= 0 ? '#22C55E' : '#EF4444', fontSize: 13 }]}>
+                              {netBalVal < 0 ? '-' : ''}{currencySymbol}{Math.abs(netBalVal) >= 1000 ? `${(Math.abs(netBalVal) / 1000).toFixed(1)}k` : Math.abs(netBalVal).toFixed(2)}
+                            </Text>
+                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_outstanding')}</Text>
                           </View>
                           {amounts.length > 0 && (
-                            <View style={[styles.monthCardStats, { marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.border.subtle }]}>
+                            <>
+                              <Text style={[styles.monthStatLbl, { color: colors.text.tertiary, alignSelf: 'center' }]}>|</Text>
                               <View style={styles.monthStat}>
-                                <Text style={[styles.monthStatVal, { color: colors.text.secondary, fontSize: 13 }]}>{currencySymbol}{Math.abs(avgAmt).toFixed(2)}</Text>
+                                <Text style={[styles.monthStatVal, { color: colors.text.secondary, fontSize: 12 }]}>{currencySymbol}{Math.abs(avgAmt) >= 1000 ? `${(Math.abs(avgAmt)/1000).toFixed(1)}k` : Math.abs(avgAmt).toFixed(0)}</Text>
                                 <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_avg')}</Text>
                               </View>
                               <Text style={[styles.monthStatLbl, { color: colors.text.tertiary, alignSelf: 'center' }]}>|</Text>
                               <View style={styles.monthStat}>
-                                <Text style={[styles.monthStatVal, { color: colors.text.secondary, fontSize: 13 }]}>{currencySymbol}{Math.abs(medAmt).toFixed(2)}</Text>
+                                <Text style={[styles.monthStatVal, { color: colors.text.secondary, fontSize: 12 }]}>{currencySymbol}{Math.abs(medAmt) >= 1000 ? `${(Math.abs(medAmt)/1000).toFixed(1)}k` : Math.abs(medAmt).toFixed(0)}</Text>
                                 <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_median')}</Text>
                               </View>
-                            </View>
+                            </>
                           )}
-                        </>
+                        </View>
                       );
                     })()}
                     {/* Row 2+: Measurement monthly stats (non-financial gems) */}
@@ -636,6 +667,18 @@ export default function CalendarAudit({
                             <Text style={{ color: isNeg ? '#EF4444' : '#0891b2', fontSize: 15, fontWeight: '800', marginTop: 2 }}>
                               {isNeg ? '' : '+'}{isFinancial !== 0 ? currencySymbol : ''}{creditAmt < 0 ? '-' : ''}{Math.abs(creditAmt).toFixed(2)}
                             </Text>
+                            {isFinancial !== 0 && (() => {
+                              const entryNet = netBalByLogId[log.id] ?? 0;
+                              const netColor = entryNet > 0 ? '#22C55E' : entryNet < 0 ? '#EF4444' : colors.text.secondary;
+                              return (
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: '#0891b230' }}>
+                                  <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>{t('ca.net_balance')}</Text>
+                                  <Text style={{ color: netColor, fontSize: 13, fontWeight: '800' }}>
+                                    {entryNet < 0 ? '-' : ''}{currencySymbol}{Math.abs(entryNet).toFixed(2)}
+                                  </Text>
+                                </View>
+                              );
+                            })()}
                           </View>
                         );
                       }
@@ -731,16 +774,15 @@ export default function CalendarAudit({
                                       })()}
                                     </Text>
                                   )}
-                                  {/* Net Balance column — per-day reconciliation */}
+                                  {/* Net Balance — running cumulative balance after this entry */}
                                   {(isDone || isMissed || isClearedTxn) && (() => {
-                                    const dayCredit = creditByDate[log.log_date] ?? 0;
-                                    const dayNet = roundCurrency(dayCredit - (log.amount ?? 0));
-                                    const netColor = dayNet > 0 ? '#22C55E' : dayNet < 0 ? '#EF4444' : colors.text.secondary;
+                                    const entryNet = netBalByLogId[log.id] ?? 0;
+                                    const netColor = entryNet > 0 ? '#22C55E' : entryNet < 0 ? '#EF4444' : colors.text.secondary;
                                     return (
                                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.border.subtle }}>
                                         <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>{t('ca.net_balance')}</Text>
                                         <Text style={{ color: netColor, fontSize: 13, fontWeight: '800' }}>
-                                          {dayNet < 0 ? '-' : ''}{currencySymbol}{Math.abs(dayNet).toFixed(2)}
+                                          {entryNet < 0 ? '-' : ''}{currencySymbol}{Math.abs(entryNet).toFixed(2)}
                                         </Text>
                                       </View>
                                     );
@@ -890,7 +932,7 @@ export default function CalendarAudit({
               {/* Financial mode: Done — ±Amount + ±Quantity */}
               {isFinancial !== 0 && modalStatus === 'completed' && (
                 <>
-                  <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.amount')}</Text>
+                  <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.penalty_amt')}</Text>
                   <TextInput
                     testID="log-amount-input"
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
@@ -900,7 +942,7 @@ export default function CalendarAudit({
                     onChangeText={handleModalAmountChange}
                     keyboardType="numeric"
                   />
-                  <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.quantity')} {unitLabel ? `(${unitLabel})` : ''}</Text>
+                  <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('ca.penalty_qty')} {unitLabel ? `(${unitLabel})` : ''}</Text>
                   <TextInput
                     testID="log-quantity-input"
                     style={[styles.input, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
@@ -1061,7 +1103,6 @@ export default function CalendarAudit({
                 const total = roundCurrency(multiplyAndRound(unitAmt, qty));
                 const cr = parseFloat(modalCredit) || 0;
                 const netBal = roundCurrency(cr - total);
-                if (total === 0 && cr === 0) return null;
                 const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : '#60A5FA';
                 const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
                 return (

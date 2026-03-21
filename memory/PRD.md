@@ -58,7 +58,13 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## What's Been Implemented (Changelog)
 
-### Session: Feb 2026 — Universal Transaction & Ledger Engine (COMPLETE)
+### Session: Feb 2026 — Issues Fix Round 2 (COMPLETE)
+- **Running cumulative Net Balance**: Replaced per-day isolated net with all-time running balance per log entry. Each row now shows the balance at that exact point in history (including legacy carry-forward and all prior months)
+- **Credit log Net Balance**: Credit entries in log history now also show their running Net Balance after the credit was applied
+- **Monthly summary 2-row layout**: Credits | Net Balance | Avg | Median merged into a single compact row (from 3 rows to 2)
+- **No Log preview always shown**: Removed zero-guard — all three modes (Done/Missed/No Log) now always show the entry preview with live Net Balance even when amount=0
+- **±Amount and ±Quantity in all modes**: Done mode (both CalendarAudit + QuickLog) now uses same labels as Missed/No Log — `±Amount` / `±Quantity`
+- **Calendar cell clarification**: Cell BG/border stays status-based; only amount TEXT inside changes color by value sign (confirmed correct)
 - **Locale fixes**: All 15 locale files now have `ca.clear: 'No Log'`, `ca.net_balance` added to all 14 non-English locales, `ca.penalty_amt: '±Amount'`, `ca.penalty_qty: '±Quantity'`, `ca.adjustment: '±Amount'` in `en.ts`
 - **Net Balance column in Log History**: `CalendarAudit.tsx` — per-day `Net Balance = Credits − Amount` now shown as a dedicated row under each Done/Missed/No Log Txn entry in the log history list, using value-based color (Green/Red)
 - **Value-based calendar cell amount color**: Amount text in calendar cells now turns Green if > 0, Red if < 0 (regardless of Done/Missed/No Log status)

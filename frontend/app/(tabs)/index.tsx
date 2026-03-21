@@ -1245,7 +1245,7 @@ export default function HouseDashboard() {
                     </>
                   ) : (
                     <>
-                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.amount')} ({getCurrencySymbol()})</Text>
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.penalty_amt')} ({getCurrencySymbol()})</Text>
                   <TextInput
                     testID="ql-amount-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
@@ -1255,7 +1255,7 @@ export default function HouseDashboard() {
                     onChangeText={handleQlAmountChange}
                     keyboardType="numeric"
                   />
-                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.quantity')}</Text>
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, fontWeight: '600' }}>{t('dp.penalty_qty')}</Text>
                   <TextInput
                     testID="ql-quantity-input"
                     style={{ backgroundColor: colors.bg.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.text.primary, fontSize: 15, borderWidth: 1, borderColor: colors.border.base }}
@@ -1406,7 +1406,6 @@ export default function HouseDashboard() {
                 const total = roundCurrency(multiplyAndRound(unitAmt, qty));
                 const cr = parseFloat(qlCredit) || 0;
                 const netBal = roundCurrency(cr - total);
-                if (total === 0 && cr === 0) return null;
                 const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : '#60A5FA';
                 const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
                 return (
