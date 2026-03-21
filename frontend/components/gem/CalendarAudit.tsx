@@ -393,7 +393,7 @@ export default function CalendarAudit({
                 )}
               </View>
               {statusEntry && Math.abs(statusEntry.amount ?? 0) > 0 && (
-                <Text style={[styles.dayAmt, { color: statusEntry.log_status === 'cleared' ? '#60A5FA' : (statusColor ?? accent) }]} numberOfLines={1}>
+                <Text style={[styles.dayAmt, { color: (statusEntry.amount ?? 0) > 0 ? '#22C55E' : '#EF4444' }]} numberOfLines={1}>
                   {currencySymbol}{Math.abs(statusEntry.amount) >= 1000 ? `${(Math.abs(statusEntry.amount) / 1000).toFixed(1)}k` : Math.abs(statusEntry.amount).toFixed(2)}
                   {(statusEntry.quantity ?? 0) > 0 ? ` · ${(statusEntry.quantity ?? 0) <= 99 ? (statusEntry.quantity ?? 0).toFixed(1) : '99+'}${unitLabel ? unitLabel.slice(0, 2) : ''}` : ''}
                 </Text>
@@ -447,6 +447,11 @@ export default function CalendarAudit({
               const monthLogs = monthGroups[monthKey];
               const statusLogs = monthLogs.filter(l => (l.log_type ?? 'status') !== 'credit');
               const creditLogs = monthLogs.filter(l => (l.log_type ?? 'status') === 'credit');
+              // Build per-date credit map for Net Balance column
+              const creditByDate: Record<string, number> = {};
+              for (const cl of creditLogs) {
+                creditByDate[cl.log_date] = (creditByDate[cl.log_date] ?? 0) + (cl.credit_amount ?? 0);
+              }
               const doneCount = statusLogs.filter(l => l.log_status === 'completed').length;
               const missedCount = statusLogs.filter(l => l.log_status === 'missed').length;
               const totalAmt = roundCurrency(statusLogs.reduce((s, l) => s + (l.amount ?? 0), 0));
@@ -726,6 +731,20 @@ export default function CalendarAudit({
                                       })()}
                                     </Text>
                                   )}
+                                  {/* Net Balance column — per-day reconciliation */}
+                                  {(isDone || isMissed || isClearedTxn) && (() => {
+                                    const dayCredit = creditByDate[log.log_date] ?? 0;
+                                    const dayNet = roundCurrency(dayCredit - (log.amount ?? 0));
+                                    const netColor = dayNet > 0 ? '#22C55E' : dayNet < 0 ? '#EF4444' : colors.text.secondary;
+                                    return (
+                                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.border.subtle }}>
+                                        <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>{t('ca.net_balance')}</Text>
+                                        <Text style={{ color: netColor, fontSize: 13, fontWeight: '800' }}>
+                                          {dayNet < 0 ? '-' : ''}{currencySymbol}{Math.abs(dayNet).toFixed(2)}
+                                        </Text>
+                                      </View>
+                                    );
+                                  })()}
                                 </>
                               )}
                             </View>
@@ -997,13 +1016,13 @@ export default function CalendarAudit({
                 const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : colors.text.secondary;
                 const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
                 return (
-                  <View style={{ backgroundColor: '#22C55E12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#22C55E30' }}>
+                  <View style={{ backgroundColor: total > 0 ? '#22C55E12' : total < 0 ? '#EF444412' : colors.bg.card, borderRadius: 10, padding: 12, borderWidth: 1, borderColor: total > 0 ? '#22C55E30' : total < 0 ? '#EF444430' : colors.border.subtle }}>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.calc_preview')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>{currencySymbol}{a.toFixed(2)} × {q}</Text>
                       <Text style={{ color: totalColor, fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{currencySymbol}{Math.abs(total).toFixed(2)}</Text>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: '#22C55E30' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: total > 0 ? '#22C55E30' : total < 0 ? '#EF444430' : colors.border.subtle }}>
                       <Text style={{ color: colors.text.tertiary, fontSize: 12 }}>{t('ca.net_balance')}: {t('fa.label_credits')} − {t('ca.month_total')}</Text>
                       <Text style={{ color: netColor, fontSize: 14, fontWeight: '700' }}>{netBal < 0 ? '-' : ''}{currencySymbol}{Math.abs(netBal).toFixed(2)}</Text>
                     </View>
@@ -1021,13 +1040,13 @@ export default function CalendarAudit({
                 const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : colors.text.secondary;
                 const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
                 return (
-                  <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
+                  <View style={{ backgroundColor: total > 0 ? '#22C55E12' : total < 0 ? '#EF444412' : colors.bg.card, borderRadius: 10, padding: 12, borderWidth: 1, borderColor: total > 0 ? '#22C55E30' : total < 0 ? '#EF444430' : colors.border.subtle }}>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.penalty_preview')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>{currencySymbol}{pA.toFixed(2)} × {pQ}</Text>
                       <Text style={{ color: totalColor, fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{currencySymbol}{Math.abs(total).toFixed(2)}</Text>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: '#EF444430' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: total > 0 ? '#22C55E30' : total < 0 ? '#EF444430' : colors.border.subtle }}>
                       <Text style={{ color: colors.text.tertiary, fontSize: 12 }}>{t('ca.net_balance')}: {t('fa.label_credits')} − {t('ca.month_total')}</Text>
                       <Text style={{ color: netColor, fontSize: 14, fontWeight: '700' }}>{netBal < 0 ? '-' : ''}{currencySymbol}{Math.abs(netBal).toFixed(2)}</Text>
                     </View>
@@ -1046,13 +1065,13 @@ export default function CalendarAudit({
                 const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : '#60A5FA';
                 const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
                 return (
-                  <View style={{ backgroundColor: '#60A5FA12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#60A5FA30' }}>
+                  <View style={{ backgroundColor: total > 0 ? '#22C55E12' : total < 0 ? '#EF444412' : '#60A5FA12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: total > 0 ? '#22C55E30' : total < 0 ? '#EF444430' : '#60A5FA30' }}>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.off_day_label')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>{currencySymbol}{unitAmt.toFixed(2)} × {qty}</Text>
                       <Text style={{ color: totalColor, fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{currencySymbol}{Math.abs(total).toFixed(2)}</Text>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: '#60A5FA30' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: total > 0 ? '#22C55E30' : total < 0 ? '#EF444430' : '#60A5FA30' }}>
                       <Text style={{ color: colors.text.tertiary, fontSize: 12 }}>{t('ca.net_balance')}: {t('fa.label_credits')} − {t('ca.month_total')}</Text>
                       <Text style={{ color: netColor, fontSize: 14, fontWeight: '700' }}>{netBal < 0 ? '-' : ''}{currencySymbol}{Math.abs(netBal).toFixed(2)}</Text>
                     </View>

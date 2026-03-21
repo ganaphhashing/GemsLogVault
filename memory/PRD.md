@@ -58,6 +58,14 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## What's Been Implemented (Changelog)
 
+### Session: Feb 2026 — Universal Transaction & Ledger Engine (COMPLETE)
+- **Locale fixes**: All 15 locale files now have `ca.clear: 'No Log'`, `ca.net_balance` added to all 14 non-English locales, `ca.penalty_amt: '±Amount'`, `ca.penalty_qty: '±Quantity'`, `ca.adjustment: '±Amount'` in `en.ts`
+- **Net Balance column in Log History**: `CalendarAudit.tsx` — per-day `Net Balance = Credits − Amount` now shown as a dedicated row under each Done/Missed/No Log Txn entry in the log history list, using value-based color (Green/Red)
+- **Value-based calendar cell amount color**: Amount text in calendar cells now turns Green if > 0, Red if < 0 (regardless of Done/Missed/No Log status)
+- **Value-based preview box backgrounds**: Entry preview boxes in CalendarAudit (Done, Missed, No Log) and index.tsx (QuickLog Done, Missed, No Log) all change background/border color based on calculated total (Green if > 0, Red if < 0, Blue/neutral for zero No-Log)
+- **Math.abs removed from pdfExport.ts**: Signed processing enabled (prior session)
+- **"Net Balance" in exports**: pdfExport.ts and gemExport.ts updated (prior session)
+
 ### Phase 22: Continuous Audit Reconciliation Engine (Mar 2026) — COMPLETE
 - **"Bank Statement" Logic**: All gem reports now show Brought Forward → Transaction Rows → Running Net, exactly like a bank statement
 - **`ledgerTableHtml` (gemExport.ts)**: Accepts `bfOutstanding` and `bfCredits` params. First row is a highlighted blue "● Brought Forward" header row showing the starting balance. Net column renamed to "Running Net" and computed row-by-row: each entry adds/subtracts its value from the previous running total; MISSED entries with penalties also reduce running net. Replaces the old static snapshot-based NET TOTAL column.

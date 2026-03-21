@@ -1361,7 +1361,7 @@ export default function HouseDashboard() {
                 const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : colors.text.secondary;
                 const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
                 return (
-                  <View style={{ backgroundColor: '#22C55E12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#22C55E30' }}>
+                  <View style={{ backgroundColor: total > 0 ? '#22C55E12' : total < 0 ? '#EF444412' : colors.bg.card, borderRadius: 10, padding: 12, borderWidth: 1, borderColor: total > 0 ? '#22C55E30' : total < 0 ? '#EF444430' : colors.border.subtle }}>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('dp.calc_preview')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>{getCurrencySymbol()}{a.toFixed(2)} × {q}</Text>
@@ -1385,7 +1385,7 @@ export default function HouseDashboard() {
                 const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : colors.text.secondary;
                 const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
                 return (
-                  <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
+                  <View style={{ backgroundColor: total > 0 ? '#22C55E12' : total < 0 ? '#EF444412' : colors.bg.card, borderRadius: 10, padding: 12, borderWidth: 1, borderColor: total > 0 ? '#22C55E30' : total < 0 ? '#EF444430' : colors.border.subtle }}>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('dp.penalty_preview')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>{getCurrencySymbol()}{pA.toFixed(2)} × {pQ}</Text>
@@ -1410,13 +1410,13 @@ export default function HouseDashboard() {
                 const totalColor = total > 0 ? '#22C55E' : total < 0 ? '#EF4444' : '#60A5FA';
                 const netColor = netBal >= 0 ? '#22C55E' : '#EF4444';
                 return (
-                  <View style={{ backgroundColor: '#60A5FA12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#60A5FA30' }}>
+                  <View style={{ backgroundColor: total > 0 ? '#22C55E12' : total < 0 ? '#EF444412' : '#60A5FA12', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: total > 0 ? '#22C55E30' : total < 0 ? '#EF444430' : '#60A5FA30' }}>
                     <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600', marginBottom: 4 }}>{t('ca.off_day_label')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text.secondary, fontSize: 13 }}>{getCurrencySymbol()}{unitAmt.toFixed(2)} × {qty}</Text>
                       <Text style={{ color: totalColor, fontSize: 17, fontWeight: '800' }}>= {total < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(total).toFixed(2)}</Text>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: '#60A5FA30' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: total > 0 ? '#22C55E30' : total < 0 ? '#EF444430' : '#60A5FA30' }}>
                       <Text style={{ color: colors.text.tertiary, fontSize: 11 }}>{t('ca.net_balance')}</Text>
                       <Text style={{ color: netColor, fontSize: 13, fontWeight: '700' }}>{netBal < 0 ? '-' : ''}{getCurrencySymbol()}{Math.abs(netBal).toFixed(2)}</Text>
                     </View>
