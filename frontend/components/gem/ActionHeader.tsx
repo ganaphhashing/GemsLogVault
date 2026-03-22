@@ -1,11 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, Animated, StyleSheet, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { useApp } from '../../store/AppContext';
 import { Gem, getGems, getSmallestGemIndex } from '../../services/database';
-import type { FrequencyType } from '../../constants/FrequencyTypes';
+import ConfirmModal from '../ui/ConfirmModal';
 
 interface Props { gem: Gem; onRefresh?: () => Promise<void>; }
 
@@ -62,7 +62,13 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
   const router = useRouter();
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const { refreshWallet, refreshGems, setPendingGemData } = useApp();
+  const { refreshGems } = useApp();
+
+  // ── Modal states ─────────────────────────────────────────────────────────
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false);
+  const [showHouseFullModal, setShowHouseFullModal] = useState(false);
+  const pendingWithLogs = useRef(false);
 
   // ── Hold to Edit ────────────────────────────────────────────────────────────
   const handleEdit = () => {
@@ -84,65 +90,28 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
 
   // ── Hold to Delete ───────────────────────────────────────────────────────────
   const handleDelete = () => {
-    Alert.alert(
-      t('ah.delete_confirm_title', { defaultValue: 'Delete Gem?' }),
-      t('ah.delete_confirm_msg', { defaultValue: 'This cannot be undone.' }),
-      [
-        { text: t('ah.cancel', { defaultValue: 'Cancel' }), style: 'cancel' },
-        {
-          text: t('ah.delete', { defaultValue: 'Delete' }),
-          style: 'destructive',
-          onPress: async () => {
-            const { deleteGem } = await import('../../services/database');
-            await deleteGem(gem.id);
-            await refreshGems(gem.house_id);
-            router.back();
-          },
-        },
-      ]
-    );
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
+    const { deleteGem } = await import('../../services/database');
+    await deleteGem(gem.id);
+    await refreshGems(gem.house_id);
+    router.back();
   };
 
   // ── Hold to Duplicate ────────────────────────────────────────────────────────
-  const handleDuplicate = async () => {
-    Alert.alert(
-      t('gn.hold_to_duplicate'),
-      t('gn.clone_with_logs_query'),
-      [
-        { text: t('ah.cancel', { defaultValue: 'Cancel' }), style: 'cancel' },
-        {
-          text: t('gn.clone_settings_only'),
-          onPress: () => initiateClone(false),
-        },
-        {
-          text: t('gn.clone_with_logs'),
-          onPress: () => initiateClone(true),
-        },
-      ]
-    );
+  const handleDuplicate = () => {
+    setShowDuplicateModal(true);
   };
 
   const initiateClone = async (withLogs: boolean) => {
-    // Check house capacity
-    const existingGems = await getGems(gem.house_id);
     const nextIdx = await getSmallestGemIndex(gem.house_id);
     const isFull = nextIdx === -1;
 
     if (isFull) {
-      // House is full — navigate with cloneFromId and let new.tsx show house picker
-      Alert.alert(
-        t('gn.house_full_redirect'),
-        undefined,
-        [
-          { text: t('ah.cancel', { defaultValue: 'Cancel' }), style: 'cancel' },
-          {
-            text: t('gn.select_house', { defaultValue: 'Select House' }),
-            onPress: () => router.push(
-              `/gem/new?cloneFromId=${gem.id}&cloneWithLogs=${withLogs ? '1' : '0'}&houseId=${gem.house_id}&houseFull=1`
-            ),
-          },
-        ]
-      );
+      pendingWithLogs.current = withLogs;
+      setShowHouseFullModal(true);
       return;
     }
 
@@ -194,6 +163,72 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
           fillColor={accent + '55'}
         />
       </View>
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
+        visible={showDeleteModal}
+        title={t('ah.delete_confirm_title', { defaultValue: 'Delete Gem?' })}
+        message={t('ah.delete_confirm_msg', { defaultValue: 'This cannot be undone.' })}
+        onDismiss={() => setShowDeleteModal(false)}
+        buttons={[
+          {
+            text: t('ah.delete', { defaultValue: 'Delete' }),
+            variant: 'destructive',
+            onPress: confirmDelete,
+          },
+          {
+            text: t('ah.cancel', { defaultValue: 'Cancel' }),
+            variant: 'cancel',
+            onPress: () => {},
+          },
+        ]}
+      />
+
+      {/* Duplicate Options Modal */}
+      <ConfirmModal
+        visible={showDuplicateModal}
+        title={t('gn.hold_to_duplicate')}
+        message={t('gn.clone_with_logs_query')}
+        onDismiss={() => setShowDuplicateModal(false)}
+        buttons={[
+          {
+            text: t('gn.clone_with_logs'),
+            variant: 'primary',
+            onPress: () => initiateClone(true),
+          },
+          {
+            text: t('gn.clone_settings_only'),
+            variant: 'default',
+            onPress: () => initiateClone(false),
+          },
+          {
+            text: t('ah.cancel', { defaultValue: 'Cancel' }),
+            variant: 'cancel',
+            onPress: () => {},
+          },
+        ]}
+      />
+
+      {/* House Full Modal */}
+      <ConfirmModal
+        visible={showHouseFullModal}
+        title={t('gn.house_full_redirect')}
+        onDismiss={() => setShowHouseFullModal(false)}
+        buttons={[
+          {
+            text: t('gn.select_house', { defaultValue: 'Select House' }),
+            variant: 'primary',
+            onPress: () => router.push(
+              `/gem/new?cloneFromId=${gem.id}&cloneWithLogs=${pendingWithLogs.current ? '1' : '0'}&houseId=${gem.house_id}&houseFull=1`
+            ),
+          },
+          {
+            text: t('ah.cancel', { defaultValue: 'Cancel' }),
+            variant: 'cancel',
+            onPress: () => {},
+          },
+        ]}
+      />
     </View>
   );
 }
@@ -214,5 +249,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
   },
-  ghostBtnText: { fontSize: 13, fontWeight: '600' },
 });

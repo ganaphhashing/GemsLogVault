@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Platform, Alert, ScrollView, KeyboardAvoidingView, Modal, I18nManager,
+  StyleSheet, Platform, ScrollView, KeyboardAvoidingView, Modal, I18nManager,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -12,6 +12,7 @@ import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
 import { FREQ_OPTIONS } from '../../constants/FrequencyTypes';
+import ConfirmModal from '../../components/ui/ConfirmModal';
 
 import { maskAmountInput, getCurrencySymbol, roundCurrency, multiplyAndRound, isOverLimit, CALC_LIMIT_MSG } from '../../utils/currency';
 import { useTranslation } from 'react-i18next';
@@ -200,6 +201,9 @@ export default function NewGemScreen() {
   const [targetHouseId, setTargetHouseId] = useState(houseId);
   const [showHousePicker, setShowHousePicker] = useState(false);
 
+  // Validation alert modal
+  const [alertMsg, setAlertMsg] = useState<{ title: string; message: string } | null>(null);
+
   useEffect(() => {
     // Load all houses + gem counts for the house chooser
     getHouses().then(async houses => {
@@ -372,12 +376,12 @@ export default function NewGemScreen() {
       return;
     }
     if (!name.trim()) {
-      Alert.alert(t('gn.required'), t('gn.required_name'));
+      setAlertMsg({ title: t('gn.required'), message: t('gn.required_name') });
       return;
     }
     // Non-financial: require at least one channel enabled
     if (!isFinancial && !ch1Enabled && !ch2Enabled) {
-      Alert.alert('Channel Required', 'Please enable at least one measurement channel.');
+      setAlertMsg({ title: t('gn.required'), message: 'Please enable at least one measurement channel.' });
       return;
     }
     const amountNum = isFinancial ? (parseFloat(amount) || 0) : 0;
@@ -459,6 +463,8 @@ export default function NewGemScreen() {
         keyboardDismissMode="interactive"
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         showsVerticalScrollIndicator={true}
+        persistentScrollbar={true}
+        indicatorStyle="white"
       >
 
         {/* House Chooser — shown at top of form */}
@@ -935,7 +941,13 @@ export default function NewGemScreen() {
             ? [0, 1, 2, 3, 4, 5, 6].filter(d => !skipWeekdays.includes(d))
             : [anchorWd];
           return (
-            <View style={[styles.fieldGroup, { borderLeftWidth: 2, borderLeftColor: colors.accent + '50', paddingLeft: 10 }]}>
+            <View style={[styles.fieldGroup, {
+              borderWidth: 1.5,
+              borderColor: colors.accent + '50',
+              borderRadius: 14,
+              backgroundColor: colors.accent + '08',
+              padding: 14,
+            }]}>
               <Text style={[styles.label, { color: colors.text.secondary, marginBottom: 2 }]}>
                 {t('gn.skip_section_title')}
               </Text>
@@ -1128,6 +1140,15 @@ export default function NewGemScreen() {
         <View style={{ height: 40 }} />
       </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Validation alert modal */}
+      <ConfirmModal
+        visible={alertMsg !== null}
+        title={alertMsg?.title ?? ''}
+        message={alertMsg?.message}
+        onDismiss={() => setAlertMsg(null)}
+        buttons={[{ text: 'OK', variant: 'primary', onPress: () => {} }]}
+      />
     </View>
   );
 }

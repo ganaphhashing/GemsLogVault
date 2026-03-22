@@ -56,6 +56,12 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: March 2026 — UI Refinements Round 2 (COMPLETE)
+- **Custom Alert Modals**: Created `ConfirmModal.tsx` reusable component replacing all `Alert.alert()` destructive dialogs in `ActionHeader.tsx` (delete, duplicate, house-full), `new.tsx` (validation errors), and `index.tsx` (delete house confirm + errors). All modals now themed with dark background, elevation 16, `onRequestClose` support (fixes hardware back button interception).
+- **Active Days & Exceptions boxed**: Changed left-border-only style to full card box with `borderWidth: 1.5`, `borderColor: accent + '50'`, `borderRadius: 14`, and `backgroundColor: accent + '08'` in `new.tsx`
+- **Persistent scrollbar in new.tsx**: Added `persistentScrollbar={true}` + `indicatorStyle="white"` to main form `ScrollView`
+- **Hardware back button**: Resolved by replacing native `Alert.alert()` with `Modal`-based `ConfirmModal` that has `onRequestClose` - back button now properly closes the modal first then navigates back
+
 ### Session: March 2026 — UI Refinements Round 1 (COMPLETE)
 - **Hold to Duplicate animation**: Added scale spring animation (1.04×) on press-in + accent-colored fill progress for the duplicate button (`fillColor={accent + '55'}`) in `ActionHeader.tsx`
 - **House card width**: Increased `houseTab.width` from 100 → 150; `houseTabName.maxWidth` from 80 → 120 in `index.tsx`

@@ -22,6 +22,7 @@ import { exportAllHousesPDF } from '../../services/pdfExport';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
 import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiplyAndRound, maskAmountInput } from '../../utils/currency';
+import ConfirmModal from '../../components/ui/ConfirmModal';
 // overdueNotification import removed — overdue counter feature deprecated
 
 type SortField = 'name' | 'index' | 'amount' | 'newest' | 'frequency' | 'status' | 'due' | 'custom' | 'house';
@@ -376,6 +377,10 @@ export default function HouseDashboard() {
   const [saving, setSaving] = useState(false);
   
   const [exportingAll, setExportingAll] = useState(false);
+
+  // Delete House Confirm Modal
+  const [showDeleteHouseModal, setShowDeleteHouseModal] = useState(false);
+  const [alertMsg, setAlertMsg] = useState<{ title: string; message: string } | null>(null);
 
   // Sort & Edit Mode
   const [gemEditMode, setGemEditMode] = useState(false);
@@ -753,13 +758,15 @@ export default function HouseDashboard() {
 
   const handleDeleteHouse = () => {
     if (!selectedHouseId) return;
-    Alert.alert('Delete House', 'This house must be empty. Continue?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
-        const result = await deleteHouseAction(selectedHouseId);
-        if (!result.success) Alert.alert('Cannot Delete', result.message);
-      }},
-    ]);
+    setShowDeleteHouseModal(true);
+  };
+
+  const confirmDeleteHouse = async () => {
+    if (!selectedHouseId) return;
+    const result = await deleteHouseAction(selectedHouseId);
+    if (!result.success) {
+      setAlertMsg({ title: t('dp.cannot_delete', { defaultValue: 'Cannot Delete' }), message: result.message });
+    }
   };
 
   const openHouseInfo = (house: House) => {
@@ -875,6 +882,7 @@ export default function HouseDashboard() {
   }
 
   return (
+    <>
     <SafeAreaView style={dynamicStyles.screen} edges={['left', 'right']}>
   {/* Header — left view ~65%, BarMeter ~35% */}
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8 }]}>
@@ -1657,6 +1665,28 @@ export default function HouseDashboard() {
           </View>
       </Modal>
     </SafeAreaView>
+
+      {/* Delete House Confirm Modal */}
+      <ConfirmModal
+        visible={showDeleteHouseModal}
+        title={t('dp.delete_house', { defaultValue: 'Delete House' })}
+        message={t('dp.delete_house_msg', { defaultValue: 'This house must be empty. Continue?' })}
+        onDismiss={() => setShowDeleteHouseModal(false)}
+        buttons={[
+          { text: t('ah.delete', { defaultValue: 'Delete' }), variant: 'destructive', onPress: confirmDeleteHouse },
+          { text: t('ah.cancel', { defaultValue: 'Cancel' }), variant: 'cancel', onPress: () => {} },
+        ]}
+      />
+
+      {/* Info / Error Alert Modal */}
+      <ConfirmModal
+        visible={alertMsg !== null}
+        title={alertMsg?.title ?? ''}
+        message={alertMsg?.message}
+        onDismiss={() => setAlertMsg(null)}
+        buttons={[{ text: 'OK', variant: 'primary', onPress: () => {} }]}
+      />
+    </>
   );
 }
 
