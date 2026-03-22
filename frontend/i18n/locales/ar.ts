@@ -324,6 +324,14 @@ const ar = {
     skip_hint: 'انقر لتعطيل يوم. المحدد = تخطي ذلك التكرار.',
     skip_start_locked: 'البداية (مقفل)',
     occ_1: 'الأول', occ_2: 'الثاني', occ_3: 'الثالث', occ_4: 'الرابع', occ_5: 'الخامس',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: 'اضغط مطولاً للتكرار',
+    clone_settings_only: 'نسخ الإعدادات فقط',
+    clone_with_logs: 'استنساخ مع جميع السجلات',
+    clone_with_logs_query: 'تضمين السجلات والتاريخ الموجود؟',
+    clone_remark: 'تم الاستنساخ من {{gemName}} في {{date}}',
+    house_full_redirect: 'المنزل ممتلئ. اختر منزلاً آخر.',
+    select_house: 'اختر المنزل',
 },
   gr: {
     title: 'مراجعة الجوهرة',

@@ -302,6 +302,14 @@ const es = {
     skip_hint: 'Toca para desactivar un día. Marcado = omitir esa ocurrencia.',
     skip_start_locked: 'Inicio (bloq.)',
     occ_1: '1°', occ_2: '2°', occ_3: '3°', occ_4: '4°', occ_5: '5°',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: 'Mantener para Duplicar',
+    clone_settings_only: 'Solo Copiar Ajustes',
+    clone_with_logs: 'Clonar con Todos los Registros',
+    clone_with_logs_query: '¿Incluir registros e historial existentes?',
+    clone_remark: 'Clonado desde {{gemName}} el {{date}}',
+    house_full_redirect: 'Casa llena. Selecciona otra casa.',
+    select_house: 'Seleccionar Casa',
 },
   gr: {
     title: 'Revisar Gema',

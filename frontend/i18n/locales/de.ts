@@ -266,6 +266,14 @@ const de = {
     skip_hint: 'Tippen zum Deaktivieren. Markiert = Vorkommen überspringen.',
     skip_start_locked: 'Start (gesperrt)',
     occ_1: '1.', occ_2: '2.', occ_3: '3.', occ_4: '4.', occ_5: '5.',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: 'Halten zum Duplizieren',
+    clone_settings_only: 'Nur Einstellungen Kopieren',
+    clone_with_logs: 'Mit Allen Einträgen Klonen',
+    clone_with_logs_query: 'Vorhandene Einträge und Verlauf einschließen?',
+    clone_remark: 'Geklont von {{gemName}} am {{date}}',
+    house_full_redirect: 'Haus voll. Bitte anderes Haus wählen.',
+    select_house: 'Haus wählen',
 },
   gr: {
     title: 'Edelstein überprüfen',

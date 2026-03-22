@@ -256,6 +256,14 @@ const te = {
     skip_hint: 'నిష్క్రియం చేయడానికి నొక్కండి. చెక్ = ఆ సంఘటన దాటవేయి.',
     skip_start_locked: 'ప్రారంభ (లాక్)',
     occ_1: '1వ', occ_2: '2వ', occ_3: '3వ', occ_4: '4వ', occ_5: '5వ',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: 'డూప్లికేట్ చేయడానికి నొక్కి పట్టుకోండి',
+    clone_settings_only: 'సెట్టింగులు మాత్రమే కాపీ చేయండి',
+    clone_with_logs: 'అన్ని లాగులతో క్లోన్ చేయండి',
+    clone_with_logs_query: 'ఇప్పటికే ఉన్న లాగులు మరియు చరిత్రను చేర్చాలా?',
+    clone_remark: '{{date}}న {{gemName}} నుండి క్లోన్ చేయబడింది',
+    house_full_redirect: 'ఇల్లు నిండింది. మరొక ఇంటిని ఎంచుకోండి.',
+    select_house: 'ఇల్లు ఎంచుకోండి',
 },
   gr: {
     title: 'రత్నం సమీక్ష',

@@ -255,6 +255,14 @@ const ko = {
     skip_hint: '탭하여 요일 비활성화. 체크 = 해당 발생 건너뜀.',
     skip_start_locked: '시작일 (잠김)',
     occ_1: '첫 번째', occ_2: '두 번째', occ_3: '세 번째', occ_4: '네 번째', occ_5: '다섯 번째',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: '복제하려면 길게 누르세요',
+    clone_settings_only: '설정만 복사',
+    clone_with_logs: '모든 로그와 함께 복제',
+    clone_with_logs_query: '기존 로그와 기록을 포함하시겠습니까?',
+    clone_remark: '{{date}}에 {{gemName}}에서 복제',
+    house_full_redirect: '집이 꽉 찼습니다. 다른 집을 선택하세요.',
+    select_house: '집 선택',
 },
   gr: {
     title: '젬 검토',

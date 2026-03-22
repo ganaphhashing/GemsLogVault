@@ -379,6 +379,14 @@ const en = {
     skip_hint: 'Tap to deactivate a weekday. Check boxes = skip that occurrence.',
     skip_start_locked: 'Start (locked)',
     occ_1: '1st', occ_2: '2nd', occ_3: '3rd', occ_4: '4th', occ_5: '5th',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: 'Hold to Duplicate',
+    clone_settings_only: 'Copy Settings Only',
+    clone_with_logs: 'Clone with All Logs',
+    clone_with_logs_query: 'Include existing logs and history?',
+    clone_remark: 'Cloned from {{gemName}} on {{date}}',
+    house_full_redirect: 'House full. Select another house.',
+    select_house: 'Select House',
 },
 
   // ── Gem Review Screen ──────────────────────────────────────────────────────

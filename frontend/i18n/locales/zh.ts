@@ -303,6 +303,14 @@ const zh = {
     skip_hint: '点击停用某天。勾选 = 跳过该次。',
     skip_start_locked: '起始日（锁定）',
     occ_1: '第1次', occ_2: '第2次', occ_3: '第3次', occ_4: '第4次', occ_5: '第5次',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: '长按以复制',
+    clone_settings_only: '仅复制设置',
+    clone_with_logs: '克隆所有记录',
+    clone_with_logs_query: '包含现有记录和历史？',
+    clone_remark: '于{{date}}从{{gemName}}克隆',
+    house_full_redirect: '屋子已满，请选择另一个屋子。',
+    select_house: '选择屋子',
 },
   gr: {
     title: '审核宝石',

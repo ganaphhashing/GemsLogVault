@@ -280,6 +280,14 @@ const bn = {
     skip_hint: 'নিষ্ক্রিয় করতে দিনে ট্যাপ করুন। চেক = সেই ঘটনা বাদ।',
     skip_start_locked: 'শুরু (লক)',
     occ_1: '১ম', occ_2: '২য়', occ_3: '৩য়', occ_4: '৪র্থ', occ_5: '৫ম',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: 'ডুপ্লিকেট করতে ধরে রাখুন',
+    clone_settings_only: 'শুধু সেটিংস কপি করুন',
+    clone_with_logs: 'সব লগ সহ ক্লোন করুন',
+    clone_with_logs_query: 'বিদ্যমান লগ এবং ইতিহাস অন্তর্ভুক্ত করবেন?',
+    clone_remark: '{{gemName}} থেকে {{date}} তে ক্লোন করা হয়েছে',
+    house_full_redirect: 'বাড়ি পূর্ণ। অন্য বাড়ি নির্বাচন করুন।',
+    select_house: 'বাড়ি নির্বাচন করুন',
 },
   gr: {
     title: 'রত্ন পর্যালোচনা',

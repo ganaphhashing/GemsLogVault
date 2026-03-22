@@ -280,6 +280,14 @@ const ru = {
     skip_hint: 'Нажмите для отключения дня. Отмечено = пропустить вхождение.',
     skip_start_locked: 'Старт (заблокирован)',
     occ_1: '1-й', occ_2: '2-й', occ_3: '3-й', occ_4: '4-й', occ_5: '5-й',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: 'Удержать для Дублирования',
+    clone_settings_only: 'Только Настройки',
+    clone_with_logs: 'Клонировать с Журналами',
+    clone_with_logs_query: 'Включить существующие журналы и историю?',
+    clone_remark: 'Клонировано из {{gemName}} в {{date}}',
+    house_full_redirect: 'Дом заполнен. Выберите другой дом.',
+    select_house: 'Выбрать дом',
 },
   gr: {
     title: 'Проверить самоцвет',

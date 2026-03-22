@@ -617,6 +617,68 @@ export async function deleteGemLog(id: number): Promise<void> {
   await signDB();
 }
 
+// Phase 27 — Deep Clone: copy all logs from sourceGemId → newGemId, insert audit remark, recalculate balance snapshots
+export async function cloneGemLogs(sourceGemId: number, newGemId: number, sourceGemName: string, legacyBalance: number): Promise<void> {
+  const db = await getDB();
+  const now = Date.now();
+  // Get all source logs ordered by date
+  const sourceLogs = await db.getAllAsync<{
+    log_date: string; amount: number; notes: string; log_status: string; log_type: string;
+    quantity: number; penalty_amount: number; penalty_quantity: number; adjustment: number;
+    val1: number; val2: number; credit_amount: number;
+  }>(
+    `SELECT log_date, amount, notes, log_status, log_type, quantity, penalty_amount, penalty_quantity,
+     adjustment, val1, val2, credit_amount FROM gem_logs WHERE gem_id = ? ORDER BY log_date ASC, created_at ASC`,
+    [sourceGemId]
+  );
+
+  // Copy each log into new gem
+  for (const log of sourceLogs) {
+    if (log.log_type === 'credit') {
+      if ((log.credit_amount ?? 0) !== 0) {
+        await db.runAsync(
+          `INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, log_type, created_at)
+           VALUES (?, ?, 0, '', 'credit', 0, 0, 0, 0, 0, 0, ?, 'credit', ?)`,
+          [newGemId, log.log_date, log.credit_amount ?? 0, now]
+        );
+      }
+    } else if (log.log_type === 'status' && log.log_status !== 'system') {
+      await db.runAsync(
+        `INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, log_type, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'status', ?)`,
+        [newGemId, log.log_date, log.amount, log.notes || '', log.log_status,
+         log.quantity ?? 0, log.penalty_amount ?? 0, log.penalty_quantity ?? 0,
+         log.adjustment ?? 0, log.val1 ?? 0, log.val2 ?? 0, log.credit_amount ?? 0, now]
+      );
+    }
+  }
+
+  // Insert audit remark for today's date
+  const auditDate = new Date().toISOString().split('T')[0];
+  const cloneDate = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  const auditMsg = `Cloned from "${sourceGemName}" on ${cloneDate}`;
+  await db.runAsync(
+    `INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, log_type, created_at)
+     VALUES (?, ?, 0, ?, 'system', 'status', ?)`,
+    [newGemId, auditDate, auditMsg, now]
+  );
+
+  // Recalculate balance_snapshot for all status logs in the new gem
+  const statusLogs = await db.getAllAsync<{ id: number; amount: number; log_status: string }>(
+    `SELECT id, amount, log_status FROM gem_logs WHERE gem_id = ? AND log_type = 'status'
+     AND log_status NOT IN ('system') ORDER BY log_date ASC, created_at ASC`,
+    [newGemId]
+  );
+  let running = legacyBalance;
+  for (const l of statusLogs) {
+    if (l.log_status === 'completed' || (Math.abs(l.amount) > 0 && (l.log_status === 'missed' || l.log_status === 'cleared'))) {
+      running += Math.abs(l.amount);
+    }
+    await db.runAsync(`UPDATE gem_logs SET balance_snapshot = ? WHERE id = ?`, [running, l.id]);
+  }
+  await signDB();
+}
+
 // Phase 15 — Parallel credit log: upsert/delete a credit-type row independently
 export async function upsertCreditLog(gem_id: number, log_date: string, credit_amount: number): Promise<void> {
   const db = await getDB();

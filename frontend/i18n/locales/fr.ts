@@ -280,6 +280,14 @@ const fr = {
     skip_hint: 'Appuyer pour désactiver un jour. Coché = ignorer cette occurrence.',
     skip_start_locked: 'Départ (verrouillé)',
     occ_1: '1er', occ_2: '2e', occ_3: '3e', occ_4: '4e', occ_5: '5e',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: 'Maintenir pour Dupliquer',
+    clone_settings_only: 'Copier Paramètres Seulement',
+    clone_with_logs: 'Cloner avec Tous les Journaux',
+    clone_with_logs_query: "Inclure les journaux et l'historique existants ?",
+    clone_remark: 'Cloné depuis {{gemName}} le {{date}}',
+    house_full_redirect: 'Maison pleine. Sélectionnez une autre maison.',
+    select_house: 'Sélectionner Maison',
 },
   gr: {
     title: 'Réviser la Gemme',

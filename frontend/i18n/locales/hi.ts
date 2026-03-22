@@ -320,6 +320,14 @@ const hi = {
     skip_hint: 'निष्क्रिय करने के लिए दिन पर टैप करें। चेक = वह घटना छोड़ें।',
     skip_start_locked: 'शुरू (लॉक)',
     occ_1: 'पहला', occ_2: 'दूसरा', occ_3: 'तीसरा', occ_4: 'चौथा', occ_5: 'पांचवां',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: 'डुप्लीकेट करने के लिए दबाएं',
+    clone_settings_only: 'केवल सेटिंग कॉपी करें',
+    clone_with_logs: 'सभी लॉग के साथ क्लोन करें',
+    clone_with_logs_query: 'मौजूदा लॉग और इतिहास शामिल करें?',
+    clone_remark: '{{gemName}} से {{date}} को क्लोन किया गया',
+    house_full_redirect: 'हाउस भरा है। दूसरा हाउस चुनें।',
+    select_house: 'हाउस चुनें',
 },
   gr: {
     title: 'रत्न समीक्षा',

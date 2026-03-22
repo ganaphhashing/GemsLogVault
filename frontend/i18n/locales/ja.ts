@@ -255,6 +255,14 @@ const ja = {
     skip_hint: 'タップで曜日を無効化。チェック = その回をスキップ。',
     skip_start_locked: '開始日（ロック中）',
     occ_1: '第1回', occ_2: '第2回', occ_3: '第3回', occ_4: '第4回', occ_5: '第5回',
+    // Phase 27 — Hold to Duplicate
+    hold_to_duplicate: '長押しで複製',
+    clone_settings_only: '設定のみコピー',
+    clone_with_logs: '全ログを含めてクローン',
+    clone_with_logs_query: '既存のログと履歴を含めますか？',
+    clone_remark: '{{date}}に{{gemName}}からクローン',
+    house_full_redirect: 'ハウスが満杯です。別のハウスを選んでください。',
+    select_house: 'ハウスを選ぶ',
 },
   gr: {
     title: 'ジェムを確認',

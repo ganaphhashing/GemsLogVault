@@ -180,7 +180,7 @@ export default function GemDetailScreen() {
       {/* Segment Content */}
       <ScrollView style={styles.content} contentContainerStyle={styles.contentInner}>
         {activeSegment === 'action' && (
-          <ActionHeader gem={gem} themeAccent={theme.accent} onRefresh={loadGem} />
+          <ActionHeader gem={gem} onRefresh={loadGem} />
         )}
         {activeSegment === 'analytics' && (
           <FinancialAnalytics

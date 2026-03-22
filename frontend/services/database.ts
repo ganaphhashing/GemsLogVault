@@ -273,6 +273,9 @@ export async function deleteStatusLogForDate(gem_id: number, log_date: string): 
 }
 export async function deleteGemLog(id: number): Promise<void> { _logs = _logs.filter(l => l.id !== id); }
 
+// Phase 27 — Deep Clone stub for web
+export async function cloneGemLogs(_sId: number, _nId: number, _name: string, _bal: number): Promise<void> {}
+
 // Phase 15 — stubs for parallel credit logging
 export async function upsertCreditLog(gem_id: number, log_date: string, credit_amount: number): Promise<void> {
   if (credit_amount === 0) { _logs = _logs.filter(l => !(l.gem_id === gem_id && l.log_date === log_date && (l.log_type ?? 'status') === 'credit')); return; }

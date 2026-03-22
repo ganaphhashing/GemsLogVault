@@ -40,6 +40,10 @@ export interface PendingGemData {
   // Phase 26 — Flexible Skip Logic
   skipWeekdays: string; // JSON string of number[]
   skipOccurrences: string; // JSON string of Record<string, number[]>
+  // Phase 27 — Deep Clone / Hold to Duplicate
+  cloneWithLogs?: boolean;
+  sourceGemId?: number;
+  sourceGemName?: string;
 }
 
 interface AppState {

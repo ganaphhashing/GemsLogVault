@@ -66,7 +66,12 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 - **OriginalIntent.tsx**: `SkipScheduleRow` (mandatory chip display of active days + exception rules) + `SkipVisualizer` (month-at-a-glance heatmap: accent = scheduled, red-tinted = skipped)
 - **15 Locales**: Added `oi.schedule_rules`, `oi.all_active`, `oi.visualizer_title`, `oi.scheduled_day`, `oi.skipped_day` + all prior `gn`/`gr`/`ca` skip keys to all 15 language files
 
-- **Running cumulative Net Balance**: Replaced per-day isolated net with all-time running balance per log entry. Each row now shows the balance at that exact point in history (including legacy carry-forward and all prior months)
+### Phase 27 — Hold to Duplicate / Deep Clone (Feb 2026) — COMPLETE
+- **`cloneGemLogs()`** in `database.native.ts`: copies all status/credit logs, inserts system audit remark ("Cloned from X on date"), recalculates running `balance_snapshot` for full mathematical correctness
+- **`ActionHeader.tsx`** fully rewritten: 2×2 button grid — Hold to Edit / Hold to Stop+Resume (row 1), Hold to Delete / Hold to Duplicate (row 2). Duplicate triggers 1.4s hold, then two-option Alert ("Copy Settings Only" / "Clone with All Logs"), house-full check before navigation
+- **`new.tsx`** clone mode: `?cloneFromId=X&cloneWithLogs=1` URL params pre-populate all 30+ form fields from source gem; no `isEdit=true` so a brand-new gem is created; clone flags flow through `setPendingGemData`
+- **`review.tsx`**: after `createActiveGem` succeeds, calls `cloneGemLogs` if `cloneWithLogs=true` — new gem gets full audit trail with running balance
+- **15 Locales**: Added `gn.hold_to_duplicate`, `gn.clone_settings_only`, `gn.clone_with_logs`, `gn.clone_with_logs_query`, `gn.clone_remark`, `gn.house_full_redirect`, `gn.select_house` to all 15 language files
 - **Credit log Net Balance**: Credit entries in log history now also show their running Net Balance after the credit was applied
 - **Monthly summary 2-row layout**: Credits | Net Balance | Avg | Median merged into a single compact row (from 3 rows to 2)
 - **No Log preview always shown**: Removed zero-guard — all three modes (Done/Missed/No Log) now always show the entry preview with live Net Balance even when amount=0

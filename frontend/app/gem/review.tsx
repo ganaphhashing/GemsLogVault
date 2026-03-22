@@ -5,7 +5,7 @@ import {
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
-import { createActiveGem, editGem, getGem, migrateGemHouse } from '../../services/database';
+import { createActiveGem, editGem, getGem, migrateGemHouse, cloneGemLogs } from '../../services/database';
 import { useApp } from '../../store/AppContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
@@ -117,6 +117,15 @@ export default function ReviewScreen() {
           return;
         }
         newGemId = result.gem.id;
+        // Phase 27 — Clone with Logs: copy all source logs into new gem
+        if (pendingGemData.cloneWithLogs && pendingGemData.sourceGemId) {
+          await cloneGemLogs(
+            pendingGemData.sourceGemId,
+            result.gem.id,
+            pendingGemData.sourceGemName || name,
+            result.gem.legacy_balance ?? 0
+          );
+        }
       }
 
       // Schedule or cancel notification using the full gem object (which has gem_uuid)

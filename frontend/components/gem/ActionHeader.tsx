@@ -1,94 +1,202 @@
-import React, { useState, useCallback } from 'react';
-import { View, Text, TouchableOpacity, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, Text, TouchableOpacity, Animated, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
-import HoldButton from '../ui/HoldButton';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { Gem } from '../../services/database';
-import { stopGem, deleteGem } from '../../services/database';
-import { cancelGemNotification } from '../../services/alarmService';
 import { useApp } from '../../store/AppContext';
+import { Gem, getGems, getSmallestGemIndex } from '../../services/database';
+import type { FrequencyType } from '../../constants/FrequencyTypes';
 
-interface Props {
-  gem: Gem;
-  themeAccent: string;
-  onRefresh: () => void;
-}
+interface Props { gem: Gem; onRefresh?: () => Promise<void>; }
 
-export default function ActionHeader({ gem, themeAccent, onRefresh }: Props) {
-  const router = useRouter();
-  const colors = useThemeColors();
-  const { t } = useTranslation();
-  const { refreshWallet, refreshGems } = useApp();
-  const [busy, setBusy] = useState(false);
+/** Reusable hold-to-confirm button */
+function HoldButton({
+  label, holdDuration = 1200, onConfirm, style, textStyle, testID,
+}: {
+  label: string; holdDuration?: number; onConfirm: () => void;
+  style?: object; textStyle?: object; testID?: string;
+}) {
+  const progress = useRef(new Animated.Value(0)).current;
+  const anim = useRef<Animated.CompositeAnimation | null>(null);
 
-  const run = useCallback(async (fn: () => Promise<any>) => {
-    setBusy(true);
-    try {
-      await fn();
-      onRefresh();
-      await refreshWallet();
-      await refreshGems(gem.house_id);
-    } finally { setBusy(false); }
-  }, [onRefresh, refreshWallet, refreshGems, gem.house_id]);
+  const start = () => {
+    anim.current = Animated.timing(progress, { toValue: 1, duration: holdDuration, useNativeDriver: false });
+    anim.current.start(({ finished }) => {
+      if (finished) { progress.setValue(0); onConfirm(); }
+    });
+  };
+  const cancel = () => { anim.current?.stop(); progress.setValue(0); };
 
-  const handleStop = () => run(async () => {
-    if (gem.gem_uuid) await cancelGemNotification(gem.gem_uuid);
-    await stopGem(gem.id);
-  });
-  // Hold to Edit: navigate to edit screen (no auto-renew)
-  const handleGoEdit = () => router.push(`/gem/new?gemId=${gem.id}&houseId=${gem.house_id}`);
-  const handleDelete = () =>
-    Alert.alert(t('ah.delete_title'), t('ah.delete_msg'), [
-      { text: t('ah.cancel'), style: 'cancel' },
-      { text: t('ah.delete'), style: 'destructive', onPress: async () => {
-        setBusy(true);
-        try {
-          if (gem.gem_uuid) await cancelGemNotification(gem.gem_uuid);
-          await deleteGem(gem.id);
-          await refreshWallet();
-          await refreshGems(gem.house_id);
-        } finally { setBusy(false); }
-        router.back();
-      }},
-    ]);
-
-  if (busy) return <ActivityIndicator color={themeAccent} style={{ padding: 20 }} />;
-
-  const warnColor = colors.status.warning;
-  const errColor = colors.status.error;
+  const widthPct = progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
 
   return (
-    <View style={styles.container} testID="gem-action-header">
-      {gem.status === 'active' && (
-        <View style={styles.row}>
-          <HoldButton testID="edit-gem-btn" label={t('ah.hold_edit')} color={themeAccent} onHoldComplete={handleGoEdit} />
-          <HoldButton testID="stop-gem-btn" label={t('ah.hold_stop')} color={warnColor} onHoldComplete={handleStop} />
-          <HoldButton testID="delete-gem-btn" label={t('ah.hold_delete')} color={errColor} onHoldComplete={handleDelete} />
-        </View>
-      )}
+    <TouchableOpacity
+      testID={testID}
+      onPressIn={start}
+      onPressOut={cancel}
+      activeOpacity={1}
+      style={[styles.holdBtn, style]}
+    >
+      <Animated.View style={[StyleSheet.absoluteFill, { width: widthPct, backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 12 }]} />
+      <Text style={[styles.holdBtnText, textStyle]}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
 
-      {gem.status === 'stopped' && (
-        <View style={styles.row}>
-          <HoldButton testID="renew-gem-btn" label={t('ah.hold_edit')} color={themeAccent} onHoldComplete={handleGoEdit} />
-          <HoldButton testID="delete-gem-btn" label={t('ah.hold_delete')} color={errColor} onHoldComplete={handleDelete} />
-        </View>
-      )}
+export default function ActionHeader({ gem, onRefresh }: Props) {
+  const router = useRouter();
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const { refreshWallet, refreshGems, setPendingGemData } = useApp();
+
+  // ── Hold to Edit ────────────────────────────────────────────────────────────
+  const handleEdit = () => {
+    router.push(`/gem/new?gemId=${gem.id}&houseId=${gem.house_id}`);
+  };
+
+  // ── Hold to Stop / Resume ────────────────────────────────────────────────────
+  const handleToggleStatus = async () => {
+    const { stopGem, renewGem } = await import('../../services/database');
+    if (gem.status === 'active') {
+      await stopGem(gem.id);
+    } else {
+      await renewGem(gem.id);
+    }
+    await refreshGems(gem.house_id);
+    await onRefresh?.();
+    router.back();
+  };
+
+  // ── Hold to Delete ───────────────────────────────────────────────────────────
+  const handleDelete = () => {
+    Alert.alert(
+      t('ah.delete_confirm_title', { defaultValue: 'Delete Gem?' }),
+      t('ah.delete_confirm_msg', { defaultValue: 'This cannot be undone.' }),
+      [
+        { text: t('ah.cancel', { defaultValue: 'Cancel' }), style: 'cancel' },
+        {
+          text: t('ah.delete', { defaultValue: 'Delete' }),
+          style: 'destructive',
+          onPress: async () => {
+            const { deleteGem } = await import('../../services/database');
+            await deleteGem(gem.id);
+            await refreshGems(gem.house_id);
+            router.back();
+          },
+        },
+      ]
+    );
+  };
+
+  // ── Hold to Duplicate ────────────────────────────────────────────────────────
+  const handleDuplicate = async () => {
+    Alert.alert(
+      t('gn.hold_to_duplicate'),
+      t('gn.clone_with_logs_query'),
+      [
+        { text: t('ah.cancel', { defaultValue: 'Cancel' }), style: 'cancel' },
+        {
+          text: t('gn.clone_settings_only'),
+          onPress: () => initiateClone(false),
+        },
+        {
+          text: t('gn.clone_with_logs'),
+          onPress: () => initiateClone(true),
+        },
+      ]
+    );
+  };
+
+  const initiateClone = async (withLogs: boolean) => {
+    // Check house capacity
+    const existingGems = await getGems(gem.house_id);
+    const nextIdx = await getSmallestGemIndex(gem.house_id);
+    const isFull = nextIdx === -1;
+
+    if (isFull) {
+      // House is full — navigate with cloneFromId and let new.tsx show house picker
+      Alert.alert(
+        t('gn.house_full_redirect'),
+        undefined,
+        [
+          { text: t('ah.cancel', { defaultValue: 'Cancel' }), style: 'cancel' },
+          {
+            text: t('gn.select_house', { defaultValue: 'Select House' }),
+            onPress: () => router.push(
+              `/gem/new?cloneFromId=${gem.id}&cloneWithLogs=${withLogs ? '1' : '0'}&houseId=${gem.house_id}&houseFull=1`
+            ),
+          },
+        ]
+      );
+      return;
+    }
+
+    router.push(`/gem/new?cloneFromId=${gem.id}&cloneWithLogs=${withLogs ? '1' : '0'}&houseId=${gem.house_id}`);
+  };
+
+  const accent = colors.accent;
+  const isActive = gem.status === 'active';
+
+  return (
+    <View style={styles.container} testID="action-header">
+      <View style={styles.row}>
+        {/* Hold to Edit */}
+        <HoldButton
+          testID="hold-to-edit-btn"
+          label={t('ah.hold_to_edit', { defaultValue: 'Hold to Edit' })}
+          onConfirm={handleEdit}
+          style={{ backgroundColor: accent }}
+          textStyle={{ color: '#fff' }}
+        />
+        {/* Hold to Stop / Resume */}
+        <HoldButton
+          testID="hold-to-stop-btn"
+          label={isActive
+            ? t('ah.hold_to_stop', { defaultValue: 'Hold to Stop' })
+            : t('ah.hold_to_resume', { defaultValue: 'Hold to Resume' })}
+          onConfirm={handleToggleStatus}
+          style={{ backgroundColor: isActive ? '#F59E0B' : '#22C55E' }}
+          textStyle={{ color: '#fff' }}
+        />
+      </View>
+      <View style={styles.row}>
+        {/* Hold to Delete */}
+        <HoldButton
+          testID="hold-to-delete-btn"
+          label={t('ah.hold_to_delete', { defaultValue: 'Hold to Delete' })}
+          onConfirm={handleDelete}
+          style={{ backgroundColor: '#EF4444' }}
+          textStyle={{ color: '#fff' }}
+        />
+        {/* Hold to Duplicate */}
+        <HoldButton
+          testID="hold-to-duplicate-btn"
+          label={t('gn.hold_to_duplicate')}
+          holdDuration={1400}
+          onConfirm={handleDuplicate}
+          style={{ backgroundColor: colors.bg.card, borderWidth: 1.5, borderColor: accent }}
+          textStyle={{ color: accent }}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { paddingVertical: 12 },
-  row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'stretch' },
-  primaryBtn: {
-    paddingVertical: 12, paddingHorizontal: 24, borderRadius: 10, alignItems: 'center',
+  container: { gap: 10 },
+  row: { flexDirection: 'row', gap: 10 },
+  holdBtn: {
+    flex: 1,
+    height: 52,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  primaryBtnText: { color: '#000', fontWeight: '700', fontSize: 14 },
-  ghostBtn: {
-    paddingVertical: 10, paddingHorizontal: 18, borderRadius: 10,
-    borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center',
+  holdBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   ghostBtnText: { fontSize: 13, fontWeight: '600' },
 });

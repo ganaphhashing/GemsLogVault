@@ -148,14 +148,17 @@ function TimeSelector({
 // ── Main Screen ───────────────────────────────────────────────────────────────
 export default function NewGemScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ houseId?: string; gemId?: string }>();
+  const params = useLocalSearchParams<{ houseId?: string; gemId?: string; cloneFromId?: string; cloneWithLogs?: string; houseFull?: string }>();
   const { wallet, refreshWallet, refreshGems, setPendingGemData } = useApp();
   const colors = useThemeColors();
   const { t } = useTranslation();
 
   const houseId = Number(params.houseId ?? 0);
   const gemId = params.gemId ? Number(params.gemId) : null;
+  const cloneFromId = params.cloneFromId ? Number(params.cloneFromId) : null;
+  const cloneWithLogsParam = params.cloneWithLogs === '1';
   const isEdit = gemId !== null;
+  const isClone = cloneFromId !== null && !isEdit;
 
   const [nextGemIndex, setNextGemIndex] = useState(1);
   const [name, setName] = useState('');
@@ -249,13 +252,49 @@ export default function NewGemScreen() {
             setSkipOccurrences({});
           }
         }
+      } else if (isClone && cloneFromId) {
+        // Phase 27 — Clone mode: load source gem settings, new gem index
+        const g = await getGem(cloneFromId);
+        if (g) {
+          const idx = await getSmallestGemIndex(houseId);
+          setNextGemIndex(idx);
+          setName(g.name); // Keep source name; user can edit
+          setDescription(g.description);
+          setAmount(String(g.amount));
+          setNotes(g.notes);
+          setStartDate(g.start_date || todayStr());
+          setStartTime(g.start_time || '09:00');
+          setIsFrequencyOn(g.is_frequency_on !== 0);
+          setFrequencyType((g.frequency_type as FrequencyType) || 'month');
+          setCustomInterval(String(g.custom_interval_days || 14));
+          setIsAlarmOn(g.is_alarm_on !== 0);
+          setQuantity(String(g.quantity ?? 1));
+          setUnitLabel(g.unit_label ?? '');
+          setPenaltyAmount(g.penalty_amount != null && g.penalty_amount > 0
+            ? String(-g.penalty_amount) : String(g.penalty_amount ?? '-0'));
+          setPenaltyQuantity(String(g.penalty_quantity ?? 0));
+          setIsFinancial(g.is_financial !== 0);
+          setCh1Enabled(g.ch1_enabled !== 0);
+          setCh1Label(g.ch1_label ?? '');
+          setCh1Target(g.ch1_target != null && g.ch1_target > 0 ? String(g.ch1_target) : '');
+          setCh2Enabled(g.ch2_enabled !== 0);
+          setCh2Label(g.ch2_label ?? '');
+          setCh2Target(g.ch2_target != null && g.ch2_target > 0 ? String(g.ch2_target) : '');
+          try {
+            setSkipWeekdays(JSON.parse(g.skip_weekdays || '[]'));
+            setSkipOccurrences(JSON.parse(g.skip_occurrences || '{}'));
+          } catch {
+            setSkipWeekdays([]);
+            setSkipOccurrences({});
+          }
+        }
       } else {
         const idx = await getSmallestGemIndex(houseId);
         setNextGemIndex(idx);
       }
     };
     init();
-  }, [isEdit, gemId, houseId]);
+  }, [isEdit, gemId, isClone, cloneFromId, houseId]);
 
   const dayOfWeek = t(`gn.day_${new Date(startDate + 'T12:00:00').getDay()}`, { defaultValue: DAYS_SHORT[new Date(startDate + 'T12:00:00').getDay()] });
   const formattedDate = (() => {
@@ -378,6 +417,10 @@ export default function NewGemScreen() {
       ch2Target: parseFloat(ch2Target) || 0,
       skipWeekdays: JSON.stringify(skipWeekdays),
       skipOccurrences: JSON.stringify(skipOccurrences),
+      // Phase 27 — Clone
+      cloneWithLogs: isClone ? cloneWithLogsParam : false,
+      sourceGemId: isClone ? cloneFromId ?? undefined : undefined,
+      sourceGemName: isClone ? name : undefined,
     });
     router.push('/gem/review');
   };
