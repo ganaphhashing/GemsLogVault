@@ -11,7 +11,7 @@ import json
 import os
 from playwright.async_api import async_playwright
 
-BASE_URL = "https://habit-audit-log.preview.emergentagent.com"
+BASE_URL = "https://habit-audit-app.preview.emergentagent.com"
 
 results = {}
 
