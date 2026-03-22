@@ -11,35 +11,50 @@ interface Props { gem: Gem; onRefresh?: () => Promise<void>; }
 
 /** Reusable hold-to-confirm button */
 function HoldButton({
-  label, holdDuration = 1200, onConfirm, style, textStyle, testID,
+  label, holdDuration = 1200, onConfirm, style, textStyle, testID, fillColor,
 }: {
   label: string; holdDuration?: number; onConfirm: () => void;
-  style?: object; textStyle?: object; testID?: string;
+  style?: object; textStyle?: object; testID?: string; fillColor?: string;
 }) {
   const progress = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(1)).current;
   const anim = useRef<Animated.CompositeAnimation | null>(null);
 
+  const resolvedFill = fillColor ?? 'rgba(255,255,255,0.22)';
+
   const start = () => {
+    Animated.spring(scale, { toValue: 1.04, useNativeDriver: true, speed: 80, bounciness: 6 }).start();
     anim.current = Animated.timing(progress, { toValue: 1, duration: holdDuration, useNativeDriver: false });
     anim.current.start(({ finished }) => {
-      if (finished) { progress.setValue(0); onConfirm(); }
+      if (finished) {
+        scale.setValue(1);
+        progress.setValue(0);
+        onConfirm();
+      }
     });
   };
-  const cancel = () => { anim.current?.stop(); progress.setValue(0); };
+
+  const cancel = () => {
+    anim.current?.stop();
+    progress.setValue(0);
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 60 }).start();
+  };
 
   const widthPct = progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
 
   return (
-    <TouchableOpacity
-      testID={testID}
-      onPressIn={start}
-      onPressOut={cancel}
-      activeOpacity={1}
-      style={[styles.holdBtn, style]}
-    >
-      <Animated.View style={[StyleSheet.absoluteFill, { width: widthPct, backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 12 }]} />
-      <Text style={[styles.holdBtnText, textStyle]}>{label}</Text>
-    </TouchableOpacity>
+    <Animated.View style={{ flex: 1, transform: [{ scale }] }}>
+      <TouchableOpacity
+        testID={testID}
+        onPressIn={start}
+        onPressOut={cancel}
+        activeOpacity={1}
+        style={[styles.holdBtn, { flex: 1 }, style]}
+      >
+        <Animated.View style={[StyleSheet.absoluteFill, { width: widthPct, backgroundColor: resolvedFill, borderRadius: 12 }]} />
+        <Text style={[styles.holdBtnText, textStyle]}>{label}</Text>
+      </TouchableOpacity>
+    </Animated.View>
   );
 }
 
@@ -176,6 +191,7 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
           onConfirm={handleDuplicate}
           style={{ backgroundColor: colors.bg.card, borderWidth: 1.5, borderColor: accent }}
           textStyle={{ color: accent }}
+          fillColor={accent + '55'}
         />
       </View>
     </View>

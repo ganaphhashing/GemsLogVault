@@ -802,7 +802,7 @@ export default function HouseDashboard() {
     loadingText: { color: colors.text.secondary, fontSize: 14 },
     appTitle: { color: colors.text.primary, fontSize: 20, fontWeight: '800', letterSpacing: -0.5 },
     integrityWarning: { color: colors.status.warning, fontSize: 11, marginTop: 2 },
-    houseTabName: { color: colors.text.primary, fontSize: 13, fontWeight: '700', marginTop: 2, maxWidth: 80 },
+    houseTabName: { color: colors.text.primary, fontSize: 13, fontWeight: '700', marginTop: 2, maxWidth: 120 },
     addHouseTab: {
       width: 64, height: 64, borderRadius: 12, backgroundColor: colors.bg.card,
       borderWidth: 1, borderColor: colors.border.subtle, alignItems: 'center', justifyContent: 'center',
@@ -838,7 +838,7 @@ export default function HouseDashboard() {
     emptyGemEmoji: { fontSize: 40 },
     emptyGemText: { color: colors.text.secondary, fontSize: 14 },
     modalBg: { flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'center', alignItems: 'center', padding: 20 },
-    modalBox: { backgroundColor: colors.bg.tertiary, borderRadius: 20, padding: 24, gap: 14, width: '100%', maxWidth: 500 },
+    modalBox: { backgroundColor: colors.bg.tertiary, borderRadius: 20, padding: 24, gap: 14, width: '100%', maxWidth: 500, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.45, shadowRadius: 20, elevation: 14 },
     modalTitle: { color: colors.text.primary, fontSize: 18, fontWeight: '800' },
     input: {
       backgroundColor: colors.bg.card, borderRadius: 12,
@@ -907,6 +907,7 @@ export default function HouseDashboard() {
       <ScrollView 
         horizontal 
         showsHorizontalScrollIndicator={true} 
+        persistentScrollbar={true}
         style={styles.houseTabs} 
         contentContainerStyle={styles.houseTabsContent}
         indicatorStyle="white"
@@ -1047,6 +1048,9 @@ export default function HouseDashboard() {
           data={isSearchFocused ? sortedGlobalGems : sortedGems}
           keyExtractor={g => String(g.id)}
           contentContainerStyle={styles.gemList}
+          showsVerticalScrollIndicator={true}
+          persistentScrollbar={true}
+          indicatorStyle="white"
           ListEmptyComponent={
             <View style={dynamicStyles.emptyGems}>
               <Text style={dynamicStyles.emptyGemEmoji}>{isSearchFocused ? '🔍' : (searchQuery ? '🔍' : '💎')}</Text>
@@ -1109,7 +1113,9 @@ export default function HouseDashboard() {
       {/* Sort Modal */}
       <Modal visible={showSortModal} transparent animationType="slide" onRequestClose={() => setShowSortModal(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
-          <View testID="sort-modal" style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 6 }}>
+          <View testID="sort-modal" style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingTop: 12, gap: 6, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
+            {/* Drag handle pill */}
+            <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', marginBottom: 12 }} />
             <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>{t('dp.sort')}</Text>
             {(isSearchFocused ? SORT_KEYS_SEARCH : SORT_KEYS).map(key => (
               <TouchableOpacity
@@ -1140,12 +1146,14 @@ export default function HouseDashboard() {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={{ flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'flex-end' }}>
             {/* Outer wrapper sizes to content (not full-height) — matches CalendarAudit modalBox */}
-            <View style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '87%' }}>
+            <View style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '87%', shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
             <ScrollView
               testID="quick-log-modal"
-              contentContainerStyle={{ padding: 24, gap: 12 }}
+              contentContainerStyle={{ padding: 24, paddingTop: 12, gap: 12 }}
               keyboardShouldPersistTaps="handled"
             >
+              {/* Drag handle pill */}
+              <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', marginBottom: 8 }} />
               <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700' }}>
                 {t('ca.log_title')} — {qlDate ? formatDateWith12h(qlDate) : format(new Date(), 'MMM d, yyyy')}
               </Text>
@@ -1463,10 +1471,10 @@ export default function HouseDashboard() {
                   placeholderTextColor={colors.text.tertiary}
                   value={houseName}
                   onChangeText={setHouseName}
-                  maxLength={30}
+                  maxLength={21}
                   autoFocus
                 />
-                <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{houseName.length}/30</Text>
+                <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{houseName.length}/21</Text>
               </View>
               <View>
                 <TextInput
@@ -1520,7 +1528,7 @@ export default function HouseDashboard() {
       {/* House Info Modal */}
       <Modal visible={showHouseInfo} transparent animationType="fade" onRequestClose={() => setShowHouseInfo(false)}>
         <View style={{ flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-          <View style={{ backgroundColor: colors.bg.tertiary, borderRadius: 20, padding: 20, width: '100%', maxWidth: 500 }} onStartShouldSetResponder={() => true}>
+          <View style={{ backgroundColor: colors.bg.tertiary, borderRadius: 24, padding: 20, width: '100%', maxWidth: 500, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.45, shadowRadius: 20, elevation: 14 }} onStartShouldSetResponder={() => true}>
               {infoHouse && (
                 <>
                   {/* House Index Badge */}
@@ -1557,9 +1565,9 @@ export default function HouseDashboard() {
                             onChangeText={setEditName}
                             placeholder={t('dp.house_name_ph')}
                             placeholderTextColor={colors.text.tertiary}
-                            maxLength={30}
+                            maxLength={21}
                           />
-                          <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{editName.length}/30</Text>
+                          <Text style={[styles.charCounter, { color: colors.text.tertiary }]}>{editName.length}/21</Text>
                         </View>
                         <View>
                           <Text style={dynamicStyles.infoLabel}>{t('dp.desc')}</Text>
@@ -1679,7 +1687,7 @@ const styles = StyleSheet.create({
   },
   houseTabs: { maxHeight: 100 },
   houseTabsContent: { paddingHorizontal: 16, paddingBottom: 12, gap: 10, alignItems: 'center' },
-  houseTab: { borderRadius: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: 'transparent', width: 100 },
+  houseTab: { borderRadius: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: 'transparent', width: 150 },
   houseTabGrad: { paddingVertical: 10, paddingHorizontal: 12 },
   houseTabHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 24 },
   houseTabNum: { color: 'rgba(255,255,255,0.4)', fontSize: 10, fontWeight: '700' },

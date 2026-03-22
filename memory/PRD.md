@@ -56,6 +56,13 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: March 2026 — UI Refinements Round 1 (COMPLETE)
+- **Hold to Duplicate animation**: Added scale spring animation (1.04×) on press-in + accent-colored fill progress for the duplicate button (`fillColor={accent + '55'}`) in `ActionHeader.tsx`
+- **House card width**: Increased `houseTab.width` from 100 → 150; `houseTabName.maxWidth` from 80 → 120 in `index.tsx`
+- **House name character limit**: Reduced `maxLength` from 30 → 21 for both "Add House" and "Edit House" name inputs; counters updated to `X/21`
+- **Persistent scrollbars**: `persistentScrollbar={true}` added to house tabs `ScrollView` and gem list `FlatList`; `showsVerticalScrollIndicator={true}` + `indicatorStyle="white"` added to gem `FlatList`
+- **Modal aesthetics**: Elevated all modals — center modals get `elevation: 14` + deep shadow; bottom sheet modals get `elevation: 10` with drag handle pill indicators; rounded corners increased to 24px
+
 ### Session: Feb 2026 — Issues Fix Round 2 (COMPLETE)
 ### Phase 26 — Scheduling & Flexible Skip Logic + Smart Skip Visualizer (Feb 2026) — COMPLETE
 - **DB Migration**: `skip_weekdays` + `skip_occurrences` JSON columns via safe ALTER TABLE migration
