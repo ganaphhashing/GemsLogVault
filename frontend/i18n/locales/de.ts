@@ -480,6 +480,12 @@ const de = {
     channel_2: 'Kanal 2',
     uuid: 'UUID',
     target_label: 'Ziel',
+    // Phase 26 — Skip Visualizer
+    schedule_rules: 'Aktive Tage & Ausnahmen',
+    all_active: 'Alle Tage aktiv (keine Regeln)',
+    visualizer_title: 'Zeitplan-Visualisierer',
+    scheduled_day: 'Geplant',
+    skipped_day: 'Übersprungen',
   },
     rp: {
     back: '‹ Zurück',

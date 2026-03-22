@@ -454,6 +454,12 @@ const te = {
     channel_2: 'చానెల్ 2',
     uuid: 'UUID',
     target_label: 'లక్ష్యం',
+    // Phase 26 — Skip Visualizer
+    schedule_rules: 'యాక్టివ్ రోజులు & మినహాయింపులు',
+    all_active: 'అన్ని రోజులు యాక్టివ్ (నియమాలు లేవు)',
+    visualizer_title: 'షెడ్యూల్ విజువలైజర్',
+    scheduled_day: 'షెడ్యూల్ చేయబడింది',
+    skipped_day: 'దాటవేయబడింది',
   },
     rp: {
     back: '‹ వెనక్కి',

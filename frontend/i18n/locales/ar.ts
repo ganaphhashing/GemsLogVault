@@ -538,6 +538,12 @@ const ar = {
     channel_2: 'القناة 2',
     uuid: 'UUID',
     target_label: 'هدف',
+    // Phase 26 — Skip Visualizer
+    schedule_rules: 'الأيام النشطة والاستثناءات',
+    all_active: 'جميع الأيام نشطة (بدون قواعد)',
+    visualizer_title: 'مرئي الجدول',
+    scheduled_day: 'مجدول',
+    skipped_day: 'متخطى',
   },
     rp: {
     back: '‹ رجوع',

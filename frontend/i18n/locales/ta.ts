@@ -481,6 +481,12 @@ const ta = {
     channel_2: 'சேனல் 2',
     uuid: 'UUID',
     target_label: 'இலக்கு',
+    // Phase 26 — Skip Visualizer
+    schedule_rules: 'செயலில் உள்ள நாட்கள் & விலக்குகள்',
+    all_active: 'அனைத்து நாட்களும் செயலில் (விதிகள் இல்லை)',
+    visualizer_title: 'அட்டவணை காட்சிப்படுத்தி',
+    scheduled_day: 'திட்டமிட்டது',
+    skipped_day: 'தவிர்க்கப்பட்டது',
   },
     rp: {
     back: '‹ திரும்பு',

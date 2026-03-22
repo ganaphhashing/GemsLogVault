@@ -460,6 +460,12 @@ const mr = {
     channel_2: 'चॅनेल 2',
     uuid: 'UUID',
     target_label: 'लक्ष्य',
+    // Phase 26 — Skip Visualizer
+    schedule_rules: 'सक्रिय दिवस आणि अपवाद',
+    all_active: 'सर्व दिवस सक्रिय (कोणतेही नियम नाहीत)',
+    visualizer_title: 'शेड्यूल व्हिज्युअलायझर',
+    scheduled_day: 'नियोजित',
+    skipped_day: 'वगळले',
   },
     rp: {
     back: '‹ मागे',

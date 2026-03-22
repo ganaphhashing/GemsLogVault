@@ -57,13 +57,14 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## What's Been Implemented (Changelog)
 ### Session: Feb 2026 — Issues Fix Round 2 (COMPLETE)
-### Phase 26 — Scheduling & Flexible Skip Logic (Feb 2026) — COMPLETE
-- **DB Migration**: Added `skip_weekdays TEXT DEFAULT '[]'` and `skip_occurrences TEXT DEFAULT '{}'` columns to gems table (safe `ALTER TABLE` migration)
+### Phase 26 — Scheduling & Flexible Skip Logic + Smart Skip Visualizer (Feb 2026) — COMPLETE
+- **DB Migration**: `skip_weekdays` + `skip_occurrences` JSON columns via safe ALTER TABLE migration
 - **scheduleUtils.ts**: `isDateSkipped`, `buildScheduleSummary`, `getStartWeekday`, `getUpcomingScheduledDates` utilities
 - **new.tsx UI**: "Active Days & Exceptions" section — 7-day chip row (DAILY, start-day locked) + occurrence checkboxes (1st–5th) per active weekday; weekly shows occurrence checkboxes for anchor day only. Edit mode pre-populates from DB
 - **review.tsx**: Schedule Preview card shows skip rule summary + next 14 upcoming scheduled dates
 - **CalendarAudit.tsx**: Skipped days with no log show "—" dash indicator with dashed border; legend updated. Open Gate: tapping still opens log modal
-- **15 Locales**: Added `gn.skip_section_title`, `gn.skip_day_label`, `gn.skip_occ_label`, `gn.skip_hint`, `gn.skip_start_locked`, `gn.occ_1`–`occ_5`, `gr.schedule_preview`, `gr.no_skip`, `ca.skip_label` to all 15 language files
+- **OriginalIntent.tsx**: `SkipScheduleRow` (mandatory chip display of active days + exception rules) + `SkipVisualizer` (month-at-a-glance heatmap: accent = scheduled, red-tinted = skipped)
+- **15 Locales**: Added `oi.schedule_rules`, `oi.all_active`, `oi.visualizer_title`, `oi.scheduled_day`, `oi.skipped_day` + all prior `gn`/`gr`/`ca` skip keys to all 15 language files
 
 - **Running cumulative Net Balance**: Replaced per-day isolated net with all-time running balance per log entry. Each row now shows the balance at that exact point in history (including legacy carry-forward and all prior months)
 - **Credit log Net Balance**: Credit entries in log history now also show their running Net Balance after the credit was applied

@@ -478,6 +478,12 @@ const bn = {
     channel_2: 'চ্যানেল ২',
     uuid: 'UUID',
     target_label: 'লক্ষ্য',
+    // Phase 26 — Skip Visualizer
+    schedule_rules: 'সক্রিয় দিন ও ব্যতিক্রম',
+    all_active: 'সব দিন সক্রিয় (কোনো নিয়ম নেই)',
+    visualizer_title: 'শিডিউল ভিজ্যুয়ালাইজার',
+    scheduled_day: 'নির্ধারিত',
+    skipped_day: 'বাদ দেওয়া',
   },
     rp: {
     back: '‹ ফিরে',

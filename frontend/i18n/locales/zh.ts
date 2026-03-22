@@ -501,6 +501,12 @@ const zh = {
     channel_2: '通道 2',
     uuid: 'UUID',
     target_label: '目标',
+    // Phase 26 — Skip Visualizer
+    schedule_rules: '活跃天数与例外',
+    all_active: '所有天均活跃（无规则）',
+    visualizer_title: '日程可视化',
+    scheduled_day: '已排程',
+    skipped_day: '已跳过',
   },
     rp: {
     back: '‹ 返回',

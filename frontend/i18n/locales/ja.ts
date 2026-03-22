@@ -453,6 +453,12 @@ const ja = {
     channel_2: 'チャンネル 2',
     uuid: 'UUID',
     target_label: '目標',
+    // Phase 26 — Skip Visualizer
+    schedule_rules: 'アクティブな日と例外',
+    all_active: 'すべての日が有効（ルールなし）',
+    visualizer_title: 'スケジュールビジュアライザー',
+    scheduled_day: '予定あり',
+    skipped_day: 'スキップ',
   },
     rp: {
     back: '‹ 戻る',

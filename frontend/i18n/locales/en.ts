@@ -608,6 +608,12 @@ const en = {
     channel_2: 'Channel 2',
     uuid: 'UUID',
     target_label: 'target',
+    // Phase 26 — Skip Visualizer
+    schedule_rules: 'Active Days & Exceptions',
+    all_active: 'All days active (no skip rules)',
+    visualizer_title: 'Schedule Visualizer',
+    scheduled_day: 'Scheduled',
+    skipped_day: 'Skipped',
   },
   // ── House Report ──────────────────────────────────────────────────────────
   rp: {

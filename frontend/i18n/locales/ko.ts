@@ -453,6 +453,12 @@ const ko = {
     channel_2: '채널 2',
     uuid: 'UUID',
     target_label: '목표',
+    // Phase 26 — Skip Visualizer
+    schedule_rules: '활성 요일 & 예외',
+    all_active: '모든 날 활성 (규칙 없음)',
+    visualizer_title: '일정 시각화',
+    scheduled_day: '예정됨',
+    skipped_day: '건너뜀',
   },
     rp: {
     back: '‹ 뒤로',
