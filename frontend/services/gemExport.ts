@@ -5,6 +5,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay } from 'dat
 import { getGem, getHouse, getLogsForGem, getLogsForRange, getAudit, GemLog } from './database';
 import { THEMES } from '../constants/Themes';
 import i18n from '../i18n/index';
+import { isDateSkipped, buildScheduleSummary } from '../utils/scheduleUtils';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface ExportResult { success: boolean; message: string; }
@@ -196,6 +197,7 @@ function sharedCSS(accentHex: string): string {
     .cdc{font-size:10px;color:#0891b2}
     .c-done{background:#f0fdf4;border-color:#22c55e80!important}
     .c-missed{background:#fef2f2;border-color:#ef444480!important}
+    .c-skip{background:#f9fafb;border:1px dashed #d1d5db!important;opacity:0.75}
     .irow{display:flex;gap:16px;margin-top:8px;font-size:11px}
     .igrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .iitem{background:#f5f5f5;padding:10px 14px;border-radius:6px}
@@ -450,7 +452,13 @@ function buildBarSvg(
 /** Builds charts section for both financial and measurement gems */
 function chartsHtml(completedLogs: GemLog[], gem: any, locale: string): string {
   if (completedLogs.length < 2) return '';
-  const sorted = [...completedLogs].sort((a, b) => a.log_date.localeCompare(b.log_date));
+  // Cap chart data at 60 points to prevent HTML overflow in PDF export
+  const MAX_CHART_POINTS = 60;
+  let sorted = [...completedLogs].sort((a, b) => a.log_date.localeCompare(b.log_date));
+  if (sorted.length > MAX_CHART_POINTS) {
+    const step = Math.ceil(sorted.length / MAX_CHART_POINTS);
+    sorted = sorted.filter((_, i) => i % step === 0 || i === sorted.length - 1);
+  }
   const isFinancial = (gem.is_financial ?? 1) !== 0;
   const ch1Label = gem.ch1_label || i18n.t('ca.channel_1_default');
   const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
@@ -669,6 +677,16 @@ export async function exportGemPDF(gemId: number): Promise<ExportResult> {
   ${settingsHtml}
 </div>
 
+${(gem.frequency_type === 'day' || gem.frequency_type === 'week') ? `
+<div class="section">
+  <h2>${i18n.t('oi.schedule_rules')}</h2>
+  ${(() => {
+    const summary = buildScheduleSummary(gem.frequency_type || '', JSON.parse(gem.skip_weekdays || '[]'), JSON.parse(gem.skip_occurrences || '{}'));
+    if (!summary) return `<p style="color:#6b7280;font-style:italic">${i18n.t('oi.all_active')}</p>`;
+    return `<div style="padding:8px 12px;background:#f9fafb;border:1px dashed #d1d5db;border-radius:6px;font-weight:600;color:#374151">${summary}</div>`;
+  })()}
+</div>` : ''}
+
 ${chartsHtml(statusLogs.filter(l => l.log_status === 'completed'), gem, locale)}
 
 ${isFinancial ? `
@@ -770,7 +788,13 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
       const ds = format(day, 'yyyy-MM-dd');
       const sl = statusMap[ds];
       const cl = creditMap[ds];
-      let cls = '';
+      // Phase 26 — Determine if this day is a "skip" day
+      const isSkipDay = !sl && isDateSkipped(ds, {
+        frequency_type: gem.frequency_type,
+        skip_weekdays: gem.skip_weekdays || '[]',
+        skip_occurrences: gem.skip_occurrences || '{}',
+      });
+      let cls = isSkipDay ? 'c-skip' : '';
       if (sl?.log_status === 'completed') cls = 'c-done';
       else if (sl?.log_status === 'missed') cls = 'c-missed';
       const amt = sl && sl.amount > 0 ? `<div class="cda">₹${sl.amount >= 1000 ? `${(sl.amount/1000).toFixed(1)}k` : sl.amount.toFixed(0)}</div>` : '';
@@ -779,6 +803,8 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
         ? '<span style="color:#16a34a;font-size:10px;font-weight:900">✓</span>'
         : sl?.log_status === 'missed'
         ? '<span style="color:#dc2626;font-size:10px;font-weight:900">✗</span>'
+        : isSkipDay
+        ? '<span style="color:#9ca3af;font-size:11px;font-weight:700">—</span>'
         : '';
       calRows += `<td class="${cls}"><div class="cdn">${day.getDate()}</div>${sym}${amt}${crd}</td>`;
       cellCount++;
@@ -816,8 +842,12 @@ ${!isFinancial ? measurementAnalyticsHtml(statusLogs, creditLogs, gem, locale) :
 
 ${chartsHtml(completedLogs, gem, locale)}
 
-<div class="section">
+  <div class="section">
   <h2>${i18n.t('rp.section_calendar')}</h2>
+  ${(() => {
+    const summary = buildScheduleSummary(gem.frequency_type || '', JSON.parse(gem.skip_weekdays || '[]'), JSON.parse(gem.skip_occurrences || '{}'));
+    return summary ? `<div style="font-size:11px;color:#6b7280;margin-bottom:10px;padding:6px 10px;background:#f9fafb;border-radius:6px;border:1px dashed #d1d5db">${i18n.t('gr.schedule_preview')}: <strong>${summary}</strong></div>` : '';
+  })()}
   <table class="cal-g">
     <tr>${DAY_ABBR.map(d => `<th>${d}</th>`).join('')}</tr>
     ${calRows}
@@ -826,6 +856,7 @@ ${chartsHtml(completedLogs, gem, locale)}
     <span><span style="color:#16a34a;font-weight:900;margin-right:4px">✓</span>${i18n.t('ca.status_done')}</span>
     <span><span style="color:#dc2626;font-weight:900;margin-right:4px">✗</span>${i18n.t('ca.status_missed')}</span>
     <span style="color:#0891b2">● ${i18n.t('ca.status_credit')}</span>
+    <span style="color:#9ca3af;font-weight:700">— ${i18n.t('ca.skip_label', { defaultValue: 'Skipped' })}</span>
   </div>
 </div>
 
