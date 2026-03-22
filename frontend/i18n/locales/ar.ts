@@ -317,6 +317,13 @@ const ar = {
     house: 'منزل',
     house_at_capacity: 'الطاقة ممتلئة',
     future_log_restriction: "يمكن تسجيل أو تعديل الأحداث المجدولة في أيام سابقة أو لاحقة في سجلات تقويم '{{gemName}}'.",
+    // Phase 26 — Skip Logic
+    skip_section_title: 'الأيام النشطة والاستثناءات',
+    skip_day_label: 'تصفية أيام الأسبوع',
+    skip_occ_label: 'تخطي تكرارات',
+    skip_hint: 'انقر لتعطيل يوم. المحدد = تخطي ذلك التكرار.',
+    skip_start_locked: 'البداية (مقفل)',
+    occ_1: 'الأول', occ_2: 'الثاني', occ_3: 'الثالث', occ_4: 'الرابع', occ_5: 'الخامس',
 },
   gr: {
     title: 'مراجعة الجوهرة',
@@ -350,6 +357,8 @@ const ar = {
     no_target: 'بدون هدف',
     select_house: 'اختر المنزل الوجهة',
     house_at_capacity: 'الطاقة ممتلئة',
+    schedule_preview: 'معاينة الجدول',
+    no_skip: 'جميع الأيام نشطة (بدون قواعد)',
   },
   gd: {
     back: '‹ رجوع',
@@ -449,6 +458,7 @@ const ar = {
     off_day_label: 'No Log Transaction',
     off_day_hint: 'يؤثر على الرصيد فقط — مستثنى من تم/فات',
     channel_2_default: 'القناة 2',
+    skip_label: 'متخطى',
 },
   fa: {
     last7: 'آخر 7 أيام',

@@ -33,6 +33,9 @@ export interface Gem {
   ch2_enabled: number;
   ch2_label: string;
   ch2_target: number;
+  // Phase 26 — Flexible Skip Logic
+  skip_weekdays: string;
+  skip_occurrences: string;
 }
 export interface GemLog {
   id: number; gem_id: number; log_date: string; amount: number; notes: string;
@@ -104,7 +107,8 @@ export async function createActiveGem(
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
   quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1,
   isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
-  ch2Enabled = 0, ch2Label = '', ch2Target = 0
+  ch2Enabled = 0, ch2Label = '', ch2Target = 0,
+  skipWeekdays = '[]', skipOccurrences = '{}'
 ): Promise<{ gem: Gem | null; error?: string }> {
   const gemIdx = await getSmallestGemIndex(house_id);
   const finalIndex = gemIndex > 0 ? gemIndex : gemIdx;
@@ -124,6 +128,7 @@ export async function createActiveGem(
     is_trend_on: 1, gem_uuid: `web-${_nextGemId}-${Date.now()}`,
     is_financial: isFinancial, ch1_enabled: ch1Enabled, ch1_label: ch1Label, ch1_target: ch1Target,
     ch2_enabled: ch2Enabled, ch2_label: ch2Label, ch2_target: ch2Target,
+    skip_weekdays: skipWeekdays, skip_occurrences: skipOccurrences,
   };
   _gems.push(gem);
   _audit.push({ id: _nextAuditId++, gem_id: gem.id, action: 'created', details: `Created Active: ${name}`, timestamp: Date.now() });
@@ -145,6 +150,7 @@ export async function createDraftGem(house_id: number, name: string, description
     gem_uuid: `web-draft-${_nextGemId}-${Date.now()}`,
     is_financial: 1, ch1_enabled: 0, ch1_label: '', ch1_target: 0,
     ch2_enabled: 0, ch2_label: '', ch2_target: 0,
+    skip_weekdays: '[]', skip_occurrences: '{}',
   };
   _gems.push(gem);
   return { gem };
@@ -165,7 +171,8 @@ export async function editGem(
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
   quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1,
   isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
-  ch2Enabled = 0, ch2Label = '', ch2Target = 0
+  ch2Enabled = 0, ch2Label = '', ch2Target = 0,
+  skipWeekdays = '[]', skipOccurrences = '{}'
 ): Promise<{ success: boolean; error?: string }> {
   if (_wallet.balance < 1) return { success: false, error: 'Not enough Bars.' };
   const g = _gems.find(g => g.id === id);
@@ -180,6 +187,7 @@ export async function editGem(
       is_trend_on: isTrendOn,
       status: 'active',
       edit_count: (g.edit_count ?? 0) + 1,
+      skip_weekdays: skipWeekdays, skip_occurrences: skipOccurrences,
     });
   }
   _wallet = { balance: _wallet.balance - 1, reserved: _wallet.reserved };

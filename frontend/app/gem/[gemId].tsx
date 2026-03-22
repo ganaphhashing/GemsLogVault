@@ -211,6 +211,7 @@ export default function GemDetailScreen() {
             gemName={gem.name}
             accent={theme.accent}
             gemFrequency={gem.frequency}
+            gemFrequencyType={gem.frequency_type}
             gemFrequencyDetails={gem.frequency_details}
             defaultAmount={gem.amount}
             defaultQuantity={gem.quantity ?? 1}
@@ -224,6 +225,9 @@ export default function GemDetailScreen() {
             ch2Enabled={gem.ch2_enabled ?? 0}
             ch2Label={gem.ch2_label ?? ''}
             ch2Target={gem.ch2_target ?? 0}
+            gemSkipWeekdays={gem.skip_weekdays ?? '[]'}
+            gemSkipOccurrences={gem.skip_occurrences ?? '{}'}
+            gemStartDate={gem.start_date ?? ''}
           />
         )}
       </ScrollView>

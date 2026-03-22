@@ -273,6 +273,13 @@ const pt = {
     house: 'Casa',
     house_at_capacity: 'Capacidade máxima',
     future_log_restriction: "Eventos de dias anteriores ou posteriores podem ser registrados ou editados nos registros do calendário de '{{gemName}}'.",
+    // Phase 26 — Skip Logic
+    skip_section_title: 'Dias Ativos & Exceções',
+    skip_day_label: 'Filtro de Dia da Semana',
+    skip_occ_label: 'Ignorar Ocorrências de',
+    skip_hint: 'Toque para desativar um dia. Marcado = ignorar essa ocorrência.',
+    skip_start_locked: 'Início (bloq.)',
+    occ_1: '1°', occ_2: '2°', occ_3: '3°', occ_4: '4°', occ_5: '5°',
 },
   gr: {
     title: 'Revisar Gema',
@@ -306,6 +313,8 @@ const pt = {
     no_target: 'Sem meta',
     select_house: 'Selecionar casa destino',
     house_at_capacity: 'Capacidade máxima',
+    schedule_preview: 'Prévia do Cronograma',
+    no_skip: 'Todos os dias ativos (sem regras)',
   },
   gd: {
     back: '‹ Voltar',
@@ -389,6 +398,7 @@ const pt = {
     off_day_label: 'No Log Transaction',
     off_day_hint: 'Afeta apenas o saldo — excluído de Feito/Perdido',
     channel_2_default: 'Canal 2',
+    skip_label: 'Ignorado',
 },
   fa: {
     last7: 'Últimos 7 Dias',

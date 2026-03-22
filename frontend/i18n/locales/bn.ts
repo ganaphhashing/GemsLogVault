@@ -273,6 +273,13 @@ const bn = {
     house: 'ঘর',
     house_at_capacity: 'পূর্ণ ক্ষমতা',
     future_log_restriction: "'{{gemName}}' ক্যালেন্ডার লগে আগের বা পরের দিনের ইভেন্টগুলি লগ বা সম্পাদনা করা যাবে।",
+    // Phase 26 — Skip Logic
+    skip_section_title: 'সক্রিয় দিন ও ব্যতিক্রম',
+    skip_day_label: 'সাপ্তাহিক ফিল্টার',
+    skip_occ_label: 'এর ঘটনা বাদ দিন',
+    skip_hint: 'নিষ্ক্রিয় করতে দিনে ট্যাপ করুন। চেক = সেই ঘটনা বাদ।',
+    skip_start_locked: 'শুরু (লক)',
+    occ_1: '১ম', occ_2: '২য়', occ_3: '৩য়', occ_4: '৪র্থ', occ_5: '৫ম',
 },
   gr: {
     title: 'রত্ন পর্যালোচনা',
@@ -306,6 +313,8 @@ const bn = {
     no_target: 'কোনো লক্ষ্য নেই',
     select_house: 'গন্তব্য ঘর বেছে নিন',
     house_at_capacity: 'পূর্ণ ক্ষমতা',
+    schedule_preview: 'শিডিউল পূর্বরূপ',
+    no_skip: 'সব দিন সক্রিয় (কোনো নিয়ম নেই)',
   },
   gd: {
     back: '‹ ফিরে',
@@ -389,6 +398,7 @@ const bn = {
     off_day_label: 'No Log Transaction',
     off_day_hint: 'শুধু ব্যালেন্সে প্রভাব — করা/মিস থেকে বাদ',
     channel_2_default: 'চ্যানেল ২',
+    skip_label: 'বাদ দেওয়া',
 },
   fa: {
     last7: 'শেষ ৭ দিন',

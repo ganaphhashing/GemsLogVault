@@ -249,6 +249,13 @@ const te = {
     house: 'ఇల్లు',
     house_at_capacity: 'పూర్తి సామర్థ్యం',
     future_log_restriction: "'{{gemName}}' క్యాలెండర్ లాగ్‌లలో గత లేదా భవిష్యత్తు రోజుల ఈవెంట్‌లను లాగ్ లేదా సవరించవచ్చు.",
+    // Phase 26 — Skip Logic
+    skip_section_title: 'యాక్టివ్ రోజులు & మినహాయింపులు',
+    skip_day_label: 'వారపు రోజు ఫిల్టర్',
+    skip_occ_label: 'సంఘటనలు దాటవేయి',
+    skip_hint: 'నిష్క్రియం చేయడానికి నొక్కండి. చెక్ = ఆ సంఘటన దాటవేయి.',
+    skip_start_locked: 'ప్రారంభ (లాక్)',
+    occ_1: '1వ', occ_2: '2వ', occ_3: '3వ', occ_4: '4వ', occ_5: '5వ',
 },
   gr: {
     title: 'రత్నం సమీక్ష',
@@ -282,6 +289,8 @@ const te = {
     no_target: 'లక్ష్యం లేదు',
     select_house: 'గమ్యస్థాన ఇంటిని ఎంచుకోండి',
     house_at_capacity: 'పూర్తి సామర్థ్యం',
+    schedule_preview: 'షెడ్యూల్ ప్రివ్యూ',
+    no_skip: 'అన్ని రోజులు యాక్టివ్ (నియమాలు లేవు)',
   },
   gd: {
     back: '‹ వెనక్కి',
@@ -365,6 +374,7 @@ const te = {
     off_day_label: 'No Log Transaction',
     off_day_hint: 'నిల్వపై మాత్రమే ప్రభావం — చేసింది/మిస్ నుండి మినహాయించబడింది',
     channel_2_default: 'ఛానెల్ 2',
+    skip_label: 'దాటవేయబడింది',
 },
   fa: {
     last7: 'చివరి 7 రోజులు',

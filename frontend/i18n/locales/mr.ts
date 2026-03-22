@@ -255,6 +255,13 @@ const mr = {
     house: 'घर',
     house_at_capacity: 'क्षमता पूर्ण',
     future_log_restriction: "'{{gemName}}' कॅलेंडर लॉग्समध्ये मागील किंवा पुढील दिवसांचे इव्हेंट नोंदवले किंवा संपादित केले जाऊ शकतात.",
+    // Phase 26 — Skip Logic
+    skip_section_title: 'सक्रिय दिवस आणि अपवाद',
+    skip_day_label: 'आठवड्याचा दिवस फिल्टर',
+    skip_occ_label: 'घटना वगळा',
+    skip_hint: 'निष्क्रिय करण्यासाठी दिवस टॅप करा. चेक = ती घटना वगळा.',
+    skip_start_locked: 'सुरुवात (लॉक)',
+    occ_1: 'पहिला', occ_2: 'दुसरा', occ_3: 'तिसरा', occ_4: 'चौथा', occ_5: 'पाचवा',
 },
   gr: {
     title: 'रत्न समीक्षा',
@@ -288,6 +295,8 @@ const mr = {
     no_target: 'लक्ष्य नाही',
     select_house: 'गंतव्य घर निवडा',
     house_at_capacity: 'क्षमता पूर्ण',
+    schedule_preview: 'शेड्यूल पूर्वावलोकन',
+    no_skip: 'सर्व दिवस सक्रिय (कोणतेही नियम नाहीत)',
   },
   gd: {
     back: '‹ परत',
@@ -371,6 +380,7 @@ const mr = {
     off_day_label: 'No Log Transaction',
     off_day_hint: 'फक्त शिल्लकवर परिणाम — केले/चुकले मधून वगळलेले',
     channel_2_default: 'चॅनेल 2',
+    skip_label: 'वगळले',
 },
   fa: {
     last7: 'शेवटचे ७ दिवस',

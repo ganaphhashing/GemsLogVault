@@ -12,6 +12,7 @@ import { roundCurrency, getCurrencySymbol, maskAmountInput, multiplyAndRound } f
 import { cancelGemNotification, scheduleGemNotification } from '../../services/alarmService';
 import { getGem } from '../../services/database';
 import { exportMonthlyCalendarPDF } from '../../services/gemExport';
+import { isDateSkipped } from '../../utils/scheduleUtils';
 
 interface Props {
   gemId: number;
@@ -19,12 +20,16 @@ interface Props {
   gemName?: string;
   accent: string;
   gemFrequency?: string;
+  gemFrequencyType?: string;
   gemFrequencyDetails?: string;
   defaultAmount?: number;
   defaultQuantity?: number;
   defaultPenaltyAmount?: number;
   defaultPenaltyQuantity?: number;
   unitLabel?: string;
+  gemStartDate?: string;
+  gemSkipWeekdays?: string;
+  gemSkipOccurrences?: string;
   // Phase 13 — Universal Measurement
   isFinancial?: number;
   ch1Enabled?: number;
@@ -58,10 +63,11 @@ const PRIMARY_TEXT = '#1A1A1A';
 function padStart(n: number) { return String(n).padStart(2, '0'); }
 
 export default function CalendarAudit({
-  gemId, gemUuid, gemName, accent, gemFrequency, gemFrequencyDetails, defaultAmount,
+  gemId, gemUuid, gemName, accent, gemFrequency, gemFrequencyType, gemFrequencyDetails, defaultAmount,
   defaultQuantity = 1, defaultPenaltyAmount = 0, defaultPenaltyQuantity = 0, unitLabel = '',
   isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
   ch2Enabled = 0, ch2Label = '', ch2Target = 0,
+  gemSkipWeekdays = '[]', gemSkipOccurrences = '{}', gemStartDate = '',
 }: Props) {
   const colors = useThemeColors();
   const { t, i18n } = useTranslation();
@@ -372,6 +378,12 @@ export default function CalendarAudit({
           const creditEntry = creditMap[dateStr];
           const statusColor = statusEntry ? STATUS_COLOR[statusEntry.log_status] : undefined;
           const hasCreditDot = creditEntry && Math.abs(creditEntry.credit_amount ?? 0) > 0;
+          // Phase 26 — Skip Logic: check if this date is a "skipped" day
+          const skipped = !statusEntry && isDateSkipped(dateStr, {
+            frequency_type: gemFrequencyType,
+            skip_weekdays: gemSkipWeekdays,
+            skip_occurrences: gemSkipOccurrences,
+          });
           return (
             <TouchableOpacity
               key={dateStr}
@@ -380,6 +392,7 @@ export default function CalendarAudit({
                 styles.dayCell,
                 isToday(d) && styles.todayCell,
                 statusEntry && { borderColor: statusColor, borderWidth: 1.5 },
+                skipped && !statusEntry && { borderColor: '#9CA3AF', borderWidth: 1, borderStyle: 'dashed' },
               ]}
               onPress={() => openDay(dateStr)}
             >
@@ -399,6 +412,10 @@ export default function CalendarAudit({
                 )}
                 {hasCreditDot && (
                   <Text style={{ color: '#0891b2', fontSize: 9, fontWeight: '900', lineHeight: 8, includeFontPadding: false }}>●</Text>
+                )}
+                {/* Skip indicator — "–" dash on skipped days with no log */}
+                {skipped && (
+                  <Text style={{ color: '#9CA3AF', fontSize: 9, fontWeight: '700', lineHeight: 8, includeFontPadding: false }}>—</Text>
                 )}
               </View>
               {statusEntry && Math.abs(statusEntry.amount ?? 0) > 0 && (
@@ -420,6 +437,8 @@ export default function CalendarAudit({
         <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>{t('ca.missed')}</Text>
         <Text style={{ color: '#0891b2', fontSize: 13, fontWeight: '900', marginLeft: 12 }}>●</Text>
         <Text style={[styles.legendText, { color: '#0891b2', fontWeight: '600' }]}>{t('gn.label_credits_measurement')}</Text>
+        <Text style={{ color: '#9CA3AF', fontSize: 13, fontWeight: '900', marginLeft: 12 }}>—</Text>
+        <Text style={[styles.legendText, { color: colors.text.tertiary, fontWeight: '600' }]}>{t('ca.skip_label', { defaultValue: 'Skip' })}</Text>
       </View>
 
       {/* ── Logs & History Feed ─────────────────────────────────────── */}

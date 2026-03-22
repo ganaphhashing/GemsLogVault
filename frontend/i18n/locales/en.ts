@@ -372,6 +372,13 @@ const en = {
     house: 'House',
     house_at_capacity: 'At Capacity',
     future_log_restriction: "Events scheduled earlier or after the day can be logged or edited in '{{gemName}}' calendar logs.",
+    // Phase 26 — Skip Logic
+    skip_section_title: 'Active Days & Exceptions',
+    skip_day_label: 'Weekday Filter',
+    skip_occ_label: 'Skip Occurrences of',
+    skip_hint: 'Tap to deactivate a weekday. Check boxes = skip that occurrence.',
+    skip_start_locked: 'Start (locked)',
+    occ_1: '1st', occ_2: '2nd', occ_3: '3rd', occ_4: '4th', occ_5: '5th',
 },
 
   // ── Gem Review Screen ──────────────────────────────────────────────────────
@@ -407,6 +414,8 @@ const en = {
     no_target: 'No target',
     select_house: 'Select Destination House',
     house_at_capacity: 'At Capacity',
+    schedule_preview: 'Schedule Preview',
+    no_skip: 'All days active (no skip rules)',
   },
 
   // ── Gem Detail Screen ──────────────────────────────────────────────────────
@@ -515,6 +524,7 @@ const en = {
     total_amount: 'Total Amount',
     avg: 'Avg',
     median: 'Median',
+    skip_label: 'Skipped',
 },
 
   // ── Financial Analytics ────────────────────────────────────────────────────

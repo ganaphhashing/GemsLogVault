@@ -273,6 +273,13 @@ const fr = {
     house: 'Maison',
     house_at_capacity: 'Capacité maximale',
     future_log_restriction: "Les événements des jours précédents ou suivants peuvent être enregistrés ou modifiés dans les journaux du calendrier de '{{gemName}}'.",
+    // Phase 26 — Skip Logic
+    skip_section_title: 'Jours Actifs & Exceptions',
+    skip_day_label: 'Filtre par Jour',
+    skip_occ_label: 'Ignorer les Occurrences de',
+    skip_hint: 'Appuyer pour désactiver un jour. Coché = ignorer cette occurrence.',
+    skip_start_locked: 'Départ (verrouillé)',
+    occ_1: '1er', occ_2: '2e', occ_3: '3e', occ_4: '4e', occ_5: '5e',
 },
   gr: {
     title: 'Réviser la Gemme',
@@ -306,6 +313,8 @@ const fr = {
     no_target: 'Sans objectif',
     select_house: 'Sélectionner la maison de destination',
     house_at_capacity: 'Capacité maximale',
+    schedule_preview: 'Aperçu du Planning',
+    no_skip: 'Tous les jours actifs (aucune règle)',
   },
   gd: {
     back: '‹ Retour',
@@ -389,6 +398,7 @@ const fr = {
     off_day_label: 'No Log Transaction',
     off_day_hint: 'Affecte uniquement le solde — exclu de Fait/Manqué',
     channel_2_default: 'Canal 2',
+    skip_label: 'Ignoré',
 },
   fa: {
     last7: '7 Derniers Jours',

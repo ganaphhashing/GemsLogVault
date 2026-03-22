@@ -37,6 +37,9 @@ export interface PendingGemData {
   ch2Target: number;
   // Phase 14 — house migration target
   targetHouseId?: number;
+  // Phase 26 — Flexible Skip Logic
+  skipWeekdays: string; // JSON string of number[]
+  skipOccurrences: string; // JSON string of Record<string, number[]>
 }
 
 interface AppState {

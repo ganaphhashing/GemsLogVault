@@ -91,3 +91,43 @@ export function buildScheduleSummary(
 export function getStartWeekday(startDate: string): number {
   return new Date(startDate + 'T00:00:00').getDay();
 }
+
+/**
+ * Returns upcoming scheduled dates (as 'YYYY-MM-DD' strings) within the
+ * next `days` calendar days, respecting skip logic.
+ */
+export function getUpcomingScheduledDates(
+  frequencyType: string,
+  startDate: string,
+  skipWeekdays: number[],
+  skipOccurrences: Record<string, number[]>,
+  days = 62
+): string[] {
+  const results: string[] = [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  for (let i = 0; i < days; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const dateStr = `${yyyy}-${mm}-${dd}`;
+
+    // Must be on or after start date
+    if (dateStr < startDate) continue;
+
+    // For 'week' frequency, the date must match the anchor weekday
+    if (frequencyType === 'week') {
+      const anchorWd = getStartWeekday(startDate);
+      if (d.getDay() !== anchorWd) continue;
+    }
+
+    // Check if skipped
+    if (!isDateSkipped(dateStr, { frequency_type: frequencyType, skip_weekdays: JSON.stringify(skipWeekdays), skip_occurrences: JSON.stringify(skipOccurrences) })) {
+      results.push(dateStr);
+    }
+  }
+  return results;
+}

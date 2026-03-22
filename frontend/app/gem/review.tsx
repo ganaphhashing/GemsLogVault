@@ -11,6 +11,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
 import { scheduleGemNotification, cancelGemNotification } from '../../services/alarmService';
 import { getCurrencySymbol, roundCurrency } from '../../utils/currency';
+import { buildScheduleSummary, getUpcomingScheduledDates } from '../../utils/scheduleUtils';
 
 function formatDate(dateStr: string, lang: string): string {
   const d = new Date(dateStr + 'T12:00:00');
@@ -47,6 +48,7 @@ export default function ReviewScreen() {
     quantity = 1, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0,
     isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
     ch2Enabled = 0, ch2Label = '', ch2Target = 0,
+    skipWeekdays = '[]', skipOccurrences = '{}',
   } = pendingGemData;
 
   // Resolve the destination house (may differ if user changed it in new.tsx)
@@ -77,7 +79,8 @@ export default function ReviewScreen() {
           isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
           customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
           quantity, unitLabel, penaltyAmount, penaltyQuantity, 0,
-          isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target
+          isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target,
+          skipWeekdays, skipOccurrences
         );
         if (!result.success) {
           if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -104,7 +107,8 @@ export default function ReviewScreen() {
           isFrequencyOn ? 1 : 0, frequencyType, frequencyDetails,
           customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
           quantity, unitLabel, penaltyAmount, penaltyQuantity, 0,
-          isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target
+          isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target,
+          skipWeekdays, skipOccurrences
         );
         if (!result.gem) {
           if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -211,6 +215,42 @@ export default function ReviewScreen() {
             <Text style={[styles.notesText, { color: colors.text.secondary }]}>{notes}</Text>
           </View>
         ) : null}
+
+        {/* Schedule Preview — shows for day/week frequency with skip logic */}
+        {isFrequencyOn && (frequencyType === 'day' || frequencyType === 'week') && (() => {
+          let swArr: number[] = [];
+          let soMap: Record<string, number[]> = {};
+          try { swArr = JSON.parse(skipWeekdays); } catch {}
+          try { soMap = JSON.parse(skipOccurrences); } catch {}
+          const summary = buildScheduleSummary(frequencyType, swArr, soMap);
+          const upcoming = getUpcomingScheduledDates(frequencyType, startDate, swArr, soMap, 62);
+          return (
+            <View style={[styles.notesCard, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
+              <Text style={[styles.notesLabel, { color: colors.text.tertiary }]}>{t('gr.schedule_preview')}</Text>
+              <Text style={[styles.notesText, { color: colors.text.secondary, marginBottom: 8 }]}>
+                {summary || t('gr.no_skip')}
+              </Text>
+              {upcoming.length > 0 && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+                  {upcoming.slice(0, 14).map(d => (
+                    <View key={d} style={{
+                      paddingHorizontal: 8, paddingVertical: 4,
+                      borderRadius: 6, borderWidth: 1,
+                      borderColor: colors.accent + '60', backgroundColor: colors.accent + '15',
+                    }}>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: colors.accent }}>{d}</Text>
+                    </View>
+                  ))}
+                  {upcoming.length > 14 && (
+                    <Text style={{ fontSize: 11, color: colors.text.tertiary, alignSelf: 'center' }}>
+                      +{upcoming.length - 14} more
+                    </Text>
+                  )}
+                </View>
+              )}
+            </View>
+          );
+        })()}
 
         {/* Cost warning */}
         <View style={[styles.costBox, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '40' }]}>

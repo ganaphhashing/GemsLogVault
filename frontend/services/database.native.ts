@@ -39,6 +39,9 @@ export interface Gem {
   ch2_enabled: number;
   ch2_label: string;
   ch2_target: number;
+  // Phase 26 — Flexible Skip Logic
+  skip_weekdays: string; // JSON array: [0,6] = skip Sun & Sat
+  skip_occurrences: string; // JSON object: {"1": [2,4]} = skip 2nd/4th Mon
 }
 export interface GemLog {
   id: number; gem_id: number; log_date: string; amount: number; notes: string;
@@ -189,6 +192,9 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   // Phase 15 — Parallel logging (separate credit-type rows) + credit persistence
   try { await db.execAsync(`ALTER TABLE gem_logs ADD COLUMN log_type TEXT NOT NULL DEFAULT 'status'`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN legacy_credit_balance REAL NOT NULL DEFAULT 0`); } catch {}
+  // Phase 26 — Flexible Skip Logic
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN skip_weekdays TEXT NOT NULL DEFAULT '[]'`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN skip_occurrences TEXT NOT NULL DEFAULT '{}'`); } catch {}
   // Phase 15 — One-time migration: create credit-type rows from existing credit_amount data
   try {
     const creditRows = await db.getAllAsync<{ id: number; gem_id: number; log_date: string; credit_amount: number; created_at: number }>(
@@ -305,7 +311,8 @@ export async function createActiveGem(
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
   quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1,
   isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
-  ch2Enabled = 0, ch2Label = '', ch2Target = 0
+  ch2Enabled = 0, ch2Label = '', ch2Target = 0,
+  skipWeekdays = '[]', skipOccurrences = '{}'
 ): Promise<{ gem: Gem | null; error?: string }> {
   const db = await getDB();
   const wallet = await getWallet();
@@ -319,13 +326,15 @@ export async function createActiveGem(
      frequency, frequency_details, start_date, start_time, notes, legacy_balance, committed_at, created_at, updated_at,
      is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index,
      quantity, unit_label, penalty_amount, penalty_quantity, is_trend_on, gem_uuid,
-     is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target)
-     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target,
+     skip_weekdays, skip_occurrences)
+     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [house_id, gemIndex, name, description, amount, legacyFreq, frequencyDetails,
      startDate, startTime, notes, now, now, now,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex,
      quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn, gemUuid,
-     isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target]
+     isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target,
+     skipWeekdays, skipOccurrences]
   );
   const gem = await getGem(result.lastInsertRowId);
   await addAudit(result.lastInsertRowId, 'created', `Created Active: ${name} | Freq: ${frequencyType} | Alarm: ${isAlarmOn ? 'on' : 'off'}`);
@@ -388,7 +397,8 @@ export async function editGem(
   customIntervalDays: number, isAlarmOn: number, alarmSoundIndex: number, notes: string,
   quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1,
   isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
-  ch2Enabled = 0, ch2Label = '', ch2Target = 0
+  ch2Enabled = 0, ch2Label = '', ch2Target = 0,
+  skipWeekdays = '[]', skipOccurrences = '{}'
 ): Promise<{ success: boolean; error?: string }> {
   const wallet = await getWallet();
   if (wallet.balance < 1) return { success: false, error: 'Not enough Bars to edit.' };
@@ -400,11 +410,13 @@ export async function editGem(
      is_frequency_on=?, frequency_type=?, custom_interval_days=?, is_alarm_on=?, alarm_sound_index=?, notes=?, updated_at=?,
      quantity=?, unit_label=?, penalty_amount=?, penalty_quantity=?, is_trend_on=?,
      is_financial=?, ch1_enabled=?, ch1_label=?, ch1_target=?, ch2_enabled=?, ch2_label=?, ch2_target=?,
+     skip_weekdays=?, skip_occurrences=?,
      status='active', edit_count = edit_count + 1 WHERE id=?`,
     [name, description, amount, legacyFreq, frequencyDetails, startDate, startTime,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex, notes, now,
      quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn,
-     isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target, id]
+     isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target,
+     skipWeekdays, skipOccurrences, id]
   );
   await updateWallet(wallet.balance - 1, wallet.reserved);
   // System log: record the reactivation event with timestamp

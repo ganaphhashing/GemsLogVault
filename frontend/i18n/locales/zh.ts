@@ -296,6 +296,13 @@ const zh = {
     house: '房屋',
     house_at_capacity: '容量已满',
     future_log_restriction: "之前或之后日期的事件可在 '{{gemName}}' 日历日志中记录或编辑。",
+    // Phase 26 — Skip Logic
+    skip_section_title: '活跃天数与例外',
+    skip_day_label: '星期筛选',
+    skip_occ_label: '跳过的出现',
+    skip_hint: '点击停用某天。勾选 = 跳过该次。',
+    skip_start_locked: '起始日（锁定）',
+    occ_1: '第1次', occ_2: '第2次', occ_3: '第3次', occ_4: '第4次', occ_5: '第5次',
 },
   gr: {
     title: '审核宝石',
@@ -329,6 +336,8 @@ const zh = {
     no_target: '无目标',
     select_house: '选择目标房屋',
     house_at_capacity: '容量已满',
+    schedule_preview: '日程预览',
+    no_skip: '所有天均活跃（无规则）',
   },
   gd: {
     back: '‹ 返回',
@@ -412,6 +421,7 @@ const zh = {
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: '仅影响余额 — 不计入完成/缺席',
+    skip_label: '已跳过',
 },
   fa: {
     last7: '最近7天',

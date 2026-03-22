@@ -15,6 +15,7 @@ import { FREQ_OPTIONS } from '../../constants/FrequencyTypes';
 
 import { maskAmountInput, getCurrencySymbol, roundCurrency, multiplyAndRound, isOverLimit, CALC_LIMIT_MSG } from '../../utils/currency';
 import { useTranslation } from 'react-i18next';
+import { getStartWeekday } from '../../utils/scheduleUtils';
 
 const MAX_AMOUNT = 1_000_000_000;
 const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -186,6 +187,10 @@ export default function NewGemScreen() {
   const [ch2Label, setCh2Label] = useState('');
   const [ch2Target, setCh2Target] = useState('');
 
+  // Phase 26 — Flexible Skip Logic
+  const [skipWeekdays, setSkipWeekdays] = useState<number[]>([]);
+  const [skipOccurrences, setSkipOccurrences] = useState<Record<string, number[]>>({});
+
   // Phase 14 — House Chooser
   const [allHouses, setAllHouses] = useState<House[]>([]);
   const [houseGemCounts, setHouseGemCounts] = useState<Record<number, number>>({});
@@ -235,6 +240,14 @@ export default function NewGemScreen() {
           setCh2Enabled(g.ch2_enabled !== 0);
           setCh2Label(g.ch2_label ?? '');
           setCh2Target(g.ch2_target != null && g.ch2_target > 0 ? String(g.ch2_target) : '');
+          // Phase 26 — Skip Logic
+          try {
+            setSkipWeekdays(JSON.parse(g.skip_weekdays || '[]'));
+            setSkipOccurrences(JSON.parse(g.skip_occurrences || '{}'));
+          } catch {
+            setSkipWeekdays([]);
+            setSkipOccurrences({});
+          }
         }
       } else {
         const idx = await getSmallestGemIndex(houseId);
@@ -363,6 +376,8 @@ export default function NewGemScreen() {
       ch2Enabled: ch2Enabled ? 1 : 0,
       ch2Label: ch2Label.trim().slice(0, 10),
       ch2Target: parseFloat(ch2Target) || 0,
+      skipWeekdays: JSON.stringify(skipWeekdays),
+      skipOccurrences: JSON.stringify(skipOccurrences),
     });
     router.push('/gem/review');
   };
@@ -870,6 +885,137 @@ export default function NewGemScreen() {
           )}
         </View>
 
+        {/* ── Phase 26 — Active Days & Exceptions (Day / Week only) ─────────── */}
+        {isFrequencyOn && (frequencyType === 'day' || frequencyType === 'week') && (() => {
+          const anchorWd = getStartWeekday(startDate);
+          const activeWeekdays = frequencyType === 'day'
+            ? [0, 1, 2, 3, 4, 5, 6].filter(d => !skipWeekdays.includes(d))
+            : [anchorWd];
+          return (
+            <View style={[styles.fieldGroup, { borderLeftWidth: 2, borderLeftColor: colors.accent + '50', paddingLeft: 10 }]}>
+              <Text style={[styles.label, { color: colors.text.secondary, marginBottom: 2 }]}>
+                {t('gn.skip_section_title')}
+              </Text>
+              <Text style={[styles.subLabel, { color: colors.text.tertiary, marginBottom: 8 }]}>
+                {t('gn.skip_hint')}
+              </Text>
+
+              {/* 7-day chip row — DAILY only */}
+              {frequencyType === 'day' && (
+                <>
+                  <Text style={[styles.subLabel, { color: colors.text.secondary, marginBottom: 6, fontWeight: '600' }]}>
+                    {t('gn.skip_day_label')}
+                  </Text>
+                  <View style={styles.skipWeekdayRow}>
+                    {[0, 1, 2, 3, 4, 5, 6].map(wd => {
+                      const isStartDay = wd === anchorWd;
+                      const isActive = !skipWeekdays.includes(wd);
+                      return (
+                        <TouchableOpacity
+                          key={wd}
+                          testID={`skip-wd-chip-${wd}`}
+                          style={[
+                            styles.skipWdChip,
+                            {
+                              backgroundColor: isStartDay
+                                ? colors.accent
+                                : isActive ? colors.accent + '25' : colors.bg.card,
+                              borderColor: isStartDay
+                                ? colors.accent
+                                : isActive ? colors.accent : colors.border.base,
+                            },
+                          ]}
+                          onPress={() => {
+                            if (isStartDay) return;
+                            const nowActive = !skipWeekdays.includes(wd);
+                            if (nowActive) {
+                              // deactivate
+                              setSkipWeekdays(prev => [...prev, wd]);
+                              setSkipOccurrences(prev => {
+                                const n = { ...prev };
+                                delete n[String(wd)];
+                                return n;
+                              });
+                            } else {
+                              // reactivate
+                              setSkipWeekdays(prev => prev.filter(d => d !== wd));
+                            }
+                          }}
+                          disabled={isStartDay}
+                        >
+                          <Text style={[
+                            styles.skipWdChipText,
+                            { color: isStartDay ? '#fff' : isActive ? colors.accent : colors.text.tertiary },
+                          ]}>
+                            {t(`gn.day_${wd}`, { defaultValue: DAYS_SHORT[wd] })}
+                          </Text>
+                          {isStartDay && (
+                            <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 8, marginTop: 1 }} numberOfLines={1}>
+                              {t('gn.skip_start_locked')}
+                            </Text>
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </>
+              )}
+
+              {/* Occurrence checkboxes */}
+              {activeWeekdays.length > 0 && (
+                <View style={{ marginTop: frequencyType === 'week' ? 0 : 12 }}>
+                  <Text style={[styles.subLabel, { color: colors.text.secondary, fontWeight: '600', marginBottom: 6 }]}>
+                    {frequencyType === 'week'
+                      ? `${t('gn.skip_occ_label')} ${t(`gn.day_${anchorWd}`, { defaultValue: DAYS_SHORT[anchorWd] })}:`
+                      : `${t('gn.skip_occ_label')}:`}
+                  </Text>
+                  {activeWeekdays.map(wd => {
+                    const occSkips = skipOccurrences[String(wd)] || [];
+                    return (
+                      <View key={wd} style={styles.occRow}>
+                        {frequencyType === 'day' && (
+                          <Text style={[styles.occDayLabel, { color: colors.text.secondary }]}>
+                            {t(`gn.day_${wd}`, { defaultValue: DAYS_SHORT[wd] })}:
+                          </Text>
+                        )}
+                        {[1, 2, 3, 4, 5].map(occ => {
+                          const isSkipped = occSkips.includes(occ);
+                          return (
+                            <TouchableOpacity
+                              key={occ}
+                              testID={`skip-occ-${wd}-${occ}`}
+                              style={[
+                                styles.occChip,
+                                {
+                                  backgroundColor: isSkipped ? '#EF444418' : colors.bg.card,
+                                  borderColor: isSkipped ? '#EF4444' : colors.border.base,
+                                },
+                              ]}
+                              onPress={() => {
+                                setSkipOccurrences(prev => {
+                                  const cur = prev[String(wd)] || [];
+                                  const next = isSkipped
+                                    ? cur.filter(o => o !== occ)
+                                    : [...cur, occ].sort((a, b) => a - b);
+                                  return { ...prev, [String(wd)]: next };
+                                });
+                              }}
+                            >
+                              <Text style={[styles.occChipText, { color: isSkipped ? '#EF4444' : colors.text.tertiary }]}>
+                                {t(`gn.occ_${occ}`)}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+          );
+        })()}
+
         {/* Alarm */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
@@ -1099,4 +1245,26 @@ const styles = StyleSheet.create({
     flex: 1, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7,
     fontSize: 13, fontWeight: '500', textAlign: 'center',
   },
+  // Phase 26 — Skip Logic
+  subLabel: { fontSize: 12, fontWeight: '400' },
+  skipWeekdayRow: {
+    flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 4,
+  },
+  skipWdChip: {
+    minWidth: 40, paddingHorizontal: 8, paddingVertical: 6,
+    borderRadius: 8, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  skipWdChipText: { fontSize: 11, fontWeight: '700' },
+  occRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    marginBottom: 6, flexWrap: 'wrap',
+  },
+  occDayLabel: { fontSize: 11, fontWeight: '600', minWidth: 28 },
+  occChip: {
+    paddingHorizontal: 9, paddingVertical: 5,
+    borderRadius: 7, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  occChipText: { fontSize: 11, fontWeight: '700' },
 });

@@ -248,6 +248,13 @@ const ja = {
     house: '家',
     house_at_capacity: '定員いっぱい',
     future_log_restriction: "前後の日のイベントは '{{gemName}}' カレンダーログで記録または編集できます。",
+    // Phase 26 — Skip Logic
+    skip_section_title: 'アクティブな日と例外',
+    skip_day_label: '曜日フィルター',
+    skip_occ_label: '発生をスキップ',
+    skip_hint: 'タップで曜日を無効化。チェック = その回をスキップ。',
+    skip_start_locked: '開始日（ロック中）',
+    occ_1: '第1回', occ_2: '第2回', occ_3: '第3回', occ_4: '第4回', occ_5: '第5回',
 },
   gr: {
     title: 'ジェムを確認',
@@ -281,6 +288,8 @@ const ja = {
     no_target: 'ターゲットなし',
     select_house: '移動先の家を選択',
     house_at_capacity: '定員いっぱい',
+    schedule_preview: 'スケジュールプレビュー',
+    no_skip: 'すべての日が有効（ルールなし）',
   },
   gd: {
     back: '‹ 戻る',
@@ -364,6 +373,7 @@ const ja = {
     off_day_label: 'No Log Transaction',
     off_day_hint: '残高のみに影響 — 完了/未完了から除外',
     channel_2_default: 'チャンネル2',
+    skip_label: 'スキップ',
 },
   fa: {
     last7: '過去7日間',

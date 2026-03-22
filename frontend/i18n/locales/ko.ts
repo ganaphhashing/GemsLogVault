@@ -248,6 +248,13 @@ const ko = {
     house: '집',
     house_at_capacity: '수용 한도 초과',
     future_log_restriction: "이전 또는 이후 날짜의 이벤트는 '{{gemName}}' 캘린더 로그에서 기록하거나 편집할 수 있습니다.",
+    // Phase 26 — Skip Logic
+    skip_section_title: '활성 요일 & 예외',
+    skip_day_label: '요일 필터',
+    skip_occ_label: '발생 건너뛰기',
+    skip_hint: '탭하여 요일 비활성화. 체크 = 해당 발생 건너뜀.',
+    skip_start_locked: '시작일 (잠김)',
+    occ_1: '첫 번째', occ_2: '두 번째', occ_3: '세 번째', occ_4: '네 번째', occ_5: '다섯 번째',
 },
   gr: {
     title: '젬 검토',
@@ -281,6 +288,8 @@ const ko = {
     no_target: '목표 없음',
     select_house: '목적지 집 선택',
     house_at_capacity: '수용 한도 초과',
+    schedule_preview: '일정 미리보기',
+    no_skip: '모든 날 활성 (규칙 없음)',
   },
   gd: {
     back: '‹ 뒤로',
@@ -364,6 +373,7 @@ const ko = {
     off_day_label: 'No Log Transaction',
     off_day_hint: '잔액에만 영향 — 완료/미완료에서 제외',
     channel_2_default: '채널 2',
+    skip_label: '건너뜀',
 },
   fa: {
     last7: '최근 7일',

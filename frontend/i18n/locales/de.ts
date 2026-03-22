@@ -259,6 +259,13 @@ const de = {
     house: 'Haus',
     house_at_capacity: 'Volle Kapazität',
     future_log_restriction: "Ereignisse früherer oder späterer Tage können in den Kalenderprotokollen von '{{gemName}}' eingetragen oder bearbeitet werden.",
+    // Phase 26 — Skip Logic
+    skip_section_title: 'Aktive Tage & Ausnahmen',
+    skip_day_label: 'Wochentagsfilter',
+    skip_occ_label: 'Vorkommen überspringen von',
+    skip_hint: 'Tippen zum Deaktivieren. Markiert = Vorkommen überspringen.',
+    skip_start_locked: 'Start (gesperrt)',
+    occ_1: '1.', occ_2: '2.', occ_3: '3.', occ_4: '4.', occ_5: '5.',
 },
   gr: {
     title: 'Edelstein überprüfen',
@@ -292,6 +299,8 @@ const de = {
     no_target: 'Kein Ziel',
     select_house: 'Zielhaus auswählen',
     house_at_capacity: 'Volle Kapazität',
+    schedule_preview: 'Zeitplanvorschau',
+    no_skip: 'Alle Tage aktiv (keine Regeln)',
   },
   gd: {
     back: '‹ Zurück',
@@ -391,6 +400,7 @@ const de = {
     off_day_label: 'No Log Transaction',
     off_day_hint: 'Betrifft nur Saldo — ausgenommen von Erledigt/Verpasst',
     channel_2_default: 'Kanal 2',
+    skip_label: 'Übersprungen',
 },
   fa: {
     last7: 'Letzte 7 Tage',

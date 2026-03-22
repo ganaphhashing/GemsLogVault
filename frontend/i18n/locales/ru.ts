@@ -273,6 +273,13 @@ const ru = {
     house: 'Дом',
     house_at_capacity: 'Заполнено',
     future_log_restriction: "События предыдущих или последующих дней можно записать или изменить в журналах календаря '{{gemName}}'.",
+    // Phase 26 — Skip Logic
+    skip_section_title: 'Активные дни и исключения',
+    skip_day_label: 'Фильтр по дням',
+    skip_occ_label: 'Пропустить вхождения',
+    skip_hint: 'Нажмите для отключения дня. Отмечено = пропустить вхождение.',
+    skip_start_locked: 'Старт (заблокирован)',
+    occ_1: '1-й', occ_2: '2-й', occ_3: '3-й', occ_4: '4-й', occ_5: '5-й',
 },
   gr: {
     title: 'Проверить самоцвет',
@@ -306,6 +313,8 @@ const ru = {
     no_target: 'Нет цели',
     select_house: 'Выбрать дом назначения',
     house_at_capacity: 'Заполнено',
+    schedule_preview: 'Предпросмотр расписания',
+    no_skip: 'Все дни активны (без правил)',
   },
   gd: {
     back: '‹ Назад',
@@ -389,6 +398,7 @@ const ru = {
     off_day_label: 'No Log Transaction',
     off_day_hint: 'Влияет только на баланс — исключено из Выполнено/Пропущено',
     channel_2_default: 'Канал 2',
+    skip_label: 'Пропущен',
 },
   fa: {
     last7: 'Последние 7 дней',
