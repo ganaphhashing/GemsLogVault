@@ -558,7 +558,7 @@ export default function CalendarAudit({
                     ? [...statusLogs, ...creditLogs]
                         .sort((a, b) => {
                           const d = a.log_date.localeCompare(b.log_date);
-                          return d !== 0 ? d : ((a.created_at ?? '').localeCompare(b.created_at ?? ''));
+                          return d !== 0 ? d : (String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
                         })
                     : [...statusLogs]
                         .filter(l => l.log_status === 'completed')
