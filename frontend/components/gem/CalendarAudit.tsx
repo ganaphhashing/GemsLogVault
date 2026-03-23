@@ -777,7 +777,6 @@ export default function CalendarAudit({
                       );
                     })()}
                     {isFinancial === 0 && isDualChannel && (ch1ValsM.length > 0 || ch2ValsM.length > 0) && (() => {
-                      const monthAbbr = new Intl.DateTimeFormat(i18n.language, { month: 'short' }).format(new Date(Number(monthKey.slice(0,4)), Number(monthKey.slice(5,7)) - 1, 2));
                       const fmtV = (v: number) => v % 1 === 0 ? String(v) : v.toFixed(2);
                       const cell: any = { flex: 1, alignItems: 'center', justifyContent: 'center' };
                       const hdrTxt: any = [styles.monthStatLbl, { color: colors.text.tertiary, textAlign: 'center' }];
@@ -787,7 +786,7 @@ export default function CalendarAudit({
                           <View style={{ flexDirection: 'row', paddingBottom: 5, borderBottomWidth: 1, borderBottomColor: colors.border.subtle, marginBottom: 2 }}>
                             <View style={{ flex: 1.4 }} />
                             <View style={cell}>
-                              <Text style={hdrTxt}>{monthAbbr.toUpperCase()}</Text>
+                              <Text style={hdrTxt}>{t('ca.meas_total')}</Text>
                             </View>
                             <View style={cell}>
                               <Text style={hdrTxt}>{t('ca.meas_avg')}</Text>
