@@ -456,6 +456,21 @@ export default function CalendarAudit({
         }
         const monthKeys = Object.keys(monthGroups).sort((a, b) => b.localeCompare(a));
 
+        // ── Gem-level channel geometry (fixed per gem, computed once) ──────
+        const isSingleChannel = ch1Enabled !== 0 && (ch2Enabled === 0 || !ch2Label);
+        const isDualChannel = ch1Enabled !== 0 && ch2Enabled !== 0 && !!ch2Label;
+
+        // ── Gem Life-to-Date totals (all logs, all time, computed once) ────
+        const lifeLogTotal = isFinancial !== 0
+          ? allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0))).reduce((s, l) => s + (l.amount ?? 0), 0)
+          : allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed').reduce((s, l) => s + (l.val1 ?? 0), 0);
+        const lifeCredits = allLogs
+          .filter(l => (l.log_type ?? 'status') === 'credit')
+          .reduce((s, l) => s + ((l.credit_amount ?? l.amount ?? 0)), 0);
+        const lifeCh2Total = isDualChannel
+          ? allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed').reduce((s, l) => s + (l.val2 ?? 0), 0)
+          : 0;
+
         return (
           <>
             {/* Logs & History header with Log Health counter */}
@@ -469,6 +484,49 @@ export default function CalendarAudit({
             </View>
             {monthKeys.length === 0 && (
               <Text style={[styles.emptyText, { color: colors.text.secondary }]}>{t('ca.no_logs')}</Text>
+            )}
+            {/* ── Global Gem Life-to-Date Total Strip (rendered once below "Logs & History") ── */}
+            {monthKeys.length > 0 && (lifeLogTotal !== 0 || lifeCredits !== 0 || lifeCh2Total !== 0) && (
+              <View testID="life-total-strip" style={{ backgroundColor: colors.bg.card, borderRadius: 10, marginBottom: 10, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1.5, borderColor: accent + '40', flexDirection: 'row', flexWrap: 'wrap', gap: 4, justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={{ color: colors.text.tertiary, fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6, marginRight: 4 }}>
+                  {t('ca.life_total')} ·
+                </Text>
+                {isFinancial !== 0 ? (
+                  <>
+                    <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
+                      {currencySymbol}{Math.abs(lifeLogTotal) >= 1000 ? `${(lifeLogTotal / 1000).toFixed(1)}k` : lifeLogTotal.toFixed(2)}
+                    </Text>
+                    {lifeCredits > 0 && (
+                      <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
+                        {t('ca.life_credits')}: +{currencySymbol}{lifeCredits >= 1000 ? `${(lifeCredits / 1000).toFixed(1)}k` : lifeCredits.toFixed(2)}
+                      </Text>
+                    )}
+                  </>
+                ) : isDualChannel ? (
+                  <>
+                    <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
+                      {ch1Label}: {lifeLogTotal % 1 === 0 ? String(lifeLogTotal) : lifeLogTotal.toFixed(2)}
+                    </Text>
+                    {lifeCh2Total !== 0 && (
+                      <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
+                        {ch2Label}: {lifeCh2Total % 1 === 0 ? String(lifeCh2Total) : lifeCh2Total.toFixed(2)}
+                      </Text>
+                    )}
+                  </>
+                ) : (
+                  // Single-channel measurement: show Net Balance (logged − credits) prominently
+                  <>
+                    <Text style={{ color: (lifeLogTotal - lifeCredits) >= 0 ? '#22C55E' : '#EF4444', fontSize: 12, fontWeight: '700' }}>
+                      {t('ca.net_balance')}: {Math.abs(lifeLogTotal - lifeCredits) % 1 === 0 ? String(lifeLogTotal - lifeCredits) : (lifeLogTotal - lifeCredits).toFixed(2)} {ch1Label}
+                    </Text>
+                    {lifeCredits !== 0 && (
+                      <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
+                        {t('ca.life_credits')}: {lifeCredits >= 0 ? '+' : ''}{lifeCredits % 1 === 0 ? String(lifeCredits) : lifeCredits.toFixed(2)}
+                      </Text>
+                    )}
+                  </>
+                )}
+              </View>
             )}
             {monthKeys.map(monthKey => {
               // Only status rows for monthly stats (credit rows are parallel)
@@ -531,11 +589,7 @@ export default function CalendarAudit({
                 netBalByLogId[clog.id] = runningNet;
               }
 
-              // ── Measurement monthly stats ──────────────────────────────────
-              // Determine channel geometry for ledger logic
-              const isSingleChannel = ch1Enabled !== 0 && (ch2Enabled === 0 || !ch2Label);
-              const isDualChannel = ch1Enabled !== 0 && ch2Enabled !== 0 && !!ch2Label;
-
+              // ── Measurement monthly stats (uses gem-level isSingleChannel/isDualChannel) ──
               // Brought-forward: all data from before this month
               const measCh1BF = isFinancial === 0 ? allLogs
                 .filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed' && l.log_date < monthStartStr)
@@ -585,16 +639,8 @@ export default function CalendarAudit({
                 }
               }
 
-              // ── Gem Life-to-Date totals (all logs, all time) ─────────────────
-              const lifeLogTotal = isFinancial !== 0
-                ? allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0))).reduce((s, l) => s + (l.amount ?? 0), 0)
-                : allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed').reduce((s, l) => s + (l.val1 ?? 0), 0);
-              const lifeCredits = allLogs
-                .filter(l => (l.log_type ?? 'status') === 'credit')
-                .reduce((s, l) => s + ((l.credit_amount ?? l.amount ?? 0)), 0);
-              const lifeCh2Total = isDualChannel
-                ? allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed').reduce((s, l) => s + (l.val2 ?? 0), 0)
-                : 0;
+              // ── Monthly channel analytics ──────────────────────────────────
+              const measMonthlyNetEnd = runCh1; // Net balance at end of month for single-channel; running ch1 for dual
               const calcMed = (arr: number[]) => {
                 if (!arr.length) return 0;
                 const s = [...arr].sort((a, b) => a - b);
@@ -676,99 +722,63 @@ export default function CalendarAudit({
                         </View>
                       );
                     })()}
-                    {/* Row 2+: Measurement monthly stats (non-financial gems) */}
-                    {isFinancial === 0 && ch1Enabled !== 0 && ch1ValsM.length > 0 && (
+                    {/* Row 2: Compact measurement monthly stats — 2-row layout like financial gems */}
+                    {isFinancial === 0 && isSingleChannel && (ch1ValsM.length > 0 || periodCreditsTotal !== 0) && (() => {
+                      return (
+                        <View style={[styles.monthCardStats, { marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border.subtle, flexWrap: 'nowrap' }]}>
+                          {periodCreditsTotal !== 0 && (
+                            <View style={styles.monthStat}>
+                              <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 13 }]}>
+                                {periodCreditsTotal >= 0 ? '+' : ''}{Math.abs(periodCreditsTotal) >= 1000 ? `${(periodCreditsTotal / 1000).toFixed(1)}k` : periodCreditsTotal.toFixed(2)}
+                              </Text>
+                              <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('fa.label_credits')}</Text>
+                            </View>
+                          )}
+                          {ch1ValsM.length > 0 && (
+                            <View style={[styles.monthStat, { borderLeftWidth: periodCreditsTotal !== 0 ? 1 : 0, borderLeftColor: colors.border.subtle }]}>
+                              <Text style={[styles.monthStatVal, { color: measMonthlyNetEnd >= 0 ? '#22C55E' : '#EF4444', fontSize: 13 }]}>
+                                {Math.abs(measMonthlyNetEnd) >= 1000 ? `${(measMonthlyNetEnd / 1000).toFixed(1)}k` : (measMonthlyNetEnd % 1 === 0 ? String(measMonthlyNetEnd) : measMonthlyNetEnd.toFixed(2))}
+                              </Text>
+                              <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.net_balance')}</Text>
+                            </View>
+                          )}
+                          {ch1ValsM.length > 0 && (
+                            <>
+                              <Text style={[styles.monthStatLbl, { color: colors.text.tertiary, alignSelf: 'center' }]}>|</Text>
+                              <View style={styles.monthStat}>
+                                <Text style={[styles.monthStatVal, { color: colors.text.secondary, fontSize: 12 }]}>{ch1MAvg.toFixed(2)}</Text>
+                                <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_avg')}</Text>
+                              </View>
+                              <Text style={[styles.monthStatLbl, { color: colors.text.tertiary, alignSelf: 'center' }]}>|</Text>
+                              <View style={styles.monthStat}>
+                                <Text style={[styles.monthStatVal, { color: colors.text.secondary, fontSize: 12 }]}>{ch1MMed.toFixed(2)}</Text>
+                                <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_median')}</Text>
+                              </View>
+                            </>
+                          )}
+                        </View>
+                      );
+                    })()}
+                    {isFinancial === 0 && isDualChannel && (ch1ValsM.length > 0 || ch2ValsM.length > 0) && (
                       <View style={[styles.monthCardStats, { marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border.subtle }]}>
-                        <View style={styles.monthStat}>
-                          <Text style={[styles.monthStatLbl, { color: '#22C55E', fontWeight: '700', marginBottom: 2 }]} numberOfLines={1}>{ch1Label || t('ca.channel_1_default')}</Text>
-                          <Text style={[styles.monthStatVal, { color: '#22C55E', fontSize: 13 }]}>{ch1MTotal % 1 === 0 ? ch1MTotal : ch1MTotal.toFixed(2)}</Text>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_total')}</Text>
-                        </View>
-                        <View style={styles.monthStat}>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary, marginBottom: 2 }]}> </Text>
-                          <Text style={[styles.monthStatVal, { color: '#22C55E', fontSize: 13 }]}>{ch1MAvg.toFixed(2)}</Text>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_avg')}</Text>
-                        </View>
-                        <View style={styles.monthStat}>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary, marginBottom: 2 }]}> </Text>
-                          <Text style={[styles.monthStatVal, { color: '#22C55E', fontSize: 13 }]}>{ch1MMed.toFixed(2)}</Text>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_median')}</Text>
-                        </View>
-                      </View>
-                    )}
-                    {isFinancial === 0 && ch2Enabled !== 0 && ch2ValsM.length > 0 && (
-                      <View style={[styles.monthCardStats, { marginTop: 4 }]}>
-                        <View style={styles.monthStat}>
-                          <Text style={[styles.monthStatLbl, { color: '#0891b2', fontWeight: '700', marginBottom: 2 }]} numberOfLines={1}>{ch2Label || t('ca.channel_2_default')}</Text>
-                          <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 13 }]}>{ch2MTotal % 1 === 0 ? ch2MTotal : ch2MTotal.toFixed(2)}</Text>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_total')}</Text>
-                        </View>
-                        <View style={styles.monthStat}>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary, marginBottom: 2 }]}> </Text>
-                          <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 13 }]}>{ch2MAvg.toFixed(2)}</Text>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_avg')}</Text>
-                        </View>
-                        <View style={styles.monthStat}>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary, marginBottom: 2 }]}> </Text>
-                          <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 13 }]}>{ch2MMed.toFixed(2)}</Text>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_median')}</Text>
-                        </View>
-                      </View>
-                    )}
-                    {isFinancial === 0 && ch1Enabled !== 0 && ch2Enabled === 0 && periodCreditsTotal !== 0 && (
-                      <View style={[styles.monthCardStats, { marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.border.subtle }]}>
-                        <View style={[styles.monthStat, { flex: 1 }]}>
-                          <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 14 }]}>
-                            {periodCreditsTotal < 0 ? '' : '+'}{periodCreditsTotal < 0 ? '-' : ''}{Math.abs(periodCreditsTotal).toFixed(2)}
-                          </Text>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_credits_total')}</Text>
-                        </View>
+                        {ch1ValsM.length > 0 && (
+                          <View style={styles.monthStat}>
+                            <Text style={[styles.monthStatLbl, { color: '#22C55E', fontWeight: '700', marginBottom: 2 }]} numberOfLines={1}>{ch1Label || t('ca.channel_1_default')}</Text>
+                            <Text style={[styles.monthStatVal, { color: '#22C55E', fontSize: 13 }]}>{ch1MTotal % 1 === 0 ? String(ch1MTotal) : ch1MTotal.toFixed(2)}</Text>
+                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_avg')}: {ch1MAvg.toFixed(2)}</Text>
+                          </View>
+                        )}
+                        {ch2ValsM.length > 0 && (
+                          <View style={[styles.monthStat, { borderLeftWidth: ch1ValsM.length > 0 ? 1 : 0, borderLeftColor: colors.border.subtle }]}>
+                            <Text style={[styles.monthStatLbl, { color: '#0891b2', fontWeight: '700', marginBottom: 2 }]} numberOfLines={1}>{ch2Label || t('ca.channel_2_default')}</Text>
+                            <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 13 }]}>{ch2MTotal % 1 === 0 ? String(ch2MTotal) : ch2MTotal.toFixed(2)}</Text>
+                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_avg')}: {ch2MAvg.toFixed(2)}</Text>
+                          </View>
+                        )}
                       </View>
                     )}
                   </View>
 
-                  {/* ── Compact Gem Life-to-Date Total Strip ──────────────────── */}
-                  {(lifeLogTotal !== 0 || lifeCredits !== 0 || lifeCh2Total !== 0) && (
-                    <View style={{ backgroundColor: colors.bg.card, borderRadius: 10, marginBottom: 4, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.border.subtle, flexDirection: 'row', flexWrap: 'wrap', gap: 4, justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={{ color: colors.text.tertiary, fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6, marginRight: 4 }}>
-                        {t('ca.life_total')} ·
-                      </Text>
-                      {isFinancial !== 0 ? (
-                        <>
-                          <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
-                            {currencySymbol}{lifeLogTotal >= 1000 ? `${(lifeLogTotal / 1000).toFixed(1)}k` : lifeLogTotal.toFixed(2)}
-                          </Text>
-                          {lifeCredits > 0 && (
-                            <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
-                              {t('ca.life_credits')}: +{currencySymbol}{lifeCredits >= 1000 ? `${(lifeCredits / 1000).toFixed(1)}k` : lifeCredits.toFixed(2)}
-                            </Text>
-                          )}
-                        </>
-                      ) : isDualChannel ? (
-                        <>
-                          <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
-                            {ch1Label}: {lifeLogTotal % 1 === 0 ? lifeLogTotal : lifeLogTotal.toFixed(2)}
-                          </Text>
-                          {lifeCh2Total > 0 && (
-                            <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
-                              {ch2Label}: {lifeCh2Total % 1 === 0 ? lifeCh2Total : lifeCh2Total.toFixed(2)}
-                            </Text>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
-                            {lifeLogTotal % 1 === 0 ? lifeLogTotal : lifeLogTotal.toFixed(2)} {ch1Label}
-                          </Text>
-                          {lifeCredits > 0 && (
-                            <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
-                              {t('ca.life_credits')}: +{lifeCredits % 1 === 0 ? lifeCredits : lifeCredits.toFixed(2)}
-                            </Text>
-                          )}
-                        </>
-                      )}
-                    </View>
-                  )}
                   {/* Brought Forward row for measurement gems */}
                   {isFinancial === 0 && (isSingleChannel ? measNetBF !== 0 : (measCh1BF !== 0 || measCh2BF !== 0)) && (
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.bg.card, borderRadius: 8, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: colors.border.subtle }}>
@@ -830,6 +840,18 @@ export default function CalendarAudit({
                                   <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>{t('ca.net_balance')}</Text>
                                   <Text style={{ color: netColor, fontSize: 13, fontWeight: '800' }}>
                                     {entryNet < 0 ? '-' : ''}{currencySymbol}{Math.abs(entryNet).toFixed(2)}
+                                  </Text>
+                                </View>
+                              );
+                            })()}
+                            {isFinancial === 0 && isSingleChannel && runCh1ById[log.id] !== undefined && (() => {
+                              const entryNet = runCh1ById[log.id];
+                              const netColor = entryNet > 0 ? '#22C55E' : entryNet < 0 ? '#EF4444' : colors.text.secondary;
+                              return (
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: '#0891b230' }}>
+                                  <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>{t('ca.net_balance')}</Text>
+                                  <Text style={{ color: netColor, fontSize: 13, fontWeight: '800' }}>
+                                    {Math.abs(entryNet) % 1 === 0 ? String(entryNet) : entryNet.toFixed(2)} {ch1Label}
                                   </Text>
                                 </View>
                               );

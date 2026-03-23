@@ -225,6 +225,13 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ### P0 — ✅ COMPLETE: Universal Symbols + Master Table (Phase 21)
 
+### P0 — ✅ COMPLETE: Unified Ledger & Lifetime Analytics for Measurement Gems (Feb/Mar 2026)
+- **Life Total strip relocated**: "Life Total" summary now renders **once** globally below the "Logs & History" heading (before month groups), rather than repeating inside each month card
+- **Single-channel Net Balance on credit rows**: Credit rows for single-channel measurement gems now show a "Net Balance" line (logged − credits) mirroring financial gem credit rows
+- **Compact 2-row monthly summary**: Measurement monthly stats condensed from 3–4 blocks to exactly 2 rows — Row 1 (Done/Missed/count) + Row 2 (Credits | Net Balance | Avg | Median for single-ch; Ch1 + Ch2 for dual-ch)
+- **Monthly Net Total = last entry's net**: Monthly Net Balance in the summary equals `runCh1` after processing all month's logs (mathematically consistent with the log entries below)
+- **PDF exports updated (gemExport.ts)**: Ledger table header now "Net Balance" for single-ch measurement (was "Running Total"); BF row and cell display net balance for single-ch; CF computation correctly deducts credits for single-channel in both monthly and analytics exports; fixed pre-existing `isFinancial` used-before-declaration TS error
+
 ### P1 — Production Ready
 - Strip console logs for production build
 - Generate Technical Blueprint / architecture report

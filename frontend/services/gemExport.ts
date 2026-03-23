@@ -300,12 +300,18 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
         const netCls = runNet >= 0 ? 'val-credit' : 'val-done';
         netTotalCell = `<span class="${netCls}" style="font-weight:700">${fmtNet(runNet)}</span>`;
       } else {
-        // Measurement: show running ch1 (and ch2 if it changed)
+        // Measurement: single-channel shows Net Balance; dual-channel shows Running Totals
         const fmtV = (v: number) => v % 1 === 0 ? String(v) : v.toFixed(2);
-        const parts: string[] = [];
-        if (ch1Label && runCh1 !== bfCh1) parts.push(`<span style="color:#22c55e;font-weight:700">${ch1Label}: ${fmtV(runCh1)}</span>`);
-        if (ch2Label && runCh2 !== bfCh2) parts.push(`<span style="color:#0891b2;font-weight:700">${ch2Label}: ${fmtV(runCh2)}</span>`);
-        netTotalCell = parts.join('<br>') || '—';
+        if (ch1Label && !ch2Label) {
+          // Single-channel: runCh1 = logged - credits = Net Balance
+          const netColor = runCh1 >= 0 ? '#22c55e' : '#ef4444';
+          netTotalCell = `<span style="color:${netColor};font-weight:700">${fmtV(runCh1)} ${ch1Label}</span>`;
+        } else {
+          const parts: string[] = [];
+          if (ch1Label && runCh1 !== bfCh1) parts.push(`<span style="color:#22c55e;font-weight:700">${ch1Label}: ${fmtV(runCh1)}</span>`);
+          if (ch2Label && runCh2 !== bfCh2) parts.push(`<span style="color:#0891b2;font-weight:700">${ch2Label}: ${fmtV(runCh2)}</span>`);
+          netTotalCell = parts.join('<br>') || '—';
+        }
       }
     }
     return `
@@ -329,6 +335,11 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
         ? `<span class="${bfNet >= 0 ? 'val-credit' : 'val-done'}" style="font-weight:900;font-size:13px">${fmtNet(bfNet)}</span>`
         : (() => {
             const fmtV = (v: number) => v % 1 === 0 ? String(v) : v.toFixed(2);
+            if (ch1Label && !ch2Label) {
+              // Single-channel: BF row shows Net Balance
+              const netColor = bfCh1 >= 0 ? '#22c55e' : '#ef4444';
+              return `<span style="color:${netColor};font-weight:900">${fmtV(bfCh1)} ${ch1Label}</span>`;
+            }
             const p: string[] = [];
             if (ch1Label && bfCh1 !== 0) p.push(`<span style="color:#22c55e;font-weight:900">${ch1Label}: ${fmtV(bfCh1)}</span>`);
             if (ch2Label && bfCh2 !== 0) p.push(`<span style="color:#0891b2;font-weight:900">${ch2Label}: ${fmtV(bfCh2)}</span>`);
@@ -338,7 +349,8 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
       <td style="color:#888">—</td>
     </tr>` : '';
 
-  const runTotalHeader = isFinancial ? i18n.t('rp.running_net') : i18n.t('ca.running_total');
+  const isSingleChannelMeas = !isFinancial && !!ch1Label && !ch2Label;
+  const runTotalHeader = (isFinancial || isSingleChannelMeas) ? i18n.t('rp.running_net') : i18n.t('ca.running_total');
 
   return `
     <table>
@@ -787,9 +799,11 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
       .filter(l => (l.log_type ?? 'status') === 'credit')
       .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
     const bfNet = bfCredits - bfOutstanding;
-    // Measurement brought forward totals
-    const bfCh1 = isFinancial ? 0 : logsBeforeMonth.filter(l => l.log_status === 'completed' && (l.log_type ?? 'status') !== 'credit').reduce((s, l) => s + (l.val1 ?? 0), 0);
-    const bfCh2 = isFinancial ? 0 : logsBeforeMonth.filter(l => l.log_status === 'completed' && (l.log_type ?? 'status') !== 'credit').reduce((s, l) => s + (l.val2 ?? 0), 0);
+    // Measurement brought forward totals — for single-channel, net of credits (logged - credits)
+    const bfCh1Logged = (gem.is_financial ?? 1) !== 0 ? 0 : logsBeforeMonth.filter(l => l.log_status === 'completed' && (l.log_type ?? 'status') !== 'credit').reduce((s, l) => s + (l.val1 ?? 0), 0);
+    const bfCh2 = (gem.is_financial ?? 1) !== 0 ? 0 : logsBeforeMonth.filter(l => l.log_status === 'completed' && (l.log_type ?? 'status') !== 'credit').reduce((s, l) => s + (l.val2 ?? 0), 0);
+    const bfCredsMeas = ((gem.is_financial ?? 1) === 0 && !(gem.ch2_enabled ?? 0)) ? logsBeforeMonth.filter(l => (l.log_type ?? 'status') === 'credit').reduce((s, l) => s + (l.credit_amount ?? 0), 0) : 0;
+    const bfCh1 = (gem.is_financial ?? 1) !== 0 ? 0 : bfCh1Logged - bfCredsMeas;
 
     // Filter to current month
     const allMonthLogs = allGemLogs.filter(l => l.log_date >= startStr && l.log_date <= endStr);
@@ -989,9 +1003,11 @@ export async function exportAnalyticsPDF(
       ? allStatus.filter(l => l.log_date < rangeStart && (l.log_status === 'completed' || l.log_status === 'done' || ((l.log_status === 'missed' || l.log_status === 'cleared') && l.amount !== 0))).reduce((s, l) => s + l.amount, 0)
       : 0);
     const bfNet = cfCredits - cfOutstanding;
-    // Measurement brought forward totals for analytics
-    const cfCh1 = isFinancial ? 0 : (rangeStart ? allStatus.filter(l => l.log_date < rangeStart && l.log_status === 'completed').reduce((s, l) => s + (l.val1 ?? 0), 0) : 0);
+    // Measurement carried-forward totals — for single-channel, net of credits (logged - credits before range)
+    const cfCh1Logged = isFinancial ? 0 : (rangeStart ? allStatus.filter(l => l.log_date < rangeStart && l.log_status === 'completed').reduce((s, l) => s + (l.val1 ?? 0), 0) : 0);
     const cfCh2 = isFinancial ? 0 : (rangeStart ? allStatus.filter(l => l.log_date < rangeStart && l.log_status === 'completed').reduce((s, l) => s + (l.val2 ?? 0), 0) : 0);
+    const cfCredsMeas = (!isFinancial && !ch2Enabled && rangeStart) ? allLogs.filter(l => (l.log_type ?? 'status') === 'credit' && l.log_date < rangeStart).reduce((s, l) => s + (l.credit_amount ?? 0), 0) : 0;
+    const cfCh1 = isFinancial ? 0 : cfCh1Logged - cfCredsMeas;
     const periodOutstanding = rangeCompleted.reduce((s, l) => s + l.amount, 0)
       + rangeMissed.filter(l => (l.amount ?? 0) !== 0).reduce((s, l) => s + (l.amount ?? 0), 0)
       + (allStatus.filter(l => l.log_status === 'cleared' && (l.amount ?? 0) !== 0 && l.log_date >= (rangeStart ?? '') && l.log_date <= (rangeEnd ?? '9999')).reduce((s, l) => s + (l.amount ?? 0), 0));
