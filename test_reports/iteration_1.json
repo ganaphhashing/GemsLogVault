@@ -47,6 +47,6 @@
   "seed_data_creation": "No seed data created",
   "retest_needed": true,
   "should_main_agent_self_test": true,
-  "context_for_next_testing_agent": "This is a local-first SQLite app. Web preview uses in-memory stub (data resets on refresh). Test URL: https://audit-logs-5.preview.emergentagent.com. Core flows working. Two known bugs: (1) stale state after gem operations in ActionHeader, (2) empty Activity Log in House Report. Wallet tab navigate via /wallet URL directly since bottom tab 'Wallet' text selector was unreliable on web preview.",
+  "context_for_next_testing_agent": "This is a local-first SQLite app. Web preview uses in-memory stub (data resets on refresh). Test URL: https://pedometer-gem-ui.preview.emergentagent.com. Core flows working. Two known bugs: (1) stale state after gem operations in ActionHeader, (2) empty Activity Log in House Report. Wallet tab navigate via /wallet URL directly since bottom tab 'Wallet' text selector was unreliable on web preview.",
   "rca_of_issue": "BUG 1 (Stale State): ActionHeader.tsx line 20-23 - run() calls onRefresh() but this only calls loadGem() in GemDetailScreen. AppContext refreshWallet() and refreshGems() are never called from ActionHeader. Fix: Pass refreshWallet and refreshGems from AppContext into ActionHeader and call them in run() after fn(). BUG 2 (Empty Activity Log): Likely addAudit() is not called in database.ts functions (commitDraftGem, stopGem, renewGem). Verify and add addAudit calls with action labels."
 }

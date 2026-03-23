@@ -42,6 +42,9 @@ export interface Gem {
   // Phase 26 — Flexible Skip Logic
   skip_weekdays: string; // JSON array: [0,6] = skip Sun & Sat
   skip_occurrences: string; // JSON object: {"1": [2,4]} = skip 2nd/4th Mon
+  // Phase 27 — Step Counter Tracker
+  is_step_tracker: number;
+  step_start_timestamp: string; // ISO datetime: when tracking anchors ("Counting since")
 }
 export interface GemLog {
   id: number; gem_id: number; log_date: string; amount: number; notes: string;
@@ -195,6 +198,10 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   // Phase 26 — Flexible Skip Logic
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN skip_weekdays TEXT NOT NULL DEFAULT '[]'`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN skip_occurrences TEXT NOT NULL DEFAULT '{}'`); } catch {}
+  // Phase 27 — Step Counter Tracker
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN is_step_tracker INTEGER NOT NULL DEFAULT 0`); } catch {}
+  try { await db.execAsync(`ALTER TABLE gems ADD COLUMN step_start_timestamp TEXT NOT NULL DEFAULT ''`); } catch {}
+}
   // Phase 15 — One-time migration: create credit-type rows from existing credit_amount data
   try {
     const creditRows = await db.getAllAsync<{ id: number; gem_id: number; log_date: string; credit_amount: number; created_at: number }>(
@@ -312,7 +319,8 @@ export async function createActiveGem(
   quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1,
   isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
   ch2Enabled = 0, ch2Label = '', ch2Target = 0,
-  skipWeekdays = '[]', skipOccurrences = '{}'
+  skipWeekdays = '[]', skipOccurrences = '{}',
+  isStepTracker = 0, stepStartTimestamp = ''
 ): Promise<{ gem: Gem | null; error?: string }> {
   const db = await getDB();
   const wallet = await getWallet();
@@ -327,14 +335,14 @@ export async function createActiveGem(
      is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index,
      quantity, unit_label, penalty_amount, penalty_quantity, is_trend_on, gem_uuid,
      is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target,
-     skip_weekdays, skip_occurrences)
-     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     skip_weekdays, skip_occurrences, is_step_tracker, step_start_timestamp)
+     VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [house_id, gemIndex, name, description, amount, legacyFreq, frequencyDetails,
      startDate, startTime, notes, now, now, now,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex,
      quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn, gemUuid,
      isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target,
-     skipWeekdays, skipOccurrences]
+     skipWeekdays, skipOccurrences, isStepTracker, stepStartTimestamp]
   );
   const gem = await getGem(result.lastInsertRowId);
   await addAudit(result.lastInsertRowId, 'created', `Created Active: ${name} | Freq: ${frequencyType} | Alarm: ${isAlarmOn ? 'on' : 'off'}`);
