@@ -514,10 +514,10 @@ export default function CalendarAudit({
                     )}
                   </>
                 ) : (
-                  // Single-channel measurement: show net (logged − credits) as "Label: Value" — mirrors dual-channel format
+                  // Single-channel measurement: gross logged total + credits (net is already in monthly summary)
                   <>
-                    <Text style={{ color: (lifeLogTotal - lifeCredits) >= 0 ? '#22C55E' : '#EF4444', fontSize: 12, fontWeight: '700' }}>
-                      {ch1Label}: {Math.abs(lifeLogTotal - lifeCredits) % 1 === 0 ? String(lifeLogTotal - lifeCredits) : (lifeLogTotal - lifeCredits).toFixed(2)}
+                    <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
+                      {ch1Label}: {lifeLogTotal % 1 === 0 ? String(lifeLogTotal) : lifeLogTotal.toFixed(2)}
                     </Text>
                     {lifeCredits !== 0 && (
                       <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
