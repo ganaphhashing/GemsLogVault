@@ -258,13 +258,16 @@ function balanceSheetHtml(
     </table>`;
 }
 
-function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = true, showNetTotal: boolean = true, ch1Label?: string, ch2Label?: string, bfOutstanding: number = 0, bfCredits: number = 0): string {
+function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = true, showNetTotal: boolean = true, ch1Label?: string, ch2Label?: string, bfOutstanding: number = 0, bfCredits: number = 0, bfCh1: number = 0, bfCh2: number = 0): string {
   if (logs.length === 0) return `<p style="color:#888">${i18n.t('rp.no_logs')}</p>`;
 
   // Running reconciliation state — starts at Brought Forward
   const bfNet = bfCredits - bfOutstanding;
   let runOut = bfOutstanding;
   let runCred = bfCredits;
+  // Measurement running totals
+  let runCh1 = bfCh1;
+  let runCh2 = bfCh2;
 
   const fmtNet = (n: number) => isFinancial
     ? `${n >= 0 ? '+' : ''}₹${Math.abs(n).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -272,20 +275,33 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
 
   const rows = logs.map(l => {
     const isCredit = (l.log_type ?? 'status') === 'credit';
-    if (isCredit) {
-      runCred += l.credit_amount ?? 0;
-    } else if (l.log_status === 'completed') {
-      runOut += l.amount ?? 0;
-    } else if ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0) {
-      // Signed amounts: positive = debt added, negative = credit/reversal
-      runOut += l.amount ?? 0;
+    if (isFinancial) {
+      if (isCredit) {
+        runCred += l.credit_amount ?? 0;
+      } else if (l.log_status === 'completed') {
+        runOut += l.amount ?? 0;
+      } else if ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0) {
+        runOut += l.amount ?? 0;
+      }
+    } else if (!isCredit && l.log_status === 'completed') {
+      runCh1 += l.val1 ?? 0;
+      runCh2 += l.val2 ?? 0;
     }
     const runNet = runCred - runOut;
 
     let netTotalCell = '';
     if (showNetTotal) {
-      const netCls = runNet >= 0 ? 'val-credit' : 'val-done';
-      netTotalCell = `<span class="${netCls}" style="font-weight:700">${fmtNet(runNet)}</span>`;
+      if (isFinancial) {
+        const netCls = runNet >= 0 ? 'val-credit' : 'val-done';
+        netTotalCell = `<span class="${netCls}" style="font-weight:700">${fmtNet(runNet)}</span>`;
+      } else {
+        // Measurement: show running ch1 (and ch2 if it changed)
+        const fmtV = (v: number) => v % 1 === 0 ? String(v) : v.toFixed(2);
+        const parts: string[] = [];
+        if (ch1Label && runCh1 !== bfCh1) parts.push(`<span style="color:#22c55e;font-weight:700">${ch1Label}: ${fmtV(runCh1)}</span>`);
+        if (ch2Label && runCh2 !== bfCh2) parts.push(`<span style="color:#0891b2;font-weight:700">${ch2Label}: ${fmtV(runCh2)}</span>`);
+        netTotalCell = parts.join('<br>') || '—';
+      }
     }
     return `
     <tr>
@@ -304,9 +320,20 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
       <td colspan="2" style="color:#0891b2;font-weight:900">● ${i18n.t('rp.brought_forward')}</td>
       <td style="color:#888">—</td>
       <td style="color:#888">—</td>
-      <td><span class="${bfNet >= 0 ? 'val-credit' : 'val-done'}" style="font-weight:900;font-size:13px">${fmtNet(bfNet)}</span></td>
+      <td>${isFinancial
+        ? `<span class="${bfNet >= 0 ? 'val-credit' : 'val-done'}" style="font-weight:900;font-size:13px">${fmtNet(bfNet)}</span>`
+        : (() => {
+            const fmtV = (v: number) => v % 1 === 0 ? String(v) : v.toFixed(2);
+            const p: string[] = [];
+            if (ch1Label && bfCh1 !== 0) p.push(`<span style="color:#22c55e;font-weight:900">${ch1Label}: ${fmtV(bfCh1)}</span>`);
+            if (ch2Label && bfCh2 !== 0) p.push(`<span style="color:#0891b2;font-weight:900">${ch2Label}: ${fmtV(bfCh2)}</span>`);
+            return p.join('<br>') || '—';
+          })()
+      }</td>
       <td style="color:#888">—</td>
     </tr>` : '';
+
+  const runTotalHeader = isFinancial ? i18n.t('rp.running_net') : i18n.t('ca.running_total');
 
   return `
     <table>
@@ -315,7 +342,7 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
         <th>${i18n.t('rp.col_type')}</th>
         <th>${i18n.t('rp.col_value')}</th>
         <th>${i18n.t('rp.col_notes')}</th>
-        ${showNetTotal ? `<th>${i18n.t('rp.running_net')}</th>` : ''}
+        ${showNetTotal ? `<th>${runTotalHeader}</th>` : ''}
         <th>${i18n.t('rp.col_logged_at')}</th>
       </tr>
       ${bfRow}
@@ -755,6 +782,9 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
       .filter(l => (l.log_type ?? 'status') === 'credit')
       .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
     const bfNet = bfCredits - bfOutstanding;
+    // Measurement brought forward totals
+    const bfCh1 = isFinancial ? 0 : logsBeforeMonth.filter(l => l.log_status === 'completed' && (l.log_type ?? 'status') !== 'credit').reduce((s, l) => s + (l.val1 ?? 0), 0);
+    const bfCh2 = isFinancial ? 0 : logsBeforeMonth.filter(l => l.log_status === 'completed' && (l.log_type ?? 'status') !== 'credit').reduce((s, l) => s + (l.val2 ?? 0), 0);
 
     // Filter to current month
     const allMonthLogs = allGemLogs.filter(l => l.log_date >= startStr && l.log_date <= endStr);
@@ -770,7 +800,7 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
     const ch1Label = gem.ch1_label || i18n.t('ca.channel_1_default');
     const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
     const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
-    const showNetTotal = isFinancial || !ch2Enabled;
+    const showNetTotal = true; // Always show running totals column
 
     // Calendar grid — build from log_date field
     const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
@@ -862,7 +892,7 @@ ${chartsHtml(completedLogs, gem, locale)}
 
 <div class="section" style="page-break-before:always">
   <h2>${i18n.t('rp.section_ledger')} (${ledger.length})</h2>
-  ${ledgerTableHtml(ledger, locale, isFinancial, showNetTotal, ch1Label, ch2Label, bfOutstanding, bfCredits)}
+  ${ledgerTableHtml(ledger, locale, isFinancial, showNetTotal, ch1Label, ch2Label, bfOutstanding, bfCredits, bfCh1, bfCh2)}
   <div class="fifo-note">${i18n.t('ca.info_fifo_disclaimer')}</div>
 </div>
 
@@ -946,7 +976,7 @@ export async function exportAnalyticsPDF(
     const ch1Label = gem.ch1_label || i18n.t('ca.channel_1_default');
     const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
     const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
-    const showNetTotal = isFinancial || !ch2Enabled;
+    const showNetTotal = true; // Always show running totals column
     const cfCredits = legacyCreditBal + (rangeStart
       ? allCredit.filter(l => l.log_date < rangeStart).reduce((s, l) => s + (l.credit_amount ?? 0), 0)
       : 0);
@@ -954,6 +984,9 @@ export async function exportAnalyticsPDF(
       ? allStatus.filter(l => l.log_date < rangeStart && (l.log_status === 'completed' || l.log_status === 'done' || ((l.log_status === 'missed' || l.log_status === 'cleared') && l.amount !== 0))).reduce((s, l) => s + l.amount, 0)
       : 0);
     const bfNet = cfCredits - cfOutstanding;
+    // Measurement brought forward totals for analytics
+    const cfCh1 = isFinancial ? 0 : (rangeStart ? allStatus.filter(l => l.log_date < rangeStart && l.log_status === 'completed').reduce((s, l) => s + (l.val1 ?? 0), 0) : 0);
+    const cfCh2 = isFinancial ? 0 : (rangeStart ? allStatus.filter(l => l.log_date < rangeStart && l.log_status === 'completed').reduce((s, l) => s + (l.val2 ?? 0), 0) : 0);
     const periodOutstanding = rangeCompleted.reduce((s, l) => s + l.amount, 0)
       + rangeMissed.filter(l => (l.amount ?? 0) !== 0).reduce((s, l) => s + (l.amount ?? 0), 0)
       + (allStatus.filter(l => l.log_status === 'cleared' && (l.amount ?? 0) !== 0 && l.log_date >= (rangeStart ?? '') && l.log_date <= (rangeEnd ?? '9999')).reduce((s, l) => s + (l.amount ?? 0), 0));
@@ -1025,7 +1058,7 @@ ${chartsHtml(rangeCompleted, gem, locale)}
 
 <div class="section" style="page-break-before:always">
   <h2>${i18n.t('rp.section_ledger')} (${ledger.length} ${i18n.t('fa.entries')})</h2>
-  ${ledgerTableHtml(ledger, locale, isFinancial, showNetTotal, ch1Label, ch2Label, cfOutstanding, cfCredits)}
+  ${ledgerTableHtml(ledger, locale, isFinancial, showNetTotal, ch1Label, ch2Label, cfOutstanding, cfCredits, cfCh1, cfCh2)}
   <div class="fifo-note">${i18n.t('ca.info_fifo_disclaimer')}</div>
 </div>
 

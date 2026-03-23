@@ -532,6 +532,26 @@ export default function CalendarAudit({
               }
 
               // ── Measurement monthly stats ──────────────────────────────────
+              // Running totals for measurement gems (bank-statement style)
+              const measCh1BF = isFinancial === 0 ? allLogs
+                .filter(l => l.log_status === 'completed' && l.log_date < monthStartStr)
+                .reduce((s, l) => s + (l.val1 ?? 0), 0) : 0;
+              const measCh2BF = isFinancial === 0 ? allLogs
+                .filter(l => l.log_status === 'completed' && l.log_date < monthStartStr)
+                .reduce((s, l) => s + (l.val2 ?? 0), 0) : 0;
+              const chronoMeasLogs = isFinancial === 0
+                ? [...statusLogs].filter(l => l.log_status === 'completed').sort((a, b) => a.log_date.localeCompare(b.log_date))
+                : [];
+              let runCh1 = measCh1BF;
+              let runCh2 = measCh2BF;
+              const runCh1ById: Record<number, number> = {};
+              const runCh2ById: Record<number, number> = {};
+              for (const ml of chronoMeasLogs) {
+                runCh1 = runCh1 + (ml.val1 ?? 0);
+                runCh2 = runCh2 + (ml.val2 ?? 0);
+                runCh1ById[ml.id] = runCh1;
+                runCh2ById[ml.id] = runCh2;
+              }
               const calcMed = (arr: number[]) => {
                 if (!arr.length) return 0;
                 const s = [...arr].sort((a, b) => a - b);
@@ -619,7 +639,7 @@ export default function CalendarAudit({
                         <View style={styles.monthStat}>
                           <Text style={[styles.monthStatLbl, { color: '#22C55E', fontWeight: '700', marginBottom: 2 }]} numberOfLines={1}>{ch1Label || t('ca.channel_1_default')}</Text>
                           <Text style={[styles.monthStatVal, { color: '#22C55E', fontSize: 13 }]}>{ch1MTotal % 1 === 0 ? ch1MTotal : ch1MTotal.toFixed(2)}</Text>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_total')}</Text>
+                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_total')}</Text>
                         </View>
                         <View style={styles.monthStat}>
                           <Text style={[styles.monthStatLbl, { color: colors.text.tertiary, marginBottom: 2 }]}> </Text>
@@ -638,7 +658,7 @@ export default function CalendarAudit({
                         <View style={styles.monthStat}>
                           <Text style={[styles.monthStatLbl, { color: '#0891b2', fontWeight: '700', marginBottom: 2 }]} numberOfLines={1}>{ch2Label || t('ca.channel_2_default')}</Text>
                           <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 13 }]}>{ch2MTotal % 1 === 0 ? ch2MTotal : ch2MTotal.toFixed(2)}</Text>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.month_total')}</Text>
+                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_total')}</Text>
                         </View>
                         <View style={styles.monthStat}>
                           <Text style={[styles.monthStatLbl, { color: colors.text.tertiary, marginBottom: 2 }]}> </Text>
@@ -665,6 +685,24 @@ export default function CalendarAudit({
                   </View>
 
                   {/* All logs for this month — interleaved, sorted by log_date DESC (date chronology), then created_at DESC */}
+                  {/* Brought Forward row for measurement gems */}
+                  {isFinancial === 0 && (measCh1BF !== 0 || measCh2BF !== 0) && (
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.bg.card, borderRadius: 8, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: colors.border.subtle }}>
+                      <Text style={{ color: colors.text.tertiary, fontSize: 12, fontWeight: '700' }}>{t('rp.brought_forward')}</Text>
+                      <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                        {ch1Enabled !== 0 && measCh1BF !== 0 && (
+                          <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
+                            {ch1Label}: {measCh1BF % 1 === 0 ? measCh1BF : measCh1BF.toFixed(2)}
+                          </Text>
+                        )}
+                        {ch2Enabled !== 0 && measCh2BF !== 0 && (
+                          <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
+                            {ch2Label}: {measCh2BF % 1 === 0 ? measCh2BF : measCh2BF.toFixed(2)}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  )}
                   {[...statusLogs, ...creditLogs]
                     .sort((a, b) => {
                       // Primary: actual log date descending (newest date first)
@@ -761,6 +799,31 @@ export default function CalendarAudit({
                                     )}
                                     {((ch1Enabled !== 0 && ch1Label && (log.val1 ?? 0) === 0) || (!ch1Label)) && ((ch2Enabled === 0 || !ch2Label) || (log.val2 ?? 0) === 0) && (
                                       <Text style={{ color: colors.text.tertiary, fontSize: 13 }}>{t('ca.no_values')}</Text>
+                                    )}
+                                    {/* Running Total row — bank-statement style */}
+                                    {(runCh1ById[log.id] !== undefined || runCh2ById[log.id] !== undefined) && (
+                                      <View style={{ marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.border.subtle, gap: 2 }}>
+                                        {ch1Enabled !== 0 && ch1Label && runCh1ById[log.id] !== undefined && (
+                                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>
+                                              {t('ca.running_total')} ({ch1Label})
+                                            </Text>
+                                            <Text style={{ color: '#22C55E', fontSize: 13, fontWeight: '800' }}>
+                                              {runCh1ById[log.id] % 1 === 0 ? runCh1ById[log.id] : runCh1ById[log.id].toFixed(2)}
+                                            </Text>
+                                          </View>
+                                        )}
+                                        {ch2Enabled !== 0 && ch2Label && runCh2ById[log.id] !== undefined && (
+                                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>
+                                              {t('ca.running_total')} ({ch2Label})
+                                            </Text>
+                                            <Text style={{ color: '#0891b2', fontSize: 13, fontWeight: '800' }}>
+                                              {runCh2ById[log.id] % 1 === 0 ? runCh2ById[log.id] : runCh2ById[log.id].toFixed(2)}
+                                            </Text>
+                                          </View>
+                                        )}
+                                      </View>
                                     )}
                                   </View>
                                 ) : (

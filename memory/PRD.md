@@ -56,6 +56,12 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: March 2026 — Terminology, Measurement Alignment, PDF Export (COMPLETE)
+- **Alarm → Notification**: All 15 locale files updated — simple labels (`alarm:`, `alarm_on:`, `alarm_off:`) and full-sentence settings keys (`alarms:`, `alarms_web:`, `alarms_empty:`, `alarms_cancel:`, `alarm_cancel_body:`, `alarms_hint:`, `alarm_web_note:`, `time_hint:`) updated. Keys unchanged; only display values changed.
+- **"Total Amount" removed from measurement gems**: `ca.month_total` (says "Total Amount") replaced with new key `ca.meas_total` = "Total" in measurement gem stats sections in `CalendarAudit.tsx`. New keys `ca.meas_total` and `ca.running_total` added to all 15 locale files.
+- **Bank-statement style for measurement logs** (`CalendarAudit.tsx`): Running totals computed per-log (cumulative ch1/ch2 sum) and displayed inside each log entry; "Brought Forward" row shown at month start if prior data exists. All localized.
+- **PDF Export alignment** (`gemExport.ts`): `ledgerTableHtml()` extended with `bfCh1`/`bfCh2` params; running ch1+ch2 columns shown in "Running Total" column for measurement gems; "Brought Forward" row shows ch1/ch2 cumulative values; `showNetTotal` always true.
+
 ### Session: March 2026 — UI Refinements Round 2 (COMPLETE)
 - **Custom Alert Modals**: Created `ConfirmModal.tsx` reusable component replacing all `Alert.alert()` destructive dialogs in `ActionHeader.tsx` (delete, duplicate, house-full), `new.tsx` (validation errors), and `index.tsx` (delete house confirm + errors). All modals now themed with dark background, elevation 16, `onRequestClose` support (fixes hardware back button interception).
 - **Active Days & Exceptions boxed**: Changed left-border-only style to full card box with `borderWidth: 1.5`, `borderColor: accent + '50'`, `borderRadius: 14`, and `backgroundColor: accent + '08'` in `new.tsx`
