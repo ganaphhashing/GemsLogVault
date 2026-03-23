@@ -427,6 +427,7 @@ const zh = {
     meas_total: '总计',
     meas_median: '中位数',
     meas_credits_total: '积分',
+    readings_label: '读数',
     running_total: '累计总额',
     life_total: '终身合计',
     life_credits: '终身信用',

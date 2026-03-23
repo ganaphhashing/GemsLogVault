@@ -403,6 +403,7 @@ const fr = {
     meas_total: 'Total',
     meas_median: 'Médiane',
     meas_credits_total: 'Crédits',
+    readings_label: 'mesures',
     running_total: 'Total cumulé',
     life_total: 'Total à vie',
     life_credits: 'Crédits à vie',

@@ -378,6 +378,7 @@ const ja = {
     meas_total: '合計',
     meas_median: '中央値',
     meas_credits_total: 'クレジット',
+    readings_label: '記録',
     running_total: '累積合計',
     life_total: '累計合計',
     life_credits: '累計クレジット',

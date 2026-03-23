@@ -378,6 +378,7 @@ const ko = {
     meas_total: '합계',
     meas_median: '중앙값',
     meas_credits_total: '크레딧',
+    readings_label: '측정값',
     running_total: '누적 합계',
     life_total: '전체 합계',
     life_credits: '전체 크레딧',

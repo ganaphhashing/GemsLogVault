@@ -425,6 +425,7 @@ const es = {
     meas_total: 'Total',
     meas_median: 'Mediana',
     meas_credits_total: 'Créditos',
+    readings_label: 'lecturas',
     running_total: 'Total acumulado',
     life_total: 'Total de vida',
     life_credits: 'Créditos de vida',

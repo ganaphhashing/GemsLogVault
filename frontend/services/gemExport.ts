@@ -626,6 +626,16 @@ function measurementAnalyticsHtml(
         <div style="font-size:17px;font-weight:700;color:#0891b2">${creditSign}${fmt(totalCredits)}</div>
       </div>`;
   }
+  if (onlyCh1 && ch1Vals.length > 0) {
+    const netBal = s1.total - totalCredits;
+    const netColor = netBal >= 0 ? '#16a34a' : '#dc2626';
+    html += `
+      <div style="background:#f0fdf4;padding:12px 16px;border-radius:8px;min-width:130px;border:1px solid #16a34a40">
+        <div style="font-size:10px;color:#888;text-transform:uppercase">${i18n.t('ca.net_balance')}</div>
+        <div style="font-size:17px;font-weight:700;color:${netColor}">${fmt(netBal)} ${ch1Label}</div>
+        <div style="font-size:9px;color:#aaa;margin-top:3px">${fmt(s1.total)} ${i18n.t('ca.meas_total')} − ${fmt(totalCredits)} ${i18n.t('ca.meas_credits_total')}</div>
+      </div>`;
+  }
   html += '</div></div>';
   return html;
 }
@@ -820,6 +830,11 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
     const ch2Label = gem.ch2_label || i18n.t('ca.channel_2_default');
     const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
     const showNetTotal = true; // Always show running totals column
+    // Measurement monthly totals
+    const ch1MTotal = completedLogs.reduce((s, l) => s + (l.val1 ?? 0), 0);
+    const ch2MTotal = completedLogs.reduce((s, l) => s + (l.val2 ?? 0), 0);
+    const isSingleChannelMeas = !isFinancial && !ch2Enabled;
+    const measMonthNetBal = ch1MTotal - totalCreditAmt;
 
     // Calendar grid — build from log_date field
     const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
@@ -883,7 +898,12 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
     <div class="stat"><div class="stat-lbl">${i18n.t('fa.tbl_cumulative')}</div><div class="stat-val">₹${totalAmt.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat"><div class="stat-lbl">● ${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+₹${totalCreditAmt.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat" style="background:#f0fdf4;border:1px solid #16a34a"><div class="stat-lbl" style="color:#16a34a">${i18n.t('rp.running_net')}</div><div class="stat-val" style="color:${(bfNet + totalCreditAmt - totalAmt) >= 0 ? '#16a34a' : '#dc2626'}">${(bfNet + totalCreditAmt - totalAmt) >= 0 ? '+' : ''}₹${Math.abs(bfNet + totalCreditAmt - totalAmt).toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
-    ` : ''}
+    ` : `
+    ${ch1MTotal > 0 ? `<div class="stat" style="background:#f0fdf4"><div class="stat-lbl" style="color:#16a34a">${ch1Label}</div><div class="stat-val" style="color:#16a34a">${ch1MTotal % 1 === 0 ? ch1MTotal : ch1MTotal.toFixed(2)}</div></div>` : ''}
+    ${ch2MTotal > 0 ? `<div class="stat" style="background:#e0f2fe"><div class="stat-lbl" style="color:#0891b2">${ch2Label}</div><div class="stat-val" style="color:#0891b2">${ch2MTotal % 1 === 0 ? ch2MTotal : ch2MTotal.toFixed(2)}</div></div>` : ''}
+    ${totalCreditAmt > 0 ? `<div class="stat"><div class="stat-lbl">● ${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+${totalCreditAmt % 1 === 0 ? totalCreditAmt : totalCreditAmt.toFixed(2)}</div></div>` : ''}
+    ${isSingleChannelMeas && ch1MTotal > 0 ? `<div class="stat" style="background:#f0fdf4;border:1px solid #16a34a40"><div class="stat-lbl" style="color:#16a34a">${i18n.t('ca.net_balance')}</div><div class="stat-val" style="color:${measMonthNetBal >= 0 ? '#16a34a' : '#dc2626'}">${measMonthNetBal % 1 === 0 ? measMonthNetBal : measMonthNetBal.toFixed(2)} ${ch1Label}</div></div>` : ''}
+    `}
   </div>
 </div>
 
@@ -1015,6 +1035,12 @@ export async function exportAnalyticsPDF(
     const totalOutstanding = cfOutstanding + periodOutstanding;
     const netBalance = totalCredits - totalOutstanding;
 
+    // Measurement range totals
+    const ch1RangeTotal = rangeCompleted.reduce((s, l) => s + (l.val1 ?? 0), 0);
+    const ch2RangeTotal = rangeCompleted.reduce((s, l) => s + (l.val2 ?? 0), 0);
+    const isSingleChannelMeasA = !isFinancial && !ch2Enabled;
+    const measRangeNetBal = ch1RangeTotal - periodCreditTotal;
+
     // Interleaved ledger — sorted by log_date DESC, created_at DESC
     const ledger = buildInterleavedLedger(rangeStatus, rangeCredit);
     const rangeLabelFull = rangeStart
@@ -1040,7 +1066,12 @@ export async function exportAnalyticsPDF(
     <div class="stat"><div class="stat-lbl">● ${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+₹${periodCreditTotal.toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     <div class="stat" style="background:#f0fdf4;border:1px solid #16a34a"><div class="stat-lbl" style="color:#16a34a">${i18n.t('rp.running_net')}</div><div class="stat-val" style="color:${netBalance >= 0 ? '#16a34a' : '#dc2626'}">${netBalance >= 0 ? '+' : ''}₹${Math.abs(netBalance).toLocaleString(locale, { maximumFractionDigits: 0 })}</div></div>
     ${totalQty > 0 ? `<div class="stat"><div class="stat-lbl">${i18n.t('rp.col_qty')}</div><div class="stat-val">${totalQty % 1 === 0 ? totalQty : totalQty.toFixed(2)}</div></div>` : ''}
-    ` : ''}
+    ` : `
+    ${ch1RangeTotal > 0 ? `<div class="stat" style="background:#f0fdf4"><div class="stat-lbl" style="color:#16a34a">${ch1Label}</div><div class="stat-val" style="color:#16a34a">${ch1RangeTotal % 1 === 0 ? ch1RangeTotal : ch1RangeTotal.toFixed(2)}</div></div>` : ''}
+    ${ch2RangeTotal > 0 ? `<div class="stat" style="background:#e0f2fe"><div class="stat-lbl" style="color:#0891b2">${ch2Label}</div><div class="stat-val" style="color:#0891b2">${ch2RangeTotal % 1 === 0 ? ch2RangeTotal : ch2RangeTotal.toFixed(2)}</div></div>` : ''}
+    ${periodCreditTotal > 0 ? `<div class="stat"><div class="stat-lbl">● ${i18n.t('fa.label_credits')}</div><div class="stat-val" style="color:#0891b2">+${periodCreditTotal % 1 === 0 ? periodCreditTotal : periodCreditTotal.toFixed(2)}</div></div>` : ''}
+    ${isSingleChannelMeasA && ch1RangeTotal > 0 ? `<div class="stat" style="background:#f0fdf4;border:1px solid #16a34a40"><div class="stat-lbl" style="color:#16a34a">${i18n.t('ca.net_balance')}</div><div class="stat-val" style="color:${measRangeNetBal >= 0 ? '#16a34a' : '#dc2626'}">${measRangeNetBal % 1 === 0 ? measRangeNetBal : measRangeNetBal.toFixed(2)} ${ch1Label}</div></div>` : ''}
+    `}
   </div>
   ${isFinancial ? `
   <table style="margin-top:12px">

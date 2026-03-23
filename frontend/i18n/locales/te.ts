@@ -379,6 +379,7 @@ const te = {
     meas_total: 'మొత్తం',
     meas_median: 'మధ్యగతం',
     meas_credits_total: 'క్రెడిట్',
+    readings_label: 'రీడింగ్‌లు',
     running_total: 'నడుస్తున్న మొత్తం',
     life_total: 'జీవిత మొత్తం',
     life_credits: 'జీవిత క్రెడిట్లు',

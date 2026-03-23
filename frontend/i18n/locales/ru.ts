@@ -403,6 +403,7 @@ const ru = {
     meas_total: 'Итого',
     meas_median: 'Медиана',
     meas_credits_total: 'Кредиты',
+    readings_label: 'показания',
     running_total: 'Накопленный итог',
     life_total: 'Итог за всё время',
     life_credits: 'Кредиты за всё время',

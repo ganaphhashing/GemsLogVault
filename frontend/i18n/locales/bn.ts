@@ -403,6 +403,7 @@ const bn = {
     meas_total: 'মোট',
     meas_median: 'মধ্যমান',
     meas_credits_total: 'ক্রেডিট',
+    readings_label: 'রিডিং',
     running_total: 'চলমান মোট',
     life_total: 'আজীবন মোট',
     life_credits: 'আজীবন ক্রেডিট',

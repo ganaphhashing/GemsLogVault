@@ -385,6 +385,7 @@ const mr = {
     meas_total: 'एकूण',
     meas_median: 'मध्यमान',
     meas_credits_total: 'श्रेय',
+    readings_label: 'रीडिंग',
     running_total: 'चालू एकूण',
     life_total: 'आजीवन एकूण',
     life_credits: 'आजीवन श्रेय',
