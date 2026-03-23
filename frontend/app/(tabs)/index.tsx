@@ -18,6 +18,7 @@ import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem, House, getGems, upsertGemLog, upsertCreditLog, getPeriodLogStatus, deleteGemLogForDate, deleteStatusLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
+import { getTodaySteps, startStepSubscription, stopStepSubscription, requestStepPermission, registerBackgroundTask } from '../../services/stepTrackerService';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
@@ -33,7 +34,7 @@ const SORT_KEYS: SortField[] = ['newest', 'name', 'index', 'amount', 'frequency'
 const SORT_KEYS_SEARCH: SortField[] = ['newest', 'name', 'house', 'amount', 'frequency', 'due'];
 
 function GemCard({
-  gem, themeIndex, onPress, periodStatus, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, timeNow, lastLogDate,
+  gem, themeIndex, onPress, periodStatus, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, timeNow, lastLogDate, todaySteps, todayTimeMin,
 }: {
   gem: Gem; themeIndex: number; onPress: () => void;
   periodStatus: 'completed' | 'missed' | null;
@@ -45,6 +46,8 @@ function GemCard({
   onPenPress: (gemId: number) => void;
   timeNow?: number;
   lastLogDate?: string | null;
+  todaySteps?: number;
+  todayTimeMin?: number;
 }) {
   const theme = THEMES[themeIndex] ?? THEMES[0];
   const { t } = useTranslation();
@@ -185,7 +188,7 @@ function GemCard({
             <View style={styles.gemCardTop}>
               <View style={styles.gemIndexContainer}>
                 <Text style={[styles.gemIndex, { color: theme.accent }]}>
-                  #{String(gem.gem_index).padStart(2, '0')}
+                  #{String(gem.gem_index).padStart(2, '0')}{gem.is_step_tracker === 1 ? ' 👣' : ''}
                 </Text>
               </View>
               {inEditMode ? (
@@ -217,6 +220,32 @@ function GemCard({
             {/* Gem name */}
             <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1} ellipsizeMode="tail">{gem.name}</Text>
 
+            {/* Step Tracker: progress bar + odometer */}
+            {gem.is_step_tracker === 1 && (() => {
+              const hasStarted = gem.step_start_timestamp && new Date(gem.step_start_timestamp) <= new Date();
+              const targetSteps = gem.ch1_target ?? 0;
+              const currentSteps = todaySteps ?? 0;
+              const pct = targetSteps > 0 ? Math.min(100, (currentSteps / targetSteps) * 100) : 0;
+              return (
+                <View style={{ marginTop: 4, marginBottom: 2 }}>
+                  {/* Progress bar */}
+                  {targetSteps > 0 && (
+                    <View style={{ height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden', marginBottom: 4 }}>
+                      <View style={{ height: '100%', width: `${pct}%`, backgroundColor: theme.accent, borderRadius: 2 }} />
+                    </View>
+                  )}
+                  {/* Odometer text */}
+                  <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', fontStyle: 'italic' }}>
+                    {hasStarted
+                      ? `Counting since: ${gem.step_start_timestamp?.slice(0, 10) ?? ''}`
+                      : `Starts: ${gem.step_start_timestamp?.slice(0, 10) ?? ''}`
+                    }
+                    {hasStarted && targetSteps > 0 ? `  ${currentSteps}/${targetSteps}` : ''}
+                  </Text>
+                </View>
+              );
+            })()}
+
             {/* Bottom row: amount + checkbox */}
             <View style={styles.gemBottom}>
               <View style={styles.priceRow}>
@@ -235,8 +264,16 @@ function GemCard({
                 </Text>
               </View>
 
-              {/* Tri-state checkbox — ALL active gems */}
+              {/* Tri-state checkbox — ALL active gems, disabled for Step Trackers */}
               {gem.status === 'active' && (
+                gem.is_step_tracker === 1 ? (
+                  <View style={styles.checkboxRow}>
+                    <Text style={[styles.checkLabel, { color: 'rgba(255,255,255,0.35)' }]}>Auto</Text>
+                    <View style={[styles.triCheckbox, { backgroundColor: 'transparent', borderColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' }]}>
+                      <Text style={[styles.triCheckSymbol, { fontSize: 14 }]}>👣</Text>
+                    </View>
+                  </View>
+                ) : (
                 <View style={styles.checkboxRow}>
                   <Text style={[styles.checkLabel, { color: checkLabelColor }]}>{checkLabel}</Text>
                   <TouchableOpacity
@@ -258,6 +295,7 @@ function GemCard({
                     <Text style={styles.triCheckSymbol}>{checkSymbol}</Text>
                   </TouchableOpacity>
                 </View>
+                )
               )}
             </View>
 
@@ -336,6 +374,29 @@ export default function HouseDashboard() {
   }, [isSearchFocused, globalGems, searchQuery]);
 
   const [timeNow, setTimeNow] = useState(Date.now());
+
+  // Phase 28 — Step Tracker live data
+  const [stepCounts, setStepCounts] = useState<Record<number, { steps: number; timeMin: number }>>({});
+
+  // Load today's step counts for all step tracker gems and subscribe to live updates
+  useEffect(() => {
+    const stepGems = localGems.filter(g => g.is_step_tracker === 1);
+    if (!stepGems.length) return;
+    // Initial load
+    stepGems.forEach(async (gem) => {
+      const { steps, timeMin } = await getTodaySteps(gem.id);
+      setStepCounts(prev => ({ ...prev, [gem.id]: { steps, timeMin } }));
+    });
+    // Live subscriptions
+    stepGems.forEach(gem => {
+      startStepSubscription(gem, (steps, timeMin) => {
+        setStepCounts(prev => ({ ...prev, [gem.id]: { steps, timeMin } }));
+      });
+    });
+    return () => {
+      stepGems.forEach(gem => stopStepSubscription(gem.id));
+    };
+  }, [localGems]);
 
   // ── Event-window display filter ──────────────────────────────────────────
   // Tick/Cross shows only while now < getEventWindowEnd(logEventMs).
@@ -1089,6 +1150,8 @@ export default function HouseDashboard() {
                   onPenPress={handlePenPress}
                   timeNow={timeNow}
                   lastLogDate={lastLogDates[item.id] ?? null}
+                  todaySteps={stepCounts[item.id]?.steps}
+                  todayTimeMin={stepCounts[item.id]?.timeMin}
                 />
                 {isSearchFocused && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 16, marginTop: 4, marginBottom: 4 }}>

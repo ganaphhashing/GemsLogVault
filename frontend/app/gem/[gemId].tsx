@@ -228,6 +228,7 @@ export default function GemDetailScreen() {
             gemSkipWeekdays={gem.skip_weekdays ?? '[]'}
             gemSkipOccurrences={gem.skip_occurrences ?? '{}'}
             gemStartDate={gem.start_date ?? ''}
+            isStepTracker={gem.is_step_tracker ?? 0}
           />
         )}
       </ScrollView>

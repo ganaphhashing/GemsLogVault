@@ -44,6 +44,9 @@ export interface PendingGemData {
   cloneWithLogs?: boolean;
   sourceGemId?: number;
   sourceGemName?: string;
+  // Phase 28 — Step Count Tracker
+  isStepTracker?: number;
+  stepStartTimestamp?: string;
 }
 
 interface AppState {

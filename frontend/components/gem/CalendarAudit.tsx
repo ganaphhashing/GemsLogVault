@@ -38,6 +38,8 @@ interface Props {
   ch2Enabled?: number;
   ch2Label?: string;
   ch2Target?: number;
+  // Phase 28 — Step Tracker
+  isStepTracker?: number;
 }
 
 type LogStatus = 'completed' | 'missed' | null;
@@ -68,6 +70,7 @@ export default function CalendarAudit({
   isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
   ch2Enabled = 0, ch2Label = '', ch2Target = 0,
   gemSkipWeekdays = '[]', gemSkipOccurrences = '{}', gemStartDate = '',
+  isStepTracker = 0,
 }: Props) {
   const colors = useThemeColors();
   const { t, i18n } = useTranslation();
@@ -323,6 +326,15 @@ export default function CalendarAudit({
 
   return (
     <View style={styles.container} testID="calendar-audit">
+      {/* Step Tracker Banner — disable all manual logging */}
+      {isStepTracker === 1 && (
+        <View testID="step-tracker-banner" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#10B981' + '15', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#10B981' + '40', marginBottom: 4 }}>
+          <Text style={{ fontSize: 20 }}>👣</Text>
+          <Text style={{ flex: 1, fontSize: 13, color: '#10B981', fontWeight: '600', lineHeight: 18 }}>
+            Manual logging is disabled for Step Tracker gems. Steps are logged automatically via the pedometer sensor.
+          </Text>
+        </View>
+      )}
       {/* Calendar Header - HIGH CONTRAST */}
       <View style={styles.calHeader}>
         <TouchableOpacity 
@@ -394,7 +406,8 @@ export default function CalendarAudit({
                 statusEntry && { borderColor: statusColor, borderWidth: 1.5 },
                 skipped && !statusEntry && { borderColor: '#9CA3AF', borderWidth: 1, borderStyle: 'dashed' },
               ]}
-              onPress={() => openDay(dateStr)}
+              onPress={() => { if (!isStepTracker) openDay(dateStr); }}
+              disabled={!!isStepTracker}
             >
               <Text style={[styles.dayNum, { color: colors.text.primary }, isToday(d) && { color: accent, fontWeight: '700' }]}>
                 {d.getDate()}

@@ -19,6 +19,7 @@ import LegalConsentModal from '../components/LegalConsentModal';
 import { isRTL, SUPPORTED_LANGUAGES, type LanguageCode } from '../i18n/index';
 import i18n from '../i18n/index';
 import { setupNotificationChannel } from '../services/alarmService';
+import { registerBackgroundTask } from '../services/stepTrackerService';
 import { getMeta, setMeta } from '../services/database';
 
 const CONSENT_KEY = 'legal_consent_v1';
@@ -63,6 +64,7 @@ export default function RootLayout() {
   useEffect(() => {
     const initApp = async () => {
       await setupNotificationChannel();
+      await registerBackgroundTask();
       try {
         const savedLang = await SecureStore.getItemAsync(LANG_KEY);
         if (savedLang) {

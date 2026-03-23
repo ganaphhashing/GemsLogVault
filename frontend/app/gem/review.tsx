@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform,
+  View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform, Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -29,6 +29,9 @@ export default function ReviewScreen() {
   const { pendingGemData, setPendingGemData, refreshWallet, refreshGems, wallet, houses } = useApp();
   const colors = useThemeColors();
   const [busy, setBusy] = useState(false);
+  // Data Integrity Popup — shown for edit/clone before save
+  const [showIntegrityWarning, setShowIntegrityWarning] = useState(false);
+  const [integrityAcknowledged, setIntegrityAcknowledged] = useState(false);
 
   if (!pendingGemData) {
     return (
@@ -49,7 +52,9 @@ export default function ReviewScreen() {
     isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
     ch2Enabled = 0, ch2Label = '', ch2Target = 0,
     skipWeekdays = '[]', skipOccurrences = '{}',
+    isStepTracker = 0, stepStartTimestamp = '',
   } = pendingGemData;
+  const isCloneFlow = !!(pendingGemData.cloneWithLogs !== undefined && pendingGemData.sourceGemId);
 
   // Resolve the destination house (may differ if user changed it in new.tsx)
   const targetHouseId = pendingGemData.targetHouseId ?? houseId;
@@ -67,6 +72,11 @@ export default function ReviewScreen() {
 
   const handleConfirm = async () => {
     if (busy) return;
+    // Data Integrity check for edit or clone flows
+    if ((isEdit || isCloneFlow) && !integrityAcknowledged) {
+      setShowIntegrityWarning(true);
+      return;
+    }
     setBusy(true);
     try {
       if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -80,7 +90,8 @@ export default function ReviewScreen() {
           customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
           quantity, unitLabel, penaltyAmount, penaltyQuantity, 0,
           isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target,
-          skipWeekdays, skipOccurrences
+          skipWeekdays, skipOccurrences,
+          isStepTracker ?? 0, stepStartTimestamp ?? ''
         );
         if (!result.success) {
           if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -108,7 +119,8 @@ export default function ReviewScreen() {
           customIntervalDays, isAlarmOn ? 1 : 0, alarmSoundIndex, notes,
           quantity, unitLabel, penaltyAmount, penaltyQuantity, 0,
           isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target,
-          skipWeekdays, skipOccurrences
+          skipWeekdays, skipOccurrences,
+          isStepTracker ?? 0, stepStartTimestamp ?? ''
         );
         if (!result.gem) {
           if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -156,6 +168,7 @@ export default function ReviewScreen() {
   };
 
   return (
+    <>
     <View style={[styles.container, { backgroundColor: colors.bg.primary }]}>
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: colors.border.base }]}>
@@ -193,6 +206,16 @@ export default function ReviewScreen() {
         {description ? (
           <Text style={[styles.gemDesc, { color: colors.text.secondary }]}>{description}</Text>
         ) : null}
+
+        {/* Step Tracker notice */}
+        {!!isStepTracker && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#10B98115', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#10B98140' }}>
+            <Text style={{ fontSize: 16 }}>👣</Text>
+            <Text style={{ flex: 1, fontSize: 12, color: '#10B981', fontWeight: '600' }}>
+              Step Count Tracker — Automated daily logging via pedometer. All manual logging disabled.
+            </Text>
+          </View>
+        )}
 
         {/* Details Grid */}
         <View style={[styles.detailCard, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
@@ -292,6 +315,43 @@ export default function ReviewScreen() {
         <View style={{ height: 40 }} />
       </ScrollView>
     </View>
+
+    {/* Data Integrity Warning Modal — edit/clone flows */}
+    <Modal visible={showIntegrityWarning} transparent animationType="fade" onRequestClose={() => setShowIntegrityWarning(false)}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', alignItems: 'center', padding: 28 }}>
+        <View style={{ backgroundColor: colors.bg.card, borderRadius: 20, padding: 24, borderWidth: 1, borderColor: '#F59E0B50', maxWidth: 380, width: '100%' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+            <Text style={{ fontSize: 22 }}>⚠️</Text>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: '#F59E0B', flex: 1 }}>Data Integrity Warning</Text>
+          </View>
+          <Text style={{ fontSize: 14, color: colors.text.secondary, lineHeight: 22, marginBottom: 20 }}>
+            For accurate analytics and reports, keep Gem type and tracking metrics consistent.{'\n\n'}Changing between Currency and Step Tracker types, or altering channel labels after logging, may corrupt historical Net Balance calculations.
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <TouchableOpacity
+              testID="integrity-cancel-btn"
+              style={{ flex: 1, paddingVertical: 13, borderRadius: 12, borderWidth: 1, borderColor: colors.border.base, alignItems: 'center' }}
+              onPress={() => setShowIntegrityWarning(false)}
+            >
+              <Text style={{ color: colors.text.secondary, fontWeight: '600', fontSize: 14 }}>Go Back</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="integrity-confirm-btn"
+              style={{ flex: 1, paddingVertical: 13, borderRadius: 12, backgroundColor: '#F59E0B', alignItems: 'center' }}
+              onPress={() => {
+                setIntegrityAcknowledged(true);
+                setShowIntegrityWarning(false);
+                // Proceed with save
+                setTimeout(() => handleConfirm(), 50);
+              }}
+            >
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>I Understand, Save</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+    </>
   );
 }
 

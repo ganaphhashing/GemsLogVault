@@ -13,6 +13,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import type { FrequencyType } from '../../constants/FrequencyTypes';
 import { FREQ_OPTIONS } from '../../constants/FrequencyTypes';
 import ConfirmModal from '../../components/ui/ConfirmModal';
+import { requestStepPermission, isStepAvailable } from '../../services/stepTrackerService';
 
 import { maskAmountInput, getCurrencySymbol, roundCurrency, multiplyAndRound, isOverLimit, CALC_LIMIT_MSG } from '../../utils/currency';
 import { useTranslation } from 'react-i18next';
@@ -32,8 +33,8 @@ function todayStr() {
 
 // ── Mini Calendar ─────────────────────────────────────────────────────────────
 function MiniCalendar({
-  value, onChange, colors,
-}: { value: string; onChange: (d: string) => void; colors: any }) {
+  value, onChange, colors, minDate,
+}: { value: string; onChange: (d: string) => void; colors: any; minDate?: string }) {
   const { t } = useTranslation();
   const tDays = DAYS_SHORT.map((_, i) => t(`gn.day_${i}`, { defaultValue: DAYS_SHORT[i] }));
   const [viewDate, setViewDate] = useState(() => {
@@ -62,7 +63,9 @@ function MiniCalendar({
   const selectDay = (day: number) => {
     const m = String(viewDate.month + 1).padStart(2, '0');
     const d = String(day).padStart(2, '0');
-    onChange(`${viewDate.year}-${m}-${d}`);
+    const dateStr = `${viewDate.year}-${m}-${d}`;
+    if (minDate && dateStr < minDate) return;
+    onChange(dateStr);
   };
 
   return (
@@ -86,17 +89,21 @@ function MiniCalendar({
       <View style={styles.calGrid}>
         {cells.map((day, idx) => {
           const isSelected = isSelectedVisible && day === selectedDay;
+          const m = String(viewDate.month + 1).padStart(2, '0');
+          const d = String(day ?? 0).padStart(2, '0');
+          const dateStr = `${viewDate.year}-${m}-${d}`;
+          const isPast = !!minDate && day !== null && dateStr < minDate;
           return (
             <TouchableOpacity
               key={idx}
               style={[styles.calCell, isSelected && { backgroundColor: colors.accent }]}
               onPress={() => day && selectDay(day)}
-              disabled={!day}
+              disabled={!day || isPast}
               testID={day ? `cal-day-${day}` : undefined}
             >
               <Text style={[
                 styles.calCellText,
-                { color: day ? (isSelected ? '#fff' : colors.text.primary) : 'transparent' },
+                { color: day ? (isPast ? colors.text.tertiary + '50' : isSelected ? '#fff' : colors.text.primary) : 'transparent' },
               ]}>
                 {day ?? ' '}
               </Text>
@@ -195,6 +202,9 @@ export default function NewGemScreen() {
   const [skipWeekdays, setSkipWeekdays] = useState<number[]>([]);
   const [skipOccurrences, setSkipOccurrences] = useState<Record<string, number[]>>({});
 
+  // Phase 28 — Step Count Tracker
+  const [isStepTracker, setIsStepTracker] = useState(false);
+
   // Phase 14 — House Chooser
   const [allHouses, setAllHouses] = useState<House[]>([]);
   const [houseGemCounts, setHouseGemCounts] = useState<Record<number, number>>({});
@@ -255,6 +265,8 @@ export default function NewGemScreen() {
             setSkipWeekdays([]);
             setSkipOccurrences({});
           }
+          // Phase 28 — Step Tracker
+          setIsStepTracker((g.is_step_tracker ?? 0) !== 0);
         }
       } else if (isClone && cloneFromId) {
         // Phase 27 — Clone mode: load source gem settings, new gem index
@@ -291,6 +303,8 @@ export default function NewGemScreen() {
             setSkipWeekdays([]);
             setSkipOccurrences({});
           }
+          // Phase 28 — Step Tracker (clones inherit step tracker state)
+          setIsStepTracker((g.is_step_tracker ?? 0) !== 0);
         }
       } else {
         const idx = await getSmallestGemIndex(houseId);
@@ -384,11 +398,23 @@ export default function NewGemScreen() {
       setAlertMsg({ title: t('gn.required'), message: 'Please enable at least one measurement channel.' });
       return;
     }
+    // Step tracker: start date must be today or future
+    if (!isFinancial && isStepTracker) {
+      const today = todayStr();
+      if (startDate < today) {
+        setAlertMsg({ title: t('gn.required'), message: 'Step Tracker start date must be today or a future date.' });
+        return;
+      }
+    }
     const amountNum = isFinancial ? (parseFloat(amount) || 0) : 0;
     const qtyNum = isFinancial ? (parseFloat(quantity) || 0) : 0;
     const penaltyAmtNum = isFinancial ? (parseFloat(penaltyAmount) || 0) : 0;
     const penaltyQtyNum = isFinancial ? (parseFloat(penaltyQuantity) || 0) : 0;
     const intervalNum = Math.max(1, Math.min(365, parseInt(customInterval) || 14));
+    // Step tracker: build ISO timestamp from startDate + startTime
+    const stepStartTimestamp = (!isFinancial && isStepTracker)
+      ? `${startDate}T${startTime}:00`
+      : '';
 
     setPendingGemData({
       houseId: isEdit ? houseId : targetHouseId,
@@ -425,6 +451,9 @@ export default function NewGemScreen() {
       cloneWithLogs: isClone ? cloneWithLogsParam : false,
       sourceGemId: isClone ? cloneFromId ?? undefined : undefined,
       sourceGemName: isClone ? name : undefined,
+      // Phase 28 — Step Tracker
+      isStepTracker: (!isFinancial && isStepTracker) ? 1 : 0,
+      stepStartTimestamp,
     });
     router.push('/gem/review');
   };
@@ -723,7 +752,8 @@ export default function NewGemScreen() {
                   backgroundColor: ch1Enabled ? colors.accent : 'transparent',
                   borderColor: colors.accent,
                 }]}
-                onPress={() => setCh1Enabled(v => !v)}
+                onPress={() => { if (!isStepTracker) setCh1Enabled(v => !v); }}
+                disabled={isStepTracker}
               >
                 {ch1Enabled && <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>✓</Text>}
               </TouchableOpacity>
@@ -737,9 +767,9 @@ export default function NewGemScreen() {
                 placeholder={t('gn.ch_name_unit_ph')}
                 placeholderTextColor={colors.text.tertiary}
                 value={ch1Label}
-                onChangeText={v => setCh1Label(v.slice(0, 10))}
+                onChangeText={v => { if (!isStepTracker) setCh1Label(v.slice(0, 10)); }}
                 maxLength={10}
-                editable={ch1Enabled}
+                editable={ch1Enabled && !isStepTracker}
               />
               <TextInput
                 testID="ch1-target-input"
@@ -752,6 +782,7 @@ export default function NewGemScreen() {
                 placeholderTextColor={colors.text.tertiary}
                 value={ch1Target}
                 onChangeText={v => {
+                  if (isStepTracker) return;
                   const c = maskAmountInput(v);
                   const num = parseFloat(c) || 0;
                   const capped = Math.abs(num) > MAX_AMOUNT ? (num < 0 ? String(-MAX_AMOUNT) : String(MAX_AMOUNT)) : c;
@@ -759,7 +790,7 @@ export default function NewGemScreen() {
                 }}
                 keyboardType="numeric"
                 maxLength={15}
-                editable={ch1Enabled}
+                editable={ch1Enabled && !isStepTracker}
               />
             </View>
             {/* Channel 2 */}
@@ -770,7 +801,8 @@ export default function NewGemScreen() {
                   backgroundColor: ch2Enabled ? '#0891b2' : 'transparent',
                   borderColor: '#0891b2',
                 }]}
-                onPress={() => setCh2Enabled(v => !v)}
+                onPress={() => { if (!isStepTracker) setCh2Enabled(v => !v); }}
+                disabled={isStepTracker}
               >
                 {ch2Enabled && <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>✓</Text>}
               </TouchableOpacity>
@@ -784,9 +816,9 @@ export default function NewGemScreen() {
                 placeholder={t('gn.ch_name_unit_ph')}
                 placeholderTextColor={colors.text.tertiary}
                 value={ch2Label}
-                onChangeText={v => setCh2Label(v.slice(0, 10))}
+                onChangeText={v => { if (!isStepTracker) setCh2Label(v.slice(0, 10)); }}
                 maxLength={10}
-                editable={ch2Enabled}
+                editable={ch2Enabled && !isStepTracker}
               />
               <TextInput
                 testID="ch2-target-input"
@@ -799,6 +831,7 @@ export default function NewGemScreen() {
                 placeholderTextColor={colors.text.tertiary}
                 value={ch2Target}
                 onChangeText={v => {
+                  if (isStepTracker) return;
                   const c = maskAmountInput(v);
                   const num = parseFloat(c) || 0;
                   const capped = Math.abs(num) > MAX_AMOUNT ? (num < 0 ? String(-MAX_AMOUNT) : String(MAX_AMOUNT)) : c;
@@ -806,7 +839,7 @@ export default function NewGemScreen() {
                 }}
                 keyboardType="numeric"
                 maxLength={15}
-                editable={ch2Enabled}
+                editable={ch2Enabled && !isStepTracker}
               />
             </View>
             <Text style={[styles.counter, { color: colors.text.tertiary, marginTop: 6 }]}>
@@ -815,9 +848,73 @@ export default function NewGemScreen() {
           </View>
         )}
 
+        {/* Step Count Tracker Toggle — Measurement mode only */}
+        {!isFinancial && (
+          <View style={[styles.fieldGroup, {
+            borderWidth: 1.5,
+            borderColor: isStepTracker ? '#10B981' + '60' : colors.border.base,
+            borderRadius: 14,
+            backgroundColor: isStepTracker ? '#10B981' + '08' : colors.bg.card,
+            padding: 14,
+          }]}>
+            <View style={styles.labelRow}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                <Text style={{ fontSize: 18 }}>👣</Text>
+                <View>
+                  <Text style={[styles.label, { color: isStepTracker ? '#10B981' : colors.text.secondary }]}>
+                    {t('ca.step_count_tracker')}
+                  </Text>
+                  <Text style={[styles.subLabel, { color: colors.text.tertiary, marginTop: 2 }]}>
+                    {t('ca.step_disclaimer')}
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                testID="step-tracker-toggle"
+                style={[styles.toggle, { backgroundColor: isStepTracker ? '#10B981' : colors.border.base }]}
+                onPress={async () => {
+                  const next = !isStepTracker;
+                  if (next) {
+                    // Request motion permission immediately on toggle
+                    const available = await isStepAvailable();
+                    if (!available) {
+                      setAlertMsg({ title: 'Not Available', message: 'Pedometer (step counter) is not available on this device.' });
+                      return;
+                    }
+                    const granted = await requestStepPermission();
+                    if (!granted) {
+                      setAlertMsg({ title: t('ca.step_permission_title'), message: 'Motion & Fitness permission is required for Step Tracking. Please enable it in Settings.' });
+                      return;
+                    }
+                  }
+                  setIsStepTracker(next);
+                  if (next) {
+                    // Lock channels to Steps (Ch1) + Time (Ch2), frequency to Daily
+                    setCh1Enabled(true);
+                    setCh1Label(t('ca.step_ch1_default'));
+                    setCh2Enabled(true);
+                    setCh2Label(t('ca.step_ch2_default'));
+                    setIsFrequencyOn(true);
+                    setFrequencyType('day');
+                  }
+                }}
+              >
+                <View style={[styles.toggleThumb, { transform: [{ translateX: I18nManager.isRTL ? (isStepTracker ? 2 : 18) : (isStepTracker ? 18 : 2) }] }]} />
+              </TouchableOpacity>
+            </View>
+            {isStepTracker && (
+              <View style={{ marginTop: 10, padding: 10, borderRadius: 10, backgroundColor: '#10B981' + '15' }}>
+                <Text style={{ fontSize: 12, color: '#10B981', fontWeight: '600', lineHeight: 18 }}>
+                  Channel 1 (Steps) and Channel 2 (Time) are locked. Frequency is locked to Daily. All logging is automated via the pedometer sensor.
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+
         {/* Start Date */}
         <View style={styles.fieldGroup}>
-          <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.start_date')}</Text>
+          <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.start_date')}{isStepTracker ? '  (Future only)' : ''}</Text>
           <TouchableOpacity
             testID="gem-date-toggle-btn"
             style={[styles.dateBtn, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}
@@ -827,7 +924,17 @@ export default function NewGemScreen() {
             <Text style={[styles.dateBtnChevron, { color: colors.accent }]}>{showCalendar ? '▲' : '▼'}</Text>
           </TouchableOpacity>
           {showCalendar && (
-            <MiniCalendar value={startDate} onChange={(d) => { setStartDate(d); setShowCalendar(false); }} colors={colors} />
+            <MiniCalendar
+              value={startDate}
+              onChange={(d) => {
+                // Step tracker: reject past dates
+                if (isStepTracker && d < todayStr()) return;
+                setStartDate(d);
+                setShowCalendar(false);
+              }}
+              colors={colors}
+              minDate={isStepTracker ? todayStr() : undefined}
+            />
           )}
           <View style={[styles.dowRow, { backgroundColor: colors.accent + '15', borderRadius: 8 }]}>
             <Text style={[styles.dowLabel, { color: colors.text.tertiary }]}>{t('gn.day_of_week')}</Text>
@@ -847,11 +954,12 @@ export default function NewGemScreen() {
         {/* Frequency */}
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.frequency')}</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.frequency')}{isStepTracker ? '  (Locked: Daily)' : ''}</Text>
             <TouchableOpacity
               testID="freq-toggle-btn"
-              style={[styles.toggle, { backgroundColor: isFrequencyOn ? colors.accent : colors.border.base }]}
-              onPress={() => setIsFrequencyOn(v => !v)}
+              style={[styles.toggle, { backgroundColor: isFrequencyOn ? colors.accent : colors.border.base, opacity: isStepTracker ? 0.5 : 1 }]}
+              onPress={() => { if (!isStepTracker) setIsFrequencyOn(v => !v); }}
+              disabled={isStepTracker}
             >
               <View style={[styles.toggleThumb, { transform: [{ translateX: I18nManager.isRTL ? (isFrequencyOn ? 2 : 18) : (isFrequencyOn ? 18 : 2) }] }]} />
             </TouchableOpacity>
@@ -882,7 +990,8 @@ export default function NewGemScreen() {
                           borderColor: frequencyType === opt.key ? colors.accent : colors.border.base,
                         },
                       ]}
-                      onPress={() => setFrequencyType(opt.key)}
+                      onPress={() => { if (!isStepTracker) setFrequencyType(opt.key); }}
+                      disabled={isStepTracker}
                     >
                       <Text style={[styles.freqChipText, { color: frequencyType === opt.key ? '#fff' : colors.text.secondary }]}>
                         {chip.label}
@@ -903,7 +1012,8 @@ export default function NewGemScreen() {
                       borderColor: frequencyType === 'custom' ? colors.accent : colors.border.base,
                     },
                   ]}
-                  onPress={() => setFrequencyType('custom')}
+                  onPress={() => { if (!isStepTracker) setFrequencyType('custom'); }}
+                  disabled={isStepTracker}
                 >
                   <Text style={[styles.freqChipText, { color: frequencyType === 'custom' ? '#fff' : colors.text.secondary }]}>
                     {t('gn.custom')}

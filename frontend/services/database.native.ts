@@ -406,7 +406,8 @@ export async function editGem(
   quantity = 1.0, unitLabel = '', penaltyAmount = 0, penaltyQuantity = 0, isTrendOn = 1,
   isFinancial = 1, ch1Enabled = 0, ch1Label = '', ch1Target = 0,
   ch2Enabled = 0, ch2Label = '', ch2Target = 0,
-  skipWeekdays = '[]', skipOccurrences = '{}'
+  skipWeekdays = '[]', skipOccurrences = '{}',
+  isStepTracker = 0, stepStartTimestamp = ''
 ): Promise<{ success: boolean; error?: string }> {
   const wallet = await getWallet();
   if (wallet.balance < 1) return { success: false, error: 'Not enough Bars to edit.' };
@@ -418,13 +419,13 @@ export async function editGem(
      is_frequency_on=?, frequency_type=?, custom_interval_days=?, is_alarm_on=?, alarm_sound_index=?, notes=?, updated_at=?,
      quantity=?, unit_label=?, penalty_amount=?, penalty_quantity=?, is_trend_on=?,
      is_financial=?, ch1_enabled=?, ch1_label=?, ch1_target=?, ch2_enabled=?, ch2_label=?, ch2_target=?,
-     skip_weekdays=?, skip_occurrences=?,
+     skip_weekdays=?, skip_occurrences=?, is_step_tracker=?, step_start_timestamp=?,
      status='active', edit_count = edit_count + 1 WHERE id=?`,
     [name, description, amount, legacyFreq, frequencyDetails, startDate, startTime,
      isFrequencyOn, frequencyType, customIntervalDays, isAlarmOn, alarmSoundIndex, notes, now,
      quantity, unitLabel, penaltyAmount, penaltyQuantity, isTrendOn,
      isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target,
-     skipWeekdays, skipOccurrences, id]
+     skipWeekdays, skipOccurrences, isStepTracker, stepStartTimestamp, id]
   );
   await updateWallet(wallet.balance - 1, wallet.reserved);
   // System log: record the reactivation event with timestamp
@@ -541,6 +542,33 @@ export async function getTodayLoggedGems(house_id: number): Promise<Set<number>>
 export async function getLogsForGem(gem_id: number): Promise<GemLog[]> {
   const db = await getDB();
   return db.getAllAsync<GemLog>('SELECT * FROM gem_logs WHERE gem_id = ? ORDER BY log_date DESC', [gem_id]);
+}
+
+// Phase 28 — Step Tracker helpers
+export async function getActiveGems(): Promise<Gem[]> {
+  const db = await getDB();
+  return db.getAllAsync<Gem>('SELECT * FROM gems WHERE status = ?', ['active']);
+}
+
+export async function getLogsForGemOnDate(gem_id: number, date: string): Promise<GemLog | null> {
+  const db = await getDB();
+  return db.getFirstAsync<GemLog>(
+    `SELECT * FROM gem_logs WHERE gem_id = ? AND log_date = ? AND log_type = 'status' LIMIT 1`,
+    [gem_id, date]
+  );
+}
+
+export async function addGemLog(
+  gem_id: number, log_date: string, amount: number, notes: string, log_status: string,
+  val1 = 0, val2 = 0
+): Promise<void> {
+  const db = await getDB();
+  const now = Date.now();
+  await db.runAsync(
+    `INSERT INTO gem_logs (gem_id, log_date, amount, notes, log_status, val1, val2, log_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'status', ?)`,
+    [gem_id, log_date, amount, notes, log_status, val1, val2, now]
+  );
+  await signDB();
 }
 
 export async function getLogsForRange(gem_id: number, startDate: string, endDate: string): Promise<GemLog[]> {

@@ -36,6 +36,9 @@ export interface Gem {
   // Phase 26 — Flexible Skip Logic
   skip_weekdays: string;
   skip_occurrences: string;
+  // Phase 28 — Step Count Tracker
+  is_step_tracker: number;
+  step_start_timestamp: string;
 }
 export interface GemLog {
   id: number; gem_id: number; log_date: string; amount: number; notes: string;
@@ -275,6 +278,17 @@ export async function deleteGemLog(id: number): Promise<void> { _logs = _logs.fi
 
 // Phase 27 — Deep Clone stub for web
 export async function cloneGemLogs(_sId: number, _nId: number, _name: string, _bal: number): Promise<void> {}
+
+// Phase 28 — Step Tracker stubs for web
+export async function getActiveGems(): Promise<Gem[]> { return _gems.filter(g => g.status === 'active'); }
+export async function getLogsForGemOnDate(gem_id: number, date: string): Promise<GemLog | null> {
+  return _logs.find(l => l.gem_id === gem_id && l.log_date === date && (l.log_type ?? 'status') === 'status') ?? null;
+}
+export async function addGemLog(
+  gem_id: number, log_date: string, amount: number, notes: string, log_status: string, val1 = 0, val2 = 0
+): Promise<void> {
+  _logs.push({ id: _nextLogId++, gem_id, log_date, amount, notes, log_status, log_type: 'status', quantity: 0, penalty_amount: 0, penalty_quantity: 0, adjustment: 0, val1, val2, credit_amount: 0, created_at: Date.now() });
+}
 
 // Phase 15 — stubs for parallel credit logging
 export async function upsertCreditLog(gem_id: number, log_date: string, credit_amount: number): Promise<void> {

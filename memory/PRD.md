@@ -6,16 +6,19 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ## User Personas
 - Individuals tracking recurring financial commitments (e.g., subscriptions, loans)
 - Habit/goal trackers logging measurable outcomes
+- Step Counter / passive activity trackers (Phase 28)
 - Multi-language users (15 supported languages)
 
 ## Core Requirements
 - Daily log entries against Gems (completed / missed / cleared)
 - Financial gems: track cost amount, quantity, adjustments, credit payments
 - Measurement gems: track dual-channel values (ch1, ch2) with targets, credit points
+- **Step Tracker gems**: passive pedometer logging — automated, no manual logging
 - Analytics: charts, stats table, Balance Sheet with Carried Forward / Period / Total / Net Totals
 - Calendar view: day-by-day log history with side-by-side status + credit dots
 - FIFO data retention: 3-year rolling window (max ~1,100 entries); persist legacy balances
 - **Phase 26: Scheduling & Flexible Skip Logic** — skip specific weekdays / occurrences for Day/Week gems
+- **Phase 28: Step Count Tracker** — passive activity auditing via hardware pedometer
 
 ## Tech Stack
 - React Native (Expo) — mobile app
@@ -23,10 +26,11 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 - i18next / react-i18next (15 locales)
 - date-fns (date utilities)
 - expo-notifications, expo-updates
+- expo-sensors (Pedometer), expo-task-manager, expo-background-fetch (Phase 28)
 
 ## Database Schema
 ### gems
-`{ id, house_id, gem_index, name, description, status, amount, frequency, frequency_details, start_date, start_time, notes, legacy_balance, legacy_credit_balance, committed_at, created_at, updated_at, is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index, gem_uuid, is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target, is_trend_on, skip_weekdays, skip_occurrences }`
+`{ id, house_id, gem_index, name, description, status, amount, frequency, frequency_details, start_date, start_time, notes, legacy_balance, legacy_credit_balance, committed_at, created_at, updated_at, is_frequency_on, frequency_type, custom_interval_days, is_alarm_on, alarm_sound_index, gem_uuid, is_financial, ch1_enabled, ch1_label, ch1_target, ch2_enabled, ch2_label, ch2_target, is_trend_on, skip_weekdays, skip_occurrences, is_step_tracker, step_start_timestamp }`
 
 ### gem_logs
 `{ id, gem_id, log_date, amount, notes, log_status, quantity, penalty_amount, penalty_quantity, adjustment, val1, val2, credit_amount, log_type ['status'|'credit'], created_at, balance_snapshot, credit_snapshot }`
@@ -35,19 +39,24 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ```
 /app/frontend
 ├── app
-│   ├── (tabs)/index.tsx       # Dashboard + Quick-log modal
-│   ├── gem/[gemId].tsx        # Gem detail screen with segment tabs
-│   ├── gem/new.tsx            # Create gem (Phase 26: skip logic UI section)
-│   ├── gem/review.tsx         # Review screen (Phase 26: Schedule Preview card)
+│   ├── (tabs)/index.tsx       # Dashboard + Gem Cards (Phase 28: 👣 icon, progress bar, odometer)
+│   ├── gem/[gemId].tsx        # Gem detail screen (Phase 28: passes isStepTracker to CalendarAudit)
+│   ├── gem/new.tsx            # Create gem (Phase 28: Step Tracker toggle, locking, future date)
+│   ├── gem/review.tsx         # Review screen (Phase 28: Data Integrity Popup, step badge)
 │   └── house/[houseId]/report.tsx  # Unified Master Table Report
 ├── components/gem
-│   ├── CalendarAudit.tsx      # Calendar (Phase 26: skip "—" indicator, open gate, legend)
+│   ├── CalendarAudit.tsx      # Calendar (Phase 28: banner, disabled day taps for step trackers)
 │   └── FinancialAnalytics.tsx # Analytics + Balance Sheet
 ├── services
-│   ├── database.native.ts     # Real SQLite implementation
-│   ├── database.ts            # Web/stub implementation
+│   ├── database.native.ts     # Real SQLite implementation (Phase 28: new helper functions)
+│   ├── database.ts            # Web/stub implementation (Phase 28: Gem type updated)
+│   ├── stepTrackerService.ts  # Phase 28: Pedometer service, background task
 │   ├── pdfExport.ts           # House PDF reports
 │   └── gemExport.ts           # Gem analytics PDF export
+├── store
+│   └── AppContext.tsx         # Phase 28: PendingGemData extended with isStepTracker fields
+└── i18n/locales               # 15 languages (Phase 28: 9 step tracker keys added)
+```
 ├── utils
 │   └── scheduleUtils.ts       # Phase 26: isDateSkipped, buildScheduleSummary, getUpcomingScheduledDates
 └── i18n/locales/              # 15 language files (en, hi, zh, es, ar, fr, bn, pt, ru, de, ja, ko, te, ta, mr)
