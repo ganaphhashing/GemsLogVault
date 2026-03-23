@@ -683,6 +683,23 @@ export default function CalendarAudit({
                           </>
                         )}
                       </View>
+                      {/* 4th stat: Readings count (financial) OR ch1 total value (single-channel measurement) */}
+                      {isFinancial !== 0 && (
+                        <View style={styles.monthStat}>
+                          <Text style={[styles.monthStatVal, { color: colors.text.primary }]}>
+                            {statusLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status !== 'system' && (l.amount ?? 0) !== 0).length}
+                          </Text>
+                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.readings_label')}</Text>
+                        </View>
+                      )}
+                      {isFinancial === 0 && isSingleChannel && ch1ValsM.length > 0 && (
+                        <View style={styles.monthStat}>
+                          <Text style={[styles.monthStatVal, { color: '#22C55E', fontSize: 13 }]}>
+                            {ch1MTotal % 1 === 0 ? String(ch1MTotal) : ch1MTotal.toFixed(2)}
+                          </Text>
+                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]} numberOfLines={1}>{ch1Label}</Text>
+                        </View>
+                      )}
                     </View>
                     {/* Row 2: Credits | Net Balance | Avg | Median (financial gems) */}
                     {isFinancial !== 0 && (() => {
@@ -766,6 +783,7 @@ export default function CalendarAudit({
                             <Text style={[styles.monthStatLbl, { color: '#22C55E', fontWeight: '700', marginBottom: 2 }]} numberOfLines={1}>{ch1Label || t('ca.channel_1_default')}</Text>
                             <Text style={[styles.monthStatVal, { color: '#22C55E', fontSize: 13 }]}>{ch1MTotal % 1 === 0 ? String(ch1MTotal) : ch1MTotal.toFixed(2)}</Text>
                             <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_avg')}: {ch1MAvg.toFixed(2)}</Text>
+                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_median')}: {ch1MMed.toFixed(2)}</Text>
                           </View>
                         )}
                         {ch2ValsM.length > 0 && (
@@ -773,6 +791,7 @@ export default function CalendarAudit({
                             <Text style={[styles.monthStatLbl, { color: '#0891b2', fontWeight: '700', marginBottom: 2 }]} numberOfLines={1}>{ch2Label || t('ca.channel_2_default')}</Text>
                             <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 13 }]}>{ch2MTotal % 1 === 0 ? String(ch2MTotal) : ch2MTotal.toFixed(2)}</Text>
                             <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_avg')}: {ch2MAvg.toFixed(2)}</Text>
+                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_median')}: {ch2MMed.toFixed(2)}</Text>
                           </View>
                         )}
                       </View>
