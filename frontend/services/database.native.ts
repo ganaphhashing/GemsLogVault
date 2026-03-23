@@ -201,7 +201,6 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   // Phase 27 — Step Counter Tracker
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN is_step_tracker INTEGER NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN step_start_timestamp TEXT NOT NULL DEFAULT ''`); } catch {}
-}
   // Phase 15 — One-time migration: create credit-type rows from existing credit_amount data
   try {
     const creditRows = await db.getAllAsync<{ id: number; gem_id: number; log_date: string; credit_amount: number; created_at: number }>(
