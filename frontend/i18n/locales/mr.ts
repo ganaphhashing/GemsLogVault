@@ -386,6 +386,8 @@ const mr = {
     meas_median: 'मध्यमान',
     meas_credits_total: 'श्रेय',
     running_total: 'चालू एकूण',
+    life_total: 'आजीवन एकूण',
+    life_credits: 'आजीवन श्रेय',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'फक्त शिल्लकवर परिणाम — केले/चुकले मधून वगळलेले',

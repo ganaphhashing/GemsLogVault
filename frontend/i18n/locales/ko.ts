@@ -379,6 +379,8 @@ const ko = {
     meas_median: '중앙값',
     meas_credits_total: '크레딧',
     running_total: '누적 합계',
+    life_total: '전체 합계',
+    life_credits: '전체 크레딧',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: '잔액에만 영향 — 완료/미완료에서 제외',

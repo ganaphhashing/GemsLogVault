@@ -404,6 +404,8 @@ const pt = {
     meas_median: 'Mediana',
     meas_credits_total: 'Créditos',
     running_total: 'Total acumulado',
+    life_total: 'Total de vida',
+    life_credits: 'Créditos de vida',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'Afeta apenas o saldo — excluído de Feito/Perdido',

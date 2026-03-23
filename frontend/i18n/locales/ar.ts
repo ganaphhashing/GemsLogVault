@@ -464,6 +464,8 @@ const ar = {
     meas_median: 'وسيط',
     meas_credits_total: 'رصيد',
     running_total: 'الإجمالي المتراكم',
+    life_total: 'الإجمالي مدى الحياة',
+    life_credits: 'اعتمادات مدى الحياة',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'يؤثر على الرصيد فقط — مستثنى من تم/فات',

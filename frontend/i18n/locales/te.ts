@@ -380,6 +380,8 @@ const te = {
     meas_median: 'మధ్యగతం',
     meas_credits_total: 'క్రెడిట్',
     running_total: 'నడుస్తున్న మొత్తం',
+    life_total: 'జీవిత మొత్తం',
+    life_credits: 'జీవిత క్రెడిట్లు',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'నిల్వపై మాత్రమే ప్రభావం — చేసింది/మిస్ నుండి మినహాయించబడింది',

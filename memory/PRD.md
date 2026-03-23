@@ -56,6 +56,14 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: March 2026 — Unified Ledger & Lifetime Analytics (COMPLETE)
+- **Single-Channel Measurement Gems**: Net Balance logic = cumulative val1 logged − cumulative credits (mirrors financial gems). Credits reduce the net. Each log card shows `Net Balance: X [Label]` in green/red (positive/negative).
+- **Dual-Channel Measurement Gems**: Running Total maintained per channel (no credit concept). Each log card shows `Running Total (Ch1)` + `Running Total (Ch2)`.
+- **Brought Forward row**: Single-channel shows Net BF (logged − credits before month); Dual-channel shows ch1/ch2 BF separately.
+- **Compact Gem Life-to-Date Strip**: Added below monthly stats in every month group. Financial → Life Total + Life Credits; Single-channel → Life [label] qty + Life Credits; Dual-channel → Life [Ch1] + Life [Ch2]. Compact horizontal layout.
+- **PDF Export (gemExport.ts)**: Same credit-deduction logic applied in `ledgerTableHtml`; "Running Net" column label dynamically says "Running Total" for measurement vs "Net Balance" for financial.
+- **15 locale files**: `ca.life_total` and `ca.life_credits` added to all 15 languages.
+
 ### Session: March 2026 — Terminology, Measurement Alignment, PDF Export (COMPLETE)
 - **Alarm → Notification**: All 15 locale files updated — simple labels (`alarm:`, `alarm_on:`, `alarm_off:`) and full-sentence settings keys (`alarms:`, `alarms_web:`, `alarms_empty:`, `alarms_cancel:`, `alarm_cancel_body:`, `alarms_hint:`, `alarm_web_note:`, `time_hint:`) updated. Keys unchanged; only display values changed.
 - **"Total Amount" removed from measurement gems**: `ca.month_total` (says "Total Amount") replaced with new key `ca.meas_total` = "Total" in measurement gem stats sections in `CalendarAudit.tsx`. New keys `ca.meas_total` and `ca.running_total` added to all 15 locale files.

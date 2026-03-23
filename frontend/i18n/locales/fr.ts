@@ -404,6 +404,8 @@ const fr = {
     meas_median: 'Médiane',
     meas_credits_total: 'Crédits',
     running_total: 'Total cumulé',
+    life_total: 'Total à vie',
+    life_credits: 'Crédits à vie',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'Affecte uniquement le solde — exclu de Fait/Manqué',

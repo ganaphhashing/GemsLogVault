@@ -404,6 +404,8 @@ const bn = {
     meas_median: 'মধ্যমান',
     meas_credits_total: 'ক্রেডিট',
     running_total: 'চলমান মোট',
+    life_total: 'আজীবন মোট',
+    life_credits: 'আজীবন ক্রেডিট',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'শুধু ব্যালেন্সে প্রভাব — করা/মিস থেকে বাদ',

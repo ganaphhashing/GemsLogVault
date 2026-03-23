@@ -527,6 +527,8 @@ const en = {
     meas_median: 'Median',
     meas_credits_total: 'Credits',
     running_total: 'Running Total',
+    life_total: 'Life Total',
+    life_credits: 'Life Credits',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'Affects balance only — excluded from Done/Missed counts',

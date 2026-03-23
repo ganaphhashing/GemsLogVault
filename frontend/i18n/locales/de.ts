@@ -406,6 +406,8 @@ const de = {
     meas_median: 'Median',
     meas_credits_total: 'Guthaben',
     running_total: 'Laufende Summe',
+    life_total: 'Gesamt (gesamt)',
+    life_credits: 'Gesamtgutschriften',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'Betrifft nur Saldo — ausgenommen von Erledigt/Verpasst',

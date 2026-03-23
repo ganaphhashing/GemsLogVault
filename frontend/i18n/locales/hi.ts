@@ -460,6 +460,8 @@ const hi = {
     meas_median: 'माध्यमान',
     meas_credits_total: 'श्रेय',
     running_total: 'चालू योग',
+    life_total: 'आजीवन कुल',
+    life_credits: 'आजीवन श्रेय',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'केवल शेष को प्रभावित करता है — किया/चूका से बाहर',

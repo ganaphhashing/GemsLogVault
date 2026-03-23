@@ -532,26 +532,69 @@ export default function CalendarAudit({
               }
 
               // ── Measurement monthly stats ──────────────────────────────────
-              // Running totals for measurement gems (bank-statement style)
+              // Determine channel geometry for ledger logic
+              const isSingleChannel = ch1Enabled !== 0 && (ch2Enabled === 0 || !ch2Label);
+              const isDualChannel = ch1Enabled !== 0 && ch2Enabled !== 0 && !!ch2Label;
+
+              // Brought-forward: all data from before this month
               const measCh1BF = isFinancial === 0 ? allLogs
-                .filter(l => l.log_status === 'completed' && l.log_date < monthStartStr)
+                .filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed' && l.log_date < monthStartStr)
                 .reduce((s, l) => s + (l.val1 ?? 0), 0) : 0;
               const measCh2BF = isFinancial === 0 ? allLogs
-                .filter(l => l.log_status === 'completed' && l.log_date < monthStartStr)
+                .filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed' && l.log_date < monthStartStr)
                 .reduce((s, l) => s + (l.val2 ?? 0), 0) : 0;
+              // Credits before this month (single-channel only)
+              const measCh1CredBF = isSingleChannel ? allLogs
+                .filter(l => (l.log_type ?? 'status') === 'credit' && l.log_date < monthStartStr)
+                .reduce((s, l) => s + (l.credit_amount ?? 0), 0) : 0;
+              // Net BF for single-channel = logged - credits before month
+              const measNetBF = isSingleChannel ? measCh1BF - measCh1CredBF : 0;
+
+              // Build chronological log list for running computation
+              // Single-channel: interleave credit + status logs (credits reduce net)
+              // Dual-channel: only completed status logs (no credit concept)
               const chronoMeasLogs = isFinancial === 0
-                ? [...statusLogs].filter(l => l.log_status === 'completed').sort((a, b) => a.log_date.localeCompare(b.log_date))
+                ? (isSingleChannel
+                    ? [...statusLogs, ...creditLogs]
+                        .sort((a, b) => {
+                          const d = a.log_date.localeCompare(b.log_date);
+                          return d !== 0 ? d : ((a.created_at ?? '').localeCompare(b.created_at ?? ''));
+                        })
+                    : [...statusLogs]
+                        .filter(l => l.log_status === 'completed')
+                        .sort((a, b) => a.log_date.localeCompare(b.log_date)))
                 : [];
-              let runCh1 = measCh1BF;
+
+              // Running accumulators — start from brought-forward state
+              let runCh1 = isSingleChannel ? measNetBF : measCh1BF;
               let runCh2 = measCh2BF;
               const runCh1ById: Record<number, number> = {};
               const runCh2ById: Record<number, number> = {};
               for (const ml of chronoMeasLogs) {
-                runCh1 = runCh1 + (ml.val1 ?? 0);
-                runCh2 = runCh2 + (ml.val2 ?? 0);
-                runCh1ById[ml.id] = runCh1;
-                runCh2ById[ml.id] = runCh2;
+                const isCr = (ml.log_type ?? 'status') === 'credit';
+                if (isSingleChannel) {
+                  // Credits reduce the net; completions add; others ignored
+                  if (isCr) runCh1 -= (ml.credit_amount ?? 0);
+                  else if (ml.log_status === 'completed') runCh1 += (ml.val1 ?? 0);
+                  runCh1ById[ml.id] = runCh1;
+                } else if (isDualChannel && !isCr && ml.log_status === 'completed') {
+                  runCh1 += (ml.val1 ?? 0);
+                  runCh2 += (ml.val2 ?? 0);
+                  runCh1ById[ml.id] = runCh1;
+                  runCh2ById[ml.id] = runCh2;
+                }
               }
+
+              // ── Gem Life-to-Date totals (all logs, all time) ─────────────────
+              const lifeLogTotal = isFinancial !== 0
+                ? allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0))).reduce((s, l) => s + (l.amount ?? 0), 0)
+                : allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed').reduce((s, l) => s + (l.val1 ?? 0), 0);
+              const lifeCredits = allLogs
+                .filter(l => (l.log_type ?? 'status') === 'credit')
+                .reduce((s, l) => s + ((l.credit_amount ?? l.amount ?? 0)), 0);
+              const lifeCh2Total = isDualChannel
+                ? allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed').reduce((s, l) => s + (l.val2 ?? 0), 0)
+                : 0;
               const calcMed = (arr: number[]) => {
                 if (!arr.length) return 0;
                 const s = [...arr].sort((a, b) => a - b);
@@ -684,18 +727,64 @@ export default function CalendarAudit({
                     )}
                   </View>
 
-                  {/* All logs for this month — interleaved, sorted by log_date DESC (date chronology), then created_at DESC */}
+                  {/* ── Compact Gem Life-to-Date Total Strip ──────────────────── */}
+                  {(lifeLogTotal !== 0 || lifeCredits !== 0 || lifeCh2Total !== 0) && (
+                    <View style={{ backgroundColor: colors.bg.card, borderRadius: 10, marginBottom: 4, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.border.subtle, flexDirection: 'row', flexWrap: 'wrap', gap: 4, justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Text style={{ color: colors.text.tertiary, fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6, marginRight: 4 }}>
+                        {t('ca.life_total')} ·
+                      </Text>
+                      {isFinancial !== 0 ? (
+                        <>
+                          <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
+                            {currencySymbol}{lifeLogTotal >= 1000 ? `${(lifeLogTotal / 1000).toFixed(1)}k` : lifeLogTotal.toFixed(2)}
+                          </Text>
+                          {lifeCredits > 0 && (
+                            <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
+                              {t('ca.life_credits')}: +{currencySymbol}{lifeCredits >= 1000 ? `${(lifeCredits / 1000).toFixed(1)}k` : lifeCredits.toFixed(2)}
+                            </Text>
+                          )}
+                        </>
+                      ) : isDualChannel ? (
+                        <>
+                          <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
+                            {ch1Label}: {lifeLogTotal % 1 === 0 ? lifeLogTotal : lifeLogTotal.toFixed(2)}
+                          </Text>
+                          {lifeCh2Total > 0 && (
+                            <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
+                              {ch2Label}: {lifeCh2Total % 1 === 0 ? lifeCh2Total : lifeCh2Total.toFixed(2)}
+                            </Text>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
+                            {lifeLogTotal % 1 === 0 ? lifeLogTotal : lifeLogTotal.toFixed(2)} {ch1Label}
+                          </Text>
+                          {lifeCredits > 0 && (
+                            <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
+                              {t('ca.life_credits')}: +{lifeCredits % 1 === 0 ? lifeCredits : lifeCredits.toFixed(2)}
+                            </Text>
+                          )}
+                        </>
+                      )}
+                    </View>
+                  )}
                   {/* Brought Forward row for measurement gems */}
-                  {isFinancial === 0 && (measCh1BF !== 0 || measCh2BF !== 0) && (
+                  {isFinancial === 0 && (isSingleChannel ? measNetBF !== 0 : (measCh1BF !== 0 || measCh2BF !== 0)) && (
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.bg.card, borderRadius: 8, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: colors.border.subtle }}>
                       <Text style={{ color: colors.text.tertiary, fontSize: 12, fontWeight: '700' }}>{t('rp.brought_forward')}</Text>
                       <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                        {ch1Enabled !== 0 && measCh1BF !== 0 && (
+                        {isSingleChannel && (
+                          <Text style={{ color: measNetBF >= 0 ? '#22C55E' : '#EF4444', fontSize: 12, fontWeight: '700' }}>
+                            {t('ca.net_balance')}: {measNetBF % 1 === 0 ? measNetBF : measNetBF.toFixed(2)} {ch1Label}
+                          </Text>
+                        )}
+                        {isDualChannel && ch1Enabled !== 0 && measCh1BF !== 0 && (
                           <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
                             {ch1Label}: {measCh1BF % 1 === 0 ? measCh1BF : measCh1BF.toFixed(2)}
                           </Text>
                         )}
-                        {ch2Enabled !== 0 && measCh2BF !== 0 && (
+                        {isDualChannel && ch2Enabled !== 0 && measCh2BF !== 0 && (
                           <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
                             {ch2Label}: {measCh2BF % 1 === 0 ? measCh2BF : measCh2BF.toFixed(2)}
                           </Text>
@@ -800,10 +889,22 @@ export default function CalendarAudit({
                                     {((ch1Enabled !== 0 && ch1Label && (log.val1 ?? 0) === 0) || (!ch1Label)) && ((ch2Enabled === 0 || !ch2Label) || (log.val2 ?? 0) === 0) && (
                                       <Text style={{ color: colors.text.tertiary, fontSize: 13 }}>{t('ca.no_values')}</Text>
                                     )}
-                                    {/* Running Total row — bank-statement style */}
+                                    {/* Net Balance / Running Total — bank-statement style */}
                                     {(runCh1ById[log.id] !== undefined || runCh2ById[log.id] !== undefined) && (
                                       <View style={{ marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.border.subtle, gap: 2 }}>
-                                        {ch1Enabled !== 0 && ch1Label && runCh1ById[log.id] !== undefined && (
+                                        {/* Single-channel: Net Balance (logged - credits) */}
+                                        {isSingleChannel && runCh1ById[log.id] !== undefined && (
+                                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>
+                                              {t('ca.net_balance')}
+                                            </Text>
+                                            <Text style={{ color: runCh1ById[log.id] >= 0 ? '#22C55E' : '#EF4444', fontSize: 13, fontWeight: '800' }}>
+                                              {runCh1ById[log.id] % 1 === 0 ? runCh1ById[log.id] : runCh1ById[log.id].toFixed(2)} {ch1Label}
+                                            </Text>
+                                          </View>
+                                        )}
+                                        {/* Dual-channel: Running Total for each channel */}
+                                        {isDualChannel && ch1Label && runCh1ById[log.id] !== undefined && (
                                           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                                             <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>
                                               {t('ca.running_total')} ({ch1Label})
@@ -813,7 +914,7 @@ export default function CalendarAudit({
                                             </Text>
                                           </View>
                                         )}
-                                        {ch2Enabled !== 0 && ch2Label && runCh2ById[log.id] !== undefined && (
+                                        {isDualChannel && ch2Label && runCh2ById[log.id] !== undefined && (
                                           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                                             <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>
                                               {t('ca.running_total')} ({ch2Label})

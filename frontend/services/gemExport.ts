@@ -283,9 +283,14 @@ function ledgerTableHtml(logs: GemLog[], locale: string, isFinancial: boolean = 
       } else if ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0) {
         runOut += l.amount ?? 0;
       }
-    } else if (!isCredit && l.log_status === 'completed') {
-      runCh1 += l.val1 ?? 0;
-      runCh2 += l.val2 ?? 0;
+    } else {
+      // Measurement: credits reduce ch1 (single-channel); dual-channel has no credits
+      if (isCredit) {
+        runCh1 -= (l.credit_amount ?? 0);
+      } else if (l.log_status === 'completed') {
+        runCh1 += l.val1 ?? 0;
+        runCh2 += l.val2 ?? 0;
+      }
     }
     const runNet = runCred - runOut;
 

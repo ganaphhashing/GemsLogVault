@@ -379,6 +379,8 @@ const ja = {
     meas_median: '中央値',
     meas_credits_total: 'クレジット',
     running_total: '累積合計',
+    life_total: '累計合計',
+    life_credits: '累計クレジット',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: '残高のみに影響 — 完了/未完了から除外',

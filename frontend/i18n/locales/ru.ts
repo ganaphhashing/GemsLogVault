@@ -404,6 +404,8 @@ const ru = {
     meas_median: 'Медиана',
     meas_credits_total: 'Кредиты',
     running_total: 'Накопленный итог',
+    life_total: 'Итог за всё время',
+    life_credits: 'Кредиты за всё время',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'Влияет только на баланс — исключено из Выполнено/Пропущено',

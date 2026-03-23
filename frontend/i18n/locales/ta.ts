@@ -407,6 +407,8 @@ const ta = {
     meas_median: 'மீடியன்',
     meas_credits_total: 'கடன்',
     running_total: 'ஒட்டுமொத்த மொத்தம்',
+    life_total: 'வாழ்நாள் மொத்தம்',
+    life_credits: 'வாழ்நாள் கடன்கள்',
     off_day_txn: 'No Log Txn',
     off_day_label: 'No Log Transaction',
     off_day_hint: 'இருப்பை மட்டுமே பாதிக்கும் — செய்யப்பட்டது/தவறிவிட்டது இலிருந்து விலக்கு',
