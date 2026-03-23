@@ -776,26 +776,63 @@ export default function CalendarAudit({
                         </View>
                       );
                     })()}
-                    {isFinancial === 0 && isDualChannel && (ch1ValsM.length > 0 || ch2ValsM.length > 0) && (
-                      <View style={[styles.monthCardStats, { marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border.subtle }]}>
-                        {ch1ValsM.length > 0 && (
-                          <View style={styles.monthStat}>
-                            <Text style={[styles.monthStatLbl, { color: '#22C55E', fontWeight: '700', marginBottom: 2 }]} numberOfLines={1}>{ch1Label || t('ca.channel_1_default')}</Text>
-                            <Text style={[styles.monthStatVal, { color: '#22C55E', fontSize: 13 }]}>{ch1MTotal % 1 === 0 ? String(ch1MTotal) : ch1MTotal.toFixed(2)}</Text>
-                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_avg')}: {ch1MAvg.toFixed(2)}</Text>
-                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_median')}: {ch1MMed.toFixed(2)}</Text>
+                    {isFinancial === 0 && isDualChannel && (ch1ValsM.length > 0 || ch2ValsM.length > 0) && (() => {
+                      const monthAbbr = new Intl.DateTimeFormat(i18n.language, { month: 'short' }).format(new Date(Number(monthKey.slice(0,4)), Number(monthKey.slice(5,7)) - 1, 2));
+                      const fmtV = (v: number) => v % 1 === 0 ? String(v) : v.toFixed(2);
+                      const cell: any = { flex: 1, alignItems: 'center', justifyContent: 'center' };
+                      const hdrTxt: any = [styles.monthStatLbl, { color: colors.text.tertiary, textAlign: 'center' }];
+                      return (
+                        <View style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border.subtle }}>
+                          {/* Header row */}
+                          <View style={{ flexDirection: 'row', paddingBottom: 5, borderBottomWidth: 1, borderBottomColor: colors.border.subtle, marginBottom: 2 }}>
+                            <View style={{ flex: 1.4 }} />
+                            <View style={cell}>
+                              <Text style={hdrTxt}>{monthAbbr.toUpperCase()}</Text>
+                            </View>
+                            <View style={cell}>
+                              <Text style={hdrTxt}>{t('ca.meas_avg')}</Text>
+                            </View>
+                            <View style={cell}>
+                              <Text style={hdrTxt}>{t('ca.meas_median')}</Text>
+                            </View>
                           </View>
-                        )}
-                        {ch2ValsM.length > 0 && (
-                          <View style={[styles.monthStat, { borderLeftWidth: ch1ValsM.length > 0 ? 1 : 0, borderLeftColor: colors.border.subtle }]}>
-                            <Text style={[styles.monthStatLbl, { color: '#0891b2', fontWeight: '700', marginBottom: 2 }]} numberOfLines={1}>{ch2Label || t('ca.channel_2_default')}</Text>
-                            <Text style={[styles.monthStatVal, { color: '#0891b2', fontSize: 13 }]}>{ch2MTotal % 1 === 0 ? String(ch2MTotal) : ch2MTotal.toFixed(2)}</Text>
-                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_avg')}: {ch2MAvg.toFixed(2)}</Text>
-                            <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]}>{t('ca.meas_median')}: {ch2MMed.toFixed(2)}</Text>
-                          </View>
-                        )}
-                      </View>
-                    )}
+                          {/* Ch1 data row */}
+                          {ch1ValsM.length > 0 && (
+                            <View style={{ flexDirection: 'row', paddingVertical: 5 }}>
+                              <View style={{ flex: 1.4, justifyContent: 'center' }}>
+                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#22C55E' }} numberOfLines={1}>{ch1Label || t('ca.channel_1_default')}</Text>
+                              </View>
+                              <View style={cell}>
+                                <Text style={{ fontSize: 14, fontWeight: '800', color: '#22C55E' }}>{fmtV(ch1MTotal)}</Text>
+                              </View>
+                              <View style={cell}>
+                                <Text style={{ fontSize: 12, fontWeight: '600', color: colors.text.secondary }}>{ch1MAvg.toFixed(2)}</Text>
+                              </View>
+                              <View style={cell}>
+                                <Text style={{ fontSize: 12, fontWeight: '600', color: colors.text.secondary }}>{ch1MMed.toFixed(2)}</Text>
+                              </View>
+                            </View>
+                          )}
+                          {/* Ch2 data row */}
+                          {ch2ValsM.length > 0 && (
+                            <View style={{ flexDirection: 'row', paddingVertical: 5, borderTopWidth: ch1ValsM.length > 0 ? 1 : 0, borderTopColor: colors.border.subtle }}>
+                              <View style={{ flex: 1.4, justifyContent: 'center' }}>
+                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#0891b2' }} numberOfLines={1}>{ch2Label || t('ca.channel_2_default')}</Text>
+                              </View>
+                              <View style={cell}>
+                                <Text style={{ fontSize: 14, fontWeight: '800', color: '#0891b2' }}>{fmtV(ch2MTotal)}</Text>
+                              </View>
+                              <View style={cell}>
+                                <Text style={{ fontSize: 12, fontWeight: '600', color: colors.text.secondary }}>{ch2MAvg.toFixed(2)}</Text>
+                              </View>
+                              <View style={cell}>
+                                <Text style={{ fontSize: 12, fontWeight: '600', color: colors.text.secondary }}>{ch2MMed.toFixed(2)}</Text>
+                              </View>
+                            </View>
+                          )}
+                        </View>
+                      );
+                    })()}
                   </View>
 
                   {/* Brought Forward row for measurement gems */}
