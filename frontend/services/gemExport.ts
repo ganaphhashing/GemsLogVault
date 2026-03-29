@@ -127,10 +127,19 @@ function buildInterleavedLedger(statusLogs: GemLog[], creditLogs: GemLog[]): Gem
     });
 }
 
+/** Locale-aware day name array starting from Sunday (0) to Saturday (6) */
+function localeDayNames(style: 'short' | 'narrow' | 'long' = 'short'): string[] {
+  const locale = i18n.language || 'en';
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(2024, 0, 7 + i); // 2024-01-07 is Sunday
+    return new Intl.DateTimeFormat(locale, { weekday: style }).format(d);
+  });
+}
+
 /** Localized frequency label */
 function fmtFreq(gem: any): string {
   if (gem.frequency === 'select_days' && gem.frequency_details) {
-    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const days = localeDayNames('short');
     return gem.frequency_details.split(',').map((d: string) => days[Number(d)]).filter(Boolean).join(', ');
   }
   const fType = gem.frequency_type ?? gem.frequency ?? 'daily';
@@ -844,7 +853,7 @@ export async function exportMonthlyCalendarPDF(gemId: number, year: number, mont
     statusLogs.forEach(l => { if (l.log_date) statusMap[l.log_date] = l; });
     creditLogs.forEach(l => { if (l.log_date) creditMap[l.log_date] = l; });
 
-    const DAY_ABBR = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const DAY_ABBR = localeDayNames('short');
     let calRows = '<tr>';
     let cellCount = 0;
     for (let i = 0; i < firstDow; i++) { calRows += '<td class="ce"></td>'; cellCount++; }

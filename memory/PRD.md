@@ -65,7 +65,13 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
-### Session: Feb 2026 — Localization Sweep & UI Fixes (COMPLETE)
+### Session: Feb 2026 — Fresh Bundle + PDF Localization (COMPLETE)
+- **Fresh bundle pushed**: Expo supervisor restarted with `--reset-cache`; tunnel reconnected; all previous code changes now live in the bundle
+- **gemExport.ts — locale day names**: Replaced 2× hardcoded `['Sun','Mon','Tue','Wed','Thu','Fri','Sat']` arrays with `localeDayNames(style)` helper using `Intl.DateTimeFormat(i18n.language, { weekday: style })` — affects: (a) frequency label for select_days gems, (b) calendar PDF day-header row
+- **pdfExport.ts — locale day names + freq labels**: Replaced `DAY_NAMES` static array with `getLocaleDayNames()` helper; `formatGemFreq()` and `fmtFreqI18n()` now use locale-aware day names AND i18n frequency labels for all export paths (Home `exportAllHousesPDF`, House report `exportHouseUnifiedPDF`)
+- **All export paths covered**: Home screen, House report, Gem log history (CalendarAudit) — all PDF exports now fully localized
+
+
 - **ActionHeader.tsx key fix**: Corrected `ah.hold_to_edit/stop/delete` → `ah.hold_edit/stop/delete`; `ah.delete_confirm_title/msg` → `ah.delete_title/msg`; added `ah.hold_resume` key to all 15 locale files
 - **OriginalIntent.tsx calendar localization**: Replaced hardcoded `['S','M','T','W','T','F','S']` with `Intl.DateTimeFormat(i18n.language, { weekday: 'narrow' })` dynamically; fixed month name to use `i18n.language` instead of `undefined`
 - **Backup keys to all 14 non-English locales**: Added `sp.backup_wallet_warning`, `sp.export_confirm_title`, `sp.export_confirm_msg`, `sp.export_confirm_ok` to HI, ZH, ES, AR, FR, BN, PT, RU, DE, JA, KO, TE, TA, MR

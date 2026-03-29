@@ -30,17 +30,34 @@ function getCurrentLocale(): string {
 }
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function getLocaleDayNames(style: 'short' | 'narrow' | 'long' = 'short'): string[] {
+  const locale = i18n.language || 'en';
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(2024, 0, 7 + i); // 2024-01-07 is Sunday
+    return new Intl.DateTimeFormat(locale, { weekday: style }).format(d);
+  });
+}
 function formatGemFreq(g: { frequency: string; frequency_details?: string }): string {
   if (g.frequency === 'select_days' && g.frequency_details) {
-    return g.frequency_details.split(',').map(d => DAY_NAMES[Number(d)]).filter(Boolean).join(', ');
+    const dayNames = getLocaleDayNames('short');
+    return g.frequency_details.split(',').map(d => dayNames[Number(d)]).filter(Boolean).join(', ');
   }
-  const freq = g.frequency || 'daily';
-  return freq.charAt(0).toUpperCase() + freq.slice(1);
+  const fType = (g as any).frequency_type ?? g.frequency ?? 'daily';
+  const FREQ: Record<string, string> = {
+    daily: i18n.t('gn.freq_day'), day: i18n.t('gn.freq_day'),
+    weekly: i18n.t('gn.freq_week'), week: i18n.t('gn.freq_week'),
+    fortnight: i18n.t('gn.freq_fortnight'),
+    monthly: i18n.t('gn.freq_month'), month: i18n.t('gn.freq_month'),
+    quarter: i18n.t('gn.freq_quarter'), 'half-year': i18n.t('gn.freq_halfyear'),
+    year: i18n.t('gn.freq_year'), 'two-years': i18n.t('gn.freq_twoyears'),
+    select_days: i18n.t('gn.freq_day'),
+  };
+  return FREQ[fType] ?? fType;
 }
-
 function fmtFreqI18n(gem: Gem): string {
   if (gem.frequency === 'select_days' && gem.frequency_details) {
-    return gem.frequency_details.split(',').map((d: string) => DAY_NAMES[Number(d)]).filter(Boolean).join(', ');
+    const dayNames = getLocaleDayNames('short');
+    return gem.frequency_details.split(',').map((d: string) => dayNames[Number(d)]).filter(Boolean).join(', ');
   }
   const fType = (gem as any).frequency_type ?? gem.frequency ?? 'daily';
   const FREQ: Record<string, string> = {
