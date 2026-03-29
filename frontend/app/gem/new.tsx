@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Platform, ScrollView, KeyboardAvoidingView, Modal, I18nManager,
+  StyleSheet, Platform, ScrollView, KeyboardAvoidingView, Modal, I18nManager, Linking,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -15,7 +15,6 @@ import { FREQ_OPTIONS } from '../../constants/FrequencyTypes';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { requestStepPermission, isStepAvailable } from '../../services/stepTrackerService';
 import * as IntentLauncher from 'expo-intent-launcher';
-import { Linking } from 'react-native';
 
 import { maskAmountInput, getCurrencySymbol, roundCurrency, multiplyAndRound, isOverLimit, CALC_LIMIT_MSG } from '../../utils/currency';
 import { useTranslation } from 'react-i18next';
@@ -1307,6 +1306,7 @@ export default function NewGemScreen() {
           </View>
         </View>
       </Modal>
+      <ConfirmModal
         visible={alertMsg !== null}
         title={alertMsg?.title ?? ''}
         message={alertMsg?.message}
