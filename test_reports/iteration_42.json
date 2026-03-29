@@ -58,5 +58,5 @@
   "seed_data_creation": "None required — code-level verification only",
   "retest_needed": false,
   "should_main_agent_self_test": false,
-  "context_for_next_testing_agent": "Iteration 42: All 5 reported bugs verified fixed via code inspection. App URL: https://pedometer-gem-ui.preview.emergentagent.com. Previous passing context from iteration 41 still applies (guardrail window system, displayStatuses, amber dot, green tick all working). Purchase Bars is MOCKED. Gem creation: FAB → gem-name-input, gem-amount-input, proceed-review-btn → confirm-create-gem-btn. Long-press 1.35s on checkbox triggers quick-log-modal."
+  "context_for_next_testing_agent": "Iteration 42: All 5 reported bugs verified fixed via code inspection. App URL: https://step-counter-test.preview.emergentagent.com. Previous passing context from iteration 41 still applies (guardrail window system, displayStatuses, amber dot, green tick all working). Purchase Bars is MOCKED. Gem creation: FAB → gem-name-input, gem-amount-input, proceed-review-btn → confirm-create-gem-btn. Long-press 1.35s on checkbox triggers quick-log-modal."
 }

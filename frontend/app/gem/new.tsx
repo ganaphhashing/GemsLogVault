@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity,
+  View, Text, TextInput, TouchableOpacity, Alert,
   StyleSheet, Platform, ScrollView, KeyboardAvoidingView, Modal, I18nManager, Linking,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -203,10 +203,8 @@ export default function NewGemScreen() {
   const [skipWeekdays, setSkipWeekdays] = useState<number[]>([]);
   const [skipOccurrences, setSkipOccurrences] = useState<Record<string, number[]>>({});
 
-  // Phase 28 — Step Count Tracker
+  // Phase 28 — Step Tracker
   const [isStepTracker, setIsStepTracker] = useState(false);
-  // Permission/Dev Build modal
-  const [permModal, setPermModal] = useState<'denied' | 'devBuild' | null>(null);
 
   // Phase 14 — House Chooser
   const [allHouses, setAllHouses] = useState<House[]>([]);
@@ -878,16 +876,41 @@ export default function NewGemScreen() {
                 onPress={async () => {
                   const next = !isStepTracker;
                   if (next) {
-                    // Check if pedometer is available at all
                     const available = await isStepAvailable();
                     if (!available) {
-                      // Device doesn't have pedometer OR this is Expo Go
-                      setPermModal('devBuild');
+                      Alert.alert(
+                        t('ca.step_dev_build_title'),
+                        t('ca.step_dev_build_body'),
+                        [{ text: 'OK' }]
+                      );
                       return;
                     }
                     const granted = await requestStepPermission();
                     if (!granted) {
-                      setPermModal('denied');
+                      Alert.alert(
+                        t('ca.step_permission_title'),
+                        t('ca.step_permission_denied_body'),
+                        [
+                          { text: 'Dismiss', style: 'cancel' },
+                          {
+                            text: t('ca.step_open_settings'),
+                            onPress: async () => {
+                              try {
+                                if (Platform.OS === 'android') {
+                                  await IntentLauncher.startActivityAsync(
+                                    IntentLauncher.ActivityAction.APPLICATION_DETAILS_SETTINGS,
+                                    { data: 'package:com.gemslogvault.app' }
+                                  );
+                                } else {
+                                  await Linking.openURL('app-settings:');
+                                }
+                              } catch {
+                                await Linking.openSettings();
+                              }
+                            },
+                          },
+                        ]
+                      );
                       return;
                     }
                   }
@@ -1255,57 +1278,6 @@ export default function NewGemScreen() {
       </KeyboardAvoidingView>
 
       {/* Validation alert modal */}
-      {/* Step Tracker Permission / Dev Build Modal */}
-      <Modal visible={!!permModal} transparent animationType="fade" onRequestClose={() => setPermModal(null)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
-          <View style={{ backgroundColor: colors.bg.card, borderRadius: 20, padding: 24, borderWidth: 1.5, borderColor: permModal === 'devBuild' ? '#F59E0B50' : '#EF444450', maxWidth: 400, width: '100%' }}>
-            {/* Icon + Title */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-              <Text style={{ fontSize: 26 }}>{permModal === 'devBuild' ? '🔨' : '🔒'}</Text>
-              <Text style={{ flex: 1, fontSize: 16, fontWeight: '800', color: permModal === 'devBuild' ? '#F59E0B' : '#EF4444' }}>
-                {permModal === 'devBuild' ? t('ca.step_dev_build_title') : t('ca.step_permission_title')}
-              </Text>
-            </View>
-            {/* Body */}
-            <Text style={{ fontSize: 13, color: colors.text.secondary, lineHeight: 20, marginBottom: 20 }}>
-              {permModal === 'devBuild' ? t('ca.step_dev_build_body') : t('ca.step_permission_denied_body')}
-            </Text>
-            {/* Buttons */}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <TouchableOpacity
-                testID="perm-modal-dismiss-btn"
-                style={{ flex: 1, paddingVertical: 13, borderRadius: 12, borderWidth: 1, borderColor: colors.border.base, alignItems: 'center' }}
-                onPress={() => setPermModal(null)}
-              >
-                <Text style={{ color: colors.text.secondary, fontWeight: '600', fontSize: 14 }}>Dismiss</Text>
-              </TouchableOpacity>
-              {permModal === 'denied' && (
-                <TouchableOpacity
-                  testID="perm-modal-settings-btn"
-                  style={{ flex: 1, paddingVertical: 13, borderRadius: 12, backgroundColor: '#EF4444', alignItems: 'center' }}
-                  onPress={async () => {
-                    setPermModal(null);
-                    if (Platform.OS === 'android') {
-                      try {
-                        await IntentLauncher.startActivityAsync(
-                          IntentLauncher.ActivityAction.APPLICATION_DETAILS_SETTINGS,
-                          { data: 'package:com.gemslogvault.app' }
-                        );
-                      } catch {
-                        await Linking.openSettings();
-                      }
-                    } else {
-                      await Linking.openURL('app-settings:');
-                    }
-                  }}
-                >
-                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{t('ca.step_open_settings')}</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        </View>
-      </Modal>
       <ConfirmModal
         visible={alertMsg !== null}
         title={alertMsg?.title ?? ''}
