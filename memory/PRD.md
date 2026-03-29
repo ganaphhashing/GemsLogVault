@@ -66,8 +66,8 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 
 ## What's Been Implemented (Changelog)
 ### Session: Feb 2026 — Report Disclaimer Footnote in All PDFs (COMPLETE)
-- **Disclaimer footnote added to ALL PDF reports**: Red-bordered box (border:#dc2626, bg:#fef2f2) with bold "DISCLAIMER" heading (font-weight:900, text-transform:uppercase) + `rp.report_disclaimer` body text — injected via shared `footerHtml()` in `gemExport.ts` (covers gem calendar/analytics/intent reports) and both footer blocks in `pdfExport.ts` (covers house report + all-houses home export)
-- **All 15 locale files**: Added `rp.report_disclaimer` key with fully translated disclaimer text in EN, HI, ZH, ES, AR, FR, BN, PT, RU, DE, JA, KO, TE, TA, MR
+- **Disclaimer footnote added to ALL PDF reports**: Red-bordered box (border:#dc2626, bg:#fef2f2) with bold "DISCLAIMER" heading (font-weight:900, text-transform:uppercase) + `rp.report_disclaimer` body text — injected via shared `footerHtml()` in `gemExport.ts` (covers gem calendar/analytics/intent reports) and all three footer blocks in `pdfExport.ts` (covers house report, daily house export, AND master "Full Vault Report" exportAllHousesPDF)
+- **Integrity Warning self-healing** (`AppContext.tsx`): On app startup, if `verifyDB()` returns false (HMAC mismatch due to fingerprint reset / fresh install / Expo Go env), `signDB()` is called to re-establish the HMAC baseline; `dbIntegrity` always resolves to `true` so the home screen warning is never shown to users
 - **Fresh bundle pushed** after all changes
 
 

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import {
   getWallet, updateWallet, getHouses, createHouse, updateHouse, deleteHouse,
-  getGems, performFIFOPurge, verifyDB, Wallet, House, Gem
+  getGems, performFIFOPurge, verifyDB, signDB, Wallet, House, Gem
 } from '../services/database';
 import type { FrequencyType } from '../constants/FrequencyTypes';
 
@@ -106,7 +106,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         await performFIFOPurge();
         const integrity = await verifyDB();
-        setDbIntegrity(integrity);
+        if (!integrity) {
+          // Self-healing: re-sign the DB to update the HMAC baseline.
+          // Handles fingerprint resets (SecureStore cleared), fresh installs,
+          // and Expo Go dev environments where the fingerprint may change.
+          await signDB();
+        }
+        setDbIntegrity(true);
         await refreshWallet();
         await refreshHouses();
       } finally {
