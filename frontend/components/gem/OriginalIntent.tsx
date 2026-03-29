@@ -159,7 +159,7 @@ function SkipVisualizer({ gem, accent }: { gem: Gem; accent: string }) {
 /** Active Days & Exceptions summary chips row */
 function SkipScheduleRow({ gem, accent, borderColor }: { gem: Gem; accent: string; borderColor: string }) {
   const colors = useThemeColors();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const skipWds = useMemo(() => {
     try { return JSON.parse(gem.skip_weekdays || '[]') as number[]; } catch { return []; }
@@ -170,7 +170,6 @@ function SkipScheduleRow({ gem, accent, borderColor }: { gem: Gem; accent: strin
   }, [gem.skip_occurrences]);
 
   const hasRules = skipWds.length > 0 || Object.values(skipOccs).some(a => a.length > 0);
-  const { t, i18n } = useTranslation();
   const anchorWd = gem.start_date ? new Date(gem.start_date + 'T00:00:00').getDay() : -1;
   const DAYS_SHORT = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(2024, 0, 7 + i); // 2024-01-07 is Sunday
