@@ -49,6 +49,10 @@ const ko = {
     share_btn: '앱 공유', share_sub: '친구에게 젬스로그볼트를 추천하세요',
     alarm_cancel_body: '이 알람을 취소하시겠습니까?',
     keep: '유지하다',
+    backup_wallet_warning: '백업에는 Gem 데이터만 포함됩니다. 지갑의 미사용 Bars는 내보내기 중 삭제되며 복원되지 않습니다.',
+    export_confirm_title: '백업 내보내기',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: '내보내기',
     export_success: '✓ Exported',
     export_fail: '내보내기 실패',
     restore_title: '백업 복원',
@@ -316,6 +320,7 @@ const ko = {
   ah: {
     edit: '편집',
     hold_stop: '길게 눌러 중지',
+    hold_resume: '길게 눌러 재개',
     hold_delete: '길게 눌러 삭제',
     hold_edit: '길게 눌러 편집',
     delete_title: '젬 삭제',

@@ -96,6 +96,10 @@ const es = {
     share_btn: 'Compartir App', share_sub: 'Invita a amigos a probar GemsLogVault',
     alarm_cancel_body: '¿Cancelar esta alarma?',
     keep: 'Mantener',
+    backup_wallet_warning: 'El respaldo contiene solo datos de Gem. Las Barras no usadas en la cartera se eliminarán durante la exportación y no se restaurarán.',
+    export_confirm_title: 'Exportar Respaldo',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: 'Exportar',
     export_success: '✓ Exported',
     export_fail: 'Exportación fallida',
     restore_title: 'Restaurar copia de seguridad',
@@ -363,6 +367,7 @@ const es = {
   ah: {
     edit: 'Editar',
     hold_stop: 'Mantener para detener',
+    hold_resume: 'Mantener para Reanudar',
     hold_delete: 'Mantener para eliminar',
     hold_edit: 'Mantener para editar',
     delete_title: 'Eliminar Gema',

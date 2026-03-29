@@ -127,7 +127,7 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
         {/* Hold to Edit */}
         <HoldButton
           testID="hold-to-edit-btn"
-          label={t('ah.hold_to_edit', { defaultValue: 'Hold to Edit' })}
+          label={t('ah.hold_edit')}
           onConfirm={handleEdit}
           style={{ backgroundColor: accent }}
           textStyle={{ color: '#fff' }}
@@ -136,8 +136,8 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
         <HoldButton
           testID="hold-to-stop-btn"
           label={isActive
-            ? t('ah.hold_to_stop', { defaultValue: 'Hold to Stop' })
-            : t('ah.hold_to_resume', { defaultValue: 'Hold to Resume' })}
+            ? t('ah.hold_stop')
+            : t('ah.hold_resume', { defaultValue: 'Hold to Resume' })}
           onConfirm={handleToggleStatus}
           style={{ backgroundColor: isActive ? '#F59E0B' : '#22C55E' }}
           textStyle={{ color: '#fff' }}
@@ -147,7 +147,7 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
         {/* Hold to Delete */}
         <HoldButton
           testID="hold-to-delete-btn"
-          label={t('ah.hold_to_delete', { defaultValue: 'Hold to Delete' })}
+          label={t('ah.hold_delete')}
           onConfirm={handleDelete}
           style={{ backgroundColor: '#EF4444' }}
           textStyle={{ color: '#fff' }}
@@ -167,17 +167,17 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
       {/* Delete Confirmation Modal */}
       <ConfirmModal
         visible={showDeleteModal}
-        title={t('ah.delete_confirm_title', { defaultValue: 'Delete Gem?' })}
-        message={t('ah.delete_confirm_msg', { defaultValue: 'This cannot be undone.' })}
+        title={t('ah.delete_title')}
+        message={t('ah.delete_msg')}
         onDismiss={() => setShowDeleteModal(false)}
         buttons={[
           {
-            text: t('ah.delete', { defaultValue: 'Delete' }),
+            text: t('ah.delete'),
             variant: 'destructive',
             onPress: confirmDelete,
           },
           {
-            text: t('ah.cancel', { defaultValue: 'Cancel' }),
+            text: t('ah.cancel'),
             variant: 'cancel',
             onPress: () => {},
           },

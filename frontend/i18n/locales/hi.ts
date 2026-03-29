@@ -100,6 +100,10 @@ const hi = {
     share_btn: 'ऐप शेयर करें', share_sub: 'दोस्तों को जेम्सलॉगवॉल्ट आज़माने के लिए आमंत्रित करें',
     alarm_cancel_body: 'यह अलार्म रद्द करें?',
     keep: 'रखना',
+    backup_wallet_warning: 'बैकअप में केवल Gem डेटा है। वॉलेट में अप्रयुक्त Bars निर्यात के दौरान हटाए जाएंगे और पुनः प्राप्त नहीं होंगे।',
+    export_confirm_title: 'बैकअप निर्यात करें',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: 'निर्यात',
     export_success: '✓ Exported',
     export_fail: 'निर्यात विफल',
     restore_title: 'बैकअप बहाल',
@@ -381,6 +385,7 @@ const hi = {
   ah: {
     edit: 'संपादित करें',
     hold_stop: 'रोकने के लिए होल्ड करें',
+    hold_resume: 'पुनः शुरू करने के लिए होल्ड करें',
     hold_delete: 'हटाने के लिए होल्ड करें',
     hold_edit: 'संपादन के लिए होल्ड करें',
     delete_title: 'रत्न हटाएं',

@@ -26,7 +26,7 @@ function Row({ label, value, accent, textColor, borderColor }: {
 /** Compact month-at-a-glance heatmap showing scheduled vs skipped days */
 function SkipVisualizer({ gem, accent }: { gem: Gem; accent: string }) {
   const colors = useThemeColors();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const { skipWds, skipOccs, startDate } = useMemo(() => {
     let sw: number[] = [];
@@ -52,9 +52,12 @@ function SkipVisualizer({ gem, accent }: { gem: Gem; accent: string }) {
   const mm = String(month + 1).padStart(2, '0');
   const todayDay = today.getDate();
 
-  const DAYS_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const DAYS_SHORT = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(2024, 0, 7 + i); // 2024-01-07 is Sunday
+    return new Intl.DateTimeFormat(i18n.language, { weekday: 'narrow' }).format(d);
+  });
 
-  const monthName = today.toLocaleString(undefined, { month: 'long', year: 'numeric' });
+  const monthName = today.toLocaleString(i18n.language, { month: 'long', year: 'numeric' });
 
   return (
     <View style={[styles.vizCard, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}>
@@ -167,8 +170,12 @@ function SkipScheduleRow({ gem, accent, borderColor }: { gem: Gem; accent: strin
   }, [gem.skip_occurrences]);
 
   const hasRules = skipWds.length > 0 || Object.values(skipOccs).some(a => a.length > 0);
+  const { t, i18n } = useTranslation();
   const anchorWd = gem.start_date ? new Date(gem.start_date + 'T00:00:00').getDay() : -1;
-  const DAYS_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const DAYS_SHORT = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(2024, 0, 7 + i); // 2024-01-07 is Sunday
+    return new Intl.DateTimeFormat(i18n.language, { weekday: 'narrow' }).format(d);
+  });
 
   const occLabels: Record<number, string> = {
     1: t('gn.occ_1'), 2: t('gn.occ_2'), 3: t('gn.occ_3'), 4: t('gn.occ_4'), 5: t('gn.occ_5'),

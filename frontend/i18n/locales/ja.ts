@@ -49,6 +49,10 @@ const ja = {
     share_btn: 'アプリを共有', share_sub: 'ジェムズログボルトを友達に紹介',
     alarm_cancel_body: 'このアラームをキャンセルしますか?',
     keep: '保つ',
+    backup_wallet_warning: 'バックアップにはGemデータのみが含まれます。ウォレット内の未使用のBarsはエクスポート時に削除され、復元されません。',
+    export_confirm_title: 'バックアップをエクスポート',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: 'エクスポート',
     export_success: '✓ Exported',
     export_fail: 'エクスポートに失敗しました',
     restore_title: 'バックアップを復元する',
@@ -316,6 +320,7 @@ const ja = {
   ah: {
     edit: '編集',
     hold_stop: '長押しで停止',
+    hold_resume: '長押しで再開',
     hold_delete: '長押しで削除',
     hold_edit: '長押しで編集',
     delete_title: 'ジェムを削除',

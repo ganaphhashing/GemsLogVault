@@ -450,6 +450,7 @@ const en = {
   ah: {
     edit: 'Edit',
     hold_stop: 'Hold to Stop',
+    hold_resume: 'Hold to Resume',
     hold_delete: 'Hold to Delete',
     hold_edit: 'Hold to Edit',
     delete_title: 'Delete Gem',

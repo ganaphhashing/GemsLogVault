@@ -49,6 +49,10 @@ const te = {
     share_btn: 'యాప్ షేర్ చేయండి', share_sub: 'జెమ్స్లాగ్వాల్ట్ వాడమని స్నేహితులను ఆహ్వానించండి',
     alarm_cancel_body: 'ఈ అలారాన్ని రద్దు చేయాలా?',
     keep: 'ఉంచండి',
+    backup_wallet_warning: 'బ్యాకప్‌లో Gem డేటా మాత్రమే ఉంటుంది. వాలెట్‌లోని వాడబడని Bars ఎగుమతి సమయంలో తొలగించబడతాయి మరియు పునరుద్ధరించబడవు.',
+    export_confirm_title: 'బ్యాకప్ ఎగుమతి చేయండి',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: 'ఎగుమతి',
     export_success: '✓ Exported',
     export_fail: 'ఎగుమతి విఫలమైంది',
     restore_title: 'బ్యాకప్‌ని పునరుద్ధరించండి',
@@ -317,6 +321,7 @@ const te = {
   ah: {
     edit: 'సవరించు',
     hold_stop: 'ఆపడానికి పట్టుకోండి',
+    hold_resume: 'పునఃప్రారంభించడానికి నొక్కి ఉంచండి',
     hold_delete: 'తొలగించడానికి పట్టుకోండి',
     hold_edit: 'సవరించడానికి పట్టుకోండి',
     delete_title: 'రత్నాన్ని తొలగించు',

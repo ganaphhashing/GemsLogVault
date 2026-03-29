@@ -104,6 +104,10 @@ const ar = {
     share_btn: 'مشاركة التطبيق', share_sub: 'ادعُ أصدقاءك لتجربة جيمز لوج فولت',
     alarm_cancel_body: 'هل تريد إلغاء هذا التنبيه؟',
     keep: 'يحفظ',
+    backup_wallet_warning: 'يحتوي النسخ الاحتياطي على بيانات الجوهرة فقط. ستتم إزالة الأشرطة غير المستخدمة في المحفظة أثناء التصدير ولن يتم استعادتها.',
+    export_confirm_title: 'تصدير النسخ الاحتياطي',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: 'تصدير',
     export_success: '✓ Exported',
     export_fail: 'فشل التصدير',
     restore_title: 'استعادة النسخة الاحتياطية',
@@ -385,6 +389,7 @@ const ar = {
   ah: {
     edit: 'تعديل',
     hold_stop: 'اضغط مطولاً للإيقاف',
+    hold_resume: 'اضغط باستمرار للاستئناف',
     hold_delete: 'اضغط مطولاً للحذف',
     hold_edit: 'اضغط مطولاً للتعديل',
     delete_title: 'حذف الجوهرة',

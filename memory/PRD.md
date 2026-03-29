@@ -65,7 +65,14 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
-### Session: Feb 2026 — Daily Validation, Legal Disclaimer & Full i18n (COMPLETE)
+### Session: Feb 2026 — Localization Sweep & UI Fixes (COMPLETE)
+- **ActionHeader.tsx key fix**: Corrected `ah.hold_to_edit/stop/delete` → `ah.hold_edit/stop/delete`; `ah.delete_confirm_title/msg` → `ah.delete_title/msg`; added `ah.hold_resume` key to all 15 locale files
+- **OriginalIntent.tsx calendar localization**: Replaced hardcoded `['S','M','T','W','T','F','S']` with `Intl.DateTimeFormat(i18n.language, { weekday: 'narrow' })` dynamically; fixed month name to use `i18n.language` instead of `undefined`
+- **Backup keys to all 14 non-English locales**: Added `sp.backup_wallet_warning`, `sp.export_confirm_title`, `sp.export_confirm_msg`, `sp.export_confirm_ok` to HI, ZH, ES, AR, FR, BN, PT, RU, DE, JA, KO, TE, TA, MR
+- **Reports verified PDF-only**: `exportMonthlyCalendarPDF` and `exportHouseUnifiedPDF` are the only export paths; `captureAndShareImage` removed from all UI call paths
+- **Sort button verified**: Sort keys `dp.sort_*` all exist in all 15 locales; functionality confirmed in code
+
+
 - **Daily Exceptions Global Validation** (`new.tsx`): For `frequencyType === 'day'`, sums active occurrences across ALL active weekdays (5 × activeWeekdays - totalSkipped); blocks the last one with `Alert.alert(t('gn.at_least_one_occ'))`. Weekly validation updated to use same i18n key.
 - **Settings Legal Disclaimer** (`settings.tsx`): Added prominent bold red-border disclaimer box at the very top of the Settings screen — "Any use... is at the user's sole discretion and risk..." — with `fontWeight: 800` amber/red visibility
 - **Full Localization** (all 15 locale files): Added `gn.at_least_one_occ` and `sp.legal_disclaimer` in all 15 languages: EN, HI, ZH, ES, AR, FR, BN, PT, RU, DE, JA, KO, TE, TA, MR

@@ -52,6 +52,10 @@ const mr = {
     share_btn: 'अ‍ॅप शेअर करा', share_sub: 'मित्रांना रत्न्सलॉगव्हॉल्ट वापरण्यासाठी आमंत्रित करा',
     alarm_cancel_body: 'हा अलार्म रद्द करायचा?',
     keep: 'ठेवा',
+    backup_wallet_warning: 'बॅकअपमध्ये फक्त Gem डेटा आहे। वॉलेटमधील न वापरलेले Bars निर्यातादरम्यान काढले जातील आणि पुनर्संचयित होणार नाहीत.',
+    export_confirm_title: 'बॅकअप निर्यात करा',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: 'निर्यात',
     export_success: '✓ Exported',
     export_fail: 'निर्यात अयशस्वी',
     restore_title: 'बॅकअप पुनर्संचयित करा',
@@ -323,6 +327,7 @@ const mr = {
   ah: {
     edit: 'संपादित करा',
     hold_stop: 'थांबवण्यासाठी दाबून ठेवा',
+    hold_resume: 'पुन्हा सुरू करण्यासाठी दाबून ठेवा',
     hold_delete: 'हटवण्यासाठी दाबून ठेवा',
     hold_edit: 'संपादनासाठी दाबून ठेवा',
     delete_title: 'रत्न हटवा',

@@ -74,6 +74,10 @@ const fr = {
     share_btn: "Partager l'App", share_sub: 'Invitez vos amis à essayer GemsLogVault',
     alarm_cancel_body: 'Annuler cette alarme ?',
     keep: 'Garder',
+    backup_wallet_warning: "La sauvegarde contient uniquement les données Gem. Les Barres inutilisées dans le portefeuille seront supprimées lors de l'exportation et ne seront pas restaurées.",
+    export_confirm_title: 'Exporter la sauvegarde',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: 'Exporter',
     export_success: '✓ Exported',
     export_fail: 'Échec de l\'exportation',
     restore_title: 'Restaurer la sauvegarde',
@@ -341,6 +345,7 @@ const fr = {
   ah: {
     edit: 'Modifier',
     hold_stop: 'Maintenir pour arrêter',
+    hold_resume: 'Maintenir pour reprendre',
     hold_delete: 'Maintenir pour supprimer',
     hold_edit: 'Maintenir pour modifier',
     delete_title: 'Supprimer la Gemme',

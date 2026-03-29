@@ -74,6 +74,10 @@ const ru = {
     share_btn: 'Поделиться приложением', share_sub: 'Пригласите друзей попробовать ДжемсЛогВолт',
     alarm_cancel_body: 'Отменить этот будильник?',
     keep: 'Держать',
+    backup_wallet_warning: 'Резервная копия содержит только данные Gem. Неиспользованные Bars в кошельке будут удалены при экспорте и не будут восстановлены.',
+    export_confirm_title: 'Экспорт резервной копии',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: 'Экспорт',
     export_success: '✓ Exported',
     export_fail: 'Экспорт не выполнен',
     restore_title: 'Восстановить резервную копию',
@@ -341,6 +345,7 @@ const ru = {
   ah: {
     edit: 'Редактировать',
     hold_stop: 'Удержать для остановки',
+    hold_resume: 'Удерживать для возобновления',
     hold_delete: 'Удержать для удаления',
     hold_edit: 'Удержать для редактирования',
     delete_title: 'Удалить самоцвет',

@@ -50,6 +50,10 @@ const ta = {
     share_btn: 'செயலியை பகிர்', share_sub: 'ஜெம்ஸ்லாக்வால்ட் ஐ முயற்சிக்க நண்பர்களை அழைக்கவும்',
     alarm_cancel_body: 'இந்த அலாரத்தை ரத்துசெய்யவா?',
     keep: 'வைத்துக்கொள்',
+    backup_wallet_warning: 'காப்புப்பிரதியில் Gem தரவு மட்டுமே உள்ளது. பணப்பையில் உள்ள பயன்படுத்தப்படாத Bars ஏற்றுமதியின் போது அகற்றப்படும், மீட்டமைக்கப்படாது.',
+    export_confirm_title: 'காப்புப்பிரதி ஏற்றுமதி',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: 'ஏற்றுமதி',
     export_success: '✓ Exported',
     export_fail: 'ஏற்றுமதி தோல்வியடைந்தது',
     restore_title: 'காப்புப்பிரதியை மீட்டமை',
@@ -328,6 +332,7 @@ const ta = {
   ah: {
     edit: 'திருத்து',
     hold_stop: 'நிறுத்த அழுத்திப் பிடி',
+    hold_resume: 'மீண்டும் தொடங்க நீடித்து அழுத்தவும்',
     hold_delete: 'நீக்க அழுத்திப் பிடி',
     hold_edit: 'திருத்த அழுத்திப் பிடி',
     delete_title: 'ரத்தினம் நீக்கு',

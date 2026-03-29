@@ -74,6 +74,10 @@ const bn = {
     share_btn: 'অ্যাপ শেয়ার', share_sub: 'বন্ধুদের রত্নসলগভল্ট ব্যবহার করতে আমন্ত্রণ জানান',
     alarm_cancel_body: 'এই অ্যালার্ম বাতিল করবেন?',
     keep: 'রাখা',
+    backup_wallet_warning: 'ব্যাকআপে শুধুমাত্র Gem ডেটা আছে। ওয়ালেটের অব্যবহৃত Bars রপ্তানির সময় মুছে যাবে এবং পুনরুদ্ধার হবে না।',
+    export_confirm_title: 'ব্যাকআপ রপ্তানি করুন',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: 'রপ্তানি',
     export_success: '✓ Exported',
     export_fail: 'রপ্তানি ব্যর্থ হয়েছে৷',
     restore_title: 'ব্যাকআপ পুনরুদ্ধার করুন',
@@ -341,6 +345,7 @@ const bn = {
   ah: {
     edit: 'সম্পাদনা',
     hold_stop: 'থামাতে ধরে রাখুন',
+    hold_resume: 'পুনরায় শুরু করতে ধরে রাখুন',
     hold_delete: 'মুছতে ধরে রাখুন',
     hold_edit: 'সম্পাদনা করতে ধরে রাখুন',
     delete_title: 'রত্ন মুছুন',

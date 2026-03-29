@@ -100,6 +100,10 @@ const zh = {
     share_sub: '邀请朋友体验宝石日志保险库',
     alarm_cancel_body: '取消这个警报吗？',
     keep: '保持',
+    backup_wallet_warning: '备份仅包含Gem数据。钱包中未使用的Bars将在导出时删除，且无法恢复。',
+    export_confirm_title: '导出备份',
+    export_confirm_msg: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?',
+    export_confirm_ok: '导出',
     export_success: '✓ Exported',
     export_fail: '导出失败',
     restore_title: '恢复备份',
@@ -364,6 +368,7 @@ const zh = {
   ah: {
     edit: '编辑',
     hold_stop: '长按停止',
+    hold_resume: '长按继续',
     hold_delete: '长按删除',
     hold_edit: '长按编辑',
     delete_title: '删除宝石',
