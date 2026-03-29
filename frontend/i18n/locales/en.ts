@@ -98,6 +98,7 @@ const en = {
   // ── Settings Page ─────────────────────────────────────────────────────────
   sp: {
     title: 'Settings',
+    legal_disclaimer: "Any use (including access, interaction, or recommendation of any part or whole) of this application is at the user's sole discretion and risk, and the provider disclaims all liability for any resulting outcomes or consequences.",
     eagles_view: "Eagle's View",
     total_overdue: 'Total Overdue Actions',
     overdue_desc: 'Active gems that have missed their scheduled logging cycle across all houses.',
@@ -383,6 +384,7 @@ const en = {
     skip_hint: 'Tap to deactivate a weekday. Check boxes = skip that occurrence.',
     skip_start_locked: 'Start (locked)',
     occ_1: '1st', occ_2: '2nd', occ_3: '3rd', occ_4: '4th', occ_5: '5th',
+    at_least_one_occ: 'At least one occurrence must be active.',
     // Phase 27 — Hold to Duplicate
     hold_to_duplicate: 'Hold to Duplicate',
     clone_settings_only: 'Copy Settings Only',

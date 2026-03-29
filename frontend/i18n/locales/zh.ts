@@ -81,6 +81,7 @@ const zh = {
   nav: { houses: '房屋', wallet: '钱包', settings: '设置' },
 
   sp: {
+    legal_disclaimer: "对本应用程序的任何使用（包括对任何部分或全部的访问、交互或推荐）完全由用户自行决定并承担风险，提供者对任何由此产生的结果或后果不承担任何责任。",
     title: '设置', eagles_view: '鹰眼视图', total_overdue: '逾期操作总数',
     overdue_desc: '所有房屋中错过了计划记录周期的活跃宝石。',
     alarms: '已计划的闹钟', alarms_refresh: '刷新',
@@ -303,6 +304,7 @@ const zh = {
     skip_hint: '点击停用某天。勾选 = 跳过该次。',
     skip_start_locked: '起始日（锁定）',
     occ_1: '第1次', occ_2: '第2次', occ_3: '第3次', occ_4: '第4次', occ_5: '第5次',
+    at_least_one_occ: '至少一个时间必须保持活动。',
     // Phase 27 — Hold to Duplicate
     hold_to_duplicate: '长按以复制',
     clone_settings_only: '仅复制设置',

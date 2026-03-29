@@ -1183,11 +1183,23 @@ export default function NewGemScreen() {
                                 },
                               ]}
                               onPress={() => {
-                                // Weekly mode: block deselecting last active occurrence
+                                const errMsg = t('gn.at_least_one_occ', { defaultValue: 'At least one occurrence must be active.' });
+                                // Daily mode: global check — sum active occurrences across ALL active weekdays
+                                if (!isSkipped && frequencyType === 'day') {
+                                  const allActiveWds = [0, 1, 2, 3, 4, 5, 6].filter(d => !skipWeekdays.includes(d));
+                                  const totalActive = allActiveWds.reduce((sum, w) => {
+                                    return sum + (5 - (skipOccurrences[String(w)] || []).length);
+                                  }, 0);
+                                  if (totalActive <= 1) {
+                                    Alert.alert('', errMsg);
+                                    return;
+                                  }
+                                }
+                                // Weekly mode: block deselecting last active occurrence for anchor day
                                 if (!isSkipped && frequencyType === 'week') {
                                   const cur = skipOccurrences[String(wd)] || [];
                                   if (cur.length >= 4) {
-                                    Alert.alert('Validation', 'At least one occurrence must be selected.');
+                                    Alert.alert('', errMsg);
                                     return;
                                   }
                                 }

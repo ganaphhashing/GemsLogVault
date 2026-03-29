@@ -75,6 +75,7 @@ const es = {
   settings: { about_app: 'Acerca de la Aplicación', language: 'Idioma de la App', re_read_disclaimer: 'Releer el Descargo' },
   nav: { houses: 'Casas', wallet: 'Billetera', settings: 'Ajustes' },
   sp: {
+    legal_disclaimer: "Cualquier uso de esta aplicación (incluido el acceso, la interacción o la recomendación de cualquier parte o la totalidad) es de exclusiva discreción y riesgo del usuario, y el proveedor renuncia a toda responsabilidad por los resultados o consecuencias derivados.",
     title: 'Configuración', eagles_view: 'Vista del Águila', total_overdue: 'Total de Acciones Vencidas',
     overdue_desc: 'Gemas activas que han perdido su ciclo de registro programado en todas las casas.',
     alarms: 'Alarmas Programadas', alarms_refresh: 'Actualizar',
@@ -302,6 +303,7 @@ const es = {
     skip_hint: 'Toca para desactivar un día. Marcado = omitir esa ocurrencia.',
     skip_start_locked: 'Inicio (bloq.)',
     occ_1: '1°', occ_2: '2°', occ_3: '3°', occ_4: '4°', occ_5: '5°',
+    at_least_one_occ: 'Al menos una ocurrencia debe estar activa.',
     // Phase 27 — Hold to Duplicate
     hold_to_duplicate: 'Mantener para Duplicar',
     clone_settings_only: 'Solo Copiar Ajustes',

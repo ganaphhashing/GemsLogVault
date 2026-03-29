@@ -28,6 +28,7 @@ const ko = {
   settings: { about_app: '앱 소개', language: '앱 언어', re_read_disclaimer: '면책 조항 다시 읽기' },
   nav: { houses: '하우스', wallet: '지갑', settings: '설정' },
   sp: {
+    legal_disclaimer: "이 애플리케이션의 모든 사용(모든 부분 또는 전체에 대한 접근, 상호 작용 또는 권장 포함)은 사용자의 단독 재량과 위험 부담 하에 있으며, 제공자는 어떠한 결과 또는 영향에 대해서도 일체의 책임을 부인합니다.",
     title: '설정', eagles_view: '독수리 뷰', total_overdue: '총 연체 작업',
     overdue_desc: '모든 집에서 예정된 기록 주기를 놓친 활성 보석.',
     alarms: '예약된 알람', alarms_refresh: '새로고침',
@@ -255,6 +256,7 @@ const ko = {
     skip_hint: '탭하여 요일 비활성화. 체크 = 해당 발생 건너뜀.',
     skip_start_locked: '시작일 (잠김)',
     occ_1: '첫 번째', occ_2: '두 번째', occ_3: '세 번째', occ_4: '네 번째', occ_5: '다섯 번째',
+    at_least_one_occ: '최소한 하나의 발생은 활성 상태여야 합니다.',
     // Phase 27 — Hold to Duplicate
     hold_to_duplicate: '복제하려면 길게 누르세요',
     clone_settings_only: '설정만 복사',

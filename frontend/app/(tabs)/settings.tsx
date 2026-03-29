@@ -269,6 +269,13 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={[styles.title, { color: colors.text.primary }]}>{t('sp.title')}</Text>
 
+        {/* Legal Disclaimer — top of screen */}
+        <View style={{ borderRadius: 12, borderWidth: 1.5, borderColor: '#EF444460', backgroundColor: '#EF444408', padding: 14 }}>
+          <Text style={{ fontSize: 11, fontWeight: '800', color: '#EF4444', lineHeight: 17, letterSpacing: 0.1 }}>
+            {t('sp.legal_disclaimer', { defaultValue: "Any use (including access, interaction, or recommendation of any part or whole) of this application is at the user's sole discretion and risk, and the provider disclaims all liability for any resulting outcomes or consequences." })}
+          </Text>
+        </View>
+
         {/* Scheduled Alarms */}
         <ScheduledAlarmsSection colors={colors} />
 

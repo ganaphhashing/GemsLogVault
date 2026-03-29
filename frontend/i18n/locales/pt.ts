@@ -53,6 +53,7 @@ const pt = {
   settings: { about_app: 'Sobre o Aplicativo', language: 'Idioma do App', re_read_disclaimer: 'Reler o Aviso' },
   nav: { houses: 'Casas', wallet: 'Carteira', settings: 'Configurações' },
   sp: {
+    legal_disclaimer: "Qualquer uso desta aplicação (incluindo acesso, interação ou recomendação de qualquer parte ou todo) é de total discrição e risco do usuário, e o provedor se isenta de toda responsabilidade por quaisquer resultados ou consequências daí decorrentes.",
     title: 'Configurações', eagles_view: 'Visão da Águia', total_overdue: 'Total de Ações Vencidas',
     overdue_desc: 'Gemas ativas que perderam seu ciclo de registro em todas as casas.',
     alarms: 'Alarmes Agendados', alarms_refresh: 'Atualizar',
@@ -280,6 +281,7 @@ const pt = {
     skip_hint: 'Toque para desativar um dia. Marcado = ignorar essa ocorrência.',
     skip_start_locked: 'Início (bloq.)',
     occ_1: '1°', occ_2: '2°', occ_3: '3°', occ_4: '4°', occ_5: '5°',
+    at_least_one_occ: 'Pelo menos uma ocorrência deve estar ativa.',
     // Phase 27 — Hold to Duplicate
     hold_to_duplicate: 'Segurar para Duplicar',
     clone_settings_only: 'Copiar Apenas Configurações',

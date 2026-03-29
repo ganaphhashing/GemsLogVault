@@ -53,6 +53,7 @@ const fr = {
   settings: { about_app: 'À propos de l\'App', language: 'Langue de l\'App', re_read_disclaimer: 'Relire les Conditions' },
   nav: { houses: 'Maisons', wallet: 'Portefeuille', settings: 'Paramètres' },
   sp: {
+    legal_disclaimer: "Toute utilisation de cette application (y compris l'accès, l'interaction ou la recommandation de toute partie ou de la totalité) relève de la seule discrétion et des risques de l'utilisateur, et le fournisseur décline toute responsabilité pour les résultats ou conséquences en découlant.",
     title: 'Paramètres', eagles_view: "Vue de l'Aigle", total_overdue: 'Total des Actions en Retard',
     overdue_desc: 'Gemmes actives qui ont manqué leur cycle de journalisation dans toutes les maisons.',
     alarms: 'Alarmes Programmées', alarms_refresh: 'Actualiser',
@@ -280,6 +281,7 @@ const fr = {
     skip_hint: 'Appuyer pour désactiver un jour. Coché = ignorer cette occurrence.',
     skip_start_locked: 'Départ (verrouillé)',
     occ_1: '1er', occ_2: '2e', occ_3: '3e', occ_4: '4e', occ_5: '5e',
+    at_least_one_occ: "Au moins une occurrence doit rester active.",
     // Phase 27 — Hold to Duplicate
     hold_to_duplicate: 'Maintenir pour Dupliquer',
     clone_settings_only: 'Copier Paramètres Seulement',

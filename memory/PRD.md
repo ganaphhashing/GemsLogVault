@@ -65,7 +65,12 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
-### Session: April 2026 — UI Fixes, Weekly Validation & Secure Backup (COMPLETE)
+### Session: Feb 2026 — Daily Validation, Legal Disclaimer & Full i18n (COMPLETE)
+- **Daily Exceptions Global Validation** (`new.tsx`): For `frequencyType === 'day'`, sums active occurrences across ALL active weekdays (5 × activeWeekdays - totalSkipped); blocks the last one with `Alert.alert(t('gn.at_least_one_occ'))`. Weekly validation updated to use same i18n key.
+- **Settings Legal Disclaimer** (`settings.tsx`): Added prominent bold red-border disclaimer box at the very top of the Settings screen — "Any use... is at the user's sole discretion and risk..." — with `fontWeight: 800` amber/red visibility
+- **Full Localization** (all 15 locale files): Added `gn.at_least_one_occ` and `sp.legal_disclaimer` in all 15 languages: EN, HI, ZH, ES, AR, FR, BN, PT, RU, DE, JA, KO, TE, TA, MR
+
+
 - **Step Count Tracker UI Fix**: Fixed text overlapping the toggle switch — added `flex: 1`, `flexShrink: 1`, and `paddingRight: 12` to the text container View; changed `alignItems` to `flex-start` for proper multi-line layout
 - **Weekly Exceptions Validation**: Blocked deselecting the last active week occurrence — if `frequencyType === 'week'` and all 5 occurrences would be marked red, shows `Alert.alert` "At least one occurrence must be selected"
 - **Backup Native Crypto Fix**: Added `global.crypto.getRandomValues` polyfill using `expo-crypto.getRandomBytes` in `crypto.ts` — fixes "Native crypto module could not be used" error on Android

@@ -28,6 +28,7 @@ const ja = {
   settings: { about_app: 'このアプリについて', language: 'アプリの言語', re_read_disclaimer: '免責事項を再確認' },
   nav: { houses: 'ハウス', wallet: 'ウォレット', settings: '設定' },
   sp: {
+    legal_disclaimer: "このアプリケーションの使用（任意の部分または全体へのアクセス、操作、または推奨を含む）は、ユーザー自身の裁量とリスクによるものであり、プロバイダーは一切の結果または影響に対する責任を負いません。",
     title: '設定', eagles_view: 'イーグルビュー', total_overdue: '期限超過アクション合計',
     overdue_desc: 'すべての家で予定されたログサイクルを逃したアクティブなジェム。',
     alarms: 'スケジュールされたアラーム', alarms_refresh: '更新',
@@ -255,6 +256,7 @@ const ja = {
     skip_hint: 'タップで曜日を無効化。チェック = その回をスキップ。',
     skip_start_locked: '開始日（ロック中）',
     occ_1: '第1回', occ_2: '第2回', occ_3: '第3回', occ_4: '第4回', occ_5: '第5回',
+    at_least_one_occ: '少なくとも1つの発生は有効である必要があります。',
     // Phase 27 — Hold to Duplicate
     hold_to_duplicate: '長押しで複製',
     clone_settings_only: '設定のみコピー',

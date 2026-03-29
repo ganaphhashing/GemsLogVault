@@ -29,6 +29,7 @@ const de = {
   settings: { about_app: 'Über die App', language: 'App-Sprache', re_read_disclaimer: 'Haftungsausschluss erneut lesen' },
   nav: { houses: 'Häuser', wallet: 'Geldbörse', settings: 'Einstellungen' },
   sp: {
+    legal_disclaimer: "Jede Nutzung dieser Anwendung (einschließlich Zugriff, Interaktion oder Empfehlung jeglicher Teile oder des Ganzen) erfolgt auf alleinige Verantwortung und Risiko des Nutzers, und der Anbieter lehnt jede Haftung für etwaige Ergebnisse oder Folgen ab.",
     title: 'Einstellungen', eagles_view: 'Adlerblick', total_overdue: 'Gesamte überfällige Aktionen',
     overdue_desc: 'Aktive Edelsteine, die ihren Protokollierungszyklus in allen Häusern verpasst haben.',
     alarms: 'Geplante Wecker', alarms_refresh: 'Aktualisieren',
@@ -266,6 +267,7 @@ const de = {
     skip_hint: 'Tippen zum Deaktivieren. Markiert = Vorkommen überspringen.',
     skip_start_locked: 'Start (gesperrt)',
     occ_1: '1.', occ_2: '2.', occ_3: '3.', occ_4: '4.', occ_5: '5.',
+    at_least_one_occ: 'Mindestens ein Vorkommen muss aktiv bleiben.',
     // Phase 27 — Hold to Duplicate
     hold_to_duplicate: 'Halten zum Duplizieren',
     clone_settings_only: 'Nur Einstellungen Kopieren',
