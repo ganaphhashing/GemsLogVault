@@ -10,9 +10,19 @@ const MAX_AGE_MS = 72 * 60 * 60 * 1000; // 72 hours
 export interface BackupResult { success: boolean; message: string; }
 
 export async function exportBackup(): Promise<BackupResult> {
+  let filePath = '';
   try {
-    const data = await exportAllData();
-    const payload = JSON.stringify(data);
+    const rawData = await exportAllData() as any;
+
+    // Zero-Bar Policy: wipe wallet balance in backup to prevent bar transfer via backup files
+    const safeData = {
+      ...rawData,
+      wallet: Array.isArray(rawData.wallet)
+        ? rawData.wallet.map((row: any) => ({ ...row, balance: 0, reserved: 0 }))
+        : rawData.wallet,
+    };
+
+    const payload = JSON.stringify(safeData);
     const encrypted = await encryptWithDeviceKey(payload);
     const backup = {
       version: BACKUP_VERSION,
@@ -21,14 +31,28 @@ export async function exportBackup(): Promise<BackupResult> {
     };
     const json = JSON.stringify(backup);
     const filename = `GemsLogVault_${new Date().toISOString().replace(/[:.]/g, '-').split('T')[0]}.glv`;
-    const path = FileSystem.documentDirectory + filename;
-    await FileSystem.writeAsStringAsync(path, json, { encoding: FileSystem.EncodingType.UTF8 });
+    filePath = (FileSystem.documentDirectory ?? '') + filename;
+    await FileSystem.writeAsStringAsync(filePath, json, { encoding: FileSystem.EncodingType.UTF8 });
+
+    // Integrity Verification: dry-run read + decrypt to confirm the file is valid
+    const verifyJson = await FileSystem.readAsStringAsync(filePath, { encoding: FileSystem.EncodingType.UTF8 });
+    const verifyBackup = JSON.parse(verifyJson);
+    const verified = await decryptWithDeviceKey(verifyBackup.encrypted_data);
+    if (!verified) {
+      await FileSystem.deleteAsync(filePath, { idempotent: true });
+      return { success: false, message: 'Backup verification failed: file could not be decrypted. Local data and wallet are unchanged.' };
+    }
+
     const canShare = await Sharing.isAvailableAsync();
     if (canShare) {
-      await Sharing.shareAsync(path, { mimeType: 'application/octet-stream', dialogTitle: 'Export GemsLogVault Backup' });
+      await Sharing.shareAsync(filePath, { mimeType: 'application/octet-stream', dialogTitle: 'Export GemsLogVault Backup' });
     }
-    return { success: true, message: `Backup exported: ${filename}` };
+    return { success: true, message: `Backup exported & verified: ${filename}` };
   } catch (e: any) {
+    // Clean up partial file if it exists
+    if (filePath) {
+      try { await FileSystem.deleteAsync(filePath, { idempotent: true }); } catch {}
+    }
     return { success: false, message: `Export failed: ${e.message}` };
   }
 }

@@ -858,14 +858,14 @@ export default function NewGemScreen() {
             backgroundColor: isStepTracker ? '#10B981' + '08' : colors.bg.card,
             padding: 14,
           }]}>
-            <View style={styles.labelRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                <Text style={{ fontSize: 18 }}>👣</Text>
-                <View>
+            <View style={[styles.labelRow, { alignItems: 'flex-start' }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, flex: 1, paddingRight: 12 }}>
+                <Text style={{ fontSize: 18, marginTop: 1 }}>👣</Text>
+                <View style={{ flex: 1, flexShrink: 1 }}>
                   <Text style={[styles.label, { color: isStepTracker ? '#10B981' : colors.text.secondary }]}>
                     {t('ca.step_count_tracker')}
                   </Text>
-                  <Text style={[styles.subLabel, { color: colors.text.tertiary, marginTop: 2 }]}>
+                  <Text style={[styles.subLabel, { color: colors.text.tertiary, marginTop: 2, flexWrap: 'wrap' }]}>
                     {t('ca.step_disclaimer')}
                   </Text>
                 </View>
@@ -1183,6 +1183,14 @@ export default function NewGemScreen() {
                                 },
                               ]}
                               onPress={() => {
+                                // Weekly mode: block deselecting last active occurrence
+                                if (!isSkipped && frequencyType === 'week') {
+                                  const cur = skipOccurrences[String(wd)] || [];
+                                  if (cur.length >= 4) {
+                                    Alert.alert('Validation', 'At least one occurrence must be selected.');
+                                    return;
+                                  }
+                                }
                                 setSkipOccurrences(prev => {
                                   const cur = prev[String(wd)] || [];
                                   const next = isSkipped

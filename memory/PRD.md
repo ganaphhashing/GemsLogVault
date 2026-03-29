@@ -65,7 +65,15 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
-### Session: March 2026 — Unified Ledger & Lifetime Analytics (COMPLETE)
+### Session: April 2026 — UI Fixes, Weekly Validation & Secure Backup (COMPLETE)
+- **Step Count Tracker UI Fix**: Fixed text overlapping the toggle switch — added `flex: 1`, `flexShrink: 1`, and `paddingRight: 12` to the text container View; changed `alignItems` to `flex-start` for proper multi-line layout
+- **Weekly Exceptions Validation**: Blocked deselecting the last active week occurrence — if `frequencyType === 'week'` and all 5 occurrences would be marked red, shows `Alert.alert` "At least one occurrence must be selected"
+- **Backup Native Crypto Fix**: Added `global.crypto.getRandomValues` polyfill using `expo-crypto.getRandomBytes` in `crypto.ts` — fixes "Native crypto module could not be used" error on Android
+- **Zero-Bar Backup Policy**: `exportBackup()` in `backup.ts` now overrides `wallet.balance = 0` in the backup JSON (local wallet unchanged); added post-export integrity verification (dry-run decrypt); on verification failure, partial file is deleted and wallet stays intact
+- **Backup UI + Confirmation**: Added amber warning text in Settings backup box explaining bar policy; added confirmation `Alert.alert` before export with "Exporting will include Gem data only. Unused Bars... will NOT be restored" message
+- **Locale**: Added `sp.backup_wallet_warning`, `sp.export_confirm_title`, `sp.export_confirm_msg`, `sp.export_confirm_ok` to `en.ts`
+
+
 - **Single-Channel Measurement Gems**: Net Balance logic = cumulative val1 logged − cumulative credits (mirrors financial gems). Credits reduce the net. Each log card shows `Net Balance: X [Label]` in green/red (positive/negative).
 - **Dual-Channel Measurement Gems**: Running Total maintained per channel (no credit concept). Each log card shows `Running Total (Ch1)` + `Running Total (Ch2)`.
 - **Brought Forward row**: Single-channel shows Net BF (logged − credits before month); Dual-channel shows ch1/ch2 BF separately.

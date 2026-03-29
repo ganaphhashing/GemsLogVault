@@ -2,6 +2,21 @@ import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import CryptoJS from 'crypto-js';
 
+// Polyfill global.crypto.getRandomValues using expo-crypto so CryptoJS
+// can generate random IVs/salts on Android/iOS (React Native has no window.crypto)
+if (typeof global !== 'undefined') {
+  if (!(global as any).crypto) {
+    (global as any).crypto = {};
+  }
+  if (!(global as any).crypto.getRandomValues) {
+    (global as any).crypto.getRandomValues = (buffer: Uint8Array) => {
+      const bytes = Crypto.getRandomBytes(buffer.length);
+      buffer.set(bytes);
+      return buffer;
+    };
+  }
+}
+
 const FINGERPRINT_KEY = 'glv_device_fingerprint';
 
 export async function getDeviceFingerprint(): Promise<string> {

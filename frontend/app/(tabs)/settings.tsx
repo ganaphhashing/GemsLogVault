@@ -209,11 +209,23 @@ export default function SettingsScreen() {
   };
 
   const handleExport = async () => {
-    setExporting(true);
-    try {
-      const result = await exportBackup();
-      Alert.alert(result.success ? t('sp.export_success') : t('sp.export_fail'), result.message);
-    } finally { setExporting(false); }
+    Alert.alert(
+      t('sp.export_confirm_title', { defaultValue: 'Export Backup' }),
+      t('sp.export_confirm_msg', { defaultValue: 'Exporting will include Gem data only. Unused Bars in the wallet will be set to zero in the backup and will NOT be restored. You will need to purchase new Bars after restoring this backup. Proceed?' }),
+      [
+        { text: t('dp.cancel', { defaultValue: 'Cancel' }), style: 'cancel' },
+        {
+          text: t('sp.export_confirm_ok', { defaultValue: 'Export' }),
+          onPress: async () => {
+            setExporting(true);
+            try {
+              const result = await exportBackup();
+              Alert.alert(result.success ? t('sp.export_success') : t('sp.export_fail'), result.message);
+            } finally { setExporting(false); }
+          },
+        },
+      ]
+    );
   };
 
   const handleImport = () => {
@@ -265,6 +277,9 @@ export default function SettingsScreen() {
           <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.backup')}</Text>
           <Text style={[styles.sectionDesc, { color: colors.text.tertiary }]}>
             {t('sp.backup_desc')}
+          </Text>
+          <Text style={[styles.sectionDesc, { color: '#F59E0B', marginTop: 6, fontWeight: '600', fontSize: 12 }]}>
+            {t('sp.backup_wallet_warning', { defaultValue: 'Backup contains Gem data only. Unused Bars in the wallet will be removed during export and will not be restored.' })}
           </Text>
           <TouchableOpacity
             testID="export-backup-btn"
