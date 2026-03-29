@@ -53,7 +53,8 @@ const fr = {
   settings: { about_app: 'À propos de l\'App', language: 'Langue de l\'App', re_read_disclaimer: 'Relire les Conditions' },
   nav: { houses: 'Maisons', wallet: 'Portefeuille', settings: 'Paramètres' },
   sp: {
-    legal_disclaimer: "Toute utilisation de cette application (y compris l'accès, l'interaction ou la recommandation de toute partie ou de la totalité) relève de la seule discrétion et des risques de l'utilisateur, et le fournisseur décline toute responsabilité pour les résultats ou conséquences en découlant.",
+    legal_disclaimer: "Toute utilisation de cette application (y compris l'accès, l'interaction ou la recommandation de toute partie ou de la totalité) relève de la seule discrétion et des risques de l'utilisateur. Tous les résultats, fonctionnalités ou rapports, sous quelque forme que ce soit, sont fournis à titre informatif général uniquement et ne constituent pas des conseils ou une documentation professionnels ou officiels, et ne doivent pas être considérés comme un document juridique ou probatoire. Le fournisseur de l'application (y compris le développeur et la plateforme) décline toute responsabilité en découlant.",
+    disclaimer_heading: 'AVERTISSEMENT',
     title: 'Paramètres', eagles_view: "Vue de l'Aigle", total_overdue: 'Total des Actions en Retard',
     overdue_desc: 'Gemmes actives qui ont manqué leur cycle de journalisation dans toutes les maisons.',
     alarms: 'Alarmes Programmées', alarms_refresh: 'Actualiser',

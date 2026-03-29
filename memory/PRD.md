@@ -65,7 +65,13 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
-### Session: Feb 2026 — Fresh Bundle + PDF Localization (COMPLETE)
+### Session: Feb 2026 — Disclaimer Upgrade + Gem/Bar Uniformity (COMPLETE)
+- **Disclaimer redesigned** (`settings.tsx`): Bold "DISCLAIMER" heading (900 weight, 1.5 letter-spacing, red #DC2626) + expanded legal text covering professional advice, evidentiary material, developer/platform liability — solid red border on white/red background
+- **All 15 locale files — disclaimer_heading + legal_disclaimer updated**: Native-language "DISCLAIMER" heading (अस्वीकरण, 免责声明, AVISO LEGAL, إخلاء المسؤولية, AVERTISSEMENT, দাবিত্যাগ, AVISO LEGAL, ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ, HAFTUNGSAUSSCHLUSS, 免責事項, 면책 조항, నిరాకరణ, மறுப்பு, अस्वीकरण) + full expanded disclaimer text translated
+- **Gem/Bar Uniformity**: Replaced native-language translations of "Gem" (रत्न/जेम→Gem, Gema→Gem, Рубин→Gem, 宝石→Gem in UI strings) and kept "Bar/Bars" as English branded terms across hi, zh, es, ar, ru, mr locale files
+- **Fresh bundle pushed** after all changes
+
+
 - **Fresh bundle pushed**: Expo supervisor restarted with `--reset-cache`; tunnel reconnected; all previous code changes now live in the bundle
 - **gemExport.ts — locale day names**: Replaced 2× hardcoded `['Sun','Mon','Tue','Wed','Thu','Fri','Sat']` arrays with `localeDayNames(style)` helper using `Intl.DateTimeFormat(i18n.language, { weekday: style })` — affects: (a) frequency label for select_days gems, (b) calendar PDF day-header row
 - **pdfExport.ts — locale day names + freq labels**: Replaced `DAY_NAMES` static array with `getLocaleDayNames()` helper; `formatGemFreq()` and `fmtFreqI18n()` now use locale-aware day names AND i18n frequency labels for all export paths (Home `exportAllHousesPDF`, House report `exportHouseUnifiedPDF`)

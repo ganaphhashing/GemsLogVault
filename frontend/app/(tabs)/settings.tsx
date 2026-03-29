@@ -270,9 +270,12 @@ export default function SettingsScreen() {
         <Text style={[styles.title, { color: colors.text.primary }]}>{t('sp.title')}</Text>
 
         {/* Legal Disclaimer — top of screen */}
-        <View style={{ borderRadius: 12, borderWidth: 1.5, borderColor: '#EF444460', backgroundColor: '#EF444408', padding: 14 }}>
-          <Text style={{ fontSize: 11, fontWeight: '800', color: '#EF4444', lineHeight: 17, letterSpacing: 0.1 }}>
-            {t('sp.legal_disclaimer', { defaultValue: "Any use (including access, interaction, or recommendation of any part or whole) of this application is at the user's sole discretion and risk, and the provider disclaims all liability for any resulting outcomes or consequences." })}
+        <View style={{ borderRadius: 10, borderWidth: 2, borderColor: '#DC2626', backgroundColor: '#FEF2F2', padding: 16, marginBottom: 4 }}>
+          <Text style={{ fontSize: 13, fontWeight: '900', color: '#DC2626', letterSpacing: 1.5, marginBottom: 8, textTransform: 'uppercase' }}>
+            {t('sp.disclaimer_heading', { defaultValue: 'DISCLAIMER' })}
+          </Text>
+          <Text style={{ fontSize: 11, fontWeight: '600', color: '#7F1D1D', lineHeight: 18 }}>
+            {t('sp.legal_disclaimer')}
           </Text>
         </View>
 

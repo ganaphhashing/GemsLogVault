@@ -29,7 +29,8 @@ const de = {
   settings: { about_app: 'Über die App', language: 'App-Sprache', re_read_disclaimer: 'Haftungsausschluss erneut lesen' },
   nav: { houses: 'Häuser', wallet: 'Geldbörse', settings: 'Einstellungen' },
   sp: {
-    legal_disclaimer: "Jede Nutzung dieser Anwendung (einschließlich Zugriff, Interaktion oder Empfehlung jeglicher Teile oder des Ganzen) erfolgt auf alleinige Verantwortung und Risiko des Nutzers, und der Anbieter lehnt jede Haftung für etwaige Ergebnisse oder Folgen ab.",
+    legal_disclaimer: "Jede Nutzung dieser Anwendung (einschließlich Zugriff, Interaktion oder Empfehlung jeglicher Teile oder des Ganzen) erfolgt auf alleinige Verantwortung und Risiko des Nutzers. Alle Ausgaben, Funktionen oder Berichte in beliebiger Form dienen ausschließlich allgemeinen Informationszwecken und stellen keine professionelle oder offizielle Beratung oder Dokumentation dar und dürfen nicht als rechtliches oder Beweismaterial herangezogen werden. Der Anbieter der Anwendung (einschließlich Entwickler und Plattform) lehnt jede daraus resultierende Haftung ab.",
+    disclaimer_heading: 'HAFTUNGSAUSSCHLUSS',
     title: 'Einstellungen', eagles_view: 'Adlerblick', total_overdue: 'Gesamte überfällige Aktionen',
     overdue_desc: 'Aktive Edelsteine, die ihren Protokollierungszyklus in allen Häusern verpasst haben.',
     alarms: 'Geplante Wecker', alarms_refresh: 'Aktualisieren',

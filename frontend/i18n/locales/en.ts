@@ -98,7 +98,8 @@ const en = {
   // ── Settings Page ─────────────────────────────────────────────────────────
   sp: {
     title: 'Settings',
-    legal_disclaimer: "Any use (including access, interaction, or recommendation of any part or whole) of this application is at the user's sole discretion and risk, and the provider disclaims all liability for any resulting outcomes or consequences.",
+    disclaimer_heading: 'DISCLAIMER',
+    legal_disclaimer: "Any use (including access, interaction, or recommendation of any part or the whole) of this application is at the user's sole discretion and risk. All outputs, functionalities, or reports, in any form, are provided for general informational purposes only and do not constitute professional or official advice or documentation, and shall not be relied upon as legal or evidentiary material. The provider of the application (including the developer and platform) disclaims all liability arising therefrom.",
     eagles_view: "Eagle's View",
     total_overdue: 'Total Overdue Actions',
     overdue_desc: 'Active gems that have missed their scheduled logging cycle across all houses.',
