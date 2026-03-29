@@ -445,6 +445,10 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
   <tbody>${todayRows || `<tr><td colspan="9" style="text-align:center;color:#888;padding:16px">—</td></tr>`}</tbody>
 </table>
 
+<div style="margin-top:24px;padding:12px 16px;border:2px solid #dc2626;border-radius:6px;background:#fef2f2">
+  <p style="margin:0 0 5px 0;font-size:10px;font-weight:900;color:#dc2626;letter-spacing:0.9px;text-transform:uppercase">DISCLAIMER</p>
+  <p style="margin:0;font-size:10px;font-weight:700;color:#7f1d1d;line-height:1.65">${i18n.t('rp.report_disclaimer')}</p>
+</div>
 <div class="footer">
   Tracked with <strong>${i18n.t('gn.app_name')}</strong> &nbsp;|&nbsp; ${i18n.t('rp.footer_download', { appName: i18n.t('gn.app_name') })}<br/>
   <span>${i18n.t('rp.pdf_exported', { date: timestamp })}</span>
@@ -722,6 +726,11 @@ export async function exportHouseDailyPDF(houseId: number): Promise<{ success: b
   </tbody>
 </table>
 
+
+<div style="margin-top:24px;padding:12px 16px;border:2px solid #dc2626;border-radius:6px;background:#fef2f2">
+  <p style="margin:0 0 5px 0;font-size:10px;font-weight:900;color:#dc2626;letter-spacing:0.9px;text-transform:uppercase">DISCLAIMER</p>
+  <p style="margin:0;font-size:10px;font-weight:700;color:#7f1d1d;line-height:1.65">${i18n.t('rp.report_disclaimer')}</p>
+</div>
 <div class="footer">
   Tracked with <strong>${i18n.t('gn.app_name')}</strong> &nbsp;|&nbsp; ${i18n.t('rp.footer_download', { appName: i18n.t('gn.app_name') })}<br/>
   <span>${i18n.t('rp.pdf_exported', { date: timestamp })}</span>

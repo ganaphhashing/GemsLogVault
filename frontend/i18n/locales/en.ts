@@ -678,6 +678,7 @@ const en = {
     no_logs: 'No log entries found.',
     footer_download: "Search '{{appName}}' on App Store & Google Play",
     pdf_exported: 'Exported: {{date}}',
+    report_disclaimer: "This report is generated automatically for general informational purposes only, may contain errors or inaccuracies, does not constitute professional or official advice or documentation, and is not intended to be relied upon as legal or evidentiary material.",
     report_intent: 'Gem Intent Report',
     report_calendar: 'Monthly Calendar Audit',
     report_analytics: 'Analytics Report',

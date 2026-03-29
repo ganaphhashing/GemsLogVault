@@ -65,7 +65,12 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
-### Session: Feb 2026 — Disclaimer Upgrade + Gem/Bar Uniformity (COMPLETE)
+### Session: Feb 2026 — Report Disclaimer Footnote in All PDFs (COMPLETE)
+- **Disclaimer footnote added to ALL PDF reports**: Red-bordered box (border:#dc2626, bg:#fef2f2) with bold "DISCLAIMER" heading (font-weight:900, text-transform:uppercase) + `rp.report_disclaimer` body text — injected via shared `footerHtml()` in `gemExport.ts` (covers gem calendar/analytics/intent reports) and both footer blocks in `pdfExport.ts` (covers house report + all-houses home export)
+- **All 15 locale files**: Added `rp.report_disclaimer` key with fully translated disclaimer text in EN, HI, ZH, ES, AR, FR, BN, PT, RU, DE, JA, KO, TE, TA, MR
+- **Fresh bundle pushed** after all changes
+
+
 - **Disclaimer redesigned** (`settings.tsx`): Bold "DISCLAIMER" heading (900 weight, 1.5 letter-spacing, red #DC2626) + expanded legal text covering professional advice, evidentiary material, developer/platform liability — solid red border on white/red background
 - **All 15 locale files — disclaimer_heading + legal_disclaimer updated**: Native-language "DISCLAIMER" heading (अस्वीकरण, 免责声明, AVISO LEGAL, إخلاء المسؤولية, AVERTISSEMENT, দাবিত্যাগ, AVISO LEGAL, ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ, HAFTUNGSAUSSCHLUSS, 免責事項, 면책 조항, నిరాకరణ, மறுப்பு, अस्वीकरण) + full expanded disclaimer text translated
 - **Gem/Bar Uniformity**: Replaced native-language translations of "Gem" (रत्न/जेम→Gem, Gema→Gem, Рубин→Gem, 宝石→Gem in UI strings) and kept "Bar/Bars" as English branded terms across hi, zh, es, ar, ru, mr locale files

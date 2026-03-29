@@ -220,7 +220,12 @@ function sharedCSS(accentHex: string): string {
 
 function footerHtml(timestamp: string): string {
   const appName = i18n.t('gn.app_name');
+  const disclaimer = i18n.t('rp.report_disclaimer');
   return `
+    <div style="margin-top:24px;padding:12px 16px;border:2px solid #dc2626;border-radius:6px;background:#fef2f2">
+      <p style="margin:0 0 5px 0;font-size:10px;font-weight:900;color:#dc2626;letter-spacing:0.9px;text-transform:uppercase">DISCLAIMER</p>
+      <p style="margin:0;font-size:10px;font-weight:700;color:#7f1d1d;line-height:1.65">${disclaimer}</p>
+    </div>
     <div class="footer">
       Tracked with <strong>${appName}</strong> &nbsp;|&nbsp; ${i18n.t('rp.footer_download', { appName })}<br/>
       <span>${i18n.t('rp.pdf_exported', { date: timestamp })}</span>

@@ -548,6 +548,7 @@ const pt = {
     no_logs: 'Nenhuma entrada de log encontrada.',
     footer_download: "Pesquise '{{appName}}' na App Store e Google Play",
     pdf_exported: 'Exportado: {{date}}',
+    report_disclaimer: "Este relatório é gerado automaticamente apenas para fins informativos gerais, pode conter erros ou imprecisões, não constitui aconselhamento ou documentação profissional ou oficial, e não se destina a ser utilizado como material legal ou probatório.",
     report_intent: 'Relatório de Intenção da Gem',
     report_calendar: 'Auditoria do Calendário Mensal',
     report_analytics: 'Relatório de Análise',

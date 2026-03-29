@@ -523,6 +523,7 @@ const ko = {
     no_logs: '로그 항목을 찾을 수 없습니다.',
     footer_download: "App Store 및 Google Play에서 '{{appName}}' 검색",
     pdf_exported: '내보내기: {{date}}',
+    report_disclaimer: "이 보고서는 일반적인 정보 제공 목적으로만 자동 생성되며, 오류나 부정확한 내용이 포함될 수 있고, 전문적이거나 공식적인 조언이나 문서를 구성하지 않으며, 법적 또는 증거 자료로 의존하기 위한 것이 아닙니다.",
     report_intent: '젬 의도 보고서',
     report_calendar: '월간 캘린더 감사',
     report_analytics: '분석 보고서',

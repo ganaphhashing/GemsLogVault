@@ -549,6 +549,7 @@ const de = {
     no_logs: 'Keine Protokolleinträge gefunden.',
     footer_download: "Suche '{{appName}}' im App Store und Google Play",
     pdf_exported: 'Exportiert: {{date}}',
+    report_disclaimer: "Dieser Bericht wird automatisch nur zu allgemeinen Informationszwecken erstellt, kann Fehler oder Ungenauigkeiten enthalten, stellt keine professionelle oder offizielle Beratung oder Dokumentation dar und ist nicht dazu bestimmt, als rechtliches oder Beweismaterial herangezogen zu werden.",
     report_intent: 'Edelstein-Absichtsbericht',
     report_calendar: 'Monatlicher Kalender-Audit',
     report_analytics: 'Analysebericht',

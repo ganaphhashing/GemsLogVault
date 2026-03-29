@@ -548,6 +548,7 @@ const fr = {
     no_logs: 'Aucune entrée de journal trouvée.',
     footer_download: "Recherchez '{{appName}}' sur l'App Store et Google Play",
     pdf_exported: 'Exporté: {{date}}',
+    report_disclaimer: "Ce rapport est généré automatiquement à titre informatif général uniquement, peut contenir des erreurs ou des inexactitudes, ne constitue pas un conseil ou une documentation professionnels ou officiels, et n'est pas destiné à être utilisé comme document juridique ou probatoire.",
     report_intent: "Rapport d'Intention de Gemme",
     report_calendar: 'Audit du Calendrier Mensuel',
     report_analytics: "Rapport d'Analyse",

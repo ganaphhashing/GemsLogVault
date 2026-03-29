@@ -571,6 +571,7 @@ const zh = {
     no_logs: '未找到日志条目。',
     footer_download: "在 App Store 和 Google Play 上搜索 '{{appName}}'",
     pdf_exported: '导出时间：{{date}}',
+    report_disclaimer: "本报告仅供一般参考之用自动生成，可能含有错误或不准确之处，不构成专业或官方建议或文件，且不打算作为法律或证据材料依赖。",
     report_intent: '宝石意图报告',
     report_calendar: '月历审计',
     report_analytics: '分析报告',

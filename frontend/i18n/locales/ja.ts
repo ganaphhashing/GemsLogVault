@@ -523,6 +523,7 @@ const ja = {
     no_logs: 'ログエントリが見つかりません。',
     footer_download: "App Store と Google Play で '{{appName}}' を検索",
     pdf_exported: 'エクスポート: {{date}}',
+    report_disclaimer: "このレポートは一般的な情報提供のみを目的として自動的に生成されており、誤りや不正確な情報が含まれる場合があり、専門的または公式のアドバイスや文書を構成するものではなく、法的または証拠的資料として依拠することを意図したものではありません。",
     report_intent: 'ジェム意図レポート',
     report_calendar: '月次カレンダー監査',
     report_analytics: '分析レポート',

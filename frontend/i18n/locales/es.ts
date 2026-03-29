@@ -570,6 +570,7 @@ const es = {
     no_logs: 'No se encontraron entradas de registro.',
     footer_download: "Busca '{{appName}}' en App Store y Google Play",
     pdf_exported: 'Exportado: {{date}}',
+    report_disclaimer: "Este informe se genera automáticamente solo para fines informativos generales, puede contener errores o inexactitudes, no constituye asesoramiento o documentación profesional u oficial, y no está destinado a ser utilizado como material legal o probatorio.",
     report_intent: 'Informe de Intención de Gem',
     report_calendar: 'Auditoría del Calendario Mensual',
     report_analytics: 'Informe de Análisis',
