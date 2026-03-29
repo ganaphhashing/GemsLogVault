@@ -14,6 +14,8 @@ import type { FrequencyType } from '../../constants/FrequencyTypes';
 import { FREQ_OPTIONS } from '../../constants/FrequencyTypes';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { requestStepPermission, isStepAvailable } from '../../services/stepTrackerService';
+import * as IntentLauncher from 'expo-intent-launcher';
+import { Linking } from 'react-native';
 
 import { maskAmountInput, getCurrencySymbol, roundCurrency, multiplyAndRound, isOverLimit, CALC_LIMIT_MSG } from '../../utils/currency';
 import { useTranslation } from 'react-i18next';
@@ -204,6 +206,8 @@ export default function NewGemScreen() {
 
   // Phase 28 — Step Count Tracker
   const [isStepTracker, setIsStepTracker] = useState(false);
+  // Permission/Dev Build modal
+  const [permModal, setPermModal] = useState<'denied' | 'devBuild' | null>(null);
 
   // Phase 14 — House Chooser
   const [allHouses, setAllHouses] = useState<House[]>([]);
@@ -875,21 +879,21 @@ export default function NewGemScreen() {
                 onPress={async () => {
                   const next = !isStepTracker;
                   if (next) {
-                    // Request motion permission immediately on toggle
+                    // Check if pedometer is available at all
                     const available = await isStepAvailable();
                     if (!available) {
-                      setAlertMsg({ title: 'Not Available', message: 'Pedometer (step counter) is not available on this device.' });
+                      // Device doesn't have pedometer OR this is Expo Go
+                      setPermModal('devBuild');
                       return;
                     }
                     const granted = await requestStepPermission();
                     if (!granted) {
-                      setAlertMsg({ title: t('ca.step_permission_title'), message: 'Motion & Fitness permission is required for Step Tracking. Please enable it in Settings.' });
+                      setPermModal('denied');
                       return;
                     }
                   }
                   setIsStepTracker(next);
                   if (next) {
-                    // Lock channels to Steps (Ch1) + Time (Ch2), frequency to Daily
                     setCh1Enabled(true);
                     setCh1Label(t('ca.step_ch1_default'));
                     setCh2Enabled(true);
@@ -1252,7 +1256,57 @@ export default function NewGemScreen() {
       </KeyboardAvoidingView>
 
       {/* Validation alert modal */}
-      <ConfirmModal
+      {/* Step Tracker Permission / Dev Build Modal */}
+      <Modal visible={!!permModal} transparent animationType="fade" onRequestClose={() => setPermModal(null)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: colors.bg.card, borderRadius: 20, padding: 24, borderWidth: 1.5, borderColor: permModal === 'devBuild' ? '#F59E0B50' : '#EF444450', maxWidth: 400, width: '100%' }}>
+            {/* Icon + Title */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+              <Text style={{ fontSize: 26 }}>{permModal === 'devBuild' ? '🔨' : '🔒'}</Text>
+              <Text style={{ flex: 1, fontSize: 16, fontWeight: '800', color: permModal === 'devBuild' ? '#F59E0B' : '#EF4444' }}>
+                {permModal === 'devBuild' ? t('ca.step_dev_build_title') : t('ca.step_permission_title')}
+              </Text>
+            </View>
+            {/* Body */}
+            <Text style={{ fontSize: 13, color: colors.text.secondary, lineHeight: 20, marginBottom: 20 }}>
+              {permModal === 'devBuild' ? t('ca.step_dev_build_body') : t('ca.step_permission_denied_body')}
+            </Text>
+            {/* Buttons */}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                testID="perm-modal-dismiss-btn"
+                style={{ flex: 1, paddingVertical: 13, borderRadius: 12, borderWidth: 1, borderColor: colors.border.base, alignItems: 'center' }}
+                onPress={() => setPermModal(null)}
+              >
+                <Text style={{ color: colors.text.secondary, fontWeight: '600', fontSize: 14 }}>Dismiss</Text>
+              </TouchableOpacity>
+              {permModal === 'denied' && (
+                <TouchableOpacity
+                  testID="perm-modal-settings-btn"
+                  style={{ flex: 1, paddingVertical: 13, borderRadius: 12, backgroundColor: '#EF4444', alignItems: 'center' }}
+                  onPress={async () => {
+                    setPermModal(null);
+                    if (Platform.OS === 'android') {
+                      try {
+                        await IntentLauncher.startActivityAsync(
+                          IntentLauncher.ActivityAction.APPLICATION_DETAILS_SETTINGS,
+                          { data: 'package:com.gemslogvault.app' }
+                        );
+                      } catch {
+                        await Linking.openSettings();
+                      }
+                    } else {
+                      await Linking.openURL('app-settings:');
+                    }
+                  }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{t('ca.step_open_settings')}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        </View>
+      </Modal>
         visible={alertMsg !== null}
         title={alertMsg?.title ?? ''}
         message={alertMsg?.message}

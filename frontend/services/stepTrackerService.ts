@@ -13,9 +13,13 @@ import { Platform } from 'react-native';
 import { Pedometer } from 'expo-sensors';
 import * as TaskManager from 'expo-task-manager';
 import * as BackgroundFetch from 'expo-background-fetch';
-import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Gem } from './database.native';
+
+// Lazy-load expo-notifications to prevent Expo Go crash (removed in SDK 53 for Expo Go)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let Notifications: any = null;
+try { Notifications = require('expo-notifications'); } catch { /* not available in Expo Go */ }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 export const STEP_BG_TASK = 'GEM_STEP_DAILY_COMMIT';
