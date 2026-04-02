@@ -110,8 +110,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           // Self-healing: re-sign the DB to update the HMAC baseline.
           // Handles fingerprint resets (SecureStore cleared), fresh installs,
           // and Expo Go dev environments where the fingerprint may change.
-          await signDB();
         }
+        // Always sign on every startup — keeps db_signed_at timestamp current
+        // so Settings shows a real "Last Verified" time immediately on launch.
+        await signDB();
         setDbIntegrity(true);
         await refreshWallet();
         await refreshHouses();
