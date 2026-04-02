@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, type LanguageCode } from '../../i18n/index';
 import { useLanguage } from '../../hooks/useLanguage';
 import { exportBackup, importBackup } from '../../services/backup';
-import { setMeta, getAllGemsWithHouse } from '../../services/database';
+import { setMeta, getMeta, getAllGemsWithHouse } from '../../services/database';
 import { getNextFutureEventMs } from '../../utils/periodUtils';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
@@ -81,6 +81,11 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
 
   useFocusEffect(useCallback(() => { loadAlarms(); }, [loadAlarms]));
 
+  // Load the last DB sign timestamp whenever Settings tab is focused
+  useFocusEffect(useCallback(() => {
+    getMeta('db_signed_at').then(ts => setDbSignedAt(ts)).catch(() => {});
+  }, []));
+
   const cancelAlarm = async (gemUuid: string) => {
     const N = await getNotifications();
     Alert.alert(t('sp.alarms_cancel'), t('sp.alarm_cancel_body'), [
@@ -144,6 +149,19 @@ export default function SettingsScreen() {
   const { currentLang, changeLanguage } = useLanguage();
   const { t } = useTranslation();
   const [langPickerOpen, setLangPickerOpen] = useState(false);
+  const [dbSignedAt, setDbSignedAt] = useState<string | null>(null);
+
+  // Relative-time helper — uses i18n keys for all time units
+  const relativeTime = useCallback((tsStr: string | null): string => {
+    if (!tsStr) return t('sp.sec_verified_never');
+    const ms = parseInt(tsStr, 10);
+    if (isNaN(ms)) return t('sp.sec_verified_never');
+    const diff = Math.floor((Date.now() - ms) / 1000); // seconds ago
+    if (diff < 60) return t('sp.sec_verified_just_now');
+    if (diff < 3600) return t('sp.sec_verified_min_ago', { n: Math.floor(diff / 60) });
+    if (diff < 86400) return t('sp.sec_verified_hrs_ago', { n: Math.floor(diff / 3600) });
+    return t('sp.sec_verified_days_ago', { n: Math.floor(diff / 86400) });
+  }, [t]);
 
   const handleLanguageChange = async (code: LanguageCode) => {
     setLangPickerOpen(false);
@@ -329,6 +347,7 @@ export default function SettingsScreen() {
             [t('sp.sec_fifo'), t('sp.sec_fifo_val')],
             [t('sp.sec_cloud'), t('sp.sec_cloud_val')],
             [t('sp.sec_analytics_key'), t('sp.sec_analytics_val')],
+            [t('sp.sec_last_verified'), relativeTime(dbSignedAt)],
           ].map(([k, v]) => (
             <View key={k} style={[styles.infoRow, { borderBottomColor: colors.border.subtle }]}>
               <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{k}</Text>

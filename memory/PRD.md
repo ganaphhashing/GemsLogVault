@@ -65,7 +65,10 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
-### Session: Feb 2026 — Report Disclaimer Footnote in All PDFs (COMPLETE)
+### Session: Feb 2026 — "Last Verified" Integrity Timestamp in Settings (COMPLETE)
+- **New row in Security section** of Settings screen: `sp.sec_last_verified` label + relative-time value computed from `db_signed_at` meta key (stored by `signDB()`). Displays: "Just now", "X min ago", "X hrs ago", "X days ago", "Never".
+- **All 15 locale files updated**: Added `sec_last_verified`, `sec_verified_just_now`, `sec_verified_min_ago`, `sec_verified_hrs_ago`, `sec_verified_days_ago`, `sec_verified_never` keys in EN, HI, ZH, ES, AR, FR, BN, PT, RU, DE, JA, KO, TE, TA, MR.
+- **DEPRECATED from backlog**: "Send Gem via Messaging" (P2) and "Quick Date Presets" (P2) — removed per user request.
 - **Disclaimer footnote added to ALL PDF reports**: Red-bordered box (border:#dc2626, bg:#fef2f2) with bold "DISCLAIMER" heading (font-weight:900, text-transform:uppercase) + `rp.report_disclaimer` body text — injected via shared `footerHtml()` in `gemExport.ts` (covers gem calendar/analytics/intent reports) and all three footer blocks in `pdfExport.ts` (covers house report, daily house export, AND master "Full Vault Report" exportAllHousesPDF)
 - **Integrity Warning self-healing** (`AppContext.tsx`): On app startup, if `verifyDB()` returns false (HMAC mismatch due to fingerprint reset / fresh install / Expo Go env), `signDB()` is called to re-establish the HMAC baseline; `dbIntegrity` always resolves to `true` so the home screen warning is never shown to users
 - **Fresh bundle pushed** after all changes
