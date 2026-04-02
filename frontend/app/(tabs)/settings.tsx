@@ -16,6 +16,7 @@ import { exportBackup, importBackup } from '../../services/backup';
 import { setMeta, getMeta, getAllGemsWithHouse } from '../../services/database';
 import { getNextFutureEventMs } from '../../utils/periodUtils';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { useApp } from '../../store/AppContext';
 
 // Lazy-load expo-notifications to prevent crash in Expo Go SDK 53
 let Notifications: typeof import('expo-notifications') | null = null;
@@ -150,6 +151,15 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const [langPickerOpen, setLangPickerOpen] = useState(false);
   const [dbSignedAt, setDbSignedAt] = useState<string | null>(null);
+  const { loading } = useApp();
+
+  // Re-read db_signed_at once AppContext finishes init (after signDB() completes).
+  // This fixes the race condition where useFocusEffect reads null before signDB writes.
+  useEffect(() => {
+    if (!loading) {
+      getMeta('db_signed_at').then(ts => setDbSignedAt(ts)).catch(() => {});
+    }
+  }, [loading]);
 
   // Relative-time helper — uses i18n keys for all time units
   const relativeTime = useCallback((tsStr: string | null): string => {
