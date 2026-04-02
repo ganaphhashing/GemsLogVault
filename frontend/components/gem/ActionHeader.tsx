@@ -77,15 +77,17 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
 
   // ── Hold to Stop / Resume ────────────────────────────────────────────────────
   const handleToggleStatus = async () => {
-    const { stopGem, renewGem } = await import('../../services/database');
     if (gem.status === 'active') {
+      // Stop: update status and stay on the gem page
+      const { stopGem } = await import('../../services/database');
       await stopGem(gem.id);
+      await refreshGems(gem.house_id);
+      await onRefresh?.();
+      // Intentionally NO router.back() — user stays on this page
     } else {
-      await renewGem(gem.id);
+      // Resume: route to edit form so bar economy is consumed on save
+      router.push(`/gem/new?gemId=${gem.id}&houseId=${gem.house_id}`);
     }
-    await refreshGems(gem.house_id);
-    await onRefresh?.();
-    router.back();
   };
 
   // ── Hold to Delete ───────────────────────────────────────────────────────────

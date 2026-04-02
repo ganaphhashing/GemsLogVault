@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform, Modal,
 } from 'react-native';
@@ -31,7 +31,8 @@ export default function ReviewScreen() {
   const [busy, setBusy] = useState(false);
   // Data Integrity Popup — shown for edit/clone before save
   const [showIntegrityWarning, setShowIntegrityWarning] = useState(false);
-  const [integrityAcknowledged, setIntegrityAcknowledged] = useState(false);
+  // useRef so handleConfirm always reads the latest acknowledged value (avoids stale closure)
+  const integrityAcknowledgedRef = useRef(false);
 
   if (!pendingGemData) {
     return (
@@ -73,7 +74,7 @@ export default function ReviewScreen() {
   const handleConfirm = async () => {
     if (busy) return;
     // Data Integrity check for edit or clone flows
-    if ((isEdit || isCloneFlow) && !integrityAcknowledged) {
+    if ((isEdit || isCloneFlow) && !integrityAcknowledgedRef.current) {
       setShowIntegrityWarning(true);
       return;
     }
@@ -339,10 +340,10 @@ export default function ReviewScreen() {
               testID="integrity-confirm-btn"
               style={{ flex: 1, paddingVertical: 13, borderRadius: 12, backgroundColor: '#F59E0B', alignItems: 'center' }}
               onPress={() => {
-                setIntegrityAcknowledged(true);
+                integrityAcknowledgedRef.current = true;
                 setShowIntegrityWarning(false);
-                // Proceed with save
-                setTimeout(() => handleConfirm(), 50);
+                // Proceed with save — ref is updated synchronously so handleConfirm sees true
+                handleConfirm();
               }}
             >
               <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>I Understand, Save</Text>
