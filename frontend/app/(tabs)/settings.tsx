@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, Alert, StyleSheet,
+  View, Text, TouchableOpacity, Alert, StyleSheet, Modal,
   ScrollView, ActivityIndicator, Platform, Share, Linking, I18nManager,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -152,6 +152,21 @@ export default function SettingsScreen() {
   const [langPickerOpen, setLangPickerOpen] = useState(false);
   const [dbSignedAt, setDbSignedAt] = useState<string | null>(null);
   const { loading } = useApp();
+
+  // ── Hidden Debug Menu (5 taps on version number) ───────────────────────────
+  const [debugTapCount, setDebugTapCount] = useState(0);
+  const [showDebugMenu, setShowDebugMenu] = useState(false);
+
+  const handleVersionTap = useCallback(() => {
+    setDebugTapCount(prev => {
+      const next = prev + 1;
+      if (next >= 5) {
+        setShowDebugMenu(true);
+        return 0;
+      }
+      return next;
+    });
+  }, []);
 
   // Re-read db_signed_at once AppContext finishes init (after signDB() completes).
   // This fixes the race condition where useFocusEffect reads null before signDB writes.
@@ -371,7 +386,6 @@ export default function SettingsScreen() {
           <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>{t('sp.about_section')}</Text>
           {[
             [t('sp.about_app_key'), t('gn.app_name')],
-            [t('sp.about_version_key'), '1.0.0'],
             [t('sp.houses_limit_key', { defaultValue: 'Houses' }), t('sp.houses_limit')],
             [t('sp.gems_limit_key', { defaultValue: 'Gems/House' }), t('sp.gems_limit')],
           ].map(([k, v]) => (
@@ -380,6 +394,16 @@ export default function SettingsScreen() {
               <Text style={[styles.infoVal, { color: colors.text.primary }]}>{v}</Text>
             </View>
           ))}
+          {/* Version row — tap 5× to open hidden Debug Menu */}
+          <TouchableOpacity
+            testID="version-row-debug-tap"
+            onPress={handleVersionTap}
+            activeOpacity={1}
+            style={[styles.infoRow, { borderBottomColor: 'transparent' }]}
+          >
+            <Text style={[styles.infoKey, { color: colors.text.secondary }]}>{t('sp.about_version_key')}</Text>
+            <Text style={[styles.infoVal, { color: colors.text.primary }]}>1.0.0</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Language & Region */}
@@ -474,6 +498,88 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* ── Hidden Debug Menu ─────────────────────────────────────────────────
+          Activated by tapping the "Version" row 5 times.
+          Simulates backup HMAC verification pass/fail for pre-flight diagnostics.
+      ──────────────────────────────────────────────────────────────────────── */}
+      <Modal
+        visible={showDebugMenu}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowDebugMenu(false)}
+      >
+        <View style={debugStyles.overlay}>
+          <View style={[debugStyles.sheet, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
+            <Text style={[debugStyles.heading, { color: colors.text.primary }]}>
+              [DEV] Pre-Flight Diagnostics
+            </Text>
+            <Text style={[debugStyles.sub, { color: colors.text.secondary }]}>
+              Simulates backup HMAC verification result.{'\n'}
+              Local wallet is never reset on failure — only a passing backup import overwrites wallet data (to 0, per Zero-Bar Policy).
+            </Text>
+
+            {/* Simulate PASS */}
+            <TouchableOpacity
+              testID="debug-backup-pass-btn"
+              style={[debugStyles.btn, { backgroundColor: '#16a34a' }]}
+              onPress={() => {
+                setShowDebugMenu(false);
+                Alert.alert(
+                  '[DEBUG] Backup Verification: PASSED',
+                  '✅ HMAC integrity check: OK\n\n• Backup file is valid and uncorrupted.\n• Encrypted data decrypted successfully.\n• Local wallet unchanged.\n• Backup copy has 0 Bars (Zero-Bar Policy).\n\nFile would be shared to the OS share sheet.',
+                  [{ text: 'OK' }],
+                );
+              }}
+            >
+              <Text style={debugStyles.btnText}>Simulate: Verification PASSED</Text>
+            </TouchableOpacity>
+
+            {/* Simulate FAIL */}
+            <TouchableOpacity
+              testID="debug-backup-fail-btn"
+              style={[debugStyles.btn, { backgroundColor: '#dc2626' }]}
+              onPress={() => {
+                setShowDebugMenu(false);
+                Alert.alert(
+                  '[DEBUG] Backup Verification: FAILED',
+                  '❌ HMAC integrity check: FAILED\n\n• Backup file would be deleted.\n• Decryption returned null (corrupted or wrong device key).\n• Local wallet remains unchanged — wallet is NOT reset.\n• User would see an error message and no file is shared.',
+                  [{ text: 'OK' }],
+                );
+              }}
+            >
+              <Text style={debugStyles.btnText}>Simulate: Verification FAILED</Text>
+            </TouchableOpacity>
+
+            {/* Step sensor status */}
+            <TouchableOpacity
+              testID="debug-sensor-status-btn"
+              style={[debugStyles.btn, { backgroundColor: colors.bg.card, borderWidth: 1, borderColor: colors.bar.fill }]}
+              onPress={async () => {
+                const { checkStepPermission, isStepAvailable } = await import('../../services/stepTrackerService');
+                const available = await isStepAvailable();
+                const permStatus = await checkStepPermission();
+                Alert.alert(
+                  '[DEBUG] Pedometer Sensor Status',
+                  `Hardware available: ${available ? 'YES' : 'NO (Expo Go / simulator)'}\nPermission status: ${permStatus.toUpperCase()}\nPlatform: ${Platform.OS}\n\nNote: ACTIVITY_RECOGNITION is declared in app.json android.permissions and expo-sensors plugin. Step accumulation starts only after gem\'s step_start_timestamp.`,
+                  [{ text: 'OK' }],
+                );
+              }}
+            >
+              <Text style={[debugStyles.btnText, { color: colors.bar.fill }]}>Check Sensor / Permission Status</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              testID="debug-close-btn"
+              style={[debugStyles.btn, { backgroundColor: colors.bg.card, borderWidth: 1, borderColor: colors.border.subtle }]}
+              onPress={() => setShowDebugMenu(false)}
+            >
+              <Text style={[debugStyles.btnText, { color: colors.text.secondary }]}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
@@ -521,4 +627,30 @@ const styles = StyleSheet.create({
   pickerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
   pickerKey: { fontSize: 13 },
   pickerVal: { fontSize: 13, fontWeight: '600' },
+});
+
+
+const debugStyles = StyleSheet.create({
+  overlay: {
+    flex: 1, justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.55)',
+  },
+  sheet: {
+    borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    borderWidth: 1, padding: 24, gap: 12,
+    paddingBottom: 36,
+  },
+  heading: {
+    fontSize: 16, fontWeight: '800', letterSpacing: 0.4,
+    fontFamily: 'monospace',
+  },
+  sub: {
+    fontSize: 12, lineHeight: 18,
+  },
+  btn: {
+    borderRadius: 12, padding: 14, alignItems: 'center',
+  },
+  btnText: {
+    color: '#fff', fontWeight: '700', fontSize: 14,
+  },
 });

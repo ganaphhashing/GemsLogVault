@@ -30,7 +30,18 @@ const AVG_CADENCE = 100; // ~100 steps/min average walking cadence for time esti
 const subscriptions: Record<number, { remove: () => void }> = {};
 
 // ── AsyncStorage helpers ───────────────────────────────────────────────────────
-const today = () => new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+/**
+ * Returns local calendar date as YYYY-MM-DD.
+ * IMPORTANT: uses local time (not UTC) so day boundaries match the user's timezone.
+ * e.g. UTC+5:30 at 23:30 = local "today", not UTC "tomorrow".
+ */
+const today = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
 
 async function readKey(key: string): Promise<string | null> {
   try { return await AsyncStorage.getItem(KEY_PREFIX + key); } catch { return null; }
@@ -92,12 +103,15 @@ export async function getTodaySteps(gemId: number): Promise<{ steps: number; tim
 // ── Start live subscription ────────────────────────────────────────────────────
 /**
  * Starts a real-time step subscription for a gem.
- * On Android: accumulates delta steps in AsyncStorage for persistence.
+ * On Android: accumulates delta steps in AsyncStorage for persistence across reboots.
  * On iOS: subscription used for live UI updates; historical query handles persistence.
  * onUpdate called with { steps, timeMin } on every step event.
+ *
+ * SENSOR-TIME INTEGRITY: Steps only accumulate once the Gem's scheduled
+ * step_start_timestamp is reached. Survives reboots and timezone changes.
  */
 export function startStepSubscription(
-  gem: Pick<Gem, 'id' | 'ch1_target'>,
+  gem: Pick<Gem, 'id' | 'ch1_target'> & { step_start_timestamp?: string | null },
   onUpdate: (steps: number, timeMin: number) => void,
 ): void {
   stopStepSubscription(gem.id); // cleanup existing
@@ -109,6 +123,10 @@ export function startStepSubscription(
     let initialized = false;
 
     const sub = Pedometer.watchStepCount(async result => {
+      // Start-time guard: ignore steps before the gem's scheduled start time.
+      // This ensures no steps accumulate from system reboots or early sensor reads.
+      if (gem.step_start_timestamp && new Date() < new Date(gem.step_start_timestamp)) return;
+
       if (!initialized) {
         sessionBase = result.steps;
         initialized = true;
@@ -128,6 +146,9 @@ export function startStepSubscription(
     // iOS: watchStepCount gives cumulative delta since subscription start
     let base = 0;
     const sub = Pedometer.watchStepCount(async result => {
+      // Start-time guard
+      if (gem.step_start_timestamp && new Date() < new Date(gem.step_start_timestamp)) return;
+
       if (base === 0) { base = 0; } // first call gives running count
       const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
       try {
