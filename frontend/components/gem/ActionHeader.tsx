@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { useApp } from '../../store/AppContext';
 import { Gem, getGems, getSmallestGemIndex, stopGem, deleteGem } from '../../services/database';
+import { cancelGemNotification } from '../../services/alarmService';
 import ConfirmModal from '../ui/ConfirmModal';
 
 interface Props { gem: Gem; onRefresh?: () => Promise<void>; }
@@ -80,6 +81,7 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
     if (gem.status === 'active') {
       // Stop: update status and stay on the gem page
       await stopGem(gem.id);
+      if (gem.gem_uuid) await cancelGemNotification(gem.gem_uuid);
       await refreshGems(gem.house_id);
       await onRefresh?.();
       // Intentionally NO router.back() — user stays on this page

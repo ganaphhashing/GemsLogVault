@@ -31,7 +31,7 @@ type SortField = 'name' | 'index' | 'amount' | 'newest' | 'frequency' | 'status'
 // SORT_OPTIONS labels are rendered via t() in the component render
 const SORT_KEYS: SortField[] = ['newest', 'name', 'index', 'amount', 'frequency', 'status', 'due', 'custom'];
 // In universal search mode, show cross-house-relevant sort options only
-const SORT_KEYS_SEARCH: SortField[] = ['newest', 'name', 'house', 'amount', 'frequency', 'due'];
+const SORT_KEYS_SEARCH: SortField[] = ['newest', 'name', 'house', 'amount', 'frequency', 'status', 'due'];
 
 function GemCard({
   gem, themeIndex, onPress, periodStatus, colors, inEditMode, onPin, onMoveUp, onMoveDown, onPenPress, timeNow, lastLogDate, todaySteps, todayTimeMin,
@@ -467,7 +467,18 @@ export default function HouseDashboard() {
           const fb = b.frequency_type || b.frequency;
           diff = fa.localeCompare(fb); break;
         }
+        case 'status': {
+          // Cross-house: sort by gem lifecycle status (active first, stopped next, draft last)
+          const GS: Record<string, number> = { active: 0, stopped: 1, draft: 2 };
+          diff = (GS[a.status] ?? 3) - (GS[b.status] ?? 3); break;
+        }
         case 'due': {
+          // Stopped/draft gems have no meaningful due date — push to end
+          const aActive = a.status === 'active';
+          const bActive = b.status === 'active';
+          if (!aActive && !bActive) { diff = 0; break; }
+          if (!aActive) { diff = 1; break; }
+          if (!bActive) { diff = -1; break; }
           const ta = getEffectiveEventMs(a, null, nowMs);
           const tb = getEffectiveEventMs(b, null, nowMs);
           diff = ta !== tb ? ta - tb : (b.committed_at ?? b.created_at ?? 0) - (a.committed_at ?? a.created_at ?? 0);
@@ -584,6 +595,12 @@ export default function HouseDashboard() {
           const nowMs = Date.now();
           const sa = periodStatuses[a.id] ?? null;
           const sb = periodStatuses[b.id] ?? null;
+          // Stopped/draft gems have no meaningful due date — push to end
+          const aActive = a.status === 'active';
+          const bActive = b.status === 'active';
+          if (!aActive && !bActive) { diff = 0; break; }
+          if (!aActive) { diff = 1; break; }
+          if (!bActive) { diff = -1; break; }
           const ta = getEffectiveEventMs(a, sa, nowMs);
           const tb = getEffectiveEventMs(b, sb, nowMs);
           // Primary: effective event timestamp; secondary: most recently edited gem ranks first
