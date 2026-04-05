@@ -1,6 +1,6 @@
 const _status = {
   success: '#10B981', error: '#EF4444', warning: '#F59E0B', info: '#3B82F6',
-  draft: '#71717A', active: '#10B981', stopped: '#F59E0B',
+  draft: '#71717A', active: '#10B981', stopped: '#8B5CF6',
 };
 const _bar = { fill: '#F59E0B', empty: '#27272A', reserve: '#92400E' };
 

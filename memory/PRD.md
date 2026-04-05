@@ -301,7 +301,11 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 - "Purchase Bars" in wallet screen — visual placeholder only
 
 ### Session: June 2026 — ActionHeader Static Import Fix (COMPLETE)
-- **Dynamic import crash fixed** (`ActionHeader.tsx`): Replaced `const { stopGem } = await import(...)` and `const { deleteGem } = await import(...)` inside `handleToggleStatus` and `confirmDelete` with a single static `import { ..., stopGem, deleteGem } from '../../services/database'` at the top of the file. Eliminates "Failed to load split bundle" crash on Hold to Stop / Hold to Delete over the Ngrok tunnel.
+- **Dynamic import crash fixed** (`ActionHeader.tsx`): Replaced `const { stopGem } = await import(...)` and `const { deleteGem } = await import(...)` with a single static `import { ..., stopGem, deleteGem } from '../../services/database'` at the top of the file. Eliminates "Failed to load split bundle" crash on Hold to Stop / Hold to Delete over the Ngrok tunnel.
+
+### Session: June 2026 — Stopped Gem Visual Fixes (COMPLETE)
+- **STOPPED color differentiated** (`Colors.ts`): Changed `status.stopped` from `#F59E0B` (amber — same as "Due" pending dots) to `#8B5CF6` (violet/purple). Affects the STOPPED badge on home screen gem cards AND the status badge in the gem detail header. All places using `colors.status.stopped` are automatically updated.
+- **Intent tab "Next Event" hidden for stopped gems** (`OriginalIntent.tsx`): Added `gem.status === 'active'` guard to the `nextEventMs` calculation. When a gem is stopped, the "Next Event" row is no longer computed or displayed, preventing misleading future-date display on a paused gem.
 
 ## Notes for New Agent
 1. **Clear Metro cache** before testing: `rm -rf /tmp/metro-*` then `sudo supervisorctl restart expo`

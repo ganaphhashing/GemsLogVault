@@ -257,7 +257,7 @@ export default function OriginalIntent({ gem, accent, house, periodStatus = null
   const alarmSoundName = t(`gn.alarm_sound_${gem.alarm_sound_index || 1}`, { defaultValue: ALARM_SOUNDS.find(s => s.id === (gem.alarm_sound_index || 1))?.name ?? 'Default' });
   const alarmStatus = gem.is_alarm_on ? t('oi.enabled') : t('oi.off');
 
-  const nextEventMs = gem.is_frequency_on ? getEffectiveEventMs(gem, periodStatus) : null;
+  const nextEventMs = gem.status === 'active' && gem.is_frequency_on ? getEffectiveEventMs(gem, periodStatus) : null;
   const nextEventLabel = nextEventMs
     ? (() => {
         const d = new Date(nextEventMs);
