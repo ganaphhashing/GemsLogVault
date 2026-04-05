@@ -245,7 +245,7 @@ const fr = {
     total: 'Total',
     required: 'Requis',
     required_name: 'Le nom de la gemme est requis.',
-    required_ch_name: 'Le nom/unité du canal {{num}} est requis lorsqu'il est activé.',
+    required_ch_name: 'Le nom/unité du canal {{num}} est requis lorsqu\'il est activé.',
     qty_ph: 'Qté',
     master_report: 'Rapport Principal',
     day_0: 'Dim',
