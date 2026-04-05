@@ -511,6 +511,7 @@ const pt = {
     frequency: 'Frequência',
     start_date: 'Data de início',
     next_event: 'Próximo evento',
+    none: 'Nenhum',
     alarm: 'Notificação',
     gem_index: 'Índice da Gem',
     created: 'Criado',

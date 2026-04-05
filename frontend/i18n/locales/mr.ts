@@ -493,6 +493,7 @@ const mr = {
     frequency: 'वारंवारता',
     start_date: 'सुरू होण्याची तारीख',
     next_event: 'पुढील कार्यक्रम',
+    none: 'काहीही नाही',
     alarm: 'सूचना',
     gem_index: 'रत्न निर्देशांक',
     created: 'तयार केले',

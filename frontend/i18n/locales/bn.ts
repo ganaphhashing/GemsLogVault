@@ -511,6 +511,7 @@ const bn = {
     frequency: 'পুনরাবৃত্তি',
     start_date: 'শুরুর তারিখ',
     next_event: 'পরবর্তী ইভেন্ট',
+    none: 'কোনো নয়',
     alarm: 'বিজ্ঞপ্তি',
     gem_index: 'রত্ন সূচক',
     created: 'তৈরি হয়েছে',

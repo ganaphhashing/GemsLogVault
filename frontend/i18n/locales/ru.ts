@@ -511,6 +511,7 @@ const ru = {
     frequency: 'Частота',
     start_date: 'Дата начала',
     next_event: 'Следующее событие',
+    none: 'Нет',
     alarm: 'Уведомление',
     gem_index: 'Индекс самоцвета',
     created: 'Создан',

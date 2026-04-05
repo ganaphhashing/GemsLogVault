@@ -487,6 +487,7 @@ const te = {
     frequency: 'ఆవృత్తి',
     start_date: 'ప్రారంభ తేదీ',
     next_event: 'తదుపరి ఈవెంట్',
+    none: 'ఏదీ లేదు',
     alarm: 'నోటిఫికేషన్',
     gem_index: 'రత్నం సూచిక',
     created: 'సృష్టించబడింది',

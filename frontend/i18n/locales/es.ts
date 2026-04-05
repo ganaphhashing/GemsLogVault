@@ -533,6 +533,7 @@ const es = {
     frequency: 'Frecuencia',
     start_date: 'Fecha de inicio',
     next_event: 'Próximo evento',
+    none: 'Ninguno',
     alarm: 'Notificación',
     gem_index: 'Índice de Gem',
     created: 'Creado',

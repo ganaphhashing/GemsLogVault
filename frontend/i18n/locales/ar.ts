@@ -570,6 +570,7 @@ const ar = {
     frequency: 'التكرار',
     start_date: 'تاريخ البداية',
     next_event: 'الحدث التالي',
+    none: 'لا شيء',
     alarm: 'الإشعار',
     gem_index: 'فهرس الجوهرة',
     created: 'تم الإنشاء',

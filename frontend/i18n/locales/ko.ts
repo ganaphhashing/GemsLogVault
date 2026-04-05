@@ -486,6 +486,7 @@ const ko = {
     frequency: '빈도',
     start_date: '시작 날짜',
     next_event: '다음 이벤트',
+    none: '없음',
     alarm: '알림',
     gem_index: '젬 인덱스',
     created: '생성됨',

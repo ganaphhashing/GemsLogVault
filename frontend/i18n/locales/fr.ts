@@ -511,6 +511,7 @@ const fr = {
     frequency: 'Fréquence',
     start_date: 'Date de début',
     next_event: 'Prochain événement',
+    none: 'Aucun',
     alarm: 'Notification',
     gem_index: 'Index de Gemme',
     created: 'Créé',

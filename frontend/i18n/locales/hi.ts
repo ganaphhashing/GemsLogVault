@@ -566,6 +566,7 @@ const hi = {
     frequency: 'आवृत्ति',
     start_date: 'शुरू की तारीख',
     next_event: 'अगला कार्यक्रम',
+    none: 'कोई नहीं',
     alarm: 'सूचना',
     gem_index: 'रत्न इंडेक्स',
     created: 'बनाया गया',

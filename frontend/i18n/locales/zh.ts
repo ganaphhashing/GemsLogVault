@@ -534,6 +534,7 @@ const zh = {
     frequency: '频率',
     start_date: '开始日期',
     next_event: '下一个事件',
+    none: '无',
     alarm: '通知',
     gem_index: '宝石索引',
     created: '创建时间',

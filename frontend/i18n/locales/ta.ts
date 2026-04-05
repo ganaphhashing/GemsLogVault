@@ -513,6 +513,7 @@ const ta = {
     frequency: 'அதிர்வெண்',
     start_date: 'தொடக்க தேதி',
     next_event: 'அடுத்த நிகழ்வு',
+    none: 'இல்லை',
     alarm: 'அறிவிப்பு',
     gem_index: 'ரத்தினம் குறியீடு',
     created: 'உருவாக்கப்பட்டது',

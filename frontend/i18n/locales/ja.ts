@@ -486,6 +486,7 @@ const ja = {
     frequency: '頻度',
     start_date: '開始日',
     next_event: '次のイベント',
+    none: 'なし',
     alarm: '通知',
     gem_index: 'ジェムインデックス',
     created: '作成日',

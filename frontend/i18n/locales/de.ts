@@ -512,6 +512,7 @@ const de = {
     frequency: 'Häufigkeit',
     start_date: 'Startdatum',
     next_event: 'Nächstes Ereignis',
+    none: 'Keins',
     alarm: 'Benachrichtigung',
     gem_index: 'Edelstein-Index',
     created: 'Erstellt',

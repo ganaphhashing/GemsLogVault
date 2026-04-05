@@ -336,6 +336,9 @@ export default function OriginalIntent({ gem, accent, house, periodStatus = null
       {nextEventLabel && (
         <Row label={t('oi.next_event', { defaultValue: 'Next Event' })} value={nextEventLabel} {...rowProps} />
       )}
+      {!nextEventLabel && (
+        <Row label={t('oi.next_event', { defaultValue: 'Next Event' })} value={t('oi.none', { defaultValue: 'None' })} {...rowProps} />
+      )}
       <Row label={t('oi.alarm')} value={gem.is_alarm_on ? t('oi.enabled') : t('oi.off')} {...rowProps} />
       <Row label={t('oi.gem_index')} value={`#${String(gem.gem_index).padStart(2, '0')}`} {...rowProps} />
       <Row label={t('oi.created')} value={formatTimestamp12h(gem.created_at)} {...rowProps} />

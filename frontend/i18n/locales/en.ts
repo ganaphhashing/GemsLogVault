@@ -640,6 +640,7 @@ const en = {
     frequency: 'Frequency',
     start_date: 'Start Date',
     next_event: 'Next Event',
+    none: 'None',
     alarm: 'Notification',
     gem_index: 'Gem Index',
     created: 'Created',
