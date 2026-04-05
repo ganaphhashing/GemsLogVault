@@ -1,30 +1,52 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, Alert, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { useFocusEffect } from 'expo-router';
 import { useApp } from '../../store/AppContext';
 import BarMeter from '../../components/ui/BarMeter';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { getAllPurchaseBlocks } from '../../services/database';
+import type { BarPurchase } from '../../services/database.native';
 
 export default function WalletScreen() {
   const colors = useThemeColors();
   const { wallet, purchaseBars } = useApp();
   const { t } = useTranslation();
   const total = wallet.balance + wallet.reserved;
+  const [blocks, setBlocks] = useState<BarPurchase[]>([]);
+
+  useFocusEffect(useCallback(() => {
+    getAllPurchaseBlocks()
+      .then(all => setBlocks(all.filter(b => b.remaining_bars > 0 && b.expiry_date > Date.now())))
+      .catch(() => {});
+  }, []));
 
   const handlePurchase = async (amount: 100 | 200) => {
     const result = await purchaseBars(amount);
+    // Refresh blocks after purchase
+    getAllPurchaseBlocks()
+      .then(all => setBlocks(all.filter(b => b.remaining_bars > 0 && b.expiry_date > Date.now())))
+      .catch(() => {});
     Alert.alert(result.success ? t('wp.bars_added') : t('wp.cannot_purchase'), result.message);
   };
 
   const can100 = total + 100 <= 300;
   const can200 = total + 200 <= 300;
 
+  const fmtDate = (ms: number) =>
+    new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg.primary }]} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={[styles.title, { color: colors.text.primary }]} adjustsFontSizeToFit numberOfLines={1}>{t('wp.title')}</Text>
         <Text style={[styles.subtitle, { color: colors.text.secondary }]} adjustsFontSizeToFit numberOfLines={1}>{t('wp.subtitle')}</Text>
+
+        {/* FPFC Top Disclaimer */}
+        <View style={[styles.disclaimer, { backgroundColor: '#f0f9ff', borderColor: '#0ea5e9' }]}>
+          <Text style={[styles.disclaimerText, { color: '#0c4a6e' }]}>{t('wp.fpfc_disclaimer')}</Text>
+        </View>
 
         {/* Balance Card */}
         <View style={[styles.balanceCard, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]} testID="wallet-balance-card">
@@ -88,6 +110,40 @@ export default function WalletScreen() {
             {t('wp.disclaimer')}
           </Text>
         </View>
+
+        {/* Active Purchase Blocks (FPFC Ledger Statement) */}
+        <View style={[styles.blocksSection, { borderColor: colors.border.subtle }]}>
+          <Text style={[styles.blocksTitle, { color: colors.text.secondary }]}>{t('wp.active_blocks_title')}</Text>
+          {blocks.length === 0 ? (
+            <Text style={[styles.blocksEmpty, { color: colors.text.secondary }]}>{t('wp.no_active_blocks')}</Text>
+          ) : blocks.map((block, idx) => (
+            <View key={block.purchase_id} style={[styles.blockRow, { borderColor: colors.border.subtle, borderLeftColor: idx === 0 ? colors.bar.fill : colors.border.subtle }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.blockRowLabel, { color: colors.text.secondary }]}>
+                  {t('wp.block_purchased_label')}: <Text style={{ color: colors.text.primary }}>{fmtDate(block.purchase_timestamp)}</Text>
+                </Text>
+                <Text style={[styles.blockRowLabel, { color: colors.text.secondary }]}>
+                  {t('wp.block_expires_label')}: <Text style={{ color: colors.text.primary }}>{fmtDate(block.expiry_date)}</Text>
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                <Text style={[styles.blockRemaining, { color: colors.bar.fill }]}>{block.remaining_bars}</Text>
+                <Text style={[styles.blockRemainingLabel, { color: colors.text.secondary }]}>{t('wp.block_remaining_label')}</Text>
+                {idx === 0 && (
+                  <View style={[styles.nextBadge, { backgroundColor: colors.bar.fill }]}>
+                    <Text style={styles.nextBadgeText}>{t('wp.block_next_label')}</Text>
+                  </View>
+                )}
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* Bottom Tamper Warning */}
+        <View style={[styles.disclaimer, { backgroundColor: '#fef2f2', borderColor: '#dc2626' }]}>
+          <Text style={[styles.disclaimerText, { color: '#7f1d1d', fontWeight: '700' }]}>{t('wp.tamper_warning')}</Text>
+        </View>
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -126,6 +182,7 @@ const styles = StyleSheet.create({
   purchaseBtnLabel: { fontSize: 20, fontWeight: '800' },
   purchaseBtnSub: { fontSize: 12 },
   notice: { fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  disclaimer: { borderRadius: 10, borderWidth: 1.5, padding: 12 },
   disclaimerCard: {
     borderRadius: 12,
     padding: 16,
@@ -133,9 +190,19 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   disclaimerText: {
-    fontSize: 11,
-    textAlign: 'center',
-    lineHeight: 16,
-    fontStyle: 'italic',
+    fontSize: 11, textAlign: 'center', lineHeight: 16, fontStyle: 'italic',
   },
+  // Block ledger statement styles
+  blocksSection: { borderRadius: 14, borderWidth: 1, padding: 16, gap: 10 },
+  blocksTitle: { fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 },
+  blocksEmpty: { fontSize: 13, fontStyle: 'italic', textAlign: 'center', paddingVertical: 8 },
+  blockRow: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    padding: 12, borderRadius: 10, borderWidth: 1, borderLeftWidth: 3, gap: 8,
+  },
+  blockRowLabel: { fontSize: 12, lineHeight: 18 },
+  blockRemaining: { fontSize: 22, fontWeight: '900' },
+  blockRemainingLabel: { fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.8 },
+  nextBadge: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999 },
+  nextBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
 });

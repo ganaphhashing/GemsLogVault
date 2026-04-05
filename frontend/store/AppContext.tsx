@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import {
   getWallet, updateWallet, getHouses, createHouse, updateHouse, deleteHouse,
-  getGems, performFIFOPurge, verifyDB, signDB, Wallet, House, Gem
+  getGems, performFIFOPurge, verifyDB, signDB,
+  createPurchaseBlock, verifyLedgerIntegrity, expireOldBlocks,
+  Wallet, House, Gem
 } from '../services/database';
 import type { FrequencyType } from '../constants/FrequencyTypes';
 
@@ -113,6 +115,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         // Always sign on every startup — keeps db_signed_at timestamp current
         // so Settings shows a real "Last Verified" time immediately on launch.
+        await expireOldBlocks();                // remove expired ledger blocks first
+        await verifyLedgerIntegrity();          // zero out tampered blocks
         await signDB();
         setDbIntegrity(true);
         await refreshWallet();
@@ -162,7 +166,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (total > 300) {
       return { success: false, message: `Cannot purchase: would exceed 300-bar limit (current: ${current.balance + current.reserved}).` };
     }
-    await updateWallet(current.balance + amount, current.reserved);
+    await createPurchaseBlock(amount);
     await refreshWallet();
     return { success: true, message: `${amount} Bars added to your wallet!` };
   }, [refreshWallet]);

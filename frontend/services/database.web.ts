@@ -292,7 +292,11 @@ export async function addAudit(gem_id: number, action: string, details: string):
 export async function getAudit(gem_id: number): Promise<AuditEntry[]> {
   return _audit.filter(a => a.gem_id === gem_id).sort((a, b) => b.timestamp - a.timestamp);
 }
-export async function getMeta(key: string): Promise<string | null> { return null; }
+export async function getAllPurchaseBlocks(): Promise<any[]> { return []; }
+export async function createPurchaseBlock(amount: number): Promise<void> {}
+export async function verifyLedgerIntegrity(): Promise<{ violations: number[] }> { return { violations: [] }; }
+export async function expireOldBlocks(): Promise<void> {}
+export async function debugTamperBlock(purchaseId: number): Promise<void> {}
 export async function setMeta(key: string, value: string): Promise<void> {}
 export async function signDB(): Promise<void> {}
 

@@ -199,6 +199,14 @@ const en = {
     cannot_purchase: 'Cannot Purchase',
     notice: 'This is a local wallet. Bars are stored on-device only and never synced to the cloud.',
     disclaimer: 'Note: All Bar purchases are final and non-refundable due to the local-only nature of the vault storage.',
+    fpfc_disclaimer: 'Bars follow a First Purchased, First Consumed (FPFC) rule with a 3-year validity. Active Gems are unaffected by bar expiry.',
+    tamper_warning: 'Any tampering attempt will result in total bar removal and potential app instability.',
+    active_blocks_title: 'Active Purchase Blocks',
+    block_purchased_label: 'Purchased',
+    block_expires_label: 'Expires',
+    block_remaining_label: 'Remaining',
+    block_next_label: 'Next in Line',
+    no_active_blocks: 'No active purchase blocks.',
   },
 
   // ── Dashboard ─────────────────────────────────────────────────────────────

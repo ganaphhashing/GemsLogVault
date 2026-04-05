@@ -14,12 +14,27 @@ export async function exportBackup(): Promise<BackupResult> {
   try {
     const rawData = await exportAllData() as any;
 
-    // Zero-Bar Policy: wipe wallet balance in backup to prevent bar transfer via backup files
+    // Zero-Bar Policy: wipe all bar balances in backup to prevent bar transfer
+    const now = Date.now();
     const safeData = {
       ...rawData,
       wallet: Array.isArray(rawData.wallet)
         ? rawData.wallet.map((row: any) => ({ ...row, balance: 0, reserved: 0 }))
         : rawData.wallet,
+      // Zero out all purchase blocks in backup — bars cannot be exported/transferred
+      bar_purchases: Array.isArray(rawData.bar_purchases)
+        ? rawData.bar_purchases.map((row: any) => ({ ...row, remaining_bars: 0 }))
+        : [],
+      // Append backup_export forfeiture entries for each non-zero block
+      bar_forfeited: [
+        ...(Array.isArray(rawData.bar_forfeited) ? rawData.bar_forfeited : []),
+        ...((rawData.bar_purchases ?? []) as any[])
+          .filter((r: any) => r.remaining_bars > 0)
+          .map((r: any, i: number) => ({
+            id: 90000 + i, purchase_id: r.purchase_id,
+            forfeited_amount: r.remaining_bars, reason: 'backup_export', timestamp: now,
+          })),
+      ],
     };
 
     const payload = JSON.stringify(safeData);

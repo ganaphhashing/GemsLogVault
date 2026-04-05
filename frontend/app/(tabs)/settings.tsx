@@ -142,6 +142,8 @@ function ScheduledAlarmsSection({ colors }: { colors: any }) {
 const LANG_KEY = 'app_language';
 
 // ── Main Settings Screen ───────────────────────────────────────────────────────
+import { SecurityAuditScreen } from '../../components/debug/SecurityAuditScreen';
+
 export default function SettingsScreen() {
   const colors = useThemeColors();
   const router = useRouter();
@@ -156,6 +158,7 @@ export default function SettingsScreen() {
   // ── Hidden Debug Menu (5 taps on version number) ───────────────────────────
   const [debugTapCount, setDebugTapCount] = useState(0);
   const [showDebugMenu, setShowDebugMenu] = useState(false);
+  const [showAudit, setShowAudit] = useState(false);
 
   const handleVersionTap = useCallback(() => {
     setDebugTapCount(prev => {
@@ -519,6 +522,15 @@ export default function SettingsScreen() {
               Local wallet is never reset on failure — only a passing backup import overwrites wallet data (to 0, per Zero-Bar Policy).
             </Text>
 
+            {/* Security Audit */}
+            <TouchableOpacity
+              testID="debug-security-audit-btn"
+              style={[debugStyles.btn, { backgroundColor: '#1e3a5f' }]}
+              onPress={() => { setShowDebugMenu(false); setShowAudit(true); }}
+            >
+              <Text style={debugStyles.btnText}>Security Audit — HMAC Ledger</Text>
+            </TouchableOpacity>
+
             {/* Simulate PASS */}
             <TouchableOpacity
               testID="debug-backup-pass-btn"
@@ -579,6 +591,8 @@ export default function SettingsScreen() {
           </View>
         </View>
       </Modal>
+
+      <SecurityAuditScreen visible={showAudit} onClose={() => setShowAudit(false)} />
 
     </SafeAreaView>
   );

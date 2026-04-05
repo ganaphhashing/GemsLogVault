@@ -67,6 +67,23 @@ export interface GemLog {
 }
 export interface AuditEntry { id: number; gem_id: number; action: string; details: string; timestamp: number; }
 
+// ── Phase 28 — Block-Based Wallet Ledger ──────────────────────────────────────
+export interface BarPurchase {
+  purchase_id: number;
+  block_size: number;
+  remaining_bars: number;
+  purchase_timestamp: number; // ms epoch
+  expiry_date: number;        // ms epoch (3 years after purchase)
+  integrity_hash: string;     // HMAC-SHA256 over block fields
+}
+export interface BarForfeited {
+  id: number;
+  purchase_id: number;
+  forfeited_amount: number;
+  reason: string; // 'expired' | 'backup_export' | 'security_violation'
+  timestamp: number;
+}
+
 let _db: SQLite.SQLiteDatabase | null = null;
 
 export async function getDB(): Promise<SQLite.SQLiteDatabase> {
@@ -201,6 +218,43 @@ async function initDB(db: SQLite.SQLiteDatabase) {
   // Phase 27 — Step Counter Tracker
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN is_step_tracker INTEGER NOT NULL DEFAULT 0`); } catch {}
   try { await db.execAsync(`ALTER TABLE gems ADD COLUMN step_start_timestamp TEXT NOT NULL DEFAULT ''`); } catch {}
+  // Phase 28 — Block-Based Wallet Ledger tables
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS bar_purchases (
+      purchase_id INTEGER PRIMARY KEY AUTOINCREMENT,
+      block_size INTEGER NOT NULL,
+      remaining_bars INTEGER NOT NULL,
+      purchase_timestamp INTEGER NOT NULL,
+      expiry_date INTEGER NOT NULL,
+      integrity_hash TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS bar_forfeited (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      purchase_id INTEGER NOT NULL,
+      forfeited_amount INTEGER NOT NULL,
+      reason TEXT NOT NULL DEFAULT 'expired',
+      timestamp INTEGER NOT NULL
+    );
+  `);
+  // Phase 28 — Migrate existing wallet.balance into a single legacy block (one-time)
+  try {
+    const blockCount = await db.getFirstAsync<{ cnt: number }>('SELECT COUNT(*) as cnt FROM bar_purchases');
+    if ((blockCount?.cnt ?? 0) === 0) {
+      const walletRow = await db.getFirstAsync<{ balance: number }>('SELECT balance FROM wallet WHERE id = 1');
+      const existingBal = walletRow?.balance ?? 0;
+      if (existingBal > 0) {
+        const now = Date.now();
+        const expiry = now + (3 * 365 * 24 * 60 * 60 * 1000);
+        const ins = await db.runAsync(
+          'INSERT INTO bar_purchases (block_size, remaining_bars, purchase_timestamp, expiry_date, integrity_hash) VALUES (?, ?, ?, ?, ?)',
+          [existingBal, existingBal, now, expiry, '']
+        );
+        const pid = ins.lastInsertRowId;
+        const hash = await computeHMAC(`${pid}|${existingBal}|${existingBal}|${now}|${expiry}`);
+        await db.runAsync('UPDATE bar_purchases SET integrity_hash = ? WHERE purchase_id = ?', [hash, pid]);
+      }
+    }
+  } catch { /* silent */ }
   // Phase 15 — One-time migration: create credit-type rows from existing credit_amount data
   try {
     const creditRows = await db.getAllAsync<{ id: number; gem_id: number; log_date: string; credit_amount: number; created_at: number }>(
@@ -222,18 +276,172 @@ async function initDB(db: SQLite.SQLiteDatabase) {
 }
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
+/**
+ * Returns the effective wallet balance computed from the FPFC ledger.
+ * `balance` = SUM(remaining_bars) for non-expired blocks.
+ * `reserved` = value from the wallet row (still managed directly).
+ */
 export async function getWallet(): Promise<Wallet> {
   const db = await getDB();
-  const row = await db.getFirstAsync<{ balance: number; reserved: number }>(
-    'SELECT balance, reserved FROM wallet WHERE id = 1'
+  const sumRow = await db.getFirstAsync<{ total: number }>(
+    'SELECT COALESCE(SUM(remaining_bars), 0) as total FROM bar_purchases WHERE remaining_bars > 0 AND expiry_date > ?',
+    [Date.now()]
   );
-  return row ?? { balance: 50, reserved: 0 };
+  const balance = sumRow?.total ?? 0;
+  // Keep wallet.balance synced for backward compat with backup/export code
+  await db.runAsync('UPDATE wallet SET balance = ? WHERE id = 1', [balance]);
+  const walletRow = await db.getFirstAsync<{ reserved: number }>('SELECT reserved FROM wallet WHERE id = 1');
+  return { balance, reserved: walletRow?.reserved ?? 0 };
 }
 
+/**
+ * Updates only the `reserved` field. Balance is now derived from bar_purchases.
+ * The `balance` parameter is kept for API compatibility but is intentionally ignored.
+ */
 export async function updateWallet(balance: number, reserved: number): Promise<void> {
   const db = await getDB();
-  await db.runAsync('UPDATE wallet SET balance = ?, reserved = ? WHERE id = 1', [balance, reserved]);
+  await db.runAsync('UPDATE wallet SET reserved = ? WHERE id = 1', [reserved]);
   await signDB();
+}
+
+// ── Phase 28: Block-Based Wallet Ledger helpers ───────────────────────────────
+
+/** Compute HMAC signature for a purchase block. */
+async function computeBlockHash(b: {
+  purchase_id: number; block_size: number; remaining_bars: number;
+  purchase_timestamp: number; expiry_date: number;
+}): Promise<string> {
+  return computeHMAC(`${b.purchase_id}|${b.block_size}|${b.remaining_bars}|${b.purchase_timestamp}|${b.expiry_date}`);
+}
+
+/** Move expired blocks to bar_forfeited (internal). */
+async function expireBlocksInternal(db: SQLite.SQLiteDatabase): Promise<void> {
+  const now = Date.now();
+  const expired = await db.getAllAsync<BarPurchase>(
+    'SELECT * FROM bar_purchases WHERE expiry_date <= ? AND remaining_bars > 0', [now]
+  );
+  for (const block of expired) {
+    await db.runAsync(
+      'INSERT INTO bar_forfeited (purchase_id, forfeited_amount, reason, timestamp) VALUES (?, ?, ?, ?)',
+      [block.purchase_id, block.remaining_bars, 'expired', now]
+    );
+    await db.runAsync('UPDATE bar_purchases SET remaining_bars = 0 WHERE purchase_id = ?', [block.purchase_id]);
+  }
+}
+
+/** FPFC: deduct `n` bars from the oldest non-expired blocks. Returns true if fully consumed. */
+async function consumeBarsFromLedger(db: SQLite.SQLiteDatabase, n: number): Promise<boolean> {
+  const now = Date.now();
+  let remaining = n;
+  const blocks = await db.getAllAsync<BarPurchase>(
+    'SELECT * FROM bar_purchases WHERE remaining_bars > 0 AND expiry_date > ? ORDER BY purchase_timestamp ASC',
+    [now]
+  );
+  for (const block of blocks) {
+    if (remaining <= 0) break;
+    const deduct = Math.min(block.remaining_bars, remaining);
+    const newRemaining = block.remaining_bars - deduct;
+    const newHash = await computeBlockHash({ ...block, remaining_bars: newRemaining });
+    await db.runAsync(
+      'UPDATE bar_purchases SET remaining_bars = ?, integrity_hash = ? WHERE purchase_id = ?',
+      [newRemaining, newHash, block.purchase_id]
+    );
+    remaining -= deduct;
+  }
+  // Sync wallet.balance
+  const sumRow = await db.getFirstAsync<{ total: number }>(
+    'SELECT COALESCE(SUM(remaining_bars), 0) as total FROM bar_purchases WHERE remaining_bars > 0 AND expiry_date > ?',
+    [Date.now()]
+  );
+  await db.runAsync('UPDATE wallet SET balance = ? WHERE id = 1', [sumRow?.total ?? 0]);
+  return remaining === 0;
+}
+
+// ── Phase 28: Exported ledger functions ──────────────────────────────────────
+
+/** Get all purchase blocks ordered oldest-first (for UI and audit). */
+export async function getAllPurchaseBlocks(): Promise<BarPurchase[]> {
+  const db = await getDB();
+  return db.getAllAsync<BarPurchase>(
+    'SELECT * FROM bar_purchases ORDER BY purchase_timestamp ASC'
+  );
+}
+
+/** Create a new purchase (or return) block and sign it. */
+export async function createPurchaseBlock(amount: number): Promise<void> {
+  const db = await getDB();
+  const now = Date.now();
+  const expiry = now + (3 * 365 * 24 * 60 * 60 * 1000); // 3 years
+  const ins = await db.runAsync(
+    'INSERT INTO bar_purchases (block_size, remaining_bars, purchase_timestamp, expiry_date, integrity_hash) VALUES (?, ?, ?, ?, ?)',
+    [amount, amount, now, expiry, '']
+  );
+  const pid = ins.lastInsertRowId;
+  const hash = await computeBlockHash({ purchase_id: pid, block_size: amount, remaining_bars: amount, purchase_timestamp: now, expiry_date: expiry });
+  await db.runAsync('UPDATE bar_purchases SET integrity_hash = ? WHERE purchase_id = ?', [hash, pid]);
+  // Sync wallet.balance
+  const sumRow = await db.getFirstAsync<{ total: number }>(
+    'SELECT COALESCE(SUM(remaining_bars), 0) as total FROM bar_purchases WHERE remaining_bars > 0 AND expiry_date > ?',
+    [Date.now()]
+  );
+  await db.runAsync('UPDATE wallet SET balance = ? WHERE id = 1', [sumRow?.total ?? 0]);
+  await signDB();
+}
+
+/**
+ * Verify HMAC integrity of every non-zero block.
+ * Tampered blocks (hash mismatch) are zeroed and logged as 'security_violation'.
+ */
+export async function verifyLedgerIntegrity(): Promise<{ violations: number[] }> {
+  const db = await getDB();
+  const blocks = await db.getAllAsync<BarPurchase>(
+    'SELECT * FROM bar_purchases WHERE remaining_bars > 0'
+  );
+  const violations: number[] = [];
+  for (const block of blocks) {
+    const expected = await computeBlockHash(block);
+    if (expected !== block.integrity_hash) {
+      violations.push(block.purchase_id);
+      await db.runAsync(
+        'INSERT INTO bar_forfeited (purchase_id, forfeited_amount, reason, timestamp) VALUES (?, ?, ?, ?)',
+        [block.purchase_id, block.remaining_bars, 'security_violation', Date.now()]
+      );
+      await db.runAsync('UPDATE bar_purchases SET remaining_bars = 0 WHERE purchase_id = ?', [block.purchase_id]);
+    }
+  }
+  if (violations.length > 0) {
+    // Re-sync wallet.balance after zeroing tampered blocks
+    const sumRow = await db.getFirstAsync<{ total: number }>(
+      'SELECT COALESCE(SUM(remaining_bars), 0) as total FROM bar_purchases WHERE remaining_bars > 0 AND expiry_date > ?',
+      [Date.now()]
+    );
+    await db.runAsync('UPDATE wallet SET balance = ? WHERE id = 1', [sumRow?.total ?? 0]);
+  }
+  return { violations };
+}
+
+/** Expire outdated blocks and sync wallet balance. */
+export async function expireOldBlocks(): Promise<void> {
+  const db = await getDB();
+  await expireBlocksInternal(db);
+  const sumRow = await db.getFirstAsync<{ total: number }>(
+    'SELECT COALESCE(SUM(remaining_bars), 0) as total FROM bar_purchases WHERE remaining_bars > 0 AND expiry_date > ?',
+    [Date.now()]
+  );
+  await db.runAsync('UPDATE wallet SET balance = ? WHERE id = 1', [sumRow?.total ?? 0]);
+}
+
+/**
+ * DEBUG ONLY: Subtract 1 from remaining_bars WITHOUT updating integrity_hash.
+ * Simulates a manual database edit to test tamper detection.
+ */
+export async function debugTamperBlock(purchaseId: number): Promise<void> {
+  const db = await getDB();
+  await db.runAsync(
+    'UPDATE bar_purchases SET remaining_bars = MAX(0, remaining_bars - 1) WHERE purchase_id = ?',
+    [purchaseId]
+  );
+  // Intentionally do NOT update integrity_hash — this breaks the signature
 }
 
 // ── Houses ────────────────────────────────────────────────────────────────────
@@ -325,7 +533,7 @@ export async function createActiveGem(
   const wallet = await getWallet();
   if (wallet.balance < 1) return { gem: null, error: 'Not enough Bars. Purchase more in Wallet.' };
   const legacyFreq = frequencyType === 'day' ? 'daily' : frequencyType === 'week' ? 'weekly' : 'monthly';
-  await updateWallet(wallet.balance - 1, wallet.reserved);
+  await consumeBarsFromLedger(db, 1); // FPFC deduction
   const now = Date.now();
   const gemUuid = Crypto.randomUUID();
   const result = await db.runAsync(
@@ -358,10 +566,12 @@ export async function createDraftGem(
   // Check gem slot
   const gemIndex = await getSmallestGemIndex(house_id);
   if (gemIndex === -1) return { gem: null, error: 'House is full (50 gems max).' };
-  // Reserve 1 bar
+  // Reserve 1 bar via FPFC deduction
   const wallet = await getWallet();
   if (wallet.balance < 1) return { gem: null, error: 'Not enough Bars. Purchase more in Wallet.' };
-  await updateWallet(wallet.balance - 1, wallet.reserved + 1);
+  const db2 = await getDB();
+  await consumeBarsFromLedger(db2, 1);
+  await db2.runAsync('UPDATE wallet SET reserved = ? WHERE id = 1', [wallet.reserved + 1]);
   const now = Date.now();
   const result = await db.runAsync(
     `INSERT INTO gems (house_id, gem_index, name, description, status, amount, frequency, frequency_details, start_date, notes, legacy_balance, committed_at, created_at, updated_at)
@@ -390,9 +600,10 @@ export async function commitDraftGem(id: number): Promise<void> {
 
 export async function cancelDraftGem(id: number): Promise<void> {
   const db = await getDB();
-  // Return reserved bar
+  // Return reserved bar — create a 1-bar return block in the ledger
   const wallet = await getWallet();
-  await updateWallet(wallet.balance + 1, Math.max(0, wallet.reserved - 1));
+  await createPurchaseBlock(1);
+  await db.runAsync('UPDATE wallet SET reserved = ? WHERE id = 1', [Math.max(0, wallet.reserved - 1)]);
   await db.runAsync('DELETE FROM gems WHERE id = ?', [id]);
   await signDB();
 }
@@ -426,7 +637,8 @@ export async function editGem(
      isFinancial, ch1Enabled, ch1Label, ch1Target, ch2Enabled, ch2Label, ch2Target,
      skipWeekdays, skipOccurrences, isStepTracker, stepStartTimestamp, id]
   );
-  await updateWallet(wallet.balance - 1, wallet.reserved);
+  const dbE = await getDB();
+  await consumeBarsFromLedger(dbE, 1);
   // System log: record the reactivation event with timestamp
   const today = new Date().toISOString().split('T')[0];
   const db2 = await getDB();
@@ -508,7 +720,8 @@ export async function renewGem(id: number): Promise<{ success: boolean; error?: 
   if (wallet.balance < 1) return { success: false, error: 'Not enough Bars to renew.' };
   const db = await getDB();
   await db.runAsync(`UPDATE gems SET status='active', updated_at=? WHERE id=?`, [Date.now(), id]);
-  await updateWallet(wallet.balance - 1, wallet.reserved);
+  const dbR = await getDB();
+  await consumeBarsFromLedger(dbR, 1);
   await addAudit(id, 'renewed', 'Gem renewed to Active');
   await signDB();
   return { success: true };
@@ -520,7 +733,9 @@ export async function deleteGem(id: number): Promise<void> {
   const gem = await getGem(id);
   if (gem?.status === 'draft') {
     const wallet = await getWallet();
-    await updateWallet(wallet.balance + 1, Math.max(0, wallet.reserved - 1));
+    // Return reserved bar as a 1-bar return block in the ledger
+    await createPurchaseBlock(1);
+    await db.runAsync('UPDATE wallet SET reserved = ? WHERE id = 1', [Math.max(0, wallet.reserved - 1)]);
   }
   await db.runAsync('DELETE FROM gem_logs WHERE gem_id = ?', [id]);
   await db.runAsync('DELETE FROM audit_log WHERE gem_id = ?', [id]);
@@ -918,6 +1133,8 @@ export async function exportAllData(): Promise<object> {
     gem_logs: await db.getAllAsync('SELECT * FROM gem_logs'),
     audit_log: await db.getAllAsync('SELECT * FROM audit_log'),
     metadata: await db.getAllAsync('SELECT * FROM metadata'),
+    bar_purchases: await db.getAllAsync('SELECT * FROM bar_purchases'),
+    bar_forfeited: await db.getAllAsync('SELECT * FROM bar_forfeited'),
   };
 }
 
@@ -969,6 +1186,26 @@ export async function importAllData(data: any): Promise<void> {
   for (const row of (data.audit_log || [])) {
     await db.runAsync('INSERT INTO audit_log (id, gem_id, action, details, timestamp) VALUES (?, ?, ?, ?, ?)',
       [row.id, row.gem_id, row.action, row.details, row.timestamp]);
+  }
+  // Restore bar_purchases ledger
+  if (Array.isArray(data.bar_purchases)) {
+    await db.runAsync('DELETE FROM bar_purchases');
+    for (const row of data.bar_purchases) {
+      await db.runAsync(
+        'INSERT OR REPLACE INTO bar_purchases (purchase_id, block_size, remaining_bars, purchase_timestamp, expiry_date, integrity_hash) VALUES (?, ?, ?, ?, ?, ?)',
+        [row.purchase_id, row.block_size, row.remaining_bars ?? 0, row.purchase_timestamp, row.expiry_date, row.integrity_hash ?? '']
+      );
+    }
+  }
+  // Restore forfeited log
+  if (Array.isArray(data.bar_forfeited)) {
+    await db.runAsync('DELETE FROM bar_forfeited');
+    for (const row of data.bar_forfeited) {
+      await db.runAsync(
+        'INSERT OR REPLACE INTO bar_forfeited (id, purchase_id, forfeited_amount, reason, timestamp) VALUES (?, ?, ?, ?, ?)',
+        [row.id, row.purchase_id, row.forfeited_amount, row.reason ?? 'expired', row.timestamp]
+      );
+    }
   }
   await signDB();
 }
