@@ -221,6 +221,7 @@ const de = {
     total: 'Gesamt',
     required: 'Erforderlich',
     required_name: 'Name des Edelsteins ist erforderlich.',
+    required_ch_name: 'Name/Einheit von Kanal {{num}} ist erforderlich, wenn aktiviert.',
     qty_ph: 'Menge',
     alarm_sound_1: 'Einzelton — Niedrig',
     alarm_sound_2: 'Einzelton — Mittel',

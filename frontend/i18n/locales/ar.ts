@@ -279,6 +279,7 @@ const ar = {
     total: 'المجموع',
     required: 'مطلوب',
     required_name: 'اسم الجوهرة مطلوب.',
+    required_ch_name: 'اسم/وحدة القناة {{num}} مطلوب عند التفعيل.',
     qty_ph: 'الكمية',
     alarm_sound_1: 'صوت منفرد — منخفض',
     alarm_sound_2: 'صوت منفرد — متوسط',

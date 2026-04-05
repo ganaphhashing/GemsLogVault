@@ -267,6 +267,7 @@ const es = {
     total: 'Total',
     required: 'Requerido',
     required_name: 'El nombre de la gema es requerido.',
+    required_ch_name: 'El nombre/unidad del canal {{num}} es obligatorio cuando está habilitado.',
     qty_ph: 'Cant.',
     master_report: 'Informe Principal',
     day_0: 'Dom',

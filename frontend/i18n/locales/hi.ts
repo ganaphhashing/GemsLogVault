@@ -275,6 +275,7 @@ const hi = {
     total: 'कुल',
     required: 'आवश्यक',
     required_name: 'रत्न का नाम आवश्यक है।',
+    required_ch_name: 'चैनल {{num}} का नाम/इकाई आवश्यक है।',
     qty_ph: 'मात्रा',
     alarm_sound_1: 'एकल बीप — कम',
     alarm_sound_2: 'एकल बीप — मध्यम',

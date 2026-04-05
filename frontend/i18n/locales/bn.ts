@@ -245,6 +245,7 @@ const bn = {
     total: 'মোট',
     required: 'আবশ্যক',
     required_name: 'রত্নের নাম আবশ্যক।',
+    required_ch_name: 'সক্ষম করা হলে চ্যানেল {{num}} এর নাম/একক আবশ্যক।',
     qty_ph: 'পরিমাণ',
     master_report: 'মাস্টার রিপোর্ট',
     day_0: 'রবি',

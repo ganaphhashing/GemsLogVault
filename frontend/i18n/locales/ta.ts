@@ -222,6 +222,7 @@ const ta = {
     total: 'மொத்தம்',
     required: 'தேவை',
     required_name: 'ரத்தினம் பெயர் தேவை.',
+    required_ch_name: 'இயக்கப்படும்போது சேனல் {{num}} பெயர்/அலகு தேவை.',
     qty_ph: 'அளவு',
     alarm_sound_1: 'ஒற்றை பீப் — குறைவு',
     alarm_sound_2: 'ஒற்றை பீப் — நடுத்தரம்',

@@ -221,6 +221,7 @@ const te = {
     total: 'మొత్తం',
     required: 'అవసరం',
     required_name: 'రత్నం పేరు అవసరం.',
+    required_ch_name: 'చానెల్ {{num}} పేరు/యూనిట్ ప్రారంభించినప్పుడు అవసరం.',
     qty_ph: 'పరిమాణం',
     master_report: 'మాస్టర్ నివేదిక',
     day_0: 'ఆది',

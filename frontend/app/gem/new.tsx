@@ -399,6 +399,15 @@ export default function NewGemScreen() {
       setAlertMsg({ title: t('gn.required'), message: 'Please enable at least one measurement channel.' });
       return;
     }
+    // Non-financial: require channel name when enabled
+    if (!isFinancial && ch1Enabled && !ch1Label.trim()) {
+      setAlertMsg({ title: t('gn.required'), message: t('gn.required_ch_name', { num: '1' }) });
+      return;
+    }
+    if (!isFinancial && ch2Enabled && !ch2Label.trim()) {
+      setAlertMsg({ title: t('gn.required'), message: t('gn.required_ch_name', { num: '2' }) });
+      return;
+    }
     // Step tracker: start date must be today or future
     if (!isFinancial && isStepTracker) {
       const today = todayStr();
@@ -753,7 +762,15 @@ export default function NewGemScreen() {
                   backgroundColor: ch1Enabled ? colors.accent : 'transparent',
                   borderColor: colors.accent,
                 }]}
-                onPress={() => { if (!isStepTracker) setCh1Enabled(v => !v); }}
+                onPress={() => {
+                  if (!isStepTracker) {
+                    const next = !ch1Enabled;
+                    setCh1Enabled(next);
+                    if (next && !ch1Label.trim()) {
+                      setAlertMsg({ title: t('gn.required'), message: t('gn.required_ch_name', { num: '1' }) });
+                    }
+                  }
+                }}
                 disabled={isStepTracker}
               >
                 {ch1Enabled && <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>✓</Text>}
@@ -802,7 +819,15 @@ export default function NewGemScreen() {
                   backgroundColor: ch2Enabled ? '#0891b2' : 'transparent',
                   borderColor: '#0891b2',
                 }]}
-                onPress={() => { if (!isStepTracker) setCh2Enabled(v => !v); }}
+                onPress={() => {
+                  if (!isStepTracker) {
+                    const next = !ch2Enabled;
+                    setCh2Enabled(next);
+                    if (next && !ch2Label.trim()) {
+                      setAlertMsg({ title: t('gn.required'), message: t('gn.required_ch_name', { num: '2' }) });
+                    }
+                  }
+                }}
                 disabled={isStepTracker}
               >
                 {ch2Enabled && <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>✓</Text>}

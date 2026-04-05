@@ -220,6 +220,7 @@ const ko = {
     total: '합계',
     required: '필수',
     required_name: '젬 이름은 필수입니다.',
+    required_ch_name: '활성화된 경우 채널 {{num}} 이름/단위가 필요합니다.',
     qty_ph: '수량',
     master_report: '마스터 보고서',
     day_0: '일',

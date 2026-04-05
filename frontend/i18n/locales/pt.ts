@@ -245,6 +245,7 @@ const pt = {
     total: 'Total',
     required: 'Obrigatório',
     required_name: 'O nome da gema é obrigatório.',
+    required_ch_name: 'O nome/unidade do canal {{num}} é obrigatório quando habilitado.',
     qty_ph: 'Qtd',
     master_report: 'Relatório Principal',
     day_0: 'Dom',

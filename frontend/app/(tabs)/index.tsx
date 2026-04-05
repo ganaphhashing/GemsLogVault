@@ -1323,21 +1323,7 @@ export default function HouseDashboard() {
                           />
                         </>
                       )}
-                      {/* Credits — measurement gem: only when Ch1 is active AND Ch2 is NOT active */}
-                      {qlGem?.ch1_enabled !== 0 && qlGem?.ch2_enabled === 0 && (
-                        <>
-                          <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credits_measurement')}</Text>
-                          <TextInput
-                            testID="ql-credit-input"
-                            style={{ backgroundColor: '#0891b214', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#0891b2', fontSize: 15, borderWidth: 1, borderColor: '#0891b260' }}
-                            placeholder="0.00"
-                            placeholderTextColor="#0891b280"
-                            value={qlCredit}
-                            onChangeText={handleQlCreditChange}
-                            keyboardType="numeric"
-                          />
-                        </>
-                      )}
+                      {/* Credits — MOVED outside Done block; shown for all statuses below */}
                     </>
                   ) : (
                     <>
@@ -1373,6 +1359,7 @@ export default function HouseDashboard() {
                   {qlGem?.is_financial === 0 ? (
                     <View style={{ backgroundColor: '#EF444412', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#EF444430' }}>
                       <Text style={{ color: '#EF4444', fontWeight: '700', textAlign: 'center' }}>{t('ca.no_reading_logged')}</Text>
+                      <Text style={{ color: colors.text.tertiary, fontSize: 11, textAlign: 'center', marginTop: 4 }}>{t('ca.no_reading_desc')}</Text>
                     </View>
                   ) : (
                     <>
@@ -1426,6 +1413,22 @@ export default function HouseDashboard() {
                       const n = parseFloat(c) || 0;
                       setQlNoLogQty(Math.abs(n) > 1_000_000_000 ? (n < 0 ? '-1000000000' : '1000000000') : c);
                     }}
+                    keyboardType="numeric"
+                  />
+                </>
+              )}
+
+              {/* Credits — measurement gem (single-channel) — all statuses (mirrors CalendarAudit) */}
+              {qlGem?.is_financial === 0 && qlGem?.ch1_enabled !== 0 && qlGem?.ch2_enabled === 0 && (
+                <>
+                  <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t('gn.label_credits_measurement')}</Text>
+                  <TextInput
+                    testID="ql-meas-credit-input"
+                    style={{ backgroundColor: '#0891b214', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#0891b2', fontSize: 15, borderWidth: 1, borderColor: '#0891b260' }}
+                    placeholder="0.00"
+                    placeholderTextColor="#0891b280"
+                    value={qlCredit}
+                    onChangeText={handleQlCreditChange}
                     keyboardType="numeric"
                   />
                 </>

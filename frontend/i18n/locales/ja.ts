@@ -220,6 +220,7 @@ const ja = {
     total: '合計',
     required: '必須',
     required_name: 'ジェム名は必須です。',
+    required_ch_name: '有効時、チャンネル{{num}}の名前/単位は必須です。',
     qty_ph: '数量',
     master_report: 'マスターレポート',
     day_0: '日',

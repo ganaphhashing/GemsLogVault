@@ -364,6 +364,7 @@ const en = {
     total: 'Total',
     required: 'Required',
     required_name: 'Gem name is required.',
+    required_ch_name: 'Channel {{num}} name/unit is required when enabled.',
     qty_ph: 'Qty',
     alarm_sound_1: 'Single Beep — Low',
     alarm_sound_2: 'Single Beep — Mid',

@@ -268,6 +268,7 @@ const zh = {
     total: '总计',
     required: '必填',
     required_name: '宝石名称为必填项。',
+    required_ch_name: '启用时，通道 {{num}} 的名称/单位为必填项。',
     qty_ph: '数量',
     master_report: '主报告',
     day_0: '日',

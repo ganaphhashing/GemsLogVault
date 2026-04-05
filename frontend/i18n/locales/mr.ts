@@ -227,6 +227,7 @@ const mr = {
     total: 'एकूण',
     required: 'आवश्यक',
     required_name: 'रत्नाचे नाव आवश्यक आहे।',
+    required_ch_name: 'सक्षम केल्यावर चॅनेल {{num}} चे नाव/एकक आवश्यक आहे।',
     qty_ph: 'प्रमाण',
     master_report: 'मुख्य अहवाल',
     day_0: 'रवि',
