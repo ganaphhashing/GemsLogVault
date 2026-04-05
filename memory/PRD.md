@@ -300,6 +300,9 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ## Known Mocked / Placeholder Features
 - "Purchase Bars" in wallet screen — visual placeholder only
 
+### Session: June 2026 — ActionHeader Static Import Fix (COMPLETE)
+- **Dynamic import crash fixed** (`ActionHeader.tsx`): Replaced `const { stopGem } = await import(...)` and `const { deleteGem } = await import(...)` inside `handleToggleStatus` and `confirmDelete` with a single static `import { ..., stopGem, deleteGem } from '../../services/database'` at the top of the file. Eliminates "Failed to load split bundle" crash on Hold to Stop / Hold to Delete over the Ngrok tunnel.
+
 ## Notes for New Agent
 1. **Clear Metro cache** before testing: `rm -rf /tmp/metro-*` then `sudo supervisorctl restart expo`
 2. **No REST backend** — all data is in SQLite on device

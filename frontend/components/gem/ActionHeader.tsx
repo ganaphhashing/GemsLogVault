@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { useApp } from '../../store/AppContext';
-import { Gem, getGems, getSmallestGemIndex } from '../../services/database';
+import { Gem, getGems, getSmallestGemIndex, stopGem, deleteGem } from '../../services/database';
 import ConfirmModal from '../ui/ConfirmModal';
 
 interface Props { gem: Gem; onRefresh?: () => Promise<void>; }
@@ -79,7 +79,6 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
   const handleToggleStatus = async () => {
     if (gem.status === 'active') {
       // Stop: update status and stay on the gem page
-      const { stopGem } = await import('../../services/database');
       await stopGem(gem.id);
       await refreshGems(gem.house_id);
       await onRefresh?.();
@@ -96,7 +95,6 @@ export default function ActionHeader({ gem, onRefresh }: Props) {
   };
 
   const confirmDelete = async () => {
-    const { deleteGem } = await import('../../services/database');
     await deleteGem(gem.id);
     await refreshGems(gem.house_id);
     router.back();
