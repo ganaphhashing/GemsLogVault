@@ -560,11 +560,7 @@ export default function CalendarAudit({
                 l.log_status !== 'system' &&
                 (l.log_status === 'completed' || (l.log_status === 'missed' && (l.amount ?? 0) !== 0) || (l.log_status === 'cleared' && (l.amount ?? 0) !== 0)) &&
                 l.log_date <= monthEndStr
-              ).reduce((s, l) => {
-                // Missed penalty: amount stored as negative — negate so it adds to the cost total
-                const a = l.amount ?? 0;
-                return s + (l.log_status === 'missed' ? -a : a);
-              }, 0);
+              ).reduce((s, l) => s + (l.amount ?? 0), 0);
               const creditsUpToMonth = allLogs.filter(l => (l.log_type ?? 'status') === 'credit' && l.log_date <= monthEndStr).reduce((s, l) => s + (l.credit_amount ?? 0), 0);
               const rollingOutstanding = roundCurrency(gemLegacyBalance + costsUpToMonth - gemLegacyCreditBalance - creditsUpToMonth);
               const periodCreditsTotal = roundCurrency(creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0));
@@ -581,21 +577,19 @@ export default function CalendarAudit({
                   l.log_status !== 'system' &&
                   l.log_date < monthStartStr
                 )
-                .reduce((s, l) => {
-                  const a = l.amount ?? 0;
-                  return s + (l.log_status === 'missed' ? -a : a);
-                }, 0);
+                .reduce((s, l) => s + (l.amount ?? 0), 0);
               const startNetBalance = roundCurrency(
                 (gemLegacyCreditBalance ?? 0) + credsBefore - (gemLegacyBalance ?? 0) - costsBefore
               );
-              // Sort chronologically: credits applied before status costs for same day
+              // Sort chronologically: status costs (done/missed) applied BEFORE credits for same day
+              // This ensures each done/missed entry shows its balance BEFORE same-day credits are applied
               const chronoLogs = [...monthLogs].sort((a, b) => {
                 const dc = a.log_date.localeCompare(b.log_date);
                 if (dc !== 0) return dc;
                 const aIsCredit = (a.log_type ?? 'status') === 'credit';
                 const bIsCredit = (b.log_type ?? 'status') === 'credit';
-                if (aIsCredit && !bIsCredit) return -1;
-                if (!aIsCredit && bIsCredit) return 1;
+                if (!aIsCredit && bIsCredit) return -1; // status/done/missed first
+                if (aIsCredit && !bIsCredit) return 1;  // credit last
                 return 0;
               });
               let runningNet = startNetBalance;
@@ -604,10 +598,7 @@ export default function CalendarAudit({
                 if ((clog.log_type ?? 'status') === 'credit') {
                   runningNet = roundCurrency(runningNet + (clog.credit_amount ?? 0));
                 } else if (clog.log_status !== 'system') {
-                  const a = clog.amount ?? 0;
-                  // Missed: amount stored as negative penalty — adding it decreases balance correctly
-                  // Done/cleared: amount stored as positive cost — subtracting decreases balance correctly
-                  runningNet = roundCurrency(clog.log_status === 'missed' ? runningNet + a : runningNet - a);
+                  runningNet = roundCurrency(runningNet - (clog.amount ?? 0));
                 }
                 netBalByLogId[clog.id] = runningNet;
               }
@@ -884,7 +875,12 @@ export default function CalendarAudit({
                     .sort((a, b) => {
                       // Primary: actual log date descending (newest date first)
                       if (b.log_date !== a.log_date) return b.log_date.localeCompare(a.log_date);
-                      // Secondary: within same date, most recently edited/created first
+                      // Same date: DONE/MISSED on top, CREDIT on bottom
+                      // Mirrors chronoLogs order so net balance reads correctly top-to-bottom
+                      const aIsCredit = (a.log_type ?? 'status') === 'credit';
+                      const bIsCredit = (b.log_type ?? 'status') === 'credit';
+                      if (!aIsCredit && bIsCredit) return -1; // status/done/missed on top
+                      if (aIsCredit && !bIsCredit) return 1;  // credit on bottom
                       return (b.created_at ?? 0) - (a.created_at ?? 0);
                     })
                     .map(log => {
