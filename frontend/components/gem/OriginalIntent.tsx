@@ -283,9 +283,9 @@ export default function OriginalIntent({ gem, accent, house, periodStatus = null
   const qtyDisplay = (gem.quantity ?? 1) > 0
     ? `${roundCurrency(gem.quantity ?? 1).toFixed(2)}${gem.unit_label ? ` ${gem.unit_label}` : ''}`
     : '—';
-  const penaltyDisplay = (gem.penalty_amount ?? 0) > 0
-    ? `${currencySymbol}${roundCurrency(gem.penalty_amount).toFixed(2)} × ${roundCurrency(gem.penalty_quantity ?? 0).toFixed(2)}${gem.unit_label ? ` ${gem.unit_label}` : ''}`
-    : '—';
+  const penaltyAmt = roundCurrency(gem.penalty_amount ?? 0);
+  const penaltyQty = roundCurrency(gem.penalty_quantity ?? 1);
+  const penaltyDisplay = `${currencySymbol}${penaltyAmt.toFixed(2)} × ${penaltyQty.toFixed(2)}${gem.unit_label ? ` ${gem.unit_label}` : ''}`;
   const rowProps = { accent, textColor: colors.text.primary, borderColor: colors.border.subtle };
 
   const houseTheme = house != null ? (THEMES[house.theme_index] ?? THEMES[0]) : null;

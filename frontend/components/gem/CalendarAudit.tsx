@@ -560,7 +560,11 @@ export default function CalendarAudit({
                 l.log_status !== 'system' &&
                 (l.log_status === 'completed' || (l.log_status === 'missed' && (l.amount ?? 0) !== 0) || (l.log_status === 'cleared' && (l.amount ?? 0) !== 0)) &&
                 l.log_date <= monthEndStr
-              ).reduce((s, l) => s + (l.amount ?? 0), 0);
+              ).reduce((s, l) => {
+                // Missed penalty: amount stored as negative — negate so it adds to the cost total
+                const a = l.amount ?? 0;
+                return s + (l.log_status === 'missed' ? -a : a);
+              }, 0);
               const creditsUpToMonth = allLogs.filter(l => (l.log_type ?? 'status') === 'credit' && l.log_date <= monthEndStr).reduce((s, l) => s + (l.credit_amount ?? 0), 0);
               const rollingOutstanding = roundCurrency(gemLegacyBalance + costsUpToMonth - gemLegacyCreditBalance - creditsUpToMonth);
               const periodCreditsTotal = roundCurrency(creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0));
@@ -577,7 +581,10 @@ export default function CalendarAudit({
                   l.log_status !== 'system' &&
                   l.log_date < monthStartStr
                 )
-                .reduce((s, l) => s + (l.amount ?? 0), 0);
+                .reduce((s, l) => {
+                  const a = l.amount ?? 0;
+                  return s + (l.log_status === 'missed' ? -a : a);
+                }, 0);
               const startNetBalance = roundCurrency(
                 (gemLegacyCreditBalance ?? 0) + credsBefore - (gemLegacyBalance ?? 0) - costsBefore
               );
@@ -597,7 +604,10 @@ export default function CalendarAudit({
                 if ((clog.log_type ?? 'status') === 'credit') {
                   runningNet = roundCurrency(runningNet + (clog.credit_amount ?? 0));
                 } else if (clog.log_status !== 'system') {
-                  runningNet = roundCurrency(runningNet - (clog.amount ?? 0));
+                  const a = clog.amount ?? 0;
+                  // Missed: amount stored as negative penalty — adding it decreases balance correctly
+                  // Done/cleared: amount stored as positive cost — subtracting decreases balance correctly
+                  runningNet = roundCurrency(clog.log_status === 'missed' ? runningNet + a : runningNet - a);
                 }
                 netBalByLogId[clog.id] = runningNet;
               }
