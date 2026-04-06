@@ -581,15 +581,16 @@ export default function CalendarAudit({
               const startNetBalance = roundCurrency(
                 (gemLegacyCreditBalance ?? 0) + credsBefore - (gemLegacyBalance ?? 0) - costsBefore
               );
-              // Sort chronologically: status costs (done/missed) applied BEFORE credits for same day
-              // This ensures each done/missed entry shows its balance BEFORE same-day credits are applied
+              // Sort chronologically: credits applied BEFORE status costs for same day
+              // This ensures each done/missed entry's net balance reflects credit already applied
+              // Display sort (below) is the opposite: done/missed shown on top, credit on bottom
               const chronoLogs = [...monthLogs].sort((a, b) => {
                 const dc = a.log_date.localeCompare(b.log_date);
                 if (dc !== 0) return dc;
                 const aIsCredit = (a.log_type ?? 'status') === 'credit';
                 const bIsCredit = (b.log_type ?? 'status') === 'credit';
-                if (!aIsCredit && bIsCredit) return -1; // status/done/missed first
-                if (aIsCredit && !bIsCredit) return 1;  // credit last
+                if (aIsCredit && !bIsCredit) return -1; // credit processed first
+                if (!aIsCredit && bIsCredit) return 1;  // done/missed processed second
                 return 0;
               });
               let runningNet = startNetBalance;
