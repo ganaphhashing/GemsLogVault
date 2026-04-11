@@ -313,3 +313,11 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 2. **No REST backend** — all data is in SQLite on device
 3. **Home Screen Gem Cards**: Do NOT add symbols to these — intentional exclusion
 4. **Testing pattern**: Use `testing_agent_v4_fork` for all significant changes
+
+### Session: April 2026 — Measurement Stats + Step Tracker Stop Fix (COMPLETE)
+- **Ch2-only gem stats** (`CalendarAudit.tsx`): Added `ch1Only`/`ch2Only` flags. `isSingleChannel` now covers both Ch1-only AND Ch2-only gems. `singleChLabel` + `getSingleVal` helpers drive label and value extraction. Life Total strip, monthly stats (Net Balance/Avg/Median), BF row, credit/done net balance all now work for Ch2-only gems.
+- **Credit reconciliation order** (`CalendarAudit.tsx`): `chronoMeasLogs` now sorts credits BEFORE done entries on the same day (credit-first). DONE entry's net balance now shows value AFTER credit is applied, matching financial gem behavior.
+- **Step tracker stopped** (`index.tsx` + `ActionHeader.tsx`): Step subscription filter now requires `g.status === 'active'`. `ActionHeader` immediately calls `stopStepSubscription(gem.id)` when stopping a step tracker gem.
+- **Home screen skip-aware dates**: `getSkipAwareDisplayDate` in `index.tsx` correctly skips weekend/excluded days for gem card display.
+- **Notification skip days**: `getEffectiveEventMs` + `getNextFutureEventMs` in `periodUtils.ts` both skip excluded days. Notifications never fire on skip days.
+- **Done/Missed wipe logic**: `displayStatuses` useMemo with 60-second `timeNow` ticker wipes at 11 PM (early-bird) or 2 AM (standard). ✅ Intact.

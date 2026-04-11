@@ -380,7 +380,7 @@ export default function HouseDashboard() {
 
   // Load today's step counts for all step tracker gems and subscribe to live updates
   useEffect(() => {
-    const stepGems = localGems.filter(g => g.is_step_tracker === 1);
+    const stepGems = localGems.filter(g => g.is_step_tracker === 1 && g.status === 'active');
     if (!stepGems.length) return;
     // Initial load
     stepGems.forEach(async (gem) => {

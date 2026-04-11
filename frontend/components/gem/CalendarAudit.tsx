@@ -470,13 +470,18 @@ export default function CalendarAudit({
         const monthKeys = Object.keys(monthGroups).sort((a, b) => b.localeCompare(a));
 
         // ── Gem-level channel geometry (fixed per gem, computed once) ──────
-        const isSingleChannel = ch1Enabled !== 0 && (ch2Enabled === 0 || !ch2Label);
-        const isDualChannel = ch1Enabled !== 0 && ch2Enabled !== 0 && !!ch2Label;
+        const ch1Only = ch1Enabled !== 0 && (ch2Enabled === 0 || !ch2Label);
+        const ch2Only = ch2Enabled !== 0 && !!ch2Label && (ch1Enabled === 0 || !ch1Label);
+        const isSingleChannel = ch1Only || ch2Only;
+        const isDualChannel = ch1Enabled !== 0 && ch2Enabled !== 0 && !!ch1Label && !!ch2Label;
+        // Active single-channel helpers: label and value selector
+        const singleChLabel = ch2Only ? ch2Label : ch1Label;
+        const getSingleVal = (l: any): number => ch2Only ? (l.val2 ?? 0) : (l.val1 ?? 0);
 
         // ── Gem Life-to-Date totals (all logs, all time, computed once) ────
         const lifeLogTotal = isFinancial !== 0
           ? allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0))).reduce((s, l) => s + (l.amount ?? 0), 0)
-          : allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed').reduce((s, l) => s + (l.val1 ?? 0), 0);
+          : allLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed').reduce((s, l) => s + getSingleVal(l), 0);
         const lifeCredits = allLogs
           .filter(l => (l.log_type ?? 'status') === 'credit')
           .reduce((s, l) => s + ((l.credit_amount ?? l.amount ?? 0)), 0);
@@ -530,7 +535,7 @@ export default function CalendarAudit({
                   // Single-channel measurement: gross logged total + credits (net is already in monthly summary)
                   <>
                     <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '700' }}>
-                      {ch1Label}: {lifeLogTotal % 1 === 0 ? String(lifeLogTotal) : lifeLogTotal.toFixed(2)}
+                      {singleChLabel}: {lifeLogTotal % 1 === 0 ? String(lifeLogTotal) : lifeLogTotal.toFixed(2)}
                     </Text>
                     {lifeCredits !== 0 && (
                       <Text style={{ color: '#0891b2', fontSize: 12, fontWeight: '700' }}>
@@ -616,8 +621,9 @@ export default function CalendarAudit({
               const measCh1CredBF = isSingleChannel ? allLogs
                 .filter(l => (l.log_type ?? 'status') === 'credit' && l.log_date < monthStartStr)
                 .reduce((s, l) => s + (l.credit_amount ?? 0), 0) : 0;
-              // Net BF for single-channel = logged - credits before month
-              const measNetBF = isSingleChannel ? measCh1BF - measCh1CredBF : 0;
+              // Net BF for single-channel = logged - credits before month (use correct channel for ch2-only)
+              const measSingleChBF = ch2Only ? measCh2BF : measCh1BF;
+              const measNetBF = isSingleChannel ? measSingleChBF - measCh1CredBF : 0;
 
               // Build chronological log list for running computation
               // Single-channel: interleave credit + status logs (credits reduce net)
@@ -627,7 +633,14 @@ export default function CalendarAudit({
                     ? [...statusLogs, ...creditLogs]
                         .sort((a, b) => {
                           const d = a.log_date.localeCompare(b.log_date);
-                          return d !== 0 ? d : (String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+                          if (d !== 0) return d;
+                          // Credit processed FIRST for same-day entries (mirrors financial gem reconciliation)
+                          // so DONE entry's net balance already reflects the credit deduction
+                          const aIsCredit = (a.log_type ?? 'status') === 'credit';
+                          const bIsCredit = (b.log_type ?? 'status') === 'credit';
+                          if (aIsCredit && !bIsCredit) return -1;
+                          if (!aIsCredit && bIsCredit) return 1;
+                          return 0;
                         })
                     : [...statusLogs]
                         .filter(l => l.log_status === 'completed')
@@ -644,7 +657,7 @@ export default function CalendarAudit({
                 if (isSingleChannel) {
                   // Credits reduce the net; completions add; others ignored
                   if (isCr) runCh1 -= (ml.credit_amount ?? 0);
-                  else if (ml.log_status === 'completed') runCh1 += (ml.val1 ?? 0);
+                  else if (ml.log_status === 'completed') runCh1 += getSingleVal(ml);
                   runCh1ById[ml.id] = runCh1;
                 } else if (isDualChannel && !isCr && ml.log_status === 'completed') {
                   runCh1 += (ml.val1 ?? 0);
@@ -661,7 +674,9 @@ export default function CalendarAudit({
                 const s = [...arr].sort((a, b) => a - b);
                 return s.length % 2 === 0 ? (s[s.length/2-1] + s[s.length/2]) / 2 : s[Math.floor(s.length/2)];
               };
-              const ch1ValsM = statusLogs.filter(l => l.log_status === 'completed' && (l.val1 ?? 0) !== 0).map(l => l.val1 ?? 0);
+              const ch1ValsM = isSingleChannel
+                ? statusLogs.filter(l => l.log_status === 'completed' && getSingleVal(l) !== 0).map(l => getSingleVal(l))
+                : statusLogs.filter(l => l.log_status === 'completed' && (l.val1 ?? 0) !== 0).map(l => l.val1 ?? 0);
               const ch2ValsM = statusLogs.filter(l => l.log_status === 'completed' && (l.val2 ?? 0) !== 0).map(l => l.val2 ?? 0);
               const ch1MTotal = ch1ValsM.reduce((s, v) => s + v, 0);
               const ch1MAvg = ch1ValsM.length ? ch1MTotal / ch1ValsM.length : 0;
@@ -712,7 +727,7 @@ export default function CalendarAudit({
                           <Text style={[styles.monthStatVal, { color: '#22C55E', fontSize: 13 }]}>
                             {ch1MTotal % 1 === 0 ? String(ch1MTotal) : ch1MTotal.toFixed(2)}
                           </Text>
-                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]} numberOfLines={1}>{ch1Label}</Text>
+                          <Text style={[styles.monthStatLbl, { color: colors.text.tertiary }]} numberOfLines={1}>{singleChLabel}</Text>
                         </View>
                       )}
                     </View>
@@ -856,7 +871,7 @@ export default function CalendarAudit({
                       <View style={{ alignItems: 'flex-end', gap: 2 }}>
                         {isSingleChannel && (
                           <Text style={{ color: measNetBF >= 0 ? '#22C55E' : '#EF4444', fontSize: 12, fontWeight: '700' }}>
-                            {t('ca.net_balance')}: {measNetBF % 1 === 0 ? measNetBF : measNetBF.toFixed(2)} {ch1Label}
+                            {t('ca.net_balance')}: {measNetBF % 1 === 0 ? measNetBF : measNetBF.toFixed(2)} {singleChLabel}
                           </Text>
                         )}
                         {isDualChannel && ch1Enabled !== 0 && measCh1BF !== 0 && (
@@ -926,7 +941,7 @@ export default function CalendarAudit({
                                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: '#0891b230' }}>
                                   <Text style={{ color: colors.text.tertiary, fontSize: 11, fontWeight: '600' }}>{t('ca.net_balance')}</Text>
                                   <Text style={{ color: netColor, fontSize: 13, fontWeight: '800' }}>
-                                    {Math.abs(entryNet) % 1 === 0 ? String(entryNet) : entryNet.toFixed(2)} {ch1Label}
+                                    {Math.abs(entryNet) % 1 === 0 ? String(entryNet) : entryNet.toFixed(2)} {singleChLabel}
                                   </Text>
                                 </View>
                               );
@@ -996,7 +1011,7 @@ export default function CalendarAudit({
                                               {t('ca.net_balance')}
                                             </Text>
                                             <Text style={{ color: runCh1ById[log.id] >= 0 ? '#22C55E' : '#EF4444', fontSize: 13, fontWeight: '800' }}>
-                                              {runCh1ById[log.id] % 1 === 0 ? runCh1ById[log.id] : runCh1ById[log.id].toFixed(2)} {ch1Label}
+                                              {runCh1ById[log.id] % 1 === 0 ? runCh1ById[log.id] : runCh1ById[log.id].toFixed(2)} {singleChLabel}
                                             </Text>
                                           </View>
                                         )}
