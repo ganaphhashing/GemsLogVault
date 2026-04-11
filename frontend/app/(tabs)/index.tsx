@@ -141,6 +141,7 @@ function GemCard({
 
   // Amber dot: visible only once now >= the actual event time (not from window open).
   const isInGrace = (() => {
+    if (gem.status !== 'active') return false; // stopped gems show no background activity
     if (!gem.is_frequency_on || periodStatus === 'completed' || periodStatus === 'missed') return false;
     const [hStr, mStr] = (gem.start_time || '00:00').split(':');
     const d = new Date(getSkipAwareDisplayDate(gem, period.start, period.end) + 'T00:00:00');
@@ -209,7 +210,7 @@ function GemCard({
                   {isInGrace && (
                     <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B' }} />
                   )}
-                  {!!gem.is_alarm_on && (
+                  {!!gem.is_alarm_on && gem.status === 'active' && (
                     <Feather name="bell" size={10} color={dueColor} style={{ opacity: 0.75 }} />
                   )}
                   <Text style={[styles.dueLabel, { color: dueColor }]}>{dueLabel}</Text>
