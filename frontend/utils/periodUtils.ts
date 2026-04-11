@@ -1,6 +1,7 @@
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter } from 'date-fns';
 import i18n from '../i18n/index';
 import type { Gem } from '../services/database';
+import { isDateSkipped } from './scheduleUtils';
 
 const LOCALE_MAP: Record<string, string> = {
   en: 'en-IN', hi: 'hi-IN', zh: 'zh-CN', es: 'es-ES', ar: 'ar-SA',
@@ -43,6 +44,32 @@ export function formatTimestamp12h(ts: number): string {
   const datePart = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' }).format(d);
   const timePart = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
   return `${datePart}, ${timePart}`;
+}
+
+/**
+ * Advances through periods starting from startDate until it finds one whose
+ * computed event date is NOT skipped. Works for all frequency types.
+ * For daily gems skipping Sat/Sun this typically advances 1-2 days.
+ * For weekly/monthly gems it advances whole periods.
+ */
+function getNextNonSkippedEventMs(
+  gem: Gem,
+  startDate: Date,
+  toMs: (dateStr: string) => number
+): number {
+  let current = new Date(startDate);
+  for (let attempt = 0; attempt < 90; attempt++) {
+    const { start: ps, end: pe } = getPeriodBounds(gem, current);
+    const eventDateStr = getEventDateInPeriod(gem, ps, pe);
+    if (!isDateSkipped(eventDateStr, gem)) return toMs(eventDateStr);
+    // Advance to day after period end
+    const periodEnd = new Date(pe + 'T00:00:00');
+    periodEnd.setDate(periodEnd.getDate() + 1);
+    current = periodEnd;
+  }
+  // Fallback — all periods exhausted (invalid config)
+  const { start: ps, end: pe } = getPeriodBounds(gem, startDate);
+  return toMs(getEventDateInPeriod(gem, ps, pe));
 }
 
 /**
@@ -226,7 +253,12 @@ export function getNextEventDate(gem: Gem): string {
   const nextStart = getNextPeriodStart(gem);
   const nextDay = new Date(nextStart + 'T00:00:00');
   const { start: ns, end: ne } = getPeriodBounds(gem, nextDay);
-  return getEventDateInPeriod(gem, ns, ne);
+  const raw = getEventDateInPeriod(gem, ns, ne);
+  if (isDateSkipped(raw, gem)) {
+    const toMs = (d: string) => new Date(d + 'T00:00:00').getTime();
+    return fmt(new Date(getNextNonSkippedEventMs(gem, nextDay, toMs)));
+  }
+  return raw;
 }
 
 /**
@@ -250,14 +282,22 @@ export function getNextFutureEventMs(gem: Gem, nowMs?: number): number {
   }
 
   const period = getPeriodBounds(gem);
-  const eventMs = toMs(getEventDateInPeriod(gem, period.start, period.end));
+  const rawEventDate = getEventDateInPeriod(gem, period.start, period.end);
+
+  // If the current period's event falls on a skipped day, jump to next non-skipped period
+  if (isDateSkipped(rawEventDate, gem)) {
+    const periodEnd = new Date(period.end + 'T00:00:00');
+    periodEnd.setDate(periodEnd.getDate() + 1);
+    return getNextNonSkippedEventMs(gem, periodEnd, toMs);
+  }
+
+  const eventMs = toMs(rawEventDate);
 
   // Strictly: if current event has passed, return next period's event
   if (eventMs <= now) {
     const nextStart = getNextPeriodStart(gem);
     const nextDay = new Date(nextStart + 'T00:00:00');
-    const { start: ns, end: ne } = getPeriodBounds(gem, nextDay);
-    return toMs(getEventDateInPeriod(gem, ns, ne));
+    return getNextNonSkippedEventMs(gem, nextDay, toMs);
   }
 
   return eventMs;
@@ -292,12 +332,11 @@ export function getEffectiveEventMs(
     return toMs(gem.start_date || fmt(new Date()));
   }
 
-  // Helper: event ms for the next period
+  // Helper: skip-aware next event ms
   const nextEventMs = (): number => {
     const nextStart = getNextPeriodStart(gem);
     const nextDay = new Date(nextStart + 'T00:00:00');
-    const { start: ns, end: ne } = getPeriodBounds(gem, nextDay);
-    return toMs(getEventDateInPeriod(gem, ns, ne));
+    return getNextNonSkippedEventMs(gem, nextDay, toMs);
   };
 
   if (periodStatus === 'completed' || periodStatus === 'missed') {
@@ -305,8 +344,16 @@ export function getEffectiveEventMs(
   }
 
   const period = getPeriodBounds(gem);
-  const eventMs = toMs(getEventDateInPeriod(gem, period.start, period.end));
+  const rawEventDate = getEventDateInPeriod(gem, period.start, period.end);
 
+  // If current period event is on a skipped day, jump forward to next non-skipped period
+  if (isDateSkipped(rawEventDate, gem)) {
+    const periodEnd = new Date(period.end + 'T00:00:00');
+    periodEnd.setDate(periodEnd.getDate() + 1);
+    return getNextNonSkippedEventMs(gem, periodEnd, toMs);
+  }
+
+  const eventMs = toMs(rawEventDate);
   return now < eventMs + 12 * 3600000 ? eventMs : nextEventMs();
 }
 
