@@ -358,7 +358,20 @@ export function getEffectiveEventMs(
 }
 
 /**
- * Returns the start date of the NEXT period after the current one.
+ * Returns the event date for the current period, skipping over omitted days.
+ * Drop-in replacement for getEventDateInPeriod when skip logic must be honoured.
+ */
+export function getSkipAwareDisplayDate(gem: Gem, periodStart: string, periodEnd: string): string {
+  const raw = getEventDateInPeriod(gem, periodStart, periodEnd);
+  if (!isDateSkipped(raw, gem)) return raw;
+  const periodEndDate = new Date(periodEnd + 'T00:00:00');
+  periodEndDate.setDate(periodEndDate.getDate() + 1);
+  const toMs = (d: string) => new Date(d + 'T00:00:00').getTime();
+  return fmt(new Date(getNextNonSkippedEventMs(gem, periodEndDate, toMs)));
+}
+
+/**
+ * Returns the start and end dates of the NEXT period after the current one.
  */
 export function getNextPeriodStart(gem: Gem): string {
   const today = new Date();

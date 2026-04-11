@@ -20,7 +20,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem, House, getGems, upsertGemLog, upsertCreditLog, getPeriodLogStatus, deleteGemLogForDate, deleteStatusLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
 import { getTodaySteps, startStepSubscription, stopStepSubscription, requestStepPermission, registerBackgroundTask } from '../../services/stepTrackerService';
 import { exportAllHousesPDF } from '../../services/pdfExport';
-import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate } from '../../utils/periodUtils';
+import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate, getSkipAwareDisplayDate } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
 import { roundCurrency, CALC_LIMIT_MSG, isOverLimit, getCurrencySymbol, multiplyAndRound, maskAmountInput } from '../../utils/currency';
 import ConfirmModal from '../../components/ui/ConfirmModal';
@@ -118,7 +118,7 @@ function GemCard({
     const [hStr, mStr] = (gem.start_time || '00:00').split(':');
     const hh = parseInt(hStr) || 0;
     const mm = parseInt(mStr) || 0;
-    const displayDate = getEventDateInPeriod(gem, period.start, period.end);
+    const displayDate = getSkipAwareDisplayDate(gem, period.start, period.end);
     const eventDate = new Date(displayDate + 'T00:00:00');
     eventDate.setHours(hh, mm, 0, 0);
     const eventMs = eventDate.getTime();
@@ -143,7 +143,7 @@ function GemCard({
   const isInGrace = (() => {
     if (!gem.is_frequency_on || periodStatus === 'completed' || periodStatus === 'missed') return false;
     const [hStr, mStr] = (gem.start_time || '00:00').split(':');
-    const d = new Date(getEventDateInPeriod(gem, period.start, period.end) + 'T00:00:00');
+    const d = new Date(getSkipAwareDisplayDate(gem, period.start, period.end) + 'T00:00:00');
     d.setHours(parseInt(hStr) || 0, parseInt(mStr) || 0, 0, 0);
     const now = timeNow ?? Date.now();
     const windowEnd = getEventWindowEnd(d.getTime());
@@ -668,7 +668,7 @@ export default function HouseDashboard() {
     // that incorrectly returns a future event for already-logged or late-night gems.
     const period = getPeriodBounds(gem);
     const [hh, mm] = (gem.start_time || '00:00').split(':').map(n => parseInt(n) || 0);
-    const eventDateStr = getEventDateInPeriod(gem, period.start, period.end);
+    const eventDateStr = getSkipAwareDisplayDate(gem, period.start, period.end);
     const eventD = new Date(eventDateStr + 'T00:00:00');
     eventD.setHours(hh, mm, 0, 0);
     const currentEventMs = eventD.getTime();
