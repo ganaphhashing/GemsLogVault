@@ -531,7 +531,7 @@ const hi = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: 'कुल क्रेडिट',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: 'बैलेंस शीट',
+    label_balance_sheet: 'बैलेंस कैलकुलेशन',
     label_carried_forward: 'प्रारंभिक शेष (आगे लाया गया)',
     label_period: 'चुनी गई अवधि में',
     label_credits: 'क्रेडिट',

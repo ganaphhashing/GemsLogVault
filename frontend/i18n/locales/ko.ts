@@ -451,7 +451,7 @@ const ko = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: '총 크레딧',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: '대차대조표',
+    label_balance_sheet: '잔액 계산',
     label_carried_forward: '이월 (기초 잔액)',
     label_period: '선택 기간 내',
     label_credits: '크레딧',

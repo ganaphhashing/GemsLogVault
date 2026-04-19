@@ -478,7 +478,7 @@ const ta = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: 'மொத்த கிரெடிட்',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: 'இருப்பு நிலை அறிக்கை',
+    label_balance_sheet: 'இருப்பு கணக்கீடு',
     label_carried_forward: 'முன்னோக்கி கொண்டுவரப்பட்டது (தொடக்க இருப்பு)',
     label_period: 'தேர்ந்தெடுக்கப்பட்ட காலத்தில்',
     label_credits: 'கடன்கள்',

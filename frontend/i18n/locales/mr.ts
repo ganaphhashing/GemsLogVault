@@ -458,7 +458,7 @@ const mr = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: 'एकूण क्रेडिट',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: 'ताळेबंद',
+    label_balance_sheet: 'शिल्लक गणना',
     label_carried_forward: 'पुढे आणलेले (प्रारंभिक शिल्लक)',
     label_period: 'निवडलेल्या कालावधीत',
     label_credits: 'क्रेडिट',

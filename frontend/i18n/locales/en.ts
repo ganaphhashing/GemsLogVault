@@ -603,7 +603,7 @@ const en = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: 'Total Credits',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: 'Balance Sheet',
+    label_balance_sheet: 'Balance Calculation',
     label_carried_forward: 'Brought Forward (Opening Balance)',
     label_period: 'In Selected Period',
     label_credits: 'Credits',

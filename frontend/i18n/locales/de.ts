@@ -477,7 +477,7 @@ const de = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: 'Gesamtguthaben',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: 'Bilanz',
+    label_balance_sheet: 'Saldorechnung',
     label_carried_forward: 'Übertrag (Eröffnungssaldo)',
     label_period: 'Im ausgewählten Zeitraum',
     label_credits: 'Gutschriften',

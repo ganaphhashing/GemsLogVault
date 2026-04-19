@@ -476,7 +476,7 @@ const ru = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: 'Общие кредиты',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: 'Бухгалтерский баланс',
+    label_balance_sheet: 'Расчёт Баланса',
     label_carried_forward: 'Перенос (Входящий остаток)',
     label_period: 'В выбранном периоде',
     label_credits: 'Кредиты',

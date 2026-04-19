@@ -476,7 +476,7 @@ const bn = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: 'মোট ক্রেডিট',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: 'ব্যালেন্স শীট',
+    label_balance_sheet: 'ব্যালেন্স হিসাব',
     label_carried_forward: 'আনা হয়েছে (প্রারম্ভিক ব্যালেন্স)',
     label_period: 'নির্বাচিত সময়কালে',
     label_credits: 'ক্রেডিট',

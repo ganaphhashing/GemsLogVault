@@ -451,7 +451,7 @@ const ja = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: '合計クレジット',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: '貸借対照表',
+    label_balance_sheet: '残高計算',
     label_carried_forward: '繰越（期首残高）',
     label_period: '選択期間内',
     label_credits: 'クレジット',

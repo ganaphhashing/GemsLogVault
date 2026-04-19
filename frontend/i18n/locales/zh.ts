@@ -499,7 +499,7 @@ const zh = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: '总积分',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: '资产负债表',
+    label_balance_sheet: '余额计算',
     label_carried_forward: '承前余额（期初余额）',
     label_period: '所选期间',
     label_credits: '信用',

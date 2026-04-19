@@ -476,7 +476,7 @@ const pt = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: 'Total de Créditos',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: 'Balanço',
+    label_balance_sheet: 'Cálculo de Saldo',
     label_carried_forward: 'Saldo anterior (Saldo de abertura)',
     label_period: 'No período selecionado',
     label_credits: 'Créditos',

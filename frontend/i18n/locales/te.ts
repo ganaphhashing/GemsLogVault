@@ -452,7 +452,7 @@ const te = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: 'మొత్తం క్రెడిట్లు',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: 'బ్యాలెన్స్ షీట్',
+    label_balance_sheet: 'బ్యాలెన్స్ గణన',
     label_carried_forward: 'ముందు తీసుకొచ్చిన (ప్రారంభ నిల్వ)',
     label_period: 'ఎంచుకున్న కాలంలో',
     label_credits: 'క్రెడిట్లు',

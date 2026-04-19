@@ -535,7 +535,7 @@ const ar = {
     tbl_period_outstanding: 'Period Net Balance',
     tbl_total_credits: 'إجمالي الرصيد',
     tbl_total_outstanding: 'Total Net Balance',
-    label_balance_sheet: 'الميزانية العمومية',
+    label_balance_sheet: 'حساب الرصيد',
     label_carried_forward: 'الرصيد المرحّل (رصيد الافتتاح)',
     label_period: 'في الفترة المختارة',
     label_credits: 'الائتمانات',
