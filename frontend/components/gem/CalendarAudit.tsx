@@ -129,7 +129,13 @@ export default function CalendarAudit({
     if ((l.log_type ?? 'status') === 'credit') {
       creditMap[l.log_date] = l;
     } else {
-      statusMap[l.log_date] = l;
+      // Prefer done/missed status over system-event logs for the same date.
+      // When a gem is edited & reactivated it creates a 'system' log on the same
+      // day as a real status log — the real status must win in the calendar display.
+      const existing = statusMap[l.log_date];
+      if (!existing || existing.log_status === 'system') {
+        statusMap[l.log_date] = l;
+      }
     }
   }
 
@@ -318,6 +324,11 @@ export default function CalendarAudit({
   };
   const isToday = (d: Date) => format(d, 'yyyy-MM-dd') === format(today, 'yyyy-MM-dd');
   const currencySymbol = getCurrencySymbol();
+  // Credit input is only available for financial gems and single-channel measurement gems
+  // (not dual-channel or ch2-only — they have no credit UI in the log modal)
+  const gemHasCreditOption = isFinancial !== 0
+    || (ch1Enabled !== 0 && (ch2Enabled === 0 || !ch2Label))   // ch1-only
+    || (ch2Enabled !== 0 && !!ch2Label && (ch1Enabled === 0 || !ch1Label)); // ch2-only
 
   const STATUS_COLOR: Record<string, string> = {
     completed: '#22C55E',
@@ -448,8 +459,12 @@ export default function CalendarAudit({
         <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>{t('ca.done')}</Text>
         <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '900', marginLeft: 12 }}>✗</Text>
         <Text style={[styles.legendText, { color: colors.text.primary, fontWeight: '600' }]}>{t('ca.missed')}</Text>
-        <Text style={{ color: '#0891b2', fontSize: 13, fontWeight: '900', marginLeft: 12 }}>●</Text>
-        <Text style={[styles.legendText, { color: '#0891b2', fontWeight: '600' }]}>{t('gn.label_credits_measurement')}</Text>
+        {gemHasCreditOption && (
+          <>
+            <Text style={{ color: '#0891b2', fontSize: 13, fontWeight: '900', marginLeft: 12 }}>●</Text>
+            <Text style={[styles.legendText, { color: '#0891b2', fontWeight: '600' }]}>{t('gn.label_credits_measurement')}</Text>
+          </>
+        )}
         <Text style={{ color: '#9CA3AF', fontSize: 13, fontWeight: '900', marginLeft: 12 }}>—</Text>
         <Text style={[styles.legendText, { color: colors.text.tertiary, fontWeight: '600' }]}>{t('ca.skip_label', { defaultValue: 'Skip' })}</Text>
       </View>
