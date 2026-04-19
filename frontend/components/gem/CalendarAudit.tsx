@@ -1475,7 +1475,7 @@ const styles = StyleSheet.create({
     width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center',
     borderRadius: 8, padding: 2,
   },
-  todayCell: { backgroundColor: 'rgba(255,255,255,0.08)' },
+  todayCell: { borderColor: '#92400E', borderWidth: 2 },
   dayNum: { fontSize: 12, fontWeight: '500' },
   statusDot: { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
   creditDot: { width: 5, height: 5, borderRadius: 3, marginTop: 1, backgroundColor: '#0891b2' },
