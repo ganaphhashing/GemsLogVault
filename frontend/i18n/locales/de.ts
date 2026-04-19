@@ -27,7 +27,7 @@ const de = {
     tagline: 'Lokal-zuerst Lebens-Ledger',
   },
   settings: { about_app: 'Über die App', language: 'App-Sprache', re_read_disclaimer: 'Haftungsausschluss erneut lesen' },
-  nav: { houses: 'Häuser', wallet: 'Geldbörse', settings: 'Einstellungen' },
+  nav: { houses: 'Häuser', wallet: 'Bar-Wallet', settings: 'Einstellungen' },
   sp: {
     legal_disclaimer: "Jede Nutzung dieser Anwendung (einschließlich Zugriff, Interaktion oder Empfehlung jeglicher Teile oder des Ganzen) erfolgt auf alleinige Verantwortung und Risiko des Nutzers. Alle Ausgaben, Funktionen oder Berichte in beliebiger Form dienen ausschließlich allgemeinen Informationszwecken und stellen keine professionelle oder offizielle Beratung oder Dokumentation dar und dürfen nicht als rechtliches oder Beweismaterial herangezogen werden. Der Anbieter der Anwendung (einschließlich Entwickler und Plattform) lehnt jede daraus resultierende Haftung ab.",
     disclaimer_heading: 'HAFTUNGSAUSSCHLUSS',

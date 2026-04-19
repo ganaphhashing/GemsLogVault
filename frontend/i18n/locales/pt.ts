@@ -51,7 +51,7 @@ const pt = {
     made_for: 'Feito para o Usuário',
   },
   settings: { about_app: 'Sobre o Aplicativo', language: 'Idioma do App', re_read_disclaimer: 'Reler o Aviso' },
-  nav: { houses: 'Casas', wallet: 'Carteira', settings: 'Configurações' },
+  nav: { houses: 'Casas', wallet: 'Carteira de Barras', settings: 'Configurações' },
   sp: {
     legal_disclaimer: "Qualquer uso desta aplicação (incluindo acesso, interação ou recomendação de qualquer parte ou todo) é de total discrição e risco do usuário. Todos os resultados, funcionalidades ou relatórios, em qualquer forma, são fornecidos apenas para fins informativos gerais e não constituem aconselhamento ou documentação profissional ou oficial, e não devem ser utilizados como material legal ou probatório. O provedor da aplicação (incluindo o desenvolvedor e a plataforma) se isenta de toda responsabilidade decorrente.",
     disclaimer_heading: 'AVISO LEGAL',

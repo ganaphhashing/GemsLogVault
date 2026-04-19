@@ -324,11 +324,10 @@ export default function CalendarAudit({
   };
   const isToday = (d: Date) => format(d, 'yyyy-MM-dd') === format(today, 'yyyy-MM-dd');
   const currencySymbol = getCurrencySymbol();
-  // Credit input is only available for financial gems and single-channel measurement gems
-  // (not dual-channel or ch2-only — they have no credit UI in the log modal)
+  // Credit input is only available for financial gems and ch1-only single-channel measurement gems.
+  // Dual-channel and ch2-only measurement gems have NO credit input option.
   const gemHasCreditOption = isFinancial !== 0
-    || (ch1Enabled !== 0 && (ch2Enabled === 0 || !ch2Label))   // ch1-only
-    || (ch2Enabled !== 0 && !!ch2Label && (ch1Enabled === 0 || !ch1Label)); // ch2-only
+    || (ch1Enabled !== 0 && (ch2Enabled === 0 || !ch2Label));  // ch1-only
 
   const STATUS_COLOR: Record<string, string> = {
     completed: '#22C55E',

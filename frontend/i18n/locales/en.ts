@@ -91,7 +91,7 @@ const en = {
 
   nav: {
     houses: 'Houses',
-    wallet: 'Wallet',
+    wallet: 'Bar Wallet',
     settings: 'Settings',
   },
 

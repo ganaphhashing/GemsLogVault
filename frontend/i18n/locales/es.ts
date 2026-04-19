@@ -73,7 +73,7 @@ const es = {
     made_for: 'Hecho para el Usuario',
   },
   settings: { about_app: 'Acerca de la Aplicación', language: 'Idioma de la App', re_read_disclaimer: 'Releer el Descargo' },
-  nav: { houses: 'Casas', wallet: 'Billetera', settings: 'Ajustes' },
+  nav: { houses: 'Casas', wallet: 'Cartera de Barras', settings: 'Ajustes' },
   sp: {
     legal_disclaimer: "Cualquier uso de esta aplicación (incluido el acceso, la interacción o la recomendación de cualquier parte o la totalidad) es de exclusiva discreción y riesgo del usuario. Todos los resultados, funcionalidades o informes, en cualquier forma, se proporcionan únicamente con fines informativos generales y no constituyen asesoramiento o documentación profesional u oficial, y no deben utilizarse como material legal o probatorio. El proveedor de la aplicación (incluido el desarrollador y la plataforma) renuncia a toda responsabilidad derivada de ello.",
     disclaimer_heading: 'AVISO LEGAL',

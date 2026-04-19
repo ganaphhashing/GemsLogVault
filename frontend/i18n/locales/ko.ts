@@ -26,7 +26,7 @@ const ko = {
     made_for: '사용자를 위해 만들어졌습니다',
   },
   settings: { about_app: '앱 소개', language: '앱 언어', re_read_disclaimer: '면책 조항 다시 읽기' },
-  nav: { houses: '하우스', wallet: '지갑', settings: '설정' },
+  nav: { houses: '하우스', wallet: '바 지갑', settings: '설정' },
   sp: {
     legal_disclaimer: "이 애플리케이션의 모든 사용(모든 부분 또는 전체에 대한 접근, 상호 작용 또는 권장 포함)은 사용자의 단독 재량과 위험 부담 하에 있습니다. 모든 형태의 모든 출력, 기능 또는 보고서는 일반적인 정보 제공 목적으로만 제공되며 전문적이거나 공식적인 조언이나 문서를 구성하지 않으며 법적 또는 증거 자료로 의존해서는 안 됩니다. 애플리케이션 제공자(개발자 및 플랫폼 포함)는 이로 인해 발생하는 모든 책임을 부인합니다.",
     disclaimer_heading: '면책 조항',
