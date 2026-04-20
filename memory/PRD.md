@@ -314,6 +314,13 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 3. **Home Screen Gem Cards**: Do NOT add symbols to these — intentional exclusion
 4. **Testing pattern**: Use `testing_agent_v4_fork` for all significant changes
 
+### Session: February 2026 — Brand Identity, EAS Config & Sensor Permissions (COMPLETE)
+- **`app.json` brand identity**: `owner: "ganaphhashing"`, iOS bundle + Android package renamed to `com.ganaphhashing.gemslogvault`, `adaptiveIcon.backgroundColor` and `primaryColor` set to `#FFD700` (Sun Gold), `extra.company: "Ganaph Hashing"`.
+- **iOS sensor permission**: `NSMotionUsageDescription` added to `infoPlist` + `expo-sensors.motionPermission` synced to "GemsLogVault uses step data to power your fitness Gems locally."
+- **Android permissions**: `ACTIVITY_RECOGNITION` was already present; confirmed in place alongside `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_HEALTH`, `RECEIVE_BOOT_COMPLETED`.
+- **`eas.json` fully configured**: `development` (APK for Samsung A54 + iOS Simulator), `preview` (internal APK), `production` (AAB + App Store, credentialsSource: auto), `production-apk` (APK variant extends production). EAS Update channels wired per profile.
+- **Typography**: React Native defaults to system sans-serif on all platforms (Roboto on Android, San Francisco on iOS) — satisfies the "clean, sans-serif" requirement. Calibri requires a custom font file and `expo-font` if needed later.
+
 ### Session: February 2026 — P1 Production Readiness (COMPLETE)
 - **console.log/warn stripped**: Removed all 3 `console.warn` calls from `alarmService.ts`. Zero console calls remain in app/, components/, services/.
 - **FrequencySelector extracted**: `/components/gem/FrequencySelector.tsx` (331 lines). `new.tsx` reduced from 1492 → 1258 lines. Handles Frequency type chips, custom interval, Active Days & Exceptions (weekday toggles + occurrence checkboxes).
