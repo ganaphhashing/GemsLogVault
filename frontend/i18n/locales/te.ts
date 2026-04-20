@@ -187,7 +187,7 @@ const te = {
     gem_name: 'రత్నం పేరు',
     gem_name_ph: 'ఉదా. నెలవారీ అద్దె',
     description: 'వివరణ',
-    brief_desc: 'సంక్షిప్త వివరణ',
+    brief_desc: 'ఐచ్ఛికం: ఈ Gem గురించి వివరాలు లేదా నోట్స్ జోడించండి (గరిష్టం 300 అక్షరాలు).',
     amount_field: 'మొత్తం',
     missed_penalty: 'మిస్ అయితే పెనాల్టీ',
     trend_line: 'ధోరణి రేఖ',

@@ -245,7 +245,7 @@ const ar = {
     gem_name: 'اسم الجوهرة',
     gem_name_ph: 'مثال: الإيجار الشهري',
     description: 'الوصف',
-    brief_desc: 'وصف موجز',
+    brief_desc: 'اختياري: أضف تفاصيل أو ملاحظات حول هذا Gem (حد أقصى 300 حرف).',
     amount_field: 'المبلغ',
     missed_penalty: 'غرامة التفويت',
     trend_line: 'خط الاتجاه',

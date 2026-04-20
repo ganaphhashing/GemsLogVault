@@ -211,7 +211,7 @@ const fr = {
     gem_name: 'Nom de la Gemme',
     gem_name_ph: 'ex. Loyer Mensuel',
     description: 'Description',
-    brief_desc: 'Description brève',
+    brief_desc: 'Optionnel : Ajoutez des détails ou des notes sur ce Gem (max 300 caractères).',
     amount_field: 'Montant',
     missed_penalty: 'Pénalité manquée',
     trend_line: 'Ligne de tendance',

@@ -186,7 +186,7 @@ const ko = {
     gem_name: '젬 이름',
     gem_name_ph: '예: 월세',
     description: '설명',
-    brief_desc: '간단한 설명',
+    brief_desc: '선택 사항: 이 Gem에 대한 세부 정보나 노트를 추가하세요 (최대 300자).',
     amount_field: '금액',
     missed_penalty: '미완료 패널티',
     trend_line: '트렌드 라인',

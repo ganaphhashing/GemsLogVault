@@ -173,7 +173,6 @@ export default function NewGemScreen() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
-  const [notes, setNotes] = useState('');
   const [startDate, setStartDate] = useState(todayStr);
   const [startTime, setStartTime] = useState('09:00');
   const [showCalendar, setShowCalendar] = useState(false);
@@ -236,7 +235,6 @@ export default function NewGemScreen() {
           setName(g.name);
           setDescription(g.description);
           setAmount(String(g.amount));
-          setNotes(g.notes);
           setStartDate(g.start_date || todayStr());
           setStartTime(g.start_time || '09:00');
           setIsFrequencyOn(g.is_frequency_on !== 0);
@@ -278,7 +276,6 @@ export default function NewGemScreen() {
           setName(g.name); // Keep source name; user can edit
           setDescription(g.description);
           setAmount(String(g.amount));
-          setNotes(g.notes);
           setStartDate(g.start_date || todayStr());
           setStartTime(g.start_time || '09:00');
           setIsFrequencyOn(g.is_frequency_on !== 0);
@@ -443,7 +440,7 @@ export default function NewGemScreen() {
       customIntervalDays: intervalNum,
       isAlarmOn,
       alarmSoundIndex,
-      notes,
+      notes: '',
       quantity: qtyNum,
       unitLabel: unitLabel.trim(),
       penaltyAmount: penaltyAmtNum,
@@ -609,8 +606,8 @@ export default function NewGemScreen() {
         <View style={styles.fieldGroup}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.description')}</Text>
-            <Text style={[styles.counter, { color: description.length >= 130 ? colors.accent : colors.text.tertiary }]}>
-              {description.length}/150
+            <Text style={[styles.counter, { color: description.length >= 270 ? colors.accent : colors.text.tertiary }]}>
+              {description.length}/300
             </Text>
           </View>
           <TextInput
@@ -620,7 +617,7 @@ export default function NewGemScreen() {
             placeholderTextColor={colors.text.tertiary}
             value={description}
             onChangeText={setDescription}
-            maxLength={150}
+            maxLength={300}
             multiline
             numberOfLines={4}
           />
@@ -1271,27 +1268,6 @@ export default function NewGemScreen() {
               </Text>
             </View>
           )}
-        </View>
-
-        {/* Notes */}
-        <View style={styles.fieldGroup}>
-          <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>{t('gn.notes')}</Text>
-            <Text style={[styles.counter, { color: notes.length >= 180 ? colors.accent : colors.text.tertiary }]}>
-              {notes.length}/200
-            </Text>
-          </View>
-          <TextInput
-            testID="gem-notes-input"
-            style={[styles.input, styles.textArea, { backgroundColor: colors.bg.card, borderColor: colors.border.base, color: colors.text.primary }]}
-            placeholder={t('gn.optional_notes')}
-            placeholderTextColor={colors.text.tertiary}
-            value={notes}
-            onChangeText={setNotes}
-            maxLength={200}
-            multiline
-            numberOfLines={3}
-          />
         </View>
 
         {/* Proceed Button */}

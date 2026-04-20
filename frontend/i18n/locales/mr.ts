@@ -193,7 +193,7 @@ const mr = {
     gem_name: 'रत्नाचे नाव',
     gem_name_ph: 'उदा. मासिक भाडे',
     description: 'वर्णन',
-    brief_desc: 'संक्षिप्त वर्णन',
+    brief_desc: 'पर्यायी: या Gem बद्दल तपशील किंवा नोट्स जोडा (कमाल 300 वर्ण).',
     amount_field: 'रक्कम',
     missed_penalty: 'चुकण्यावर दंड',
     trend_line: 'प्रवृत्ती रेषा',

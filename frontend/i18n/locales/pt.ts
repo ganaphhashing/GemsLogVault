@@ -211,7 +211,7 @@ const pt = {
     gem_name: 'Nome da Gem',
     gem_name_ph: 'ex. Aluguel Mensal',
     description: 'Descrição',
-    brief_desc: 'Descrição breve',
+    brief_desc: 'Opcional: Adicione detalhes ou notas sobre este Gem (máx. 300 caracteres).',
     amount_field: 'Valor',
     missed_penalty: 'Penalidade por perda',
     trend_line: 'Linha de tendência',

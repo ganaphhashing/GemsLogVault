@@ -187,7 +187,7 @@ const de = {
     gem_name: 'Name des Edelsteins',
     gem_name_ph: 'z.B. Monatliche Miete',
     description: 'Beschreibung',
-    brief_desc: 'Kurze Beschreibung',
+    brief_desc: 'Optional: Details oder Hinweise zu diesem Gem hinzufügen (max. 300 Zeichen).',
     amount_field: 'Betrag',
     missed_penalty: 'Verpasste Strafe',
     trend_line: 'Trendlinie',

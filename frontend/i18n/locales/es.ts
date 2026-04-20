@@ -233,7 +233,7 @@ const es = {
     gem_name: 'Nombre de la Gem',
     gem_name_ph: 'ej. Renta Mensual',
     description: 'Descripción',
-    brief_desc: 'Descripción breve',
+    brief_desc: 'Opcional: Agrega detalles o notas sobre este Gem (máx. 300 caracteres).',
     amount_field: 'Monto',
     missed_penalty: 'Penalización por omisión',
     trend_line: 'Línea de tendencia',

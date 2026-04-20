@@ -186,7 +186,7 @@ const ja = {
     gem_name: 'ジェム名',
     gem_name_ph: '例: 月額家賃',
     description: '説明',
-    brief_desc: '簡単な説明',
+    brief_desc: '任意: この Gem に関する詳細やメモを追加してください（最大300文字）。',
     amount_field: '金額',
     missed_penalty: '未実施ペナルティ',
     trend_line: 'トレンドライン',

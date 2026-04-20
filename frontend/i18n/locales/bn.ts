@@ -211,7 +211,7 @@ const bn = {
     gem_name: 'রত্নের নাম',
     gem_name_ph: 'যেমন: মাসিক ভাড়া',
     description: 'বিবরণ',
-    brief_desc: 'সংক্ষিপ্ত বিবরণ',
+    brief_desc: 'ঐচ্ছিক: এই Gem সম্পর্কে বিবরণ বা নোট যোগ করুন (সর্বোচ্চ 300 অক্ষর)।',
     amount_field: 'পরিমাণ',
     missed_penalty: 'মিস জরিমানা',
     trend_line: 'প্রবণতা রেখা',

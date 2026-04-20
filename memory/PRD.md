@@ -314,7 +314,13 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 3. **Home Screen Gem Cards**: Do NOT add symbols to these — intentional exclusion
 4. **Testing pattern**: Use `testing_agent_v4_fork` for all significant changes
 
-### Session: April 2026 — Measurement Stats + Step Tracker Stop Fix (COMPLETE)
+### Session: April 2026 — Create New Gem UI Consolidation (COMPLETE)
+- **Notes field removed** from `new.tsx`: The separate "Notes" input (0/200) has been fully removed from the Create New Gem screen.
+- **Description field expanded**: `maxLength` increased from 150 → 300; counter now shows `X/300`; warning threshold at 270 chars; placeholder updated to "Optional: Add details or notes about this Gem (max 300 chars)." via `gn.brief_desc` key.
+- **Data mapping**: `setPendingGemData` now passes `notes: ''` (empty) — description content saves to `description` column in the `gems` SQLite table as before.
+- **All 15 locale files** (`en, hi, zh, es, ar, fr, bn, pt, ru, de, ja, ko, te, ta, mr`): `gn.brief_desc` updated with native-language "Optional: Add details or notes about this Gem (max 300 chars)." placeholder text.
+
+
 - **Ch2-only gem stats** (`CalendarAudit.tsx`): Added `ch1Only`/`ch2Only` flags. `isSingleChannel` now covers both Ch1-only AND Ch2-only gems. `singleChLabel` + `getSingleVal` helpers drive label and value extraction. Life Total strip, monthly stats (Net Balance/Avg/Median), BF row, credit/done net balance all now work for Ch2-only gems.
 - **Credit reconciliation order** (`CalendarAudit.tsx`): `chronoMeasLogs` now sorts credits BEFORE done entries on the same day (credit-first). DONE entry's net balance now shows value AFTER credit is applied, matching financial gem behavior.
 - **Step tracker stopped** (`index.tsx` + `ActionHeader.tsx`): Step subscription filter now requires `g.status === 'active'`. `ActionHeader` immediately calls `stopStepSubscription(gem.id)` when stopping a step tracker gem.

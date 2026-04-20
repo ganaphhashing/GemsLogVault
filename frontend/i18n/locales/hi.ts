@@ -241,7 +241,7 @@ const hi = {
     gem_name: 'Gem का नाम',
     gem_name_ph: 'उदा. मासिक किराया',
     description: 'विवरण',
-    brief_desc: 'संक्षिप्त विवरण',
+    brief_desc: 'वैकल्पिक: इस Gem के बारे में विवरण या नोट जोड़ें (अधिकतम 300 अक्षर)।',
     amount_field: 'राशि',
     missed_penalty: 'छूटने पर जुर्माना',
     trend_line: 'प्रवृत्ति रेखा',

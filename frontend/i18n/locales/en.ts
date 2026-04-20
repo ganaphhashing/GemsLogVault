@@ -312,7 +312,7 @@ const en = {
     gem_name: 'Gem Name',
     gem_name_ph: 'e.g. Monthly Rent',
     description: 'Description',
-    brief_desc: 'Brief description',
+    brief_desc: 'Optional: Add details or notes about this Gem (max 300 chars).',
     amount_field: 'Amount',
     missed_penalty: 'Missed Penalty',
     trend_line: 'Trend Line',

@@ -235,7 +235,7 @@ const zh = {
     gem_name: '宝石名称',
     gem_name_ph: '例如：每月租金',
     description: '描述',
-    brief_desc: '简短描述',
+    brief_desc: '可选：添加有关此 Gem 的详细信息或备注（最多 300 个字符）。',
     amount_field: '金额',
     missed_penalty: '错过罚款',
     trend_line: '趋势线',
