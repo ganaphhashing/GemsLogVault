@@ -1,6 +1,7 @@
 {
   "cli": {
     "version": ">= 12.0.0",
+    "appVersionSource": "remote",
     "promptToConfigurePushNotifications": false
   },
   "build": {
@@ -28,7 +29,7 @@
     },
     "production": {
       "channel": "production",
-      "credentialsSource": "auto",
+      "credentialsSource": "remote",
       "android": {
         "buildType": "app-bundle"
       },
