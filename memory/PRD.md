@@ -314,7 +314,14 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 3. **Home Screen Gem Cards**: Do NOT add symbols to these — intentional exclusion
 4. **Testing pattern**: Use `testing_agent_v4_fork` for all significant changes
 
-### Session: April 2026 — Create New Gem UI Consolidation (COMPLETE)
+### Session: February 2026 — P1 Production Readiness (COMPLETE)
+- **console.log/warn stripped**: Removed all 3 `console.warn` calls from `alarmService.ts`. Zero console calls remain in app/, components/, services/.
+- **FrequencySelector extracted**: `/components/gem/FrequencySelector.tsx` (331 lines). `new.tsx` reduced from 1492 → 1258 lines. Handles Frequency type chips, custom interval, Active Days & Exceptions (weekday toggles + occurrence checkboxes).
+- **HomeHeader (Wallet) extracted**: `/components/ui/HomeHeader.tsx` (81 lines). Replaced inline header in `index.tsx`. Contains: app title, Master Report button, BarMeter, integrity warning.
+- **Technical Blueprint generated**: `/app/memory/TechnicalBlueprint.md` — full architectural report covering DB schema, component map, security model, subsystem descriptions, 15-locale list, production readiness status.
+- **Removed unused imports**: `FREQ_OPTIONS` removed from `new.tsx`, `BarMeter` removed from `index.tsx` (now lives in HomeHeader).
+
+### Session: February 2026 — Create New Gem UI Consolidation (COMPLETE)
 - **Notes field removed** from `new.tsx`: The separate "Notes" input (0/200) has been fully removed from the Create New Gem screen.
 - **Description field expanded**: `maxLength` increased from 150 → 300; counter now shows `X/300`; warning threshold at 270 chars; placeholder updated to "Optional: Add details or notes about this Gem (max 300 chars)." via `gn.brief_desc` key.
 - **Data mapping**: `setPendingGemData` now passes `notes: ''` (empty) — description content saves to `description` column in the `gems` SQLite table as before.

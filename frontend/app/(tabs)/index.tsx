@@ -13,7 +13,7 @@ import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../../store/AppContext';
 import GradientCard from '../../components/ui/GradientCard';
-import BarMeter from '../../components/ui/BarMeter';
+import HomeHeader from '../../components/ui/HomeHeader';
 import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
@@ -963,31 +963,17 @@ export default function HouseDashboard() {
   return (
     <>
     <SafeAreaView style={dynamicStyles.screen} edges={['left', 'right']}>
-  {/* Header — left view ~65%, BarMeter ~35% */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8 }]}>
-        <View style={styles.headerLeft}>
-          <Text style={dynamicStyles.appTitle}>{t('gn.app_name')}</Text>
-          {houses.length > 0 && (
-            <TouchableOpacity
-              testID="master-report-btn"
-              onPress={handleExportAll}
-              disabled={exportingAll}
-              style={styles.masterReportBtn}
-            >
-              {exportingAll
-                ? <ActivityIndicator size="small" color={colors.text.tertiary} />
-                : <Text style={styles.masterReportText}>{t('gn.master_report')}</Text>
-              }
-            </TouchableOpacity>
-          )}
-          {!dbIntegrity && (
-            <Text style={dynamicStyles.integrityWarning}>{t('dp.integrity_warning')}</Text>
-          )}
-        </View>
-        <View style={styles.headerRight}>
-          <BarMeter balance={wallet.balance} reserved={wallet.reserved} compact />
-        </View>
-      </View>
+      {/* Header — extracted to HomeHeader component */}
+      <HomeHeader
+        walletBalance={wallet.balance}
+        walletReserved={wallet.reserved}
+        hasHouses={houses.length > 0}
+        exportingAll={exportingAll}
+        onExportAll={handleExportAll}
+        dbIntegrity={dbIntegrity}
+        paddingTop={Math.max(insets.top, 20) + 8}
+        colors={colors}
+      />
 
       {/* House Tabs — dim when search is focused */}
       <View style={{ opacity: isSearchFocused ? 0.3 : 1 }} pointerEvents={isSearchFocused ? 'none' : 'box-none'}>

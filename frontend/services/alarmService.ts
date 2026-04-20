@@ -15,7 +15,7 @@ async function getNotifications() {
     Notifications = await import('expo-notifications');
     return Notifications;
   } catch (e) {
-    console.warn('[AlarmService] expo-notifications not available:', e);
+    // expo-notifications not available in this environment
     return null;
   }
 }
@@ -88,7 +88,7 @@ async function initNotificationHandler() {
     });
     notificationHandlerInitialized = true;
   } catch (e) {
-    console.warn('[AlarmService] Failed to set notification handler:', e);
+    // Failed to set notification handler
   }
 }
 
@@ -210,7 +210,7 @@ export async function scheduleGemNotification(
       } as any,
     });
   } catch (e) {
-    console.warn('[AlarmService] Failed to schedule notification:', e);
+    // Failed to schedule notification
   }
 }
 
