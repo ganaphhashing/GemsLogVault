@@ -8,7 +8,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "gemslogvault",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
+    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ganaphhashing.gemslogvault",
@@ -26,7 +26,6 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#FFD700"
       },
-      "primaryColor": "#FFD700",
       "edgeToEdgeEnabled": true,
       "permissions": [
         "android.permission.ACTIVITY_RECOGNITION",
