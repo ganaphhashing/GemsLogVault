@@ -49,7 +49,7 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000000"
+          "backgroundColor": "#FFD700"
         }
       ],
       "expo-sqlite",
@@ -80,6 +80,12 @@
       "eas": {
         "projectId": "e98f12a1-9af8-4dfa-b25f-23eda7b0cdee"
       }
+    },
+    "splash": {
+      "image": "./assets/images/splash-icon.png",
+      "imageWidth": 200,
+      "resizeMode": "contain",
+      "backgroundColor": "#FFD700"
     }
   }
 }
