@@ -4,7 +4,7 @@ import {
   Platform, ScrollView, StyleSheet, Alert, ActivityIndicator
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isBefore, isAfter } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, upsertCreditLog, getLogCountForGem, deleteGemLogForDate, deleteStatusLogForDate, AuditEntry, GemLog } from '../../services/database';
@@ -340,7 +340,7 @@ export default function CalendarAudit({
       {/* Step Tracker Banner — disable all manual logging */}
       {isStepTracker === 1 && (
         <View testID="step-tracker-banner" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#10B981' + '15', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#10B981' + '40', marginBottom: 4 }}>
-          <Feather name="activity" size={20} color="#10B981" />
+          <MaterialCommunityIcons name="shoe-print" size={20} color="#10B981" />
           <Text style={{ flex: 1, fontSize: 13, color: '#10B981', fontWeight: '600', lineHeight: 18 }}>
             Manual logging is disabled for Step Tracker gems. Steps are logged automatically via the pedometer sensor.
           </Text>
@@ -423,9 +423,12 @@ export default function CalendarAudit({
               <Text style={[styles.dayNum, { color: colors.text.primary }, isToday(d) && { color: accent, fontWeight: '700' }]}>
                 {d.getDate()}
               </Text>
-              {/* Side-by-side symbols: status + credit */}
+              {/* Side-by-side symbols: status + credit.
+                  For Step Tracker gems we never render "missed" ✗ marks —
+                  step gems count continuously, there is no concept of "missed". */}
               <View style={{ flexDirection: 'row', gap: 1, alignItems: 'center', justifyContent: 'center', marginTop: 0 }}>
-                {statusEntry && statusEntry.log_status !== 'system' && statusEntry.log_status !== 'cleared' && (
+                {statusEntry && statusEntry.log_status !== 'system' && statusEntry.log_status !== 'cleared'
+                  && !(isStepTracker && statusEntry.log_status === 'missed') && (
                   <Text style={{ color: statusColor, fontSize: 7, fontWeight: '900', lineHeight: 8, includeFontPadding: false }}>
                     {statusEntry.log_status === 'completed' ? '✓' : '✗'}
                   </Text>

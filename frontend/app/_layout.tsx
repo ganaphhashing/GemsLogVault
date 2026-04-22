@@ -20,6 +20,10 @@ import { isRTL, SUPPORTED_LANGUAGES, type LanguageCode } from '../i18n/index';
 import i18n from '../i18n/index';
 import { setupNotificationChannel, rescheduleAllActiveGems } from '../services/alarmService';
 import { registerBackgroundTask } from '../services/stepTrackerService';
+import {
+  registerBackgroundStepTask,
+  refreshPersistentStepNotification,
+} from '../services/backgroundStepTask';
 import { maybePromptBatteryOptimization } from '../services/batteryService';
 import { getMeta, setMeta } from '../services/database';
 
@@ -85,6 +89,30 @@ export default function RootLayout() {
       // DATE-trigger notifications only fire once; this guarantees the next
       // occurrence is always queued.
       rescheduleAllActiveGems().catch(() => {});
+
+      // Background step tracking: register the 15-min periodic task + refresh
+      // the persistent foreground notification whose presence keeps Android
+      // from killing the app (so the pedometer sensor subscription survives
+      // backgrounding).
+      (async () => {
+        try {
+          const { getActiveGems } = await import('../services/database');
+          const gems = await getActiveGems();
+          const activeStepGems = gems.filter(
+            (g: any) => g.is_step_tracker === 1
+              && g.status === 'active'
+              && g.step_start_timestamp
+              && new Date(g.step_start_timestamp) <= new Date(),
+          );
+          if (activeStepGems.length > 0) {
+            await registerBackgroundStepTask();
+            await refreshPersistentStepNotification(activeStepGems.length);
+          } else {
+            await refreshPersistentStepNotification(0);
+          }
+        } catch { /* ignore */ }
+      })();
+
       // One-time battery-optimisation prompt (Android only — no-op elsewhere)
       // Delay slightly so the splash screen isn't blocked by a system dialog.
       setTimeout(() => { maybePromptBatteryOptimization().catch(() => {}); }, 3000);

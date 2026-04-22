@@ -112,9 +112,11 @@ async function persistStepLog(gemId: number, targetSteps: number, steps: number,
   try {
     const { upsertGemLog } = await import('./database');
     const todayStr = today();
-    const status = targetSteps > 0 && steps >= targetSteps ? 'completed' : 'unlogged';
-    // amount = 0 (step gems are non-financial), val1 = steps, val2 = minutes
-    await upsertGemLog(gemId, todayStr, 0, '', status, 0, 0, 0, 0, steps, timeMin, 0);
+    // Always write a 'completed' row for step gems that have started tracking.
+    // This keeps the Calendar/History view accurate (val1 = live steps, val2 = live minutes)
+    // and prevents the renderer from showing a red "No Reading Logged" placeholder.
+    // amount = 0 (step gems are non-financial).
+    await upsertGemLog(gemId, todayStr, 0, '', 'completed', 0, 0, 0, 0, steps, timeMin, 0);
   } catch {
     // Silent — persistence is a background best-effort. UI still works.
   }

@@ -5,7 +5,7 @@ import {
   Alert, StyleSheet, Animated, StatusBar, Keyboard
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, usePathname } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -221,7 +221,7 @@ function GemCard({
                   #{String(gem.gem_index).padStart(2, '0')}
                 </Text>
                 {gem.is_step_tracker === 1 && (
-                  <Feather name="activity" size={12} color="rgba(255,255,255,0.55)" style={{ marginLeft: 6 }} />
+                  <MaterialCommunityIcons name="shoe-print" size={13} color="rgba(255,255,255,0.55)" style={{ marginLeft: 6 }} />
                 )}
               </View>
               {inEditMode ? (
@@ -239,9 +239,18 @@ function GemCard({
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                  {isInGrace && (
-                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B' }} />
-                  )}
+                  {/* Orange dot: persistent for ACTIVE step gems (always counting),
+                      or grace-window indicator for normal gems. */}
+                  {(() => {
+                    const stepActive = gem.is_step_tracker === 1
+                      && gem.status === 'active'
+                      && gem.step_start_timestamp
+                      && new Date(gem.step_start_timestamp).getTime() <= (timeNow ?? Date.now());
+                    if (stepActive || isInGrace) {
+                      return <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B' }} />;
+                    }
+                    return null;
+                  })()}
                   {!!gem.is_alarm_on && gem.status === 'active' && (
                     <Feather name="bell" size={10} color={dueColor} style={{ opacity: 0.75 }} />
                   )}
@@ -305,7 +314,7 @@ function GemCard({
                   <View style={styles.checkboxRow}>
                     <Text style={[styles.checkLabel, { color: 'rgba(255,255,255,0.35)' }]}>{t('dp.step_auto')}</Text>
                     <View style={[styles.triCheckbox, { backgroundColor: 'transparent', borderColor: 'rgba(255,255,255,0.25)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }]}>
-                      <Feather name="activity" size={14} color="rgba(255,255,255,0.55)" />
+                      <MaterialCommunityIcons name="shoe-print" size={15} color="rgba(255,255,255,0.55)" />
                     </View>
                   </View>
                 ) : (

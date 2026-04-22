@@ -3,7 +3,7 @@ import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform, Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { createActiveGem, editGem, getGem, migrateGemHouse, cloneGemLogs } from '../../services/database';
@@ -212,7 +212,7 @@ export default function ReviewScreen() {
         {/* Step Tracker notice */}
         {!!isStepTracker && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#10B98115', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#10B98140' }}>
-            <Feather name="activity" size={18} color="#10B981" />
+            <MaterialCommunityIcons name="shoe-print" size={19} color="#10B981" />
             <Text style={{ flex: 1, fontSize: 12, color: '#10B981', fontWeight: '600' }}>
               Step Count Tracker — Automated daily logging via pedometer. All manual logging disabled.
             </Text>

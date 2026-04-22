@@ -333,13 +333,25 @@ export default function OriginalIntent({ gem, accent, house, periodStatus = null
       )}
       <Row label={t('oi.frequency')} value={freqLabel} {...rowProps} />
       <Row label={t('oi.start_date')} value={formatDateWith12h(gem.start_date, gem.start_time)} {...rowProps} />
-      {nextEventLabel && (
-        <Row label={t('oi.next_event', { defaultValue: 'Next Event' })} value={nextEventLabel} {...rowProps} />
+      {/* Step gems are continuous — no periodic "Next Event" and no further alarms once started.
+          Hide both rows entirely so the Intent tab accurately reflects the gem's actual behaviour. */}
+      {gem.is_step_tracker !== 1 && (
+        <>
+          {nextEventLabel ? (
+            <Row label={t('oi.next_event', { defaultValue: 'Next Event' })} value={nextEventLabel} {...rowProps} />
+          ) : (
+            <Row label={t('oi.next_event', { defaultValue: 'Next Event' })} value={t('oi.none', { defaultValue: 'None' })} {...rowProps} />
+          )}
+          <Row label={t('oi.alarm')} value={gem.status !== 'active' ? t('oi.none') : (gem.is_alarm_on ? t('oi.enabled') : t('oi.off'))} {...rowProps} />
+        </>
       )}
-      {!nextEventLabel && (
-        <Row label={t('oi.next_event', { defaultValue: 'Next Event' })} value={t('oi.none', { defaultValue: 'None' })} {...rowProps} />
+      {gem.is_step_tracker === 1 && (
+        <Row
+          label={t('oi.tracking_mode', { defaultValue: 'Tracking' })}
+          value={t('oi.continuous', { defaultValue: 'Continuous (step sensor)' })}
+          {...rowProps}
+        />
       )}
-      <Row label={t('oi.alarm')} value={gem.status !== 'active' ? t('oi.none') : (gem.is_alarm_on ? t('oi.enabled') : t('oi.off'))} {...rowProps} />
       <Row label={t('oi.gem_index')} value={`#${String(gem.gem_index).padStart(2, '0')}`} {...rowProps} />
       <Row label={t('oi.created')} value={formatTimestamp12h(gem.created_at)} {...rowProps} />
       <Row label={t('oi.last_edited')} value={gem.updated_at ? formatTimestamp12h(gem.updated_at) : '—'} {...rowProps} />

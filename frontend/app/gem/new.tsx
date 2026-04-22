@@ -3,7 +3,7 @@ import {
   View, Text, TextInput, TouchableOpacity, Alert,
   StyleSheet, Platform, ScrollView, KeyboardAvoidingView, Modal, I18nManager, Linking,
 } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { getGem, getSmallestGemIndex, getHouses, House, getGems } from '../../services/database';
@@ -414,12 +414,11 @@ export default function NewGemScreen() {
       }
     }
 
-    // ── Strict Start-Timestamp Guardrail (applies to ALL gem types on CREATE) ──
-    // A gem can never start earlier than "now" (the moment of creation).
-    // This preserves HMAC integrity: there is no valid history before the gem exists.
-    // For edits we leave the existing start_timestamp alone — user may have a legacy
-    // past start date, and changing it could orphan prior logs.
-    if (!isEdit) {
+    // ── Strict Start-Timestamp Guardrail (STEP TRACKERS ONLY on CREATE) ──
+    // Financial and measurement gems CAN have a past start_date — users often
+    // backfill historical readings. Step gems cannot: the pedometer can only
+    // count from "now" onward, so accepting a past start would silently lose data.
+    if (!isEdit && isStepTracker) {
       const [sh, sm] = (startTime || '00:00').split(':').map(n => parseInt(n) || 0);
       const startDt = new Date(startDate + 'T00:00:00');
       startDt.setHours(sh, sm, 0, 0);
@@ -428,7 +427,7 @@ export default function NewGemScreen() {
         setAlertMsg({
           title: t('gn.required', { defaultValue: 'Invalid Start Time' }),
           message: t('gn.start_not_past', {
-            defaultValue: 'Start Date & Time cannot be earlier than the current moment. Please pick a present or future time.',
+            defaultValue: 'Step Tracker Start Date & Time cannot be earlier than the current moment. Please pick a present or future time.',
           }),
         });
         return;
@@ -903,7 +902,7 @@ export default function NewGemScreen() {
           }]}>
             <View style={[styles.labelRow, { alignItems: 'flex-start' }]}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, flex: 1, paddingRight: 12 }}>
-                <Feather name="activity" size={18} color={isStepTracker ? '#10B981' : colors.text.secondary} style={{ marginTop: 2 }} />
+                <MaterialCommunityIcons name="shoe-print" size={19} color={isStepTracker ? '#10B981' : colors.text.secondary} style={{ marginTop: 2 }} />
                 <View style={{ flex: 1, flexShrink: 1 }}>
                   <Text style={[styles.label, { color: isStepTracker ? '#10B981' : colors.text.secondary }]}>
                     {t('ca.step_count_tracker')}
