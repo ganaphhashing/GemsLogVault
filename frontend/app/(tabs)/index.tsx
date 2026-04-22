@@ -87,6 +87,35 @@ function GemCard({
   const period = getPeriodBounds(gem);
   const dueLabel = (() => {
     if (gem.status !== 'active') return gem.status.toUpperCase();
+
+    // Step trackers with a started timestamp: show "Counting since <time>"
+    // Step trackers whose start is in the future: show "Starts: <time>"
+    if (gem.is_step_tracker === 1) {
+      const startTs = gem.step_start_timestamp;
+      if (startTs) {
+        const startDt = new Date(startTs);
+        const hasStarted = startDt.getTime() <= (timeNow ?? Date.now());
+        const startDate = startTs.slice(0, 10);
+        const startTime = startTs.slice(11, 16);
+        const label = formatDateWith12h(startDate, startTime);
+        return hasStarted
+          ? t('dp.counting_since', { date: label, defaultValue: `Counting since ${label}` })
+          : t('dp.starts_on', { date: label, defaultValue: `Starts: ${label}` });
+      }
+    }
+
+    // All gem types: if start_date is in the future, show "Starts: ..." — NOT "Due Today".
+    const nowMs = timeNow ?? Date.now();
+    const [sh, sm] = (gem.start_time || '00:00').split(':').map(n => parseInt(n) || 0);
+    const startD = new Date(gem.start_date + 'T00:00:00');
+    startD.setHours(sh, sm, 0, 0);
+    if (startD.getTime() > nowMs) {
+      return t('dp.starts_on', {
+        date: formatDateWith12h(gem.start_date, gem.start_time),
+        defaultValue: `Starts: ${formatDateWith12h(gem.start_date, gem.start_time)}`,
+      });
+    }
+
     if (!gem.is_frequency_on) {
       if (periodStatus === 'completed' || periodStatus === 'missed') {
         if (lastLogDate) {
@@ -192,7 +221,7 @@ function GemCard({
                   #{String(gem.gem_index).padStart(2, '0')}
                 </Text>
                 {gem.is_step_tracker === 1 && (
-                  <Feather name="activity" size={12} color={theme.accent} style={{ marginLeft: 6, opacity: 0.75 }} />
+                  <Feather name="activity" size={12} color="rgba(255,255,255,0.55)" style={{ marginLeft: 6 }} />
                 )}
               </View>
               {inEditMode ? (
@@ -224,18 +253,17 @@ function GemCard({
             {/* Gem name */}
             <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1} ellipsizeMode="tail">{gem.name}</Text>
 
-            {/* Step Tracker: progress bar + live counter */}
+            {/* Step Tracker: progress bar + live counter (status moved to top-right dueLabel) */}
             {gem.is_step_tracker === 1 && (() => {
               const hasStarted = gem.step_start_timestamp && new Date(gem.step_start_timestamp) <= new Date();
               const targetSteps = gem.ch1_target ?? 0;
               const currentSteps = todaySteps ?? 0;
               const walkMin = todayTimeMin ?? 0;
               const pct = targetSteps > 0 ? Math.min(100, (currentSteps / targetSteps) * 100) : 0;
-              const startTs = gem.step_start_timestamp ?? '';
-              const startLabel = startTs ? formatDateWith12h(startTs.slice(0, 10), startTs.slice(11, 16)) : '';
               const hrs = Math.floor(walkMin / 60);
               const mins = walkMin % 60;
               const timeLabel = hrs > 0 ? `${hrs}h ${String(mins).padStart(2, '0')}m` : `${mins}m`;
+              if (!hasStarted) return null;
               return (
                 <View style={{ marginTop: 4, marginBottom: 2 }}>
                   {/* Progress bar */}
@@ -244,24 +272,11 @@ function GemCard({
                       <View style={{ height: '100%', width: `${pct}%`, backgroundColor: theme.accent, borderRadius: 2 }} />
                     </View>
                   )}
-                  {/* Status line: orange dot + "Counting since ..." OR "Starts ..." */}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    {hasStarted && (
-                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B' }} />
-                    )}
-                    <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.6)', fontStyle: 'italic', flex: 1 }} numberOfLines={1}>
-                      {hasStarted
-                        ? t('dp.counting_since', { date: startLabel, defaultValue: `Counting since ${startLabel}` })
-                        : t('dp.starts_on', { date: startLabel, defaultValue: `Starts: ${startLabel}` })}
-                    </Text>
-                  </View>
                   {/* Live steps + walk time */}
-                  {hasStarted && (
-                    <Text style={{ fontSize: 11, color: theme.accent, fontWeight: '600', marginTop: 2 }}>
-                      {currentSteps.toLocaleString()}{targetSteps > 0 ? ` / ${targetSteps.toLocaleString()}` : ''} {t('dp.steps_label', { defaultValue: 'steps' })}
-                      <Text style={{ color: 'rgba(255,255,255,0.5)', fontWeight: '400' }}>  ·  {timeLabel}</Text>
-                    </Text>
-                  )}
+                  <Text style={{ fontSize: 11, color: theme.accent, fontWeight: '600' }}>
+                    {currentSteps.toLocaleString()}{targetSteps > 0 ? ` / ${targetSteps.toLocaleString()}` : ''} {t('dp.steps_label', { defaultValue: 'steps' })}
+                    <Text style={{ color: 'rgba(255,255,255,0.5)', fontWeight: '400' }}>  ·  {timeLabel}</Text>
+                  </Text>
                 </View>
               );
             })()}

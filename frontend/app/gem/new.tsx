@@ -413,6 +413,27 @@ export default function NewGemScreen() {
         return;
       }
     }
+
+    // ── Strict Start-Timestamp Guardrail (applies to ALL gem types on CREATE) ──
+    // A gem can never start earlier than "now" (the moment of creation).
+    // This preserves HMAC integrity: there is no valid history before the gem exists.
+    // For edits we leave the existing start_timestamp alone — user may have a legacy
+    // past start date, and changing it could orphan prior logs.
+    if (!isEdit) {
+      const [sh, sm] = (startTime || '00:00').split(':').map(n => parseInt(n) || 0);
+      const startDt = new Date(startDate + 'T00:00:00');
+      startDt.setHours(sh, sm, 0, 0);
+      const nowMs = Date.now();
+      if (startDt.getTime() < nowMs) {
+        setAlertMsg({
+          title: t('gn.required', { defaultValue: 'Invalid Start Time' }),
+          message: t('gn.start_not_past', {
+            defaultValue: 'Start Date & Time cannot be earlier than the current moment. Please pick a present or future time.',
+          }),
+        });
+        return;
+      }
+    }
     const amountNum = isFinancial ? (parseFloat(amount) || 0) : 0;
     const qtyNum = isFinancial ? (parseFloat(quantity) || 0) : 0;
     const penaltyAmtNum = isFinancial ? (parseFloat(penaltyAmount) || 0) : 0;
@@ -944,6 +965,14 @@ export default function NewGemScreen() {
                     setCh2Label(t('ca.step_ch2_default'));
                     setIsFrequencyOn(true);
                     setFrequencyType('day');
+                    // If start date is today, default start time to "now" — step gems
+                    // should start counting from the moment of creation, not 09:00.
+                    if (startDate === todayStr()) {
+                      const now = new Date();
+                      const hh = String(now.getHours()).padStart(2, '0');
+                      const mm = String(now.getMinutes()).padStart(2, '0');
+                      setStartTime(`${hh}:${mm}`);
+                    }
                   }
                 }}
               >

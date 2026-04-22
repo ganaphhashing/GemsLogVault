@@ -100,6 +100,35 @@ export async function getTodaySteps(gemId: number): Promise<{ steps: number; tim
   }
 }
 
+// ── Step → SQLite gem_logs persistence (real-time overwrite) ──────────────
+// Throttled writer: at most once every 15 s OR every 50 steps delta, whichever
+// comes first. Writes a single "today" log row per gem and overwrites it on
+// every tick, so the log history is always current without spamming the DB.
+const lastPersist: Record<number, { ts: number; steps: number }> = {};
+const PERSIST_MIN_MS = 15_000;
+const PERSIST_MIN_DELTA = 50;
+
+async function persistStepLog(gemId: number, targetSteps: number, steps: number, timeMin: number): Promise<void> {
+  try {
+    const { upsertGemLog } = await import('./database');
+    const todayStr = today();
+    const status = targetSteps > 0 && steps >= targetSteps ? 'completed' : 'unlogged';
+    // amount = 0 (step gems are non-financial), val1 = steps, val2 = minutes
+    await upsertGemLog(gemId, todayStr, 0, '', status, 0, 0, 0, 0, steps, timeMin, 0);
+  } catch {
+    // Silent — persistence is a background best-effort. UI still works.
+  }
+}
+
+function maybePersistStepLog(gemId: number, targetSteps: number, steps: number, timeMin: number): void {
+  const now = Date.now();
+  const last = lastPersist[gemId];
+  if (last && now - last.ts < PERSIST_MIN_MS && Math.abs(steps - last.steps) < PERSIST_MIN_DELTA) return;
+  lastPersist[gemId] = { ts: now, steps };
+  // Fire and forget
+  void persistStepLog(gemId, targetSteps, steps, timeMin);
+}
+
 // ── Start live subscription ────────────────────────────────────────────────────
 /**
  * Starts a real-time step subscription for a gem.
@@ -109,6 +138,9 @@ export async function getTodaySteps(gemId: number): Promise<{ steps: number; tim
  *
  * SENSOR-TIME INTEGRITY: Steps only accumulate once the Gem's scheduled
  * step_start_timestamp is reached. Survives reboots and timezone changes.
+ *
+ * PERSISTENCE: A throttled writer upserts today's gem_log row (val1=steps,
+ * val2=timeMin) so the gem's log & history view reflects real-time progress.
  */
 export function startStepSubscription(
   gem: Pick<Gem, 'id' | 'ch1_target'> & { step_start_timestamp?: string | null },
@@ -140,12 +172,13 @@ export function startStepSubscription(
       await writeKey(`android_${gem.id}_${today()}`, String(sessionAccum));
       const timeMin = Math.round(sessionAccum / AVG_CADENCE);
       onUpdate(sessionAccum, timeMin);
+      maybePersistStepLog(gem.id, gem.ch1_target ?? 0, sessionAccum, timeMin);
     });
     subscriptions[gem.id] = sub;
   } else {
     // iOS: watchStepCount gives cumulative delta since subscription start
     let base = 0;
-    const sub = Pedometer.watchStepCount(async result => {
+    const sub = Pedometer.watchStepCount(async () => {
       // Start-time guard
       if (gem.step_start_timestamp && new Date() < new Date(gem.step_start_timestamp)) return;
 
@@ -155,6 +188,7 @@ export function startStepSubscription(
         const r = await Pedometer.getStepCountAsync(startOfDay, new Date());
         const timeMin = Math.round(r.steps / AVG_CADENCE);
         onUpdate(r.steps, timeMin);
+        maybePersistStepLog(gem.id, gem.ch1_target ?? 0, r.steps, timeMin);
       } catch {}
     });
     subscriptions[gem.id] = sub;

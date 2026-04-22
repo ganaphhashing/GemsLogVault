@@ -202,11 +202,20 @@ export function getPeriodBounds(gem: Gem, now?: Date): { start: string; end: str
  * - monthly:     same day-of-month as start_date (e.g., always 14th), clamped to month end
  * - quarterly/half-year: same day-of-month in the period's first month
  * - everything else (day/fortnight/year/two-years/custom): period start
+ *
+ * **Invariant**: The returned date is ALWAYS >= gem.start_date. If the gem's
+ * start_date is in the future relative to the requested period (e.g. user
+ * picks Start = Apr 25 but today is Apr 22), we return the start_date itself —
+ * the "Next Event" for a gem that has not yet started is its own start date.
  */
 export function getEventDateInPeriod(gem: Gem, periodStart: string, periodEnd: string): string {
   const base = new Date((gem.start_date || periodStart) + 'T00:00:00');
   const pStart = new Date(periodStart + 'T00:00:00');
   const pEnd = new Date(periodEnd + 'T00:00:00');
+
+  // INVARIANT: event date can never be before the gem's start_date.
+  // If the period is entirely BEFORE start_date, the next event is start_date itself.
+  if (pEnd < base) return fmt(base);
 
   // If the start_date itself falls within this period, use it directly
   if (base >= pStart && base <= pEnd) return fmt(base);
@@ -281,6 +290,10 @@ export function getNextFutureEventMs(gem: Gem, nowMs?: number): number {
     return toMs(gem.start_date || fmt(new Date()));
   }
 
+  // Never return a timestamp earlier than start_date.
+  const startMs = toMs(gem.start_date || fmt(new Date()));
+  if (now < startMs) return startMs;
+
   const period = getPeriodBounds(gem);
   const rawEventDate = getEventDateInPeriod(gem, period.start, period.end);
 
@@ -331,6 +344,11 @@ export function getEffectiveEventMs(
   if (!gem.is_frequency_on) {
     return toMs(gem.start_date || fmt(new Date()));
   }
+
+  // INVARIANT: never return a timestamp earlier than the gem's start timestamp.
+  // If start_date is still in the future, the "next event" IS the start itself.
+  const startMs = toMs(gem.start_date || fmt(new Date()));
+  if (now < startMs) return startMs;
 
   // Helper: skip-aware next event ms
   const nextEventMs = (): number => {
