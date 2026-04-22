@@ -176,7 +176,11 @@ const ja = {
     theme_12: 'オブシディアン',
     theme_13: 'ブロンズ',
     theme_14: 'クリムゾン',
-  },
+      counting_since: '{{date}} からカウント中',
+    starts_on: '開始: {{date}}',
+    steps_label: '歩',
+    step_auto: '自動',
+},
   gn: {
     label_credits_measurement: 'クレジット',
     label_credit_amount_financial: 'クレジット金額',
@@ -285,6 +289,7 @@ const ja = {
     clone_remark: '{{date}}に{{gemName}}からクローン',
     house_full_redirect: 'ハウスが満杯です。別のハウスを選んでください。',
     select_house: 'ハウスを選ぶ',
+    step_continuous_note: 'ステップトラッカーは開始時刻から連続してカウントします — 頻度設定は不要です。',
 },
   gr: {
     title: 'ジェムを確認',
@@ -577,6 +582,13 @@ const ja = {
     report_for: 'レポート',
     brought_forward: '繰越残高',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'アラームの信頼性を保つ',
+    message: 'Android はバックグラウンドサービスを一時停止し、ジェムアラームを遅らせる可能性があります。GemsLogVault をバッテリー最適化のホワイトリストに追加してください。',
+    open_settings: '設定を開く',
+    later: '後で',
   },
 };
 

@@ -225,7 +225,11 @@ const zh = {
     theme_12: '黑曜石',
     theme_13: '青铜',
     theme_14: '深红',
-  },
+      counting_since: '自 {{date}} 起计数',
+    starts_on: '开始：{{date}}',
+    steps_label: '步',
+    step_auto: '自动',
+},
   gn: {
     label_credits_measurement: '积分',
     label_credit_amount_financial: '信用金额',
@@ -333,6 +337,7 @@ const zh = {
     clone_remark: '于{{date}}从{{gemName}}克隆',
     house_full_redirect: '屋子已满，请选择另一个屋子。',
     select_house: '选择屋子',
+    step_continuous_note: '计步器从开始时间起持续计数 — 无需频率。',
 },
   gr: {
     title: '审核宝石',
@@ -625,6 +630,13 @@ const zh = {
     report_for: '报告日期',
     brought_forward: '上期结转',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: '保持闹钟可靠',
+    message: 'Android 可能会暂停后台服务并延迟您的宝石闹钟。请将 GemsLogVault 从电池优化中列入白名单。',
+    open_settings: '打开设置',
+    later: '以后再说',
   },
 };
 

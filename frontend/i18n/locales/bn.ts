@@ -201,7 +201,11 @@ const bn = {
     theme_12: 'অবসিডিয়ান',
     theme_13: 'ব্রোঞ্জ',
     theme_14: 'ক্রিমসন',
-  },
+      counting_since: '{{date}} থেকে গণনা চলছে',
+    starts_on: 'শুরু: {{date}}',
+    steps_label: 'পদক্ষেপ',
+    step_auto: 'অটো',
+},
   gn: {
     label_credits_measurement: 'ক্রেডিট',
     label_credit_amount_financial: 'ক্রেডিট পরিমাণ',
@@ -310,6 +314,7 @@ const bn = {
     clone_remark: '{{gemName}} থেকে {{date}} তে ক্লোন করা হয়েছে',
     house_full_redirect: 'বাড়ি পূর্ণ। অন্য বাড়ি নির্বাচন করুন।',
     select_house: 'বাড়ি নির্বাচন করুন',
+    step_continuous_note: 'স্টেপ ট্র্যাকার শুরুর সময় থেকে ক্রমাগত গণনা করে — কোনো ফ্রিকোয়েন্সি প্রয়োজন নেই।',
 },
   gr: {
     title: 'রত্ন পর্যালোচনা',
@@ -602,6 +607,13 @@ const bn = {
     report_for: 'রিপোর্ট',
     brought_forward: 'এগিয়ে আনা',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'অ্যালার্ম নির্ভরযোগ্য রাখুন',
+    message: 'Android ব্যাকগ্রাউন্ড পরিষেবা বন্ধ করে অ্যালার্ম দেরি করতে পারে। অনুগ্রহ করে GemsLogVault কে ব্যাটারি অপ্টিমাইজেশন থেকে হোয়াইটলিস্ট করুন।',
+    open_settings: 'সেটিংস খুলুন',
+    later: 'এখন নয়',
   },
 };
 

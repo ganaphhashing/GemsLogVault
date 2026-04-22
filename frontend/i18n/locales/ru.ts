@@ -201,7 +201,11 @@ const ru = {
     theme_12: 'Обсидиан',
     theme_13: 'Бронза',
     theme_14: 'Малиновый',
-  },
+      counting_since: 'Счёт с {{date}}',
+    starts_on: 'Начинается: {{date}}',
+    steps_label: 'шагов',
+    step_auto: 'Авто',
+},
   gn: {
     label_credits_measurement: 'Кредиты',
     label_credit_amount_financial: 'Сумма кредита',
@@ -310,6 +314,7 @@ const ru = {
     clone_remark: 'Клонировано из {{gemName}} в {{date}}',
     house_full_redirect: 'Дом заполнен. Выберите другой дом.',
     select_house: 'Выбрать дом',
+    step_continuous_note: 'Шагомер считает непрерывно со времени запуска — частота не требуется.',
 },
   gr: {
     title: 'Проверить самоцвет',
@@ -602,6 +607,13 @@ const ru = {
     report_for: 'Отчёт за',
     brought_forward: 'Входящий Остаток',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'Сохраните надёжность будильников',
+    message: 'Android может приостанавливать фоновые службы и задерживать будильники. Добавьте GemsLogVault в белый список оптимизации батареи.',
+    open_settings: 'Открыть настройки',
+    later: 'Не сейчас',
   },
 };
 

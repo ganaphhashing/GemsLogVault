@@ -40,23 +40,36 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const router = useRouter();
 
-  // Deep-link handler: when user taps a gem alarm notification, open gem detail
+  // Deep-link handler + auto-reschedule on delivery
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    let subscription: any;
+    let responseSub: any;
+    let receivedSub: any;
     const setup = async () => {
       try {
         const N = await import('expo-notifications');
-        subscription = N.addNotificationResponseReceivedListener((response) => {
+        // Tap handler: open gem detail
+        responseSub = N.addNotificationResponseReceivedListener((response) => {
           const data = response?.notification?.request?.content?.data as any;
           if (data?.action === 'OPEN_GEM' && data?.gemDbId) {
             router.push(`/gem/${data.gemDbId}` as any);
           }
         });
+        // When any gem notification arrives (even in background), requeue ALL
+        // active gems so daily/weekly/recurring alarms keep firing.
+        receivedSub = N.addNotificationReceivedListener(async () => {
+          try {
+            const { rescheduleAllActiveGems } = await import('../../services/alarmService');
+            await rescheduleAllActiveGems();
+          } catch { /* ignore */ }
+        });
       } catch { /* expo-notifications not available */ }
     };
     setup();
-    return () => { subscription?.remove?.(); };
+    return () => {
+      responseSub?.remove?.();
+      receivedSub?.remove?.();
+    };
   }, [router]);
 
   // Proper bottom padding: use the larger of safe area or minimum padding

@@ -235,7 +235,11 @@ const ar = {
     theme_12: 'أوبسيديان',
     theme_13: 'برونز',
     theme_14: 'قرمزي',
-  },
+      counting_since: 'العد منذ {{date}}',
+    starts_on: 'يبدأ: {{date}}',
+    steps_label: 'خطوات',
+    step_auto: 'تلقائي',
+},
   gn: {
     label_credits_measurement: 'رصيد',
     label_credit_amount_financial: 'مبلغ الائتمان',
@@ -354,6 +358,7 @@ const ar = {
     clone_remark: 'تم الاستنساخ من {{gemName}} في {{date}}',
     house_full_redirect: 'المنزل ممتلئ. اختر منزلاً آخر.',
     select_house: 'اختر المنزل',
+    step_continuous_note: 'متتبعات الخطوات تعد بشكل مستمر من وقت البدء — لا حاجة للتردد.',
 },
   gr: {
     title: 'مراجعة الجوهرة',
@@ -661,6 +666,13 @@ const ar = {
     report_for: 'تقرير',
     brought_forward: 'رصيد مرحّل',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'حافظ على موثوقية التنبيهات',
+    message: 'قد يوقف Android الخدمات الخلفية ويؤخر تنبيهات جواهرك. يرجى إضافة GemsLogVault إلى القائمة البيضاء لتحسين البطارية.',
+    open_settings: 'فتح الإعدادات',
+    later: 'ليس الآن',
   },
 };
 

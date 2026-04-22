@@ -4,6 +4,7 @@ import {
   Platform, ScrollView, StyleSheet, Alert, ActivityIndicator
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Feather } from '@expo/vector-icons';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isBefore, isAfter } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, upsertCreditLog, getLogCountForGem, deleteGemLogForDate, deleteStatusLogForDate, AuditEntry, GemLog } from '../../services/database';
@@ -339,7 +340,7 @@ export default function CalendarAudit({
       {/* Step Tracker Banner — disable all manual logging */}
       {isStepTracker === 1 && (
         <View testID="step-tracker-banner" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#10B981' + '15', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#10B981' + '40', marginBottom: 4 }}>
-          <Text style={{ fontSize: 20 }}>👣</Text>
+          <Feather name="activity" size={20} color="#10B981" />
           <Text style={{ flex: 1, fontSize: 13, color: '#10B981', fontWeight: '600', lineHeight: 18 }}>
             Manual logging is disabled for Step Tracker gems. Steps are logged automatically via the pedometer sensor.
           </Text>

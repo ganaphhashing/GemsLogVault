@@ -177,7 +177,11 @@ const te = {
     theme_12: 'అబ్సిడియన్',
     theme_13: 'కంచు',
     theme_14: 'ఎరుపు',
-  },
+      counting_since: '{{date}} నుండి లెక్కింపు',
+    starts_on: 'ప్రారంభం: {{date}}',
+    steps_label: 'అడుగులు',
+    step_auto: 'ఆటో',
+},
   gn: {
     label_credits_measurement: 'క్రెడిట్లు',
     label_credit_amount_financial: 'క్రెడిట్ మొత్తం',
@@ -286,6 +290,7 @@ const te = {
     clone_remark: '{{date}}న {{gemName}} నుండి క్లోన్ చేయబడింది',
     house_full_redirect: 'ఇల్లు నిండింది. మరొక ఇంటిని ఎంచుకోండి.',
     select_house: 'ఇల్లు ఎంచుకోండి',
+    step_continuous_note: 'స్టెప్ ట్రాకర్లు ప్రారంభ సమయం నుండి నిరంతరం లెక్కిస్తాయి — ఫ్రీక్వెన్సీ అవసరం లేదు.',
 },
   gr: {
     title: 'రత్నం సమీక్ష',
@@ -578,6 +583,13 @@ const te = {
     report_for: 'నివేదిక',
     brought_forward: 'ముందుకు తీసుకువచ్చిన',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'అలారాలను నమ్మకంగా ఉంచండి',
+    message: 'Android నేపథ్య సేవలను ఆపి మీ అలారాలను ఆలస్యం చేయవచ్చు. దయచేసి బ్యాటరీ ఆప్టిమైజేషన్ నుండి GemsLogVaultను మినహాయించండి.',
+    open_settings: 'సెట్టింగ్‌లు తెరవండి',
+    later: 'ఇప్పుడు కాదు',
   },
 };
 

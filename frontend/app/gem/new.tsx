@@ -140,13 +140,13 @@ function TimeSelector({
         </TouchableOpacity>
       </View>
       <Text style={[styles.timeColon, { color: colors.text.primary }]}>:</Text>
-      {/* Minutes */}
+      {/* Minutes (1-min increments) */}
       <View style={[styles.timePicker, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
-        <TouchableOpacity onPress={() => adjust('m', 5)} style={styles.timeBtn} testID="time-m-up">
+        <TouchableOpacity onPress={() => adjust('m', 1)} style={styles.timeBtn} testID="time-m-up">
           <Text style={[styles.timeBtnText, { color: colors.accent }]}>▲</Text>
         </TouchableOpacity>
         <Text style={[styles.timeValue, { color: colors.text.primary }]}>{String(m).padStart(2, '0')}</Text>
-        <TouchableOpacity onPress={() => adjust('m', -5)} style={styles.timeBtn} testID="time-m-down">
+        <TouchableOpacity onPress={() => adjust('m', -1)} style={styles.timeBtn} testID="time-m-down">
           <Text style={[styles.timeBtnText, { color: colors.accent }]}>▼</Text>
         </TouchableOpacity>
       </View>
@@ -882,7 +882,7 @@ export default function NewGemScreen() {
           }]}>
             <View style={[styles.labelRow, { alignItems: 'flex-start' }]}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, flex: 1, paddingRight: 12 }}>
-                <Text style={{ fontSize: 18, marginTop: 1 }}>👣</Text>
+                <Feather name="activity" size={18} color={isStepTracker ? '#10B981' : colors.text.secondary} style={{ marginTop: 2 }} />
                 <View style={{ flex: 1, flexShrink: 1 }}>
                   <Text style={[styles.label, { color: isStepTracker ? '#10B981' : colors.text.secondary }]}>
                     {t('ca.step_count_tracker')}
@@ -999,22 +999,30 @@ export default function NewGemScreen() {
           </Text>
         </View>
 
-        {/* Frequency & Active Days — extracted to FrequencySelector component */}
-        <FrequencySelector
-          isFrequencyOn={isFrequencyOn}
-          onToggleFrequency={() => { if (!isStepTracker) setIsFrequencyOn(v => !v); }}
-          frequencyType={frequencyType}
-          onSelectFrequency={setFrequencyType}
-          customInterval={customInterval}
-          onCustomIntervalChange={setCustomInterval}
-          skipWeekdays={skipWeekdays}
-          setSkipWeekdays={setSkipWeekdays}
-          skipOccurrences={skipOccurrences}
-          setSkipOccurrences={setSkipOccurrences}
-          startDate={startDate}
-          isStepTracker={isStepTracker}
-          colors={colors}
-        />
+        {/* Frequency & Active Days — hidden entirely for Step gems (they are continuous, not periodic) */}
+        {!isStepTracker ? (
+          <FrequencySelector
+            isFrequencyOn={isFrequencyOn}
+            onToggleFrequency={() => setIsFrequencyOn(v => !v)}
+            frequencyType={frequencyType}
+            onSelectFrequency={setFrequencyType}
+            customInterval={customInterval}
+            onCustomIntervalChange={setCustomInterval}
+            skipWeekdays={skipWeekdays}
+            setSkipWeekdays={setSkipWeekdays}
+            skipOccurrences={skipOccurrences}
+            setSkipOccurrences={setSkipOccurrences}
+            startDate={startDate}
+            isStepTracker={isStepTracker}
+            colors={colors}
+          />
+        ) : (
+          <View style={[styles.fieldGroup, { backgroundColor: '#10B981' + '10', borderColor: '#10B981' + '40', borderWidth: 1, borderRadius: 12, padding: 12 }]}>
+            <Text style={[styles.label, { color: '#10B981', fontSize: 12 }]}>
+              {t('gn.step_continuous_note')}
+            </Text>
+          </View>
+        )}
 
         {/* Alarm */}
         <View style={styles.fieldGroup}>

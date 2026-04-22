@@ -65,6 +65,23 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — URGENT BATCH FIX: UX, Logic & Permissions (COMPLETE)
+- **Permissions/Battery**: Removed `expo-av` dependency and all audio/microphone artefacts. Added `expo-battery@10.0.8` + new `services/batteryService.ts` with a one-time Android prompt (`maybePromptBatteryOptimization`) that opens Settings → "Ignore battery optimisations" via `expo-intent-launcher`. Flag persisted in SecureStore (`battery_opt_prompt_shown_v1`). Wired into `_layout.tsx` startup (3 s after splash).
+- **Notification Reliability (daily/weekly alarms missing)**: Added `rescheduleAllActiveGems()` in `alarmService.ts` that iterates every active alarm-on gem, computes the next event with `getEffectiveEventMs(gem, periodStatus)` and re-schedules via `scheduleGemNotification`. Called on every cold start (`app/_layout.tsx`) **and** inside a new `addNotificationReceivedListener` (`app/(tabs)/_layout.tsx`) so a daily gem always has tomorrow's alarm queued the moment today's fires.
+- **Step Gem Continuous Logic**:
+  - `app/gem/new.tsx`: FrequencySelector and skip-day/occurrence UI **hidden entirely** for Step gems. Replacement green info card with new `gn.step_continuous_note` key.
+  - `app/(tabs)/index.tsx` gem card: Orange status dot (6 px `#F59E0B`) when `hasStarted`. "Counting since <formatted timestamp>" / "Starts: <timestamp>" line using `formatDateWith12h`. Live odometer row below: `steps / target · hHmm` walk time. All text driven by new i18n keys with `defaultValue` fallbacks.
+  - Replaced 👣 emoji with Feather `activity` line icon across `index.tsx`, `gem/new.tsx`, `gem/review.tsx`, `components/gem/CalendarAudit.tsx`.
+- **UI Aesthetics**:
+  - `TimeSelector` in `gem/new.tsx`: ±5-min → ±1-min increments (`time-m-up/down` testIDs retained).
+  - `LogEntryModal.tsx`: Added `useSafeAreaInsets` + bottom padding so the Save row clears the Android nav-bar. Border radius already 20 px.
+  - `LegalConsentModal.tsx`: Added `nestedScrollEnabled` + `keyboardShouldPersistTaps="handled"` on the language dropdown's `ScrollView` and the main T&C `ScrollView` — fixes the first-launch scroll lock on Android.
+  - `assets/images/splash-icon.png`: Regenerated from master icon at 1596×1596 with 28 % transparent padding → no more edge cropping on Android splash.
+- **Localization (all 15 locales updated via `/tmp/add_i18n_keys.py`)**: `dp.counting_since`, `dp.starts_on`, `dp.steps_label`, `dp.step_auto`, `gn.step_continuous_note`, `battery.title`, `battery.message`, `battery.open_settings`, `battery.later` — EN + native translations for HI, ZH, ES, AR, FR, BN, PT, RU, DE, JA, KO, TE, TA, MR.
+- **Packages**: removed `expo-av`; added `expo-battery@~10.0.8`. `app.json` permissions unchanged (no microphone permission existed).
+- **Verification**: Expo bundler reloads cleanly; `http://localhost:3000` serves welcome splash HTTP 200. Tested on web preview; user to re-test on Android via next EAS preview build.
+
+
 ### Session: Feb 2026 — "Last Verified" Integrity Timestamp in Settings (COMPLETE)
 - **New row in Security section** of Settings screen: `sp.sec_last_verified` label + relative-time value computed from `db_signed_at` meta key (stored by `signDB()`). Displays: "Just now", "X min ago", "X hrs ago", "X days ago", "Never".
 - **All 15 locale files updated**: Added `sec_last_verified`, `sec_verified_just_now`, `sec_verified_min_ago`, `sec_verified_hrs_ago`, `sec_verified_days_ago`, `sec_verified_never` keys in EN, HI, ZH, ES, AR, FR, BN, PT, RU, DE, JA, KO, TE, TA, MR.

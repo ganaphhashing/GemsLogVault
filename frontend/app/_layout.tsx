@@ -18,8 +18,9 @@ import WelcomeSplash from '../components/WelcomeSplash';
 import LegalConsentModal from '../components/LegalConsentModal';
 import { isRTL, SUPPORTED_LANGUAGES, type LanguageCode } from '../i18n/index';
 import i18n from '../i18n/index';
-import { setupNotificationChannel } from '../services/alarmService';
+import { setupNotificationChannel, rescheduleAllActiveGems } from '../services/alarmService';
 import { registerBackgroundTask } from '../services/stepTrackerService';
+import { maybePromptBatteryOptimization } from '../services/batteryService';
 import { getMeta, setMeta } from '../services/database';
 
 const CONSENT_KEY = 'legal_consent_v1';
@@ -79,6 +80,14 @@ export default function RootLayout() {
       // Mark initialization complete — future languageChanged events are user-triggered
       isInitializingRef.current = false;
       setIsReady(true);
+
+      // Reschedule every active gem's alarm on every cold start. Daily/weekly
+      // DATE-trigger notifications only fire once; this guarantees the next
+      // occurrence is always queued.
+      rescheduleAllActiveGems().catch(() => {});
+      // One-time battery-optimisation prompt (Android only — no-op elsewhere)
+      // Delay slightly so the splash screen isn't blocked by a system dialog.
+      setTimeout(() => { maybePromptBatteryOptimization().catch(() => {}); }, 3000);
     };
     initApp();
   }, []);

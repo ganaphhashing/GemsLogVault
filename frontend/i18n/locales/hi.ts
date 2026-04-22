@@ -231,7 +231,11 @@ const hi = {
     theme_12: 'ओब्सीडियन',
     theme_13: 'ब्रॉन्ज़',
     theme_14: 'क्रिमसन',
-  },
+      counting_since: '{{date}} से गिनती जारी',
+    starts_on: 'शुरू: {{date}}',
+    steps_label: 'कदम',
+    step_auto: 'ऑटो',
+},
   gn: {
     label_credits_measurement: 'क्रेडिट',
     label_credit_amount_financial: 'क्रेडिट राशि',
@@ -350,6 +354,7 @@ const hi = {
     clone_remark: '{{gemName}} से {{date}} को क्लोन किया गया',
     house_full_redirect: 'हाउस भरा है। दूसरा हाउस चुनें।',
     select_house: 'हाउस चुनें',
+    step_continuous_note: 'स्टेप ट्रैकर शुरू समय से लगातार गिनती करता है — कोई फ़्रीक्वेंसी आवश्यक नहीं।',
 },
   gr: {
     title: 'रत्न समीक्षा',
@@ -657,6 +662,13 @@ const hi = {
     report_for: 'रिपोर्ट',
     brought_forward: 'आगे लाया गया',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'अलार्म विश्वसनीय रखें',
+    message: 'Android बैकग्राउंड सेवाओं को रोक सकता है और आपके अलार्म में देरी हो सकती है। कृपया बैटरी ऑप्टिमाइज़ेशन से GemsLogVault को व्हाइटलिस्ट करें।',
+    open_settings: 'सेटिंग्स खोलें',
+    later: 'अभी नहीं',
   },
 };
 

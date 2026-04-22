@@ -183,7 +183,11 @@ const mr = {
     theme_12: 'ओब्सिडियन',
     theme_13: 'कांस्य',
     theme_14: 'किरमिजी',
-  },
+      counting_since: '{{date}} पासून गणना सुरू',
+    starts_on: 'सुरू: {{date}}',
+    steps_label: 'पावले',
+    step_auto: 'ऑटो',
+},
   gn: {
     label_credits_measurement: 'क्रेडिट',
     label_credit_amount_financial: 'क्रेडिट रक्कम',
@@ -292,6 +296,7 @@ const mr = {
     clone_remark: '{{gemName}} मधून {{date}} रोजी क्लोन केले',
     house_full_redirect: 'घर भरले आहे. दुसरे घर निवडा.',
     select_house: 'घर निवडा',
+    step_continuous_note: 'स्टेप ट्रॅकर प्रारंभ वेळेपासून सतत मोजतात — वारंवारता आवश्यक नाही.',
 },
   gr: {
     title: 'रत्न समीक्षा',
@@ -584,6 +589,13 @@ const mr = {
     report_for: 'अहवाल',
     brought_forward: 'पुढे आणलेले',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'अलार्म विश्वासार्ह ठेवा',
+    message: 'Android पार्श्वभूमी सेवा थांबवू शकते आणि तुमचे अलार्म विलंबित करू शकते. कृपया GemsLogVault ला बॅटरी ऑप्टिमायझेशनमधून वगळा.',
+    open_settings: 'सेटिंग्ज उघडा',
+    later: 'आता नाही',
   },
 };
 

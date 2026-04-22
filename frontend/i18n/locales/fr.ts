@@ -201,7 +201,11 @@ const fr = {
     theme_12: 'Obsidienne',
     theme_13: 'Bronze',
     theme_14: 'Cramoisi',
-  },
+      counting_since: 'Compte depuis {{date}}',
+    starts_on: 'Commence: {{date}}',
+    steps_label: 'pas',
+    step_auto: 'Auto',
+},
   gn: {
     label_credits_measurement: 'Crédits',
     label_credit_amount_financial: 'Montant du Crédit',
@@ -310,6 +314,7 @@ const fr = {
     clone_remark: 'Cloné depuis {{gemName}} le {{date}}',
     house_full_redirect: 'Maison pleine. Sélectionnez une autre maison.',
     select_house: 'Sélectionner Maison',
+    step_continuous_note: 'Les suivis de pas comptent en continu à partir de l\'heure de début — aucune fréquence nécessaire.',
 },
   gr: {
     title: 'Réviser la Gemme',
@@ -602,6 +607,13 @@ const fr = {
     report_for: 'Rapport du',
     brought_forward: 'Solde Reporté',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'Garder les alarmes fiables',
+    message: 'Android peut suspendre les services en arrière-plan et retarder vos alarmes. Veuillez autoriser GemsLogVault dans l\'optimisation de la batterie.',
+    open_settings: 'Ouvrir Paramètres',
+    later: 'Plus tard',
   },
 };
 

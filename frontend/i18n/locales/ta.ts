@@ -178,7 +178,11 @@ const ta = {
     theme_12: 'ஒப்ஸிடியன்',
     theme_13: 'வெண்கலம்',
     theme_14: 'கிரிம்சன்',
-  },
+      counting_since: '{{date}} முதல் கணக்கிடுகிறது',
+    starts_on: 'தொடக்கம்: {{date}}',
+    steps_label: 'படிகள்',
+    step_auto: 'தானியங்கி',
+},
   gn: {
     label_credits_measurement: 'கிரெடிட்',
     label_credit_amount_financial: 'கிரெடிட் தொகை',
@@ -297,6 +301,7 @@ const ta = {
     clone_remark: '{{date}} அன்று {{gemName}} இலிருந்து குளோன் செய்யப்பட்டது',
     house_full_redirect: 'வீடு நிரம்பியுள்ளது. வேறொரு வீட்டை தேர்ந்தெடுக்கவும்.',
     select_house: 'வீடு தேர்ந்தெடு',
+    step_continuous_note: 'ஸ்டெப் டிராக்கர்கள் தொடக்க நேரத்திலிருந்து தொடர்ந்து எண்ணுகின்றன — அதிர்வெண் தேவையில்லை.',
 },
   gr: {
     title: 'ரத்தினம் மதிப்பாய்வு',
@@ -604,6 +609,13 @@ const ta = {
     report_for: 'அறிக்கை',
     brought_forward: 'முன்னோக்கி கொண்டுவரப்பட்டது',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'அலாரங்களை நம்பகமாக வைத்திருங்கள்',
+    message: 'Android பின்புல சேவைகளை நிறுத்தி உங்கள் அலாரங்களை தாமதப்படுத்தலாம். தயவு செய்து GemsLogVault-ஐ பேட்டரி ஆப்டிமைசேஷனிலிருந்து விலக்கவும்.',
+    open_settings: 'அமைப்புகளை திற',
+    later: 'இப்போது வேண்டாம்',
   },
 };
 

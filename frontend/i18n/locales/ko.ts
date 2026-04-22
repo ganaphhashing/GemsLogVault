@@ -176,7 +176,11 @@ const ko = {
     theme_12: '흑요석',
     theme_13: '브론즈',
     theme_14: '진홍',
-  },
+      counting_since: '{{date}} 부터 카운트 중',
+    starts_on: '시작: {{date}}',
+    steps_label: '걸음',
+    step_auto: '자동',
+},
   gn: {
     label_credits_measurement: '크레딧',
     label_credit_amount_financial: '크레딧 금액',
@@ -285,6 +289,7 @@ const ko = {
     clone_remark: '{{date}}에 {{gemName}}에서 복제',
     house_full_redirect: '집이 꽉 찼습니다. 다른 집을 선택하세요.',
     select_house: '집 선택',
+    step_continuous_note: '걸음 추적기는 시작 시간부터 계속 카운트됩니다 — 빈도 설정이 필요 없습니다.',
 },
   gr: {
     title: '젬 검토',
@@ -577,6 +582,13 @@ const ko = {
     report_for: '보고서',
     brought_forward: '이월 잔액',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: '알람을 안정적으로 유지하세요',
+    message: 'Android는 백그라운드 서비스를 중지하고 알람을 지연시킬 수 있습니다. GemsLogVault를 배터리 최적화 화이트리스트에 추가해 주세요.',
+    open_settings: '설정 열기',
+    later: '나중에',
   },
 };
 

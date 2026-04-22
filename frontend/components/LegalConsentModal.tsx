@@ -61,7 +61,12 @@ function LanguagePicker() {
 
       {open && (
         <View style={pickerStyles.dropdown} testID="language-dropdown">
-          <ScrollView style={{ maxHeight: 220 }} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={{ maxHeight: 220 }}
+            showsVerticalScrollIndicator={false}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+          >
             {SUPPORTED_LANGUAGES.map(lang => (
               <TouchableOpacity
                 key={lang.code}
@@ -216,6 +221,8 @@ export default function LegalConsentModal({ visible, onAccept }: Props) {
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={true}
           indicatorStyle="black"
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
         >
           {sections.map(s => (
             <SectionCard key={s.num} num={s.num} title={s.title} text={s.text} />

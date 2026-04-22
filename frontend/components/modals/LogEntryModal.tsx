@@ -3,6 +3,7 @@ import {
   View, Text, TouchableOpacity, TextInput, Modal, KeyboardAvoidingView,
   Platform, ScrollView, StyleSheet, Alert
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { useTranslation } from 'react-i18next';
 import { upsertGemLog, deleteGemLogForDate, GemLog } from '../../services/database';
@@ -53,6 +54,7 @@ export default function LogEntryModal({
   testIdPrefix = 'log',
 }: LogEntryModalProps) {
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const currencySymbol = getCurrencySymbol();
   const MAX_LOG_AMOUNT = 1_000_000_000;
@@ -207,7 +209,7 @@ export default function LogEntryModal({
               testID={`${testIdPrefix}-modal-scroll`}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.scrollContent}
+              contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 20) + 16 }]}
             >
               {/* Header */}
               <Text style={[styles.title, { color: colors.text.primary }]}>

@@ -223,7 +223,11 @@ const es = {
     theme_12: 'Obsidiana',
     theme_13: 'Bronce',
     theme_14: 'Carmesí',
-  },
+      counting_since: 'Contando desde {{date}}',
+    starts_on: 'Comienza: {{date}}',
+    steps_label: 'pasos',
+    step_auto: 'Auto',
+},
   gn: {
     label_credits_measurement: 'Créditos',
     label_credit_amount_financial: 'Monto de Crédito',
@@ -332,6 +336,7 @@ const es = {
     clone_remark: 'Clonado desde {{gemName}} el {{date}}',
     house_full_redirect: 'Casa llena. Selecciona otra casa.',
     select_house: 'Seleccionar Casa',
+    step_continuous_note: 'Los rastreadores de pasos cuentan continuamente desde la hora de inicio, sin frecuencia.',
 },
   gr: {
     title: 'Revisar Gem',
@@ -624,6 +629,13 @@ const es = {
     report_for: 'Informe del',
     brought_forward: 'Saldo Anterior',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'Mantén las alarmas fiables',
+    message: 'Android puede pausar servicios en segundo plano y retrasar tus alarmas. Añade GemsLogVault a la lista blanca de optimización de batería.',
+    open_settings: 'Abrir Ajustes',
+    later: 'Ahora no',
   },
 };
 

@@ -177,7 +177,11 @@ const de = {
     theme_12: 'Obsidian',
     theme_13: 'Bronze',
     theme_14: 'Karmesin',
-  },
+      counting_since: 'Zählt seit {{date}}',
+    starts_on: 'Startet: {{date}}',
+    steps_label: 'Schritte',
+    step_auto: 'Auto',
+},
   gn: {
     label_credits_measurement: 'Guthaben',
     label_credit_amount_financial: 'Gutschriftsbetrag',
@@ -296,6 +300,7 @@ const de = {
     clone_remark: 'Geklont von {{gemName}} am {{date}}',
     house_full_redirect: 'Haus voll. Bitte anderes Haus wählen.',
     select_house: 'Haus wählen',
+    step_continuous_note: 'Schrittzähler zählen kontinuierlich ab der Startzeit — keine Häufigkeit nötig.',
 },
   gr: {
     title: 'Edelstein überprüfen',
@@ -603,6 +608,13 @@ const de = {
     report_for: 'Bericht für',
     brought_forward: 'Vortrag',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'Weckzeiten zuverlässig halten',
+    message: 'Android kann Hintergrunddienste anhalten und Ihre Gem-Alarme verzögern. Bitte setzen Sie GemsLogVault auf die Whitelist für Batterieoptimierung.',
+    open_settings: 'Einstellungen öffnen',
+    later: 'Später',
   },
 };
 

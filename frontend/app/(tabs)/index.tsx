@@ -189,8 +189,11 @@ function GemCard({
             <View style={styles.gemCardTop}>
               <View style={styles.gemIndexContainer}>
                 <Text style={[styles.gemIndex, { color: theme.accent }]}>
-                  #{String(gem.gem_index).padStart(2, '0')}{gem.is_step_tracker === 1 ? ' 👣' : ''}
+                  #{String(gem.gem_index).padStart(2, '0')}
                 </Text>
+                {gem.is_step_tracker === 1 && (
+                  <Feather name="activity" size={12} color={theme.accent} style={{ marginLeft: 6, opacity: 0.75 }} />
+                )}
               </View>
               {inEditMode ? (
                 /* Edit mode: show pin + reorder buttons */
@@ -221,12 +224,18 @@ function GemCard({
             {/* Gem name */}
             <Text style={[styles.gemName, { color: theme.textLight }]} numberOfLines={1} ellipsizeMode="tail">{gem.name}</Text>
 
-            {/* Step Tracker: progress bar + odometer */}
+            {/* Step Tracker: progress bar + live counter */}
             {gem.is_step_tracker === 1 && (() => {
               const hasStarted = gem.step_start_timestamp && new Date(gem.step_start_timestamp) <= new Date();
               const targetSteps = gem.ch1_target ?? 0;
               const currentSteps = todaySteps ?? 0;
+              const walkMin = todayTimeMin ?? 0;
               const pct = targetSteps > 0 ? Math.min(100, (currentSteps / targetSteps) * 100) : 0;
+              const startTs = gem.step_start_timestamp ?? '';
+              const startLabel = startTs ? formatDateWith12h(startTs.slice(0, 10), startTs.slice(11, 16)) : '';
+              const hrs = Math.floor(walkMin / 60);
+              const mins = walkMin % 60;
+              const timeLabel = hrs > 0 ? `${hrs}h ${String(mins).padStart(2, '0')}m` : `${mins}m`;
               return (
                 <View style={{ marginTop: 4, marginBottom: 2 }}>
                   {/* Progress bar */}
@@ -235,14 +244,24 @@ function GemCard({
                       <View style={{ height: '100%', width: `${pct}%`, backgroundColor: theme.accent, borderRadius: 2 }} />
                     </View>
                   )}
-                  {/* Odometer text */}
-                  <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', fontStyle: 'italic' }}>
-                    {hasStarted
-                      ? `Counting since: ${gem.step_start_timestamp?.slice(0, 10) ?? ''}`
-                      : `Starts: ${gem.step_start_timestamp?.slice(0, 10) ?? ''}`
-                    }
-                    {hasStarted && targetSteps > 0 ? `  ${currentSteps}/${targetSteps}` : ''}
-                  </Text>
+                  {/* Status line: orange dot + "Counting since ..." OR "Starts ..." */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    {hasStarted && (
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B' }} />
+                    )}
+                    <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.6)', fontStyle: 'italic', flex: 1 }} numberOfLines={1}>
+                      {hasStarted
+                        ? t('dp.counting_since', { date: startLabel, defaultValue: `Counting since ${startLabel}` })
+                        : t('dp.starts_on', { date: startLabel, defaultValue: `Starts: ${startLabel}` })}
+                    </Text>
+                  </View>
+                  {/* Live steps + walk time */}
+                  {hasStarted && (
+                    <Text style={{ fontSize: 11, color: theme.accent, fontWeight: '600', marginTop: 2 }}>
+                      {currentSteps.toLocaleString()}{targetSteps > 0 ? ` / ${targetSteps.toLocaleString()}` : ''} {t('dp.steps_label', { defaultValue: 'steps' })}
+                      <Text style={{ color: 'rgba(255,255,255,0.5)', fontWeight: '400' }}>  ·  {timeLabel}</Text>
+                    </Text>
+                  )}
                 </View>
               );
             })()}
@@ -269,9 +288,9 @@ function GemCard({
               {gem.status === 'active' && (
                 gem.is_step_tracker === 1 ? (
                   <View style={styles.checkboxRow}>
-                    <Text style={[styles.checkLabel, { color: 'rgba(255,255,255,0.35)' }]}>Auto</Text>
-                    <View style={[styles.triCheckbox, { backgroundColor: 'transparent', borderColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' }]}>
-                      <Text style={[styles.triCheckSymbol, { fontSize: 14 }]}>👣</Text>
+                    <Text style={[styles.checkLabel, { color: 'rgba(255,255,255,0.35)' }]}>{t('dp.step_auto')}</Text>
+                    <View style={[styles.triCheckbox, { backgroundColor: 'transparent', borderColor: 'rgba(255,255,255,0.25)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }]}>
+                      <Feather name="activity" size={14} color="rgba(255,255,255,0.55)" />
                     </View>
                   </View>
                 ) : (

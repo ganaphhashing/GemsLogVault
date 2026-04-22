@@ -300,7 +300,11 @@ const en = {
     theme_12: 'Obsidian',
     theme_13: 'Bronze',
     theme_14: 'Crimson',
-  },
+      counting_since: 'Counting since {{date}}',
+    starts_on: 'Starts: {{date}}',
+    steps_label: 'steps',
+    step_auto: 'Auto',
+},
 
   // ── Gem New/Edit Form ──────────────────────────────────────────────────────
   gn: {
@@ -409,6 +413,7 @@ const en = {
     clone_remark: 'Cloned from {{gemName}} on {{date}}',
     house_full_redirect: 'House full. Select another house.',
     select_house: 'Select House',
+    step_continuous_note: 'Step trackers count continuously from the Start Time — no frequency needed.',
 },
 
   // ── Gem Review Screen ──────────────────────────────────────────────────────
@@ -732,6 +737,13 @@ const en = {
     report_for: 'Report for',
     brought_forward: 'Brought Forward',
     running_net: 'Net Balance',
+  },
+
+  battery: {
+    title: 'Keep Alarms Reliable',
+    message: 'Android may pause background services and delay your gem alarms. Please whitelist GemsLogVault from battery optimisation so your notifications and step counter run on time.',
+    open_settings: 'Open Settings',
+    later: 'Not Now',
   },
 };
 

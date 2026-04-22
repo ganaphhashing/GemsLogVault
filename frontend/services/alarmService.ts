@@ -231,3 +231,42 @@ export async function cancelGemNotification(gemUuid: string): Promise<void> {
     // Silent — notification may not exist
   }
 }
+
+// ── Batch Rescheduler ──────────────────────────────────────────────────────────
+
+/**
+ * Re-compute the next event time for every active alarm-on gem and
+ * (re-)schedule its local notification. Safe to call repeatedly — each call
+ * cancels and re-creates the DATE trigger per gem.
+ *
+ * Why: `scheduleNotificationAsync` with a DATE trigger fires ONCE. After the
+ * alarm rings for e.g. a daily gem, nothing else re-schedules the next day's
+ * alarm unless the user edits or logs the gem. This batch rescheduler runs
+ * on app startup and after each fired notification so every recurring gem
+ * always has the next occurrence queued.
+ */
+export async function rescheduleAllActiveGems(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  const N = await getNotifications();
+  if (!N) return;
+
+  try {
+    const { getActiveGems, getPeriodLogStatus } = await import('./database');
+    const gems = await getActiveGems();
+    const { getPeriodBounds } = await import('../utils/periodUtils');
+    for (const gem of gems) {
+      if (!gem.is_alarm_on || !gem.gem_uuid) continue;
+      // Compute period status so the scheduler picks the *next* period's event
+      let status: 'completed' | 'missed' | null = null;
+      try {
+        const period = getPeriodBounds(gem);
+        if (period.start) {
+          status = await getPeriodLogStatus(gem.id, period.start, period.end);
+        }
+      } catch { /* ignore — treat as pending */ }
+      await scheduleGemNotification(gem, status);
+    }
+  } catch {
+    // Silent — do not crash app startup if DB not ready
+  }
+}
