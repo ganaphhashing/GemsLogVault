@@ -85,12 +85,30 @@ export interface BarForfeited {
 }
 
 let _db: SQLite.SQLiteDatabase | null = null;
+// Promise cache: serializes concurrent getDB() callers so initDB() — and
+// especially the one-time migrations inside it (e.g., wallet-balance →
+// bar_purchases seeding) — never run twice in parallel. Without this lock,
+// the Global Step Provider, AppContext, and Splash screen racing to call
+// getDB() on cold-start would each pass the `blockCount === 0` guard and
+// insert a duplicate block, producing the "3× 10-bar" (30 bars) bug.
+let _dbInitPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export async function getDB(): Promise<SQLite.SQLiteDatabase> {
   if (_db) return _db;
-  _db = await SQLite.openDatabaseAsync('gemslogvault.db');
-  await initDB(_db);
-  return _db;
+  if (_dbInitPromise) return _dbInitPromise;
+  _dbInitPromise = (async () => {
+    const handle = await SQLite.openDatabaseAsync('gemslogvault.db');
+    await initDB(handle);
+    _db = handle;
+    return handle;
+  })();
+  try {
+    return await _dbInitPromise;
+  } finally {
+    // Release the promise reference so the lock only applies to the *first*
+    // successful init. Subsequent callers hit the `_db` fast-path.
+    _dbInitPromise = null;
+  }
 }
 
 async function initDB(db: SQLite.SQLiteDatabase) {

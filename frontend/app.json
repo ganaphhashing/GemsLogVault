@@ -27,6 +27,7 @@
         "backgroundColor": "#FFD700"
       },
       "edgeToEdgeEnabled": true,
+      "allowBackup": false,
       "permissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.FOREGROUND_SERVICE",
@@ -46,7 +47,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/icon.png",
           "imageWidth": 140,
           "resizeMode": "contain",
           "backgroundColor": "#FFD700"
@@ -82,7 +83,7 @@
       }
     },
     "splash": {
-      "image": "./assets/images/splash-icon.png",
+      "image": "./assets/images/icon.png",
       "imageWidth": 140,
       "resizeMode": "contain",
       "backgroundColor": "#FFD700"

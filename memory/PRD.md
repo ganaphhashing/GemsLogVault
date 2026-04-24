@@ -65,6 +65,14 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — Round 5: Bar-Wallet Race & Splash-Icon Unification (COMPLETE)
+- **🔴 CRITICAL — "30 bars on fresh install" root cause & fix**: The wallet seeds correctly with `balance=10` (single bar block), but on cold-start the Splash screen, AppContext, and GlobalStepProvider all called `getDB()` simultaneously. `getDB()` was NOT protecting against concurrent initialization, so `initDB` ran three times in parallel. Each ran the one-time migration at lines 240–257; each read `blockCount === 0` (no INSERTs had committed yet); each inserted a duplicate `bar_purchases` row → **3 blocks of 10 bars = 30 bars**.
+  - **Fix**: `services/database.native.ts` — added `_dbInitPromise` lock that serialises concurrent `getDB()` callers. Only the first caller opens the DB + runs `initDB`; subsequent callers await the same promise. Result: migrations run exactly once per fresh install, producing exactly one 10-bar block.
+- **🛡 Auto-backup hardening**: Set `"android.allowBackup": false` in `app.json`. Prevents Android's auto-backup from restoring a stale `gemslogvault.db` (with old balance) after uninstall/reinstall — an independent source of the "ghost data" variant users can hit on Samsung/Pixel.
+- **Splash icon unified with app tray icon**: Per user spec — `app.json` `expo-splash-screen` plugin AND root `splash.image` now both point to `./assets/images/icon.png` (the exact same file the OS uses for the launcher icon that the user confirmed looked great). Kept `imageWidth: 140` + `resizeMode: "contain"` so the 85 %-filled logo sits cleanly centered. `splash-icon.png` is no longer referenced anywhere.
+- **Build**: New EAS Android preview queued → https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/2b95c04f-5f9b-4e30-8f10-cd3c1d6ec135
+
+
 ### Session: Apr 2026 — Round 4: Stability, Ghost-App Fix, Global Step Counting (COMPLETE)
 - **🔴 CRITICAL — "Ghost App" (50-bar empty shell) fixed via Splash Lock**: `app/_layout.tsx` refactored — extracted an inner `<AppShell>` component that consumes `AppContext.loading`. The navigation Stack is rendered ONLY when `app.loading === false`. The `WelcomeSplash` stays mounted until BOTH the splash animation finishes AND the SQLite DB is confirmed ready. This guarantees the AppContext's default initial-state (`wallet.balance = 50`, `houses=[]`) is NEVER painted to the screen. Fixes the rare cold-start race where the user saw a fresh-install ghost app with all their data missing.
 - **🔴 CRITICAL — Global Step Tracking (cross-House counting)**: New `contexts/GlobalStepProvider.tsx`. Previously the `startStepSubscription` loop lived inside `(tabs)/index.tsx` and was keyed on `localGems` (the selected house only) — gems in other Houses silently stopped counting when the user switched Houses. The Global Provider:
