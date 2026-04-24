@@ -162,6 +162,42 @@ export async function scheduleGemNotification(
   // If alarm is disabled there's nothing to schedule
   if (!gem.is_alarm_on) return;
 
+  // ── Step Trackers: ONE "started" notification only, never recurring ──────
+  // Step gems count continuously. A daily/weekly alarm on them would fire
+  // every single day at the scheduled time even though the tracker is
+  // already running — that is pure noise for the user.
+  // Schedule a single one-shot notification at the gem's start timestamp
+  // (so the user knows tracking has begun). If start is in the past, skip
+  // entirely — no retro-active alarms.
+  if (gem.is_step_tracker === 1) {
+    const hasPermission = await requestNotificationPermission();
+    if (!hasPermission) return;
+    const [sh, sm] = (gem.start_time || '00:00').split(':').map(n => parseInt(n) || 0);
+    const startDt = new Date(gem.start_date + 'T00:00:00');
+    startDt.setHours(sh, sm, 0, 0);
+    if (startDt.getTime() <= Date.now()) return; // already started — no "Started" ping
+    try {
+      await N.scheduleNotificationAsync({
+        identifier: gem.gem_uuid,
+        content: {
+          title: gem.name,
+          body: i18n.t('gn.step_started_notice', {
+            defaultValue: 'Step tracking has started.',
+          }),
+          data: {
+            gemId: gem.gem_uuid,
+            gemDbId: gem.id,
+            action: 'OPEN_GEM',
+            editedAt: gem.committed_at ?? gem.created_at ?? 0,
+          },
+          sound: 'gem_alarm.wav',
+        },
+        trigger: { type: 'date', date: startDt } as any,
+      });
+    } catch { /* ignore */ }
+    return;
+  }
+
   const hasPermission = await requestNotificationPermission();
   if (!hasPermission) return;
 
@@ -256,6 +292,10 @@ export async function rescheduleAllActiveGems(): Promise<void> {
     const { getPeriodBounds } = await import('../utils/periodUtils');
     for (const gem of gems) {
       if (!gem.is_alarm_on || !gem.gem_uuid) continue;
+      // Step gems never recur — skip them in the batch rescheduler.
+      // `scheduleGemNotification` itself also handles this (idempotent),
+      // but skipping here avoids unnecessary DB period-bound calculations.
+      if (gem.is_step_tracker === 1) continue;
       // Compute period status so the scheduler picks the *next* period's event
       let status: 'completed' | 'missed' | null = null;
       try {

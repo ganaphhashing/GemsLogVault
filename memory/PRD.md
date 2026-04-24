@@ -65,6 +65,26 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — Round 4: Stability, Ghost-App Fix, Global Step Counting (COMPLETE)
+- **🔴 CRITICAL — "Ghost App" (50-bar empty shell) fixed via Splash Lock**: `app/_layout.tsx` refactored — extracted an inner `<AppShell>` component that consumes `AppContext.loading`. The navigation Stack is rendered ONLY when `app.loading === false`. The `WelcomeSplash` stays mounted until BOTH the splash animation finishes AND the SQLite DB is confirmed ready. This guarantees the AppContext's default initial-state (`wallet.balance = 50`, `houses=[]`) is NEVER painted to the screen. Fixes the rare cold-start race where the user saw a fresh-install ghost app with all their data missing.
+- **🔴 CRITICAL — Global Step Tracking (cross-House counting)**: New `contexts/GlobalStepProvider.tsx`. Previously the `startStepSubscription` loop lived inside `(tabs)/index.tsx` and was keyed on `localGems` (the selected house only) — gems in other Houses silently stopped counting when the user switched Houses. The Global Provider:
+  - Loads **every active step gem across every house** from `getActiveGems()`.
+  - Starts/stops `Pedometer.watchStepCount` subscriptions + maintains a `Map<gemId, {steps, timeMin}>`.
+  - Re-syncs on every `AppState → active` transition (users returning from background).
+  - Refreshes the persistent foreground notification + registers the `BackgroundFetch` task whenever active-step-gem count changes.
+  - Home screen now consumes `useGlobalSteps()` — no more per-tab subscription churn.
+- **🔴 Sticky foreground notification (non-swipeable, deduped)**: `services/backgroundStepTask.ts` `refreshPersistentStepNotification` now:
+  - Sets `sticky: true` + `autoDismiss: false` → non-swipeable ongoing notification on Android. Android's `FLAG_ONGOING_EVENT` also prevents the OS from killing the app process, keeping the pedometer subscription alive.
+  - Calls `getPresentedNotificationsAsync()` and SKIPS re-issuing if an identical body is already on screen — eliminates the "new notification every app launch" spam the user reported.
+- **🔴 Step gems: ONE "Started" notification only, never recurring**: `services/alarmService.ts` `scheduleGemNotification` checks `gem.is_step_tracker === 1` first. If step gem + alarm on:
+  - Schedule a single one-shot `date` trigger at the gem's start timestamp with body "Step tracking has started."
+  - If start is in the past (already running), do nothing.
+  - `rescheduleAllActiveGems` also skips step gems. Stops the daily-at-creation-time noise the user reported.
+- **Gem Log Entry modal — Save/Cancel no longer overlap nav bar**: `components/modals/LogEntryModal.tsx` — outer `modalBox` now has `paddingBottom = max(insets.bottom, 16)` so the box itself lifts above the Android gesture-nav bar. Inner `ScrollView`'s `contentContainerStyle.paddingBottom = max(insets.bottom, 20) + 24` so the buttons can always scroll fully into view.
+- **App Icon — no more padding hack, logo shrunk 15 %**: Per user spec — reverted to standard icon files with the logo scaled to **85 % of 1024×1024** (uniform ~7.5 % transparent border on every side) via a new Python build step that: (1) trims to the alpha=255 bounding box, (2) applies binary-alpha threshold to kill any residual anti-alias blur, (3) centers onto a 1024×1024 transparent canvas. Verified: **0 intermediate-alpha pixels** on `icon.png`, `adaptive-icon.png`, and `splash-icon.png`. Launcher mask can no longer chop the top.
+- **Build**: New EAS Android preview queued → https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/e67ae7ec-94bc-438f-9071-47d91b0f79fb
+
+
 ### Session: Apr 2026 — On-Device Round 3: Background Steps, Icon Hardening, Type-Specific Restrictions (COMPLETE)
 - **🔴 Past-date restriction scoped to Step Gems only**: `gem/new.tsx` — financial & measurement gems can once again be created with a past `start_date/start_time` (essential for backfilling historical data). Step Gems alone keep the "present-or-future" guard because the pedometer cannot reconstruct the past.
 - **🔴 Intent tab cleanup for Step Gems**: `components/gem/OriginalIntent.tsx` — "Next Event" and "Notification" rows are now hidden for `is_step_tracker === 1`. Replaced with a single `Tracking: Continuous (step sensor)` row (i18n: `oi.tracking_mode` / `oi.continuous`).

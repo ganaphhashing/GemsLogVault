@@ -18,7 +18,8 @@ import EmptyHouseIcon from '../../components/ui/EmptyHouseIcon';
 import { THEMES } from '../../constants/Themes';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { Gem, House, getGems, upsertGemLog, upsertCreditLog, getPeriodLogStatus, deleteGemLogForDate, deleteStatusLogForDate, getLastLogDates, updateGemPin, updateGemSortOrders, getAllGemsWithHouse, GemWithHouse } from '../../services/database';
-import { getTodaySteps, startStepSubscription, stopStepSubscription, requestStepPermission, registerBackgroundTask } from '../../services/stepTrackerService';
+import { getTodaySteps, requestStepPermission, registerBackgroundTask } from '../../services/stepTrackerService';
+import { useGlobalSteps } from '../../contexts/GlobalStepProvider';
 import { exportAllHousesPDF } from '../../services/pdfExport';
 import { getPeriodBounds, getNextPeriodStart, formatDateWith12h, getEffectiveEventMs, getEventDateInPeriod, getNextEventDate, getSkipAwareDisplayDate } from '../../utils/periodUtils';
 import { cancelGemNotification } from '../../services/alarmService';
@@ -419,28 +420,11 @@ export default function HouseDashboard() {
 
   const [timeNow, setTimeNow] = useState(Date.now());
 
-  // Phase 28 — Step Tracker live data
-  const [stepCounts, setStepCounts] = useState<Record<number, { steps: number; timeMin: number }>>({});
-
-  // Load today's step counts for all step tracker gems and subscribe to live updates
-  useEffect(() => {
-    const stepGems = localGems.filter(g => g.is_step_tracker === 1 && g.status === 'active');
-    if (!stepGems.length) return;
-    // Initial load
-    stepGems.forEach(async (gem) => {
-      const { steps, timeMin } = await getTodaySteps(gem.id);
-      setStepCounts(prev => ({ ...prev, [gem.id]: { steps, timeMin } }));
-    });
-    // Live subscriptions
-    stepGems.forEach(gem => {
-      startStepSubscription(gem, (steps, timeMin) => {
-        setStepCounts(prev => ({ ...prev, [gem.id]: { steps, timeMin } }));
-      });
-    });
-    return () => {
-      stepGems.forEach(gem => stopStepSubscription(gem.id));
-    };
-  }, [localGems]);
+  // Phase 28 — Step Tracker live data (now driven by GlobalStepProvider so
+  // counts keep accumulating regardless of which House is open or whether
+  // this screen is mounted).
+  const { stepsByGemId } = useGlobalSteps();
+  const stepCounts = stepsByGemId;
 
   // ── Event-window display filter ──────────────────────────────────────────
   // Tick/Cross shows only while now < getEventWindowEnd(logEventMs).

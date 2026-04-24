@@ -119,6 +119,19 @@ async function ensureForegroundChannel(): Promise<void> {
 /**
  * Show or refresh the persistent step-tracking notification.
  * Call with activeStepGemCount > 0 to show, or 0 to dismiss.
+ *
+ * STICKINESS:
+ *   - `sticky: true` + `autoDismiss: false` → non-swipeable ongoing notification.
+ *   - Uses a fixed identifier so scheduling again updates in place instead of
+ *     spawning a new notification every time (previously the notification-
+ *     history showed 14 duplicate entries on app launches).
+ *
+ * DEDUPE:
+ *   - Before scheduling, we check the currently-presented notifications and
+ *     SKIP if the sticky notification is already showing with the same count.
+ *     This stops Android from silently logging a new "posted" event every
+ *     time the app resumes — which is what the user saw in notification-
+ *     history as "2 step trackers active" appearing every few minutes.
  */
 export async function refreshPersistentStepNotification(activeStepGemCount: number): Promise<void> {
   if (Platform.OS !== 'android') return;
@@ -128,7 +141,18 @@ export async function refreshPersistentStepNotification(activeStepGemCount: numb
       await Notifications.dismissNotificationAsync(STEP_FOREGROUND_NOTIFICATION_ID).catch(() => {});
       return;
     }
-    // Re-issue (same identifier → updates in place)
+    // Dedupe — if the sticky notification is already live with the same body, skip.
+    try {
+      const presented = await Notifications.getPresentedNotificationsAsync();
+      const existing = presented.find(p => p?.request?.identifier === STEP_FOREGROUND_NOTIFICATION_ID);
+      const expectedBody = activeStepGemCount === 1
+        ? 'Step tracker active — counting your steps.'
+        : `${activeStepGemCount} step trackers active — counting your steps.`;
+      if (existing && existing.request?.content?.body === expectedBody) {
+        return; // already showing with correct count — do nothing
+      }
+    } catch { /* proceed to re-issue */ }
+
     await Notifications.scheduleNotificationAsync({
       identifier: STEP_FOREGROUND_NOTIFICATION_ID,
       content: {
@@ -136,6 +160,8 @@ export async function refreshPersistentStepNotification(activeStepGemCount: numb
         body: activeStepGemCount === 1
           ? 'Step tracker active — counting your steps.'
           : `${activeStepGemCount} step trackers active — counting your steps.`,
+        // sticky + autoDismiss:false → user cannot swipe away.
+        // Android treats this as ONGOING which also keeps the app process alive.
         sticky: true,
         autoDismiss: false,
         data: { type: 'persistent_step_foreground' },

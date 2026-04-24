@@ -13,7 +13,8 @@ LogBox.ignoreLogs([
 import * as SecureStore from 'expo-secure-store';
 import { I18nextProvider } from 'react-i18next';
 import * as Updates from 'expo-updates';
-import { AppProvider } from '../store/AppContext';
+import { AppProvider, useApp } from '../store/AppContext';
+import { GlobalStepProvider } from '../contexts/GlobalStepProvider';
 import WelcomeSplash from '../components/WelcomeSplash';
 import LegalConsentModal from '../components/LegalConsentModal';
 import { isRTL, SUPPORTED_LANGUAGES, type LanguageCode } from '../i18n/index';
@@ -142,25 +143,75 @@ export default function RootLayout() {
     setShowLegal(false);
   }, []);
 
-  // Wrap entire app in I18nextProvider — navigation stack is a child
+  // Wrap entire app in I18nextProvider — navigation stack is a child.
+  // AppShell (below) consumes AppContext so it can defer rendering the
+  // navigation Stack until the DB is fully initialized, preventing the
+  // "ghost app with 50-bar default wallet" flash.
   return (
     <I18nextProvider i18n={i18n}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <AppProvider>
-          <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: bgColor } }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="gem/[gemId]" />
-            <Stack.Screen name="gem/new" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="gem/review" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="house/[houseId]/report" />
-            <Stack.Screen name="about" />
-          </Stack>
-          {showSplash && <WelcomeSplash onDone={hideSplash} />}
-          <LegalConsentModal visible={showLegal} onAccept={handleLegalAccept} />
+          <GlobalStepProvider>
+            <AppShell
+              bgColor={bgColor}
+              scheme={scheme}
+              showSplash={showSplash}
+              showLegal={showLegal}
+              onHideSplash={hideSplash}
+              onLegalAccept={handleLegalAccept}
+            />
+          </GlobalStepProvider>
         </AppProvider>
       </GestureHandlerRootView>
     </I18nextProvider>
+  );
+}
+
+/**
+ * Inner shell that consumes AppContext.loading.
+ * Keeps the WelcomeSplash mounted until:
+ *   (a) the splash animation has finished (setShowSplash(false)), AND
+ *   (b) the SQLite DB has finished loading (AppContext.loading === false).
+ * This guarantees the home screen never renders with the default-state
+ * `wallet.balance = 50 / houses = []` that AppContext uses as its
+ * initial state — the infamous "ghost app" flash the user saw.
+ */
+function AppShell({
+  bgColor,
+  scheme,
+  showSplash,
+  showLegal,
+  onHideSplash,
+  onLegalAccept,
+}: {
+  bgColor: string;
+  scheme: 'light' | 'dark' | null | undefined;
+  showSplash: boolean;
+  showLegal: boolean;
+  onHideSplash: () => void;
+  onLegalAccept: () => void;
+}) {
+  const app = useApp();
+  const dbReady = !!app && !app.loading;
+  // Splash stays mounted until BOTH animation done AND DB ready
+  const splashMounted = showSplash || !dbReady;
+  return (
+    <>
+      <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
+      {/* Only render the nav stack once the DB is confirmed ready — no ghost UI. */}
+      {dbReady && (
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: bgColor } }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="gem/[gemId]" />
+          <Stack.Screen name="gem/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="gem/review" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="house/[houseId]/report" />
+          <Stack.Screen name="about" />
+        </Stack>
+      )}
+      {splashMounted && <WelcomeSplash onDone={onHideSplash} />}
+      <LegalConsentModal visible={showLegal && dbReady} onAccept={onLegalAccept} />
+    </>
   );
 }

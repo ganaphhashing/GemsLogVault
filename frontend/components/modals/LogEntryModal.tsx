@@ -204,12 +204,21 @@ export default function LogEntryModal({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
-          <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}>
+          <View style={[
+            styles.modalBox,
+            { backgroundColor: colors.bg.tertiary, paddingBottom: Math.max(insets.bottom, 16) },
+          ]}>
             <ScrollView
               testID={`${testIdPrefix}-modal-scroll`}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 20) + 16 }]}
+              contentContainerStyle={[
+                styles.scrollContent,
+                // Extra bottom pad inside the scroll content so the Save/Cancel
+                // row can always scroll ABOVE the system nav bar on Android 11+
+                // gesture-nav devices.
+                { paddingBottom: Math.max(insets.bottom, 20) + 24 },
+              ]}
             >
               {/* Header */}
               <Text style={[styles.title, { color: colors.text.primary }]}>
