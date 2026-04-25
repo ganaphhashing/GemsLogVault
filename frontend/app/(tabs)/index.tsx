@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import {
   View, Text, TouchableOpacity, FlatList, ScrollView, Modal,
   TextInput, KeyboardAvoidingView, Platform, ActivityIndicator,
-  Alert, StyleSheet, Animated, StatusBar, Keyboard
+  Alert, StyleSheet, Animated, StatusBar, Keyboard, AppState
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -606,11 +606,65 @@ export default function HouseDashboard() {
     // updateOverdueBadge(activeGems, statuses);
   }, []);
 
-  // Update timeNow every 60 seconds for countdown display
+  // ── Rolling-Wipe SCHEDULER (per UX spec) ─────────────────────────────────
+  // Beyond the render-time gate (the displayStatuses memo below), we also
+  // schedule a one-shot timer that fires AT the exact wipe moment so the UI
+  // refreshes instantly without waiting for the next 60-s tick.
+  //
+  // For every visible non-step gem with a logged status:
+  //   • Early Gem  (start_time 00:00–04:59): wipe at 23:00 ON the event day
+  //   • Normal Gem (start_time 05:00–23:59): wipe at 02:00 the day AFTER event
+  //
+  // We compute the EARLIEST upcoming wipe across all gems, then setTimeout()
+  // to that instant. When it fires, `setTimeNow(Date.now())` is called → the
+  // memo recomputes → any gem whose window has just ended drops back to
+  // "Hold to Log" instantly (no 60-s lag, no leftover badge until the next
+  // app focus).
+  useEffect(() => {
+    if (localGems.length === 0) return;
+    const now = Date.now();
+    let nextWipe = Infinity;
+    for (const gem of localGems) {
+      if (gem.status !== 'active' || gem.is_step_tracker === 1) continue;
+      // Only schedule for gems whose status is currently visible (i.e. inside
+      // their window). Otherwise there's nothing to wipe.
+      const dbStatus = periodStatuses[gem.id] ?? null;
+      if (!dbStatus) continue;
+      const logDate = gem.is_frequency_on ? lastLogDates[gem.id] : gem.start_date;
+      if (!logDate) continue;
+      const [h, m] = (gem.start_time || '00:00').split(':').map(n => parseInt(n) || 0);
+      const eventDt = new Date(logDate + 'T00:00:00');
+      eventDt.setHours(h, m, 0, 0);
+      const windowEnd = getEventWindowEnd(eventDt.getTime());
+      // Add a 1-second cushion to ensure we tick AFTER the boundary, never before
+      if (windowEnd > now && windowEnd + 1000 < nextWipe) nextWipe = windowEnd + 1000;
+    }
+    if (!isFinite(nextWipe)) return;
+    const ms = nextWipe - now;
+    // Cap to 24 h so a stuck very-far-future computation never blocks the GC
+    const timer = setTimeout(() => setTimeNow(Date.now()), Math.min(ms, 24 * 60 * 60 * 1000));
+    return () => clearTimeout(timer);
+  }, [localGems, periodStatuses, lastLogDates, timeNow]);
+
+  // Update timeNow every 60 seconds for live countdown display
   useEffect(() => {
     const interval = setInterval(() => setTimeNow(Date.now()), 60_000);
-    return () => clearInterval(interval);
-  }, []);
+    // Also refresh immediately when the app returns to foreground — guarantees
+    // the rolling-wipe boundary (23:00 / 02:00) is honoured even if the user
+    // backgrounded the app a few hours earlier and the JS timer was throttled.
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        setTimeNow(Date.now());
+        // Also re-pull period statuses + last-log dates so a wipe is reflected
+        // both visually and in the underlying memo dependencies.
+        if (selectedHouseId) loadHouseData(selectedHouseId);
+      }
+    });
+    return () => {
+      clearInterval(interval);
+      sub.remove();
+    };
+  }, [selectedHouseId, loadHouseData]);
 
   // Reload sparkline and statuses when pathname changes back to '/' (returning from gem detail)
   const pathname = usePathname();

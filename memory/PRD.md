@@ -65,6 +65,22 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — Round 8: Icon Reverted + Real Wipe Scheduler (COMPLETE)
+- **Icon reverted**: `git checkout 12f861c5 -- frontend/assets/images/icon.png adaptive-icon.png splash-icon.png`. Restored the Round 5/6 binary-alpha hardened icons (0 intermediate-alpha pixels). The colour-aware grey-rim mask from Round 7 was rolled back per user request — they confirmed the previous icon looked great in the app tray.
+- **🔴 Proper wipe scheduler (NOT just a label)**: Added a dedicated `useEffect` in `app/(tabs)/index.tsx` that:
+  1. Iterates every visible non-step, alarm-on gem with a logged status.
+  2. Computes `windowEnd = getEventWindowEnd(eventMs)` for each — Early gems wipe at 23:00 ON the event day, Normal gems at 02:00 the day AFTER.
+  3. Picks the EARLIEST upcoming wipe across all gems and sets a one-shot `setTimeout` to that exact instant (+1-second cushion to land just AFTER the boundary).
+  4. When the timer fires, `setTimeNow(Date.now())` re-runs the `displayStatuses` memo → any gem whose window has just ended drops back to "Hold to Log" instantly.
+  5. Effect re-runs on every change to `localGems`, `periodStatuses`, `lastLogDates`, `timeNow` — so adding a new log instantly schedules the new wipe.
+- **AppState 'active' → re-tick**: `setInterval(60s)` is augmented with an `AppState.addEventListener('change', ...)` that on `active` calls `setTimeNow(Date.now())` AND `loadHouseData()`. This guarantees the wipe is applied even if the user backgrounded the app a few hours earlier and JS timers were throttled by the OS.
+- **Behaviour matches user's worked example**:
+  - **Normal gem** (start_time 09:00, event Apr 25): visible window 02:00 Apr 25 → 01:59 Apr 26. Status logged at 14:30 Apr 25 → shown until **02:00 Apr 26** at which the scheduler fires and wipes the badge.
+  - **Early gem** (start_time 04:00, event Apr 25): visible window 23:01 Apr 24 → 23:00 Apr 25. Status logged at 04:15 Apr 25 → shown until **23:00 Apr 25** at which the scheduler fires.
+  - **Step gem**: skipped entirely — persistent.
+- **Build**: Fresh EAS Android preview queued → https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/4ca81e82-447c-48f9-8d69-350bfe911a3b
+
+
 ### Session: Apr 2026 — Round 7: Rolling Wipe, Splash Grey-Rim, Modal+Sort Lift, Search Sync, House Delete Priority, Gem Counters (COMPLETE)
 - **🔴 Splash icon grey-rim — root-caused at last**: Diagnostic Python script revealed the source `icon.png` had a **grey/silver rim (RGB ~160,160,158)** on rows 77–125, transitioning to gold (RGB 229,194,77) only after row 127. Against the gold splash backdrop this rim read as a "1 mm blur halo" on top. Built a colour-aware preprocessor that masks out anything not warm-toned (`R - B ≥ 30`) or dark text, then re-renders `icon.png`, `adaptive-icon.png`, `splash-icon.png` at 1024 / 1024 / 384 px with 85 % fill. Top edge of the icon is now uniformly gold. Splash `imageWidth` set to 128 (clean 8× downscale → minimal interpolation).
 - **🔴 Rolling wipe re-implemented per spec (window-based)**: `app/(tabs)/index.tsx` `displayStatuses` reverted from "today-only" to the proper window logic — Early Gems (start_time < 05:00) wipe at 23:00 ON the event day; Normal Gems (start_time ≥ 05:00) wipe at 02:00 the DAY AFTER the event; Step Gems exempt (persistent). Computed via existing `getEventWindowEnd(eventMs)` keyed off the latest log's date (or `gem.start_date` for one-time gems).
