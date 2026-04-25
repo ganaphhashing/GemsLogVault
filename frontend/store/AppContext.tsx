@@ -155,12 +155,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshHouses]);
 
   const deleteHouseAction = useCallback(async (id: number) => {
+    // Capture index BEFORE deletion so we can fall back to the previous house
+    // (deleted_index − 1) instead of always defaulting to House #1.
+    const beforeHouses = await getHouses();
+    const deletedIdx = beforeHouses.findIndex(h => h.id === id);
+
     const result = await deleteHouse(id);
     if (result.success) {
       await refreshHouses();
       if (selectedHouseId === id) {
         const updatedHouses = await getHouses();
-        setSelectedHouseId(updatedHouses.length > 0 ? updatedHouses[0].id : null);
+        if (updatedHouses.length === 0) {
+          setSelectedHouseId(null);
+        } else {
+          // Previous-house priority: pick deleted_index − 1, clamped to a valid
+          // remaining index. After deletion, what was at `deletedIdx` is now
+          // whatever shifted into its place; the "previous" house is at
+          // `deletedIdx - 1` in the original list, which lives at the same
+          // index in the updated list.
+          const prevIdx = Math.max(0, Math.min(deletedIdx - 1, updatedHouses.length - 1));
+          setSelectedHouseId(updatedHouses[prevIdx].id);
+          try {
+            await SecureStore.setItemAsync(LAST_HOUSE_KEY, String(updatedHouses[prevIdx].id));
+          } catch { /* ignore */ }
+        }
       }
     }
     return result;

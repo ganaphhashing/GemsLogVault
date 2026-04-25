@@ -98,6 +98,11 @@ export async function getGems(house_id: number): Promise<Gem[]> {
     (b.committed_at || b.created_at) - (a.committed_at || a.created_at));
 }
 export async function getGem(id: number): Promise<Gem | null> { return _gems.find(g => g.id === id) ?? null; }
+export async function getGemCountsByHouse(): Promise<Record<number, number>> {
+  const out: Record<number, number> = {};
+  for (const g of _gems) out[g.house_id] = (out[g.house_id] ?? 0) + 1;
+  return out;
+}
 export async function getSmallestGemIndex(house_id: number): Promise<number> {
   const indices = _gems.filter(g => g.house_id === house_id).map(g => g.gem_index);
   for (let i = 1; i <= 50; i++) { if (!indices.includes(i)) return i; }

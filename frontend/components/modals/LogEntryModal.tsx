@@ -376,8 +376,11 @@ export default function LogEntryModal({
                 multiline
               />
 
-              {/* Action Buttons */}
-              <View style={styles.buttonRow}>
+              {/* Action Buttons — wrapped in a View with marginBottom = inset + 16
+                  to GUARANTEE clearance above Android gesture-nav bar.
+                  This is on top of the modalBox / scroll padding so even if
+                  insets get reported as 0 inside the Modal, the buttons stay clear. */}
+              <View style={[styles.buttonRow, { marginBottom: insets.bottom + 16 }]}>
                 <TouchableOpacity
                   testID={`${testIdPrefix}-cancel-btn`}
                   style={[styles.cancelBtn, { borderColor: colors.border.base }]}

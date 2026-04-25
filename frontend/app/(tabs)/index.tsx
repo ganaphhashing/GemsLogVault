@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter, usePathname } from 'expo-router';
+import { useRouter, usePathname, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { format } from 'date-fns';
@@ -394,12 +394,40 @@ export default function HouseDashboard() {
   // Universal Search state
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [globalGems, setGlobalGems] = useState<GemWithHouse[]>([]);
+  // Per-house gem counts for "X / 50" display on House tabs and Info modal
+  const [houseGemCounts, setHouseGemCounts] = useState<Record<number, number>>({});
+
+  // Refresh per-house counts whenever the house list, the selected house's
+  // gems, or the global gem list changes (gems can be added in any house
+  // via the Universal Search → gem detail flow).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { getGemCountsByHouse } = await import('../../services/database');
+        const counts = await getGemCountsByHouse();
+        if (!cancelled) setHouseGemCounts(counts);
+      } catch { /* ignore */ }
+    })();
+    return () => { cancelled = true; };
+  }, [houses, localGems, globalGems]);
 
   const handleSearchFocus = useCallback(async () => {
     setIsSearchFocused(true);
     const all = await getAllGemsWithHouse();
     setGlobalGems(all);
   }, []);
+
+  // When the home screen regains focus (e.g., the user returned from a gem
+  // detail screen and deleted the gem there), re-pull the universal search
+  // results so deleted gems disappear immediately — no more "ghost" rows.
+  useFocusEffect(
+    useCallback(() => {
+      if (isSearchFocused) {
+        getAllGemsWithHouse().then(setGlobalGems).catch(() => {});
+      }
+    }, [isSearchFocused])
+  );
 
   const handleSearchClear = useCallback(() => {
     setSearchQuery('');
@@ -429,28 +457,39 @@ export default function HouseDashboard() {
   // ── Event-window display filter ──────────────────────────────────────────
   // Tick/Cross shows only while now < getEventWindowEnd(logEventMs).
   // One-time gems (is_frequency_on=0) are exempt — their status is permanent.
-  // Per UX spec: a Gem Card MUST only reflect TODAY's logging status, not the
-  // entire period. If the user logs Monday's weekly event but it's now Thursday,
-  // the card should NOT continue to show "Done" — that misleads the user about
-  // today's state. Status appears only when there is an actual log for today.
+  // ── Rolling-Wipe Logic (per UX spec) ─────────────────────────────────────
+  // Status badge stays visible only inside the gem's "active event window":
+  //   • Early Gem  (start_time 00:00 – 04:59): wipe at 23:00 ON the event day
+  //   • Normal Gem (start_time 05:00 – 23:59): wipe at 02:00 the DAY AFTER the event
+  //   • Step Gem:  exempt — persistent for as long as the gem is active
+  //
+  // We compute `eventMs` for the LAST log's date (or the gem's own start_date
+  // for one-time gems), then call `getEventWindowEnd(eventMs)` to get the
+  // wipe instant. While `now < windowEnd` we show the dbStatus; afterwards
+  // we return `null` (Hold-to-Log) regardless of the period's overall status.
   const displayStatuses = useMemo<Record<number, 'completed' | 'missed' | null>>(() => {
-    const todayStr = format(new Date(timeNow), 'yyyy-MM-dd');
+    const now = timeNow;
     const result: Record<number, 'completed' | 'missed' | null> = {};
     for (const gem of localGems) {
       if (gem.status !== 'active') continue;
-      // One-time gems: status is permanent for that specific calendar day
-      if (!gem.is_frequency_on) {
-        const dbStatus = periodStatuses[gem.id] ?? null;
-        if (!dbStatus) { result[gem.id] = null; continue; }
-        const logDate = lastLogDates[gem.id];
-        result[gem.id] = (logDate === todayStr) ? dbStatus : null;
-        continue;
-      }
-      // Recurring gems: ONLY show status if the latest log is for today.
-      const logDate = lastLogDates[gem.id];
-      if (logDate !== todayStr) { result[gem.id] = null; continue; }
       const dbStatus = periodStatuses[gem.id] ?? null;
-      result[gem.id] = dbStatus;
+      if (!dbStatus) { result[gem.id] = null; continue; }
+      // Step gems: exempt from wipe — persistent status while active
+      if (gem.is_step_tracker === 1) { result[gem.id] = dbStatus; continue; }
+
+      // Determine the "event date" used to compute the wipe window:
+      //   - Recurring gems: the date of the most-recent log in the current period
+      //   - One-time gems:  the gem's own start_date
+      const logDate = gem.is_frequency_on
+        ? lastLogDates[gem.id]
+        : gem.start_date;
+      if (!logDate) { result[gem.id] = null; continue; }
+
+      const [h, m] = (gem.start_time || '00:00').split(':').map(n => parseInt(n) || 0);
+      const eventDt = new Date(logDate + 'T00:00:00');
+      eventDt.setHours(h, m, 0, 0);
+      // While now < windowEnd → show status; after that → wipe to null.
+      result[gem.id] = now < getEventWindowEnd(eventDt.getTime()) ? dbStatus : null;
     }
     return result;
   }, [localGems, periodStatuses, lastLogDates, timeNow]);
@@ -1035,6 +1074,13 @@ export default function HouseDashboard() {
                 >
                   <View style={styles.houseTabHeader}>
                     <Text style={styles.houseTabNum}>#{String(h.id).padStart(2, '0')}</Text>
+                    <Text
+                      testID={`house-gem-count-${h.id}`}
+                      style={[dynamicStyles.houseTabName, { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.55)', marginTop: 0, maxWidth: undefined }]}
+                      numberOfLines={1}
+                    >
+                      {(houseGemCounts[h.id] ?? 0)}/50
+                    </Text>
                     <TouchableOpacity
                       testID={`house-info-${h.id}`}
                       style={[dynamicStyles.infoIconBtn, styles.infoIconFixed]}
@@ -1222,7 +1268,7 @@ export default function HouseDashboard() {
       {/* Sort Modal */}
       <Modal visible={showSortModal} transparent animationType="slide" onRequestClose={() => setShowSortModal(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
-          <View testID="sort-modal" style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingTop: 12, gap: 6, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
+          <View testID="sort-modal" style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 16, gap: 6, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
             {/* Drag handle pill */}
             <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', marginBottom: 12 }} />
             <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>{t('dp.sort')}</Text>
@@ -1652,6 +1698,10 @@ export default function HouseDashboard() {
                       <Text style={styles.houseIndexText}>{t('gn.house_badge', { n: String(infoHouse.id).padStart(2, '0') })}</Text>
                     </LinearGradient>
                   </View>
+                  {/* Gem-count chip — directly below the house number badge */}
+                  <Text testID={`house-info-gem-count-${infoHouse.id}`} style={{ color: colors.text.tertiary, fontSize: 12, fontWeight: '600', marginTop: 6, marginBottom: 4 }}>
+                    {(houseGemCounts[infoHouse.id] ?? 0)}/50 {t('dp.gems_label', { defaultValue: 'gems' })}
+                  </Text>
                   
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                     <Text style={dynamicStyles.modalTitle}>

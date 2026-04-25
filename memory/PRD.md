@@ -65,6 +65,19 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — Round 7: Rolling Wipe, Splash Grey-Rim, Modal+Sort Lift, Search Sync, House Delete Priority, Gem Counters (COMPLETE)
+- **🔴 Splash icon grey-rim — root-caused at last**: Diagnostic Python script revealed the source `icon.png` had a **grey/silver rim (RGB ~160,160,158)** on rows 77–125, transitioning to gold (RGB 229,194,77) only after row 127. Against the gold splash backdrop this rim read as a "1 mm blur halo" on top. Built a colour-aware preprocessor that masks out anything not warm-toned (`R - B ≥ 30`) or dark text, then re-renders `icon.png`, `adaptive-icon.png`, `splash-icon.png` at 1024 / 1024 / 384 px with 85 % fill. Top edge of the icon is now uniformly gold. Splash `imageWidth` set to 128 (clean 8× downscale → minimal interpolation).
+- **🔴 Rolling wipe re-implemented per spec (window-based)**: `app/(tabs)/index.tsx` `displayStatuses` reverted from "today-only" to the proper window logic — Early Gems (start_time < 05:00) wipe at 23:00 ON the event day; Normal Gems (start_time ≥ 05:00) wipe at 02:00 the DAY AFTER the event; Step Gems exempt (persistent). Computed via existing `getEventWindowEnd(eventMs)` keyed off the latest log's date (or `gem.start_date` for one-time gems).
+- **🔴 LogEntryModal Save/Cancel — finally above nav bar**: Wrapped the buttonRow itself in a View with `marginBottom: insets.bottom + 16` (in addition to modalBox `paddingBottom`). Per user spec — `useSafeAreaInsets` was only effective once `<SafeAreaProvider>` (added in Round 6) was present at the root.
+- **🔴 Sort modal Cancel — same lift fix**: Added `paddingBottom: insets.bottom + 16` to the sort-modal sheet container in `index.tsx`. Cancel button now sits above the gesture-nav bar. Same pattern works for both Home and Universal-Search-mode invocations because the sort modal is rendered once.
+- **🔴 Universal Search ghost-gem fix**: Added `useFocusEffect` in `(tabs)/index.tsx` that re-pulls `getAllGemsWithHouse()` when the home screen regains focus *and* `isSearchFocused === true`. Now: open universal search → tap gem → delete gem on detail screen → back to home → ghost gem disappears immediately.
+- **🔴 House deletion → previous house, not first**: `store/AppContext.tsx` `deleteHouseAction` rewritten — captures `deletedIdx` from the BEFORE-state house list, computes `prevIdx = max(0, min(deletedIdx - 1, remainingLen - 1))` and selects `updatedHouses[prevIdx]`. Persisted to SecureStore so reopen also lands there.
+- **🔴 Gem counters "X / 50"**: New `getGemCountsByHouse()` (native + web) returns `Record<houseId, gemCount>` in a single GROUP-BY query. Wired into home screen state (`houseGemCounts`) which auto-refreshes whenever `houses`, `localGems`, or `globalGems` change. Rendered:
+  1. **House Tab (top center)**: between `#01` and the `i` icon in `houseTabHeader`.
+  2. **House Info Modal (below the green house badge)**: a "X/50 gems" chip with new i18n key `dp.gems_label`.
+- **Build**: New EAS Android preview queued → https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/0a6a8b2d-3a40-4896-bc46-ebc095a53bdc
+
+
 ### Session: Apr 2026 — Round 6: Today-Only Status, SafeAreaProvider, Splash Sizing, Last-House Restore (COMPLETE)
 - **🛡 Root SafeAreaProvider added**: `app/_layout.tsx` — wrapped the entire AppShell tree in `<SafeAreaProvider>` from `react-native-safe-area-context`. Without it, `useSafeAreaInsets()` inside Modals returned 0 → the Save/Cancel row inside `LogEntryModal` could not lift off the Android gesture-nav bar. THIS is what was missing across previous rounds.
 - **LogEntryModal — guaranteed lift above nav bar**: `paddingBottom = max(insets.bottom, 24)` on the modalBox + a fixed extra 32 px inside the ScrollView's contentContainerStyle. Now safe even on devices that report `insets.bottom = 0`.

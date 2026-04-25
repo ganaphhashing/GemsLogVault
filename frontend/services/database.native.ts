@@ -525,6 +525,22 @@ export async function getGem(id: number): Promise<Gem | null> {
   return db.getFirstAsync<Gem>('SELECT * FROM gems WHERE id = ?', [id]);
 }
 
+/**
+ * Returns a map of `house_id → gem count` for all houses in a single query.
+ * Used by the home-screen House tabs to display "X / 50" pills without
+ * spawning N round-trips. Counts every gem (active + archived); the cap
+ * applies to total gem inventory per house.
+ */
+export async function getGemCountsByHouse(): Promise<Record<number, number>> {
+  const db = await getDB();
+  const rows = await db.getAllAsync<{ house_id: number; cnt: number }>(
+    'SELECT house_id, COUNT(*) as cnt FROM gems GROUP BY house_id'
+  );
+  const out: Record<number, number> = {};
+  for (const r of rows) out[r.house_id] = r.cnt;
+  return out;
+}
+
 export async function getSmallestGemIndex(house_id: number): Promise<number> {
   const db = await getDB();
   const rows = await db.getAllAsync<{ gem_index: number }>(
