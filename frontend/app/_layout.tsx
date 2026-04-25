@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useColorScheme, I18nManager, Platform, Alert, LogBox } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 // Suppress known Expo Go / RN warnings that are not actionable in development
 LogBox.ignoreLogs([
@@ -149,20 +150,22 @@ export default function RootLayout() {
   // "ghost app with 50-bar default wallet" flash.
   return (
     <I18nextProvider i18n={i18n}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <AppProvider>
-          <GlobalStepProvider>
-            <AppShell
-              bgColor={bgColor}
-              scheme={scheme}
-              showSplash={showSplash}
-              showLegal={showLegal}
-              onHideSplash={hideSplash}
-              onLegalAccept={handleLegalAccept}
-            />
-          </GlobalStepProvider>
-        </AppProvider>
-      </GestureHandlerRootView>
+      <SafeAreaProvider>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <AppProvider>
+            <GlobalStepProvider>
+              <AppShell
+                bgColor={bgColor}
+                scheme={scheme}
+                showSplash={showSplash}
+                showLegal={showLegal}
+                onHideSplash={hideSplash}
+                onLegalAccept={handleLegalAccept}
+              />
+            </GlobalStepProvider>
+          </AppProvider>
+        </GestureHandlerRootView>
+      </SafeAreaProvider>
     </I18nextProvider>
   );
 }

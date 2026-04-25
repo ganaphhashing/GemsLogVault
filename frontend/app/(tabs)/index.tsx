@@ -429,21 +429,28 @@ export default function HouseDashboard() {
   // ── Event-window display filter ──────────────────────────────────────────
   // Tick/Cross shows only while now < getEventWindowEnd(logEventMs).
   // One-time gems (is_frequency_on=0) are exempt — their status is permanent.
+  // Per UX spec: a Gem Card MUST only reflect TODAY's logging status, not the
+  // entire period. If the user logs Monday's weekly event but it's now Thursday,
+  // the card should NOT continue to show "Done" — that misleads the user about
+  // today's state. Status appears only when there is an actual log for today.
   const displayStatuses = useMemo<Record<number, 'completed' | 'missed' | null>>(() => {
-    const now = timeNow;
+    const todayStr = format(new Date(timeNow), 'yyyy-MM-dd');
     const result: Record<number, 'completed' | 'missed' | null> = {};
     for (const gem of localGems) {
       if (gem.status !== 'active') continue;
-      const dbStatus = periodStatuses[gem.id] ?? null;
-      if (!dbStatus) { result[gem.id] = null; continue; }
-      if (!gem.is_frequency_on) { result[gem.id] = dbStatus; continue; }
-      // Build the event timestamp for the logged date
+      // One-time gems: status is permanent for that specific calendar day
+      if (!gem.is_frequency_on) {
+        const dbStatus = periodStatuses[gem.id] ?? null;
+        if (!dbStatus) { result[gem.id] = null; continue; }
+        const logDate = lastLogDates[gem.id];
+        result[gem.id] = (logDate === todayStr) ? dbStatus : null;
+        continue;
+      }
+      // Recurring gems: ONLY show status if the latest log is for today.
       const logDate = lastLogDates[gem.id];
-      if (!logDate) { result[gem.id] = null; continue; }
-      const [h, m] = (gem.start_time || '00:00').split(':').map(n => parseInt(n) || 0);
-      const d = new Date(logDate + 'T00:00:00');
-      d.setHours(h, m, 0, 0);
-      result[gem.id] = now < getEventWindowEnd(d.getTime()) ? dbStatus : null;
+      if (logDate !== todayStr) { result[gem.id] = null; continue; }
+      const dbStatus = periodStatuses[gem.id] ?? null;
+      result[gem.id] = dbStatus;
     }
     return result;
   }, [localGems, periodStatuses, lastLogDates, timeNow]);

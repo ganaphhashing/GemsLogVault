@@ -206,7 +206,14 @@ export default function LogEntryModal({
         <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
           <View style={[
             styles.modalBox,
-            { backgroundColor: colors.bg.tertiary, paddingBottom: Math.max(insets.bottom, 16) },
+            {
+              backgroundColor: colors.bg.tertiary,
+              // Lift the entire modal box above the system gesture-nav bar.
+              // We use the larger of (safe-area inset) or 24 to guarantee
+              // the Save/Cancel row never sits under the OS nav bar even
+              // on devices where the inset is reported as 0.
+              paddingBottom: Math.max(insets.bottom, 24),
+            },
           ]}>
             <ScrollView
               testID={`${testIdPrefix}-modal-scroll`}
@@ -214,10 +221,9 @@ export default function LogEntryModal({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={[
                 styles.scrollContent,
-                // Extra bottom pad inside the scroll content so the Save/Cancel
-                // row can always scroll ABOVE the system nav bar on Android 11+
-                // gesture-nav devices.
-                { paddingBottom: Math.max(insets.bottom, 20) + 24 },
+                // Extra in-scroll bottom pad so when the keyboard pushes the
+                // sheet up, users can still scroll past the buttons.
+                { paddingBottom: 32 },
               ]}
             >
               {/* Header */}

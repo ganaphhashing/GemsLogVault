@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import * as SecureStore from 'expo-secure-store';
 import {
   getWallet, updateWallet, getHouses, createHouse, updateHouse, deleteHouse,
   getGems, performFIFOPurge, verifyDB, signDB,
@@ -6,6 +7,8 @@ import {
   Wallet, House, Gem
 } from '../services/database';
 import type { FrequencyType } from '../constants/FrequencyTypes';
+
+const LAST_HOUSE_KEY = 'last_selected_house_id';
 
 export interface PendingGemData {
   houseId: number;
@@ -131,6 +134,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setSelectedHouse = useCallback((id: number) => {
     setSelectedHouseId(id);
     refreshGems(id);
+    // Persist for next app launch — small UX improvement so closing on
+    // House #2 reopens on House #2 rather than always House #1.
+    SecureStore.setItemAsync(LAST_HOUSE_KEY, String(id)).catch(() => {});
   }, [refreshGems]);
 
   const createHouseAction = useCallback(async (name: string, theme: number, description: string = '') => {
