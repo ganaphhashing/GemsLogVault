@@ -1320,16 +1320,9 @@ export default function HouseDashboard() {
       )}
 
       {/* Sort Modal */}
-      <Modal
-        visible={showSortModal}
-        transparent
-        animationType="slide"
-        statusBarTranslucent
-        navigationBarTranslucent
-        onRequestClose={() => setShowSortModal(false)}
-      >
+      <Modal visible={showSortModal} transparent animationType="slide" onRequestClose={() => setShowSortModal(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
-          <View testID="sort-modal" style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingTop: 12, paddingBottom: ((initialWindowMetrics?.insets?.bottom ?? 0) || 48) + 16, gap: 6, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
+          <View testID="sort-modal" style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 16, gap: 6, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
             {/* Drag handle pill */}
             <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', marginBottom: 12 }} />
             <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>{t('dp.sort')}</Text>
