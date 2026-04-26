@@ -65,6 +65,18 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — Round 14: Sort-Modal Recipe Applied to LogEntryModal (Code Change Only — Build Blocked)
+- **Recipe applied per audit verbatim** to `components/modals/LogEntryModal.tsx`:
+  1. Removed `statusBarTranslucent` from the `<Modal>` tag.
+  2. Removed the modal-scoped `<SafeAreaProvider>` wrapper.
+  3. Replaced `<SafeAreaView edges={['bottom']}>` with a plain `<View>` (the inner sheet).
+  4. Removed `maxHeight: '88%'` from the sheet style — sheet now sizes to its content; `maxHeight: '80%'` is applied directly to the inner `<ScrollView>` instead so content scrolls but the sheet stays intrinsic-height.
+  5. Sheet `paddingBottom: insets.bottom + 16` (matching Sort Modal exactly).
+  6. **Buttons moved OUTSIDE the `<ScrollView>`** as siblings of it (with `paddingHorizontal: 20, paddingTop: 12` for inline spacing). The Save/Cancel row is no longer scrollable.
+  7. Removed `paddingBottom: 32` from the `scrollContent` style (no longer needed since buttons are outside the scroll).
+- **EAS build blocked** — user's free Android-build quota for the month is exhausted (resets May 1, 2026). The fix is in the codebase and metro bundles cleanly (1943 modules, HTTP 200). User can either: wait for the May 1 quota reset, upgrade EAS plan, OR I can attempt a local Gradle build using the existing project config if needed.
+
+
 ### Session: Apr 2026 — Round 12: All User-Suggested Fixes Applied (COMPLETE)
 Implemented every fix suggested by user verbatim:
 

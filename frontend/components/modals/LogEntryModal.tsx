@@ -205,38 +205,30 @@ export default function LogEntryModal({
       visible={visible}
       animationType="slide"
       transparent
-      // Required on Android edge-to-edge so the Modal window properly reports
-      // bottom insets to its descendants. Without this the Modal window's
-      // bottom inset is reported as 0 even when a nav bar is present.
-      statusBarTranslucent
+      /* Per Sort Modal recipe — NO statusBarTranslucent. Lets Android's
+         window decoration physically reserve nav-bar space at the OS level. */
       onRequestClose={onClose}
     >
-      {/* CRITICAL: Modal creates its own native window. The app-root
-          SafeAreaProvider does NOT propagate into it, and SafeAreaView from
-          react-native-safe-area-context falls back to {bottom: 0} when no
-          provider exists in its tree. We must establish a fresh
-          SafeAreaProvider scoped to the Modal's window so the bottom inset
-          is actually read from native code and applied. */}
-      <SafeAreaProvider>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-          <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
-            <SafeAreaView
-              edges={['bottom']}
-              style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        {/* OUTER: full-screen flex container that anchors child to bottom */}
+        <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
+          {/* INNER SHEET: plain View, sized to content (no flex, no maxHeight on
+              the sheet itself — the inner ScrollView handles overflow). The
+              sheet's paddingBottom = insets.bottom + 16 lifts the buttons
+              comfortably above the nav bar. */}
+          <View style={[styles.modalBox, {
+            backgroundColor: colors.bg.tertiary,
+            paddingBottom: insets.bottom + 16,
+          }]}>
+            {/* Scrollable content — buttons are OUTSIDE this ScrollView so they
+                are never scrollable under the nav bar. */}
+            <ScrollView
+              testID={`${testIdPrefix}-modal-scroll`}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: '80%' }}
+              contentContainerStyle={styles.scrollContent}
             >
-              <ScrollView
-                testID={`${testIdPrefix}-modal-scroll`}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={[
-                  styles.scrollContent,
-                  // Hardcoded floor of 56 dp ABOVE whatever SafeAreaView
-                  // already added — guarantees the Save/Cancel row clears the
-                  // standard 48 dp Android nav bar even on devices/Android
-                  // versions where the inset is buggy or under-reported.
-                  { paddingBottom: 56 },
-                ]}
-              >
               {/* Header */}
               <Text style={[styles.title, { color: colors.text.primary }]}>
                 {t('ca.log_title')} — {dateLabel}
@@ -386,31 +378,31 @@ export default function LogEntryModal({
                 maxLength={30}
                 multiline
               />
-
-              {/* Action Buttons — SafeAreaView (edges=['bottom']) on the
-                  modalBox already lifts the entire sheet above the system
-                  nav bar, so no marginBottom hack is needed here. */}
-              <View style={styles.buttonRow}>
-                <TouchableOpacity
-                  testID={`${testIdPrefix}-cancel-btn`}
-                  style={[styles.cancelBtn, { borderColor: colors.border.base }]}
-                  onPress={onClose}
-                >
-                  <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>{t('ca.cancel')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  testID={`${testIdPrefix}-save-btn`}
-                  style={[styles.saveBtn, { backgroundColor: accent }]}
-                  onPress={handleSave}
-                >
-                  <Text style={styles.saveBtnText}>{t('ca.save')}</Text>
-                </TouchableOpacity>
-              </View>
             </ScrollView>
-          </SafeAreaView>
+
+            {/* Action Buttons — siblings of the ScrollView (NOT inside it),
+                so they stay pinned at the bottom of the sheet and never
+                scroll under the gesture-nav bar. The sheet's own
+                paddingBottom = insets.bottom + 16 lifts them comfortably. */}
+            <View style={[styles.buttonRow, { paddingHorizontal: 20, paddingTop: 12 }]}>
+              <TouchableOpacity
+                testID={`${testIdPrefix}-cancel-btn`}
+                style={[styles.cancelBtn, { borderColor: colors.border.base }]}
+                onPress={onClose}
+              >
+                <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>{t('ca.cancel')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID={`${testIdPrefix}-save-btn`}
+                style={[styles.saveBtn, { backgroundColor: accent }]}
+                onPress={handleSave}
+              >
+                <Text style={styles.saveBtnText}>{t('ca.save')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
       </KeyboardAvoidingView>
-      </SafeAreaProvider>
     </Modal>
   );
 }
@@ -422,7 +414,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     maxHeight: '88%',
   },
-  scrollContent: { padding: 20, gap: 12, paddingBottom: 32 },
+  scrollContent: { padding: 20, gap: 12 },
   title: { fontSize: 16, fontWeight: '700' },
   gemNameLine: { fontSize: 13 },
   label: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 },
