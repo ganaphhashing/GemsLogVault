@@ -65,6 +65,18 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — Round 11: Modal Inset Real Fix (3 layers) (COMPLETE)
+- **🔬 Detailed root-cause re-analysis**: Why every previous attempt failed:
+  1. `useSafeAreaInsets()` inside `<Modal>` returns 0 (Modal = separate native window, app-root SafeAreaProvider doesn't propagate). All `paddingBottom: insets.bottom` calculations multiplied to 0.
+  2. Round 10's bare `<SafeAreaView edges={['bottom']}>` inside Modal STILL returned 0 — because `SafeAreaView` from `react-native-safe-area-context` reads insets from `SafeAreaContext` (a React Context). Without a `SafeAreaProvider` ancestor, it falls back to `{ bottom: 0 }`. Removing the provider in Round 10 silently broke it.
+  3. `app.json` has `edgeToEdgeEnabled: true` so the Modal sheet renders fully under the gesture-nav bar.
+- **🔧 Three-layer fix in `LogEntryModal.tsx`**:
+  1. `<Modal statusBarTranslucent>` — required on Android edge-to-edge for the Modal window to actually report its bottom inset.
+  2. **Modal-scoped `<SafeAreaProvider>`** restored as the immediate child of `<Modal>` — gives `SafeAreaView` a real context to read from.
+  3. **Hardcoded floor `paddingBottom: 56`** on the ScrollView's `contentContainerStyle` — guarantees buttons clear the standard 48 dp Android nav bar even on devices/Android versions that report the inset incorrectly. SafeAreaView still applies any additional inset on top.
+- **Build**: New EAS Android preview queued → https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/fa0953ec-4c64-4616-b7a2-5b66dc4e2612
+
+
 ### Session: Apr 2026 — Round 10: Modal Self-Inset Fix (COMPLETE)
 - **🔴 LogEntryModal nav-bar overlap — final fix**: User correctly diagnosed that `<Modal>` creates a separate native window and `useSafeAreaInsets()` (the hook approach used in Rounds 6–9) returns 0 inside it, so all `paddingBottom: insets.bottom` calculations were zero. Fix: replaced the `<View style={modalBox}>` with `<SafeAreaView edges={['bottom']} style={modalBox}>` from `react-native-safe-area-context`. SafeAreaView reads insets directly from the native window context — no Provider/hook needed — and applies them as padding internally. The Save/Cancel row now sits cleanly above any gesture-nav bar.
 - Removed the previous compounding hack (`marginBottom: insets.bottom + 16` on `buttonRow`) since SafeAreaView already handles the lift correctly. Net fewer layers, simpler, and works.

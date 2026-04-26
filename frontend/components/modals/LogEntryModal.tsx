@@ -201,30 +201,42 @@ export default function LogEntryModal({
   ];
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
-          {/* SafeAreaView from `react-native-safe-area-context` reads native
-              window insets directly — no Provider context needed. This is the
-              correct pattern for content rendered inside a <Modal>, which
-              creates its own native window that doesn't inherit the app-root
-              SafeAreaProvider. `edges={['bottom']}` applies only the gesture-
-              nav bar inset (no top inset) and `mode="padding"` is the default
-              so the modalBox itself ends ABOVE the OS nav bar regardless of
-              what useSafeAreaInsets() reports. */}
-          <SafeAreaView edges={['bottom']} style={[
-            styles.modalBox,
-            { backgroundColor: colors.bg.tertiary },
-          ]}>
-            <ScrollView
-              testID={`${testIdPrefix}-modal-scroll`}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={[
-                styles.scrollContent,
-                { paddingBottom: 32 },
-              ]}
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      // Required on Android edge-to-edge so the Modal window properly reports
+      // bottom insets to its descendants. Without this the Modal window's
+      // bottom inset is reported as 0 even when a nav bar is present.
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      {/* CRITICAL: Modal creates its own native window. The app-root
+          SafeAreaProvider does NOT propagate into it, and SafeAreaView from
+          react-native-safe-area-context falls back to {bottom: 0} when no
+          provider exists in its tree. We must establish a fresh
+          SafeAreaProvider scoped to the Modal's window so the bottom inset
+          is actually read from native code and applied. */}
+      <SafeAreaProvider>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
+            <SafeAreaView
+              edges={['bottom']}
+              style={[styles.modalBox, { backgroundColor: colors.bg.tertiary }]}
             >
+              <ScrollView
+                testID={`${testIdPrefix}-modal-scroll`}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={[
+                  styles.scrollContent,
+                  // Hardcoded floor of 56 dp ABOVE whatever SafeAreaView
+                  // already added — guarantees the Save/Cancel row clears the
+                  // standard 48 dp Android nav bar even on devices/Android
+                  // versions where the inset is buggy or under-reported.
+                  { paddingBottom: 56 },
+                ]}
+              >
               {/* Header */}
               <Text style={[styles.title, { color: colors.text.primary }]}>
                 {t('ca.log_title')} — {dateLabel}
@@ -398,6 +410,7 @@ export default function LogEntryModal({
           </SafeAreaView>
         </View>
       </KeyboardAvoidingView>
+      </SafeAreaProvider>
     </Modal>
   );
 }
