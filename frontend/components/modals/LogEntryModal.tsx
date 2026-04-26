@@ -3,7 +3,7 @@ import {
   View, Text, TouchableOpacity, TextInput, Modal, KeyboardAvoidingView,
   Platform, ScrollView, StyleSheet, Alert
 } from 'react-native';
-import { SafeAreaView, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, SafeAreaProvider, useSafeAreaInsets, initialWindowMetrics } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { useTranslation } from 'react-i18next';
 import { upsertGemLog, deleteGemLogForDate, GemLog } from '../../services/database';
@@ -200,24 +200,24 @@ export default function LogEntryModal({
     { key: 'missed', label: t('ca.missed'), color: '#EF4444', bg: '#EF4444' },
   ];
 
+  // ── Hardcoded inset fallback (per user spec) ───────────────────────────────
+  // `initialWindowMetrics` is captured natively at app launch and is reliable
+  // even inside Modal windows where the SafeAreaContext isn't available.
+  // Fallback to 48 dp (standard Android nav-bar height) if metrics are null.
+  const bottomGap = (initialWindowMetrics?.insets?.bottom ?? 0) || 48;
+
   return (
     <Modal
       visible={visible}
       animationType="slide"
       transparent
-      // Required on Android edge-to-edge so the Modal window properly reports
-      // bottom insets to its descendants. Without this the Modal window's
-      // bottom inset is reported as 0 even when a nav bar is present.
+      // Per user spec — both translucency flags so Android edge-to-edge windows
+      // correctly report nav-bar insets to descendants.
       statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={onClose}
     >
-      {/* CRITICAL: Modal creates its own native window. The app-root
-          SafeAreaProvider does NOT propagate into it, and SafeAreaView from
-          react-native-safe-area-context falls back to {bottom: 0} when no
-          provider exists in its tree. We must establish a fresh
-          SafeAreaProvider scoped to the Modal's window so the bottom inset
-          is actually read from native code and applied. */}
-      <SafeAreaProvider>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
             <SafeAreaView
@@ -230,11 +230,8 @@ export default function LogEntryModal({
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={[
                   styles.scrollContent,
-                  // Hardcoded floor of 56 dp ABOVE whatever SafeAreaView
-                  // already added — guarantees the Save/Cancel row clears the
-                  // standard 48 dp Android nav bar even on devices/Android
-                  // versions where the inset is buggy or under-reported.
-                  { paddingBottom: 56 },
+                  // bottomGap + 16 → guaranteed clearance per user spec
+                  { paddingBottom: bottomGap + 16 },
                 ]}
               >
               {/* Header */}

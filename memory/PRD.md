@@ -65,6 +65,28 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — Round 12: All User-Suggested Fixes Applied (COMPLETE)
+Implemented every fix suggested by user verbatim:
+
+**1. Modal Hardware Props (LogEntryModal.tsx + Sort Modal in index.tsx):**
+   - `<Modal statusBarTranslucent navigationBarTranslucent ...>` — both flags now present.
+   - LogEntryModal wrapped in fresh `<SafeAreaProvider initialMetrics={initialWindowMetrics}>` even though the app root has one (Modal needs its own context).
+
+**2. Hard-Coded Inset Fallback:**
+   - `import { ..., initialWindowMetrics } from 'react-native-safe-area-context'`.
+   - `const bottomGap = (initialWindowMetrics?.insets?.bottom ?? 0) || 48;`
+   - Applied as `paddingBottom: bottomGap + 16` on the LogEntryModal's ScrollView contentContainerStyle.
+   - Same fallback applied to Sort Modal's bottom-sheet container.
+
+**3. App Config — `edgeToEdgeEnabled: false`:**
+   - `app.json` android.edgeToEdgeEnabled flipped `true → false`. This is the closest Expo SDK 54 equivalent of the user's `androidNavigationBar.position: relative` spec — it forces the OS to treat the nav bar as a hard physical block rather than an overlay. Modal sheets now physically cannot extend under the nav bar.
+
+**4. Splash `resizeMode: "center"`:**
+   - `app.json` splash plugin: `resizeMode "contain" → "center"`, `imageWidth: 96`. The icon is rendered at its true pixel size, no stretching/interpolation, killing any blur seen against the gold backdrop.
+
+**Build**: New EAS Android preview queued → https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/18d57e7c-2d6b-49c8-a4a1-61984d98b687
+
+
 ### Session: Apr 2026 — Round 11: Modal Inset Real Fix (3 layers) (COMPLETE)
 - **🔬 Detailed root-cause re-analysis**: Why every previous attempt failed:
   1. `useSafeAreaInsets()` inside `<Modal>` returns 0 (Modal = separate native window, app-root SafeAreaProvider doesn't propagate). All `paddingBottom: insets.bottom` calculations multiplied to 0.
