@@ -3,7 +3,7 @@ import {
   View, Text, TouchableOpacity, TextInput, Modal, KeyboardAvoidingView,
   Platform, ScrollView, StyleSheet, Alert
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { useTranslation } from 'react-i18next';
 import { upsertGemLog, deleteGemLogForDate, GemLog } from '../../services/database';
@@ -204,16 +204,17 @@ export default function LogEntryModal({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
-          <View style={[
+          {/* SafeAreaView from `react-native-safe-area-context` reads native
+              window insets directly — no Provider context needed. This is the
+              correct pattern for content rendered inside a <Modal>, which
+              creates its own native window that doesn't inherit the app-root
+              SafeAreaProvider. `edges={['bottom']}` applies only the gesture-
+              nav bar inset (no top inset) and `mode="padding"` is the default
+              so the modalBox itself ends ABOVE the OS nav bar regardless of
+              what useSafeAreaInsets() reports. */}
+          <SafeAreaView edges={['bottom']} style={[
             styles.modalBox,
-            {
-              backgroundColor: colors.bg.tertiary,
-              // Lift the entire modal box above the system gesture-nav bar.
-              // We use the larger of (safe-area inset) or 24 to guarantee
-              // the Save/Cancel row never sits under the OS nav bar even
-              // on devices where the inset is reported as 0.
-              paddingBottom: Math.max(insets.bottom, 24),
-            },
+            { backgroundColor: colors.bg.tertiary },
           ]}>
             <ScrollView
               testID={`${testIdPrefix}-modal-scroll`}
@@ -221,8 +222,6 @@ export default function LogEntryModal({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={[
                 styles.scrollContent,
-                // Extra in-scroll bottom pad so when the keyboard pushes the
-                // sheet up, users can still scroll past the buttons.
                 { paddingBottom: 32 },
               ]}
             >
@@ -376,11 +375,10 @@ export default function LogEntryModal({
                 multiline
               />
 
-              {/* Action Buttons — wrapped in a View with marginBottom = inset + 16
-                  to GUARANTEE clearance above Android gesture-nav bar.
-                  This is on top of the modalBox / scroll padding so even if
-                  insets get reported as 0 inside the Modal, the buttons stay clear. */}
-              <View style={[styles.buttonRow, { marginBottom: insets.bottom + 16 }]}>
+              {/* Action Buttons — SafeAreaView (edges=['bottom']) on the
+                  modalBox already lifts the entire sheet above the system
+                  nav bar, so no marginBottom hack is needed here. */}
+              <View style={styles.buttonRow}>
                 <TouchableOpacity
                   testID={`${testIdPrefix}-cancel-btn`}
                   style={[styles.cancelBtn, { borderColor: colors.border.base }]}
@@ -397,7 +395,7 @@ export default function LogEntryModal({
                 </TouchableOpacity>
               </View>
             </ScrollView>
-          </View>
+          </SafeAreaView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

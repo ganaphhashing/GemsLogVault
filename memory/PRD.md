@@ -65,6 +65,12 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — Round 10: Modal Self-Inset Fix (COMPLETE)
+- **🔴 LogEntryModal nav-bar overlap — final fix**: User correctly diagnosed that `<Modal>` creates a separate native window and `useSafeAreaInsets()` (the hook approach used in Rounds 6–9) returns 0 inside it, so all `paddingBottom: insets.bottom` calculations were zero. Fix: replaced the `<View style={modalBox}>` with `<SafeAreaView edges={['bottom']} style={modalBox}>` from `react-native-safe-area-context`. SafeAreaView reads insets directly from the native window context — no Provider/hook needed — and applies them as padding internally. The Save/Cancel row now sits cleanly above any gesture-nav bar.
+- Removed the previous compounding hack (`marginBottom: insets.bottom + 16` on `buttonRow`) since SafeAreaView already handles the lift correctly. Net fewer layers, simpler, and works.
+- **Build**: New EAS Android preview queued → https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/3e33d247-0b88-47d9-9f86-b534e8c2bb60
+
+
 ### Session: Apr 2026 — Round 9: House Restore, Splash Dedup, Strict Chromatic Mask, i18n Chip (COMPLETE)
 - **🛠 House persistence — restore logic actually wired**: Round 6's SecureStore restore was lost in Round 7's cleanup. Re-added in `store/AppContext.tsx` `refreshHouses()` — reads `SecureStore.getItemAsync(LAST_HOUSE_KEY)` on first load, validates the saved id still exists in the houses list, and falls back to `houses[0]` otherwise. Combined with the existing `setSelectedHouse()` save logic this completes the round-trip.
 - **🛠 Splash duplicate config removed**: `app.json` had BOTH the `expo-splash-screen` plugin block AND a top-level `splash` key — Expo SDK 54 ignores the latter when the plugin is present, but the redundancy invited drift. Deleted the top-level `splash` block. Single source of truth: the plugin block now points to `./assets/images/icon.png` at `imageWidth: 128`, `resizeMode: "contain"`.
