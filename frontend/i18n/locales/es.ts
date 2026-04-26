@@ -227,6 +227,7 @@ const es = {
     starts_on: 'Comienza: {{date}}',
     steps_label: 'pasos',
     step_auto: 'Auto',
+    gem_count_chip: '{{n}}/{{max}} gemas',
 },
   gn: {
     label_credits_measurement: 'Créditos',

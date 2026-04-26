@@ -304,6 +304,7 @@ const en = {
     starts_on: 'Starts: {{date}}',
     steps_label: 'steps',
     step_auto: 'Auto',
+    gem_count_chip: '{{n}}/{{max}} gems',
 },
 
   // ── Gem New/Edit Form ──────────────────────────────────────────────────────

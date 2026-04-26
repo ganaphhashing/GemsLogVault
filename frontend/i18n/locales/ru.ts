@@ -205,6 +205,7 @@ const ru = {
     starts_on: 'Начинается: {{date}}',
     steps_label: 'шагов',
     step_auto: 'Авто',
+    gem_count_chip: '{{n}}/{{max}} камней',
 },
   gn: {
     label_credits_measurement: 'Кредиты',

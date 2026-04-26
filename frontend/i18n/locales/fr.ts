@@ -205,6 +205,7 @@ const fr = {
     starts_on: 'Commence: {{date}}',
     steps_label: 'pas',
     step_auto: 'Auto',
+    gem_count_chip: '{{n}}/{{max}} gemmes',
 },
   gn: {
     label_credits_measurement: 'Crédits',

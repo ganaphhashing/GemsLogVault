@@ -235,6 +235,7 @@ const hi = {
     starts_on: 'शुरू: {{date}}',
     steps_label: 'कदम',
     step_auto: 'ऑटो',
+    gem_count_chip: '{{n}}/{{max}} रत्न',
 },
   gn: {
     label_credits_measurement: 'क्रेडिट',

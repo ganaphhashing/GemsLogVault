@@ -180,6 +180,7 @@ const ko = {
     starts_on: '시작: {{date}}',
     steps_label: '걸음',
     step_auto: '자동',
+    gem_count_chip: '{{n}}/{{max}} 보석',
 },
   gn: {
     label_credits_measurement: '크레딧',

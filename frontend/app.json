@@ -81,12 +81,6 @@
       "eas": {
         "projectId": "e98f12a1-9af8-4dfa-b25f-23eda7b0cdee"
       }
-    },
-    "splash": {
-      "image": "./assets/images/icon.png",
-      "imageWidth": 128,
-      "resizeMode": "contain",
-      "backgroundColor": "#FFD700"
     }
   }
 }

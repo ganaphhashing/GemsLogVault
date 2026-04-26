@@ -239,6 +239,7 @@ const ar = {
     starts_on: 'يبدأ: {{date}}',
     steps_label: 'خطوات',
     step_auto: 'تلقائي',
+    gem_count_chip: '{{n}}/{{max}} جواهر',
 },
   gn: {
     label_credits_measurement: 'رصيد',

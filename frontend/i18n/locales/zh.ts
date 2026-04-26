@@ -229,6 +229,7 @@ const zh = {
     starts_on: '开始：{{date}}',
     steps_label: '步',
     step_auto: '自动',
+    gem_count_chip: '{{n}}/{{max}} 宝石',
 },
   gn: {
     label_credits_measurement: '积分',

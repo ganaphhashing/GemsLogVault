@@ -205,6 +205,7 @@ const bn = {
     starts_on: 'শুরু: {{date}}',
     steps_label: 'পদক্ষেপ',
     step_auto: 'অটো',
+    gem_count_chip: '{{n}}/{{max}} রত্ন',
 },
   gn: {
     label_credits_measurement: 'ক্রেডিট',

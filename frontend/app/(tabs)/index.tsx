@@ -1754,7 +1754,11 @@ export default function HouseDashboard() {
                   </View>
                   {/* Gem-count chip — directly below the house number badge */}
                   <Text testID={`house-info-gem-count-${infoHouse.id}`} style={{ color: colors.text.tertiary, fontSize: 12, fontWeight: '600', marginTop: 6, marginBottom: 4 }}>
-                    {(houseGemCounts[infoHouse.id] ?? 0)}/50 {t('dp.gems_label', { defaultValue: 'gems' })}
+                    {t('dp.gem_count_chip', {
+                      n: houseGemCounts[infoHouse.id] ?? 0,
+                      max: 50,
+                      defaultValue: `${houseGemCounts[infoHouse.id] ?? 0}/50 gems`,
+                    })}
                   </Text>
                   
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>

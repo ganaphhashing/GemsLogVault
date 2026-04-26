@@ -96,7 +96,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const h = await getHouses();
     setHouses(h);
     if (h.length > 0 && selectedHouseId === null) {
-      setSelectedHouseId(h[0].id);
+      // Restore last-viewed house from SecureStore on app open. Falls back to
+      // h[0] if no saved id, the saved id no longer exists, or SecureStore
+      // is unavailable (web/preview environments).
+      let restoreId = h[0].id;
+      try {
+        const saved = await SecureStore.getItemAsync(LAST_HOUSE_KEY);
+        if (saved) {
+          const savedId = parseInt(saved, 10);
+          if (!isNaN(savedId) && h.some(house => house.id === savedId)) {
+            restoreId = savedId;
+          }
+        }
+      } catch { /* ignore — SecureStore not available */ }
+      setSelectedHouseId(restoreId);
     }
   }, [selectedHouseId]);
 

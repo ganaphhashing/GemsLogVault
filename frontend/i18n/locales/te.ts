@@ -181,6 +181,7 @@ const te = {
     starts_on: 'ప్రారంభం: {{date}}',
     steps_label: 'అడుగులు',
     step_auto: 'ఆటో',
+    gem_count_chip: '{{n}}/{{max}} రత్నాలు',
 },
   gn: {
     label_credits_measurement: 'క్రెడిట్లు',

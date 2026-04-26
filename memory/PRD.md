@@ -65,6 +65,18 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — Round 9: House Restore, Splash Dedup, Strict Chromatic Mask, i18n Chip (COMPLETE)
+- **🛠 House persistence — restore logic actually wired**: Round 6's SecureStore restore was lost in Round 7's cleanup. Re-added in `store/AppContext.tsx` `refreshHouses()` — reads `SecureStore.getItemAsync(LAST_HOUSE_KEY)` on first load, validates the saved id still exists in the houses list, and falls back to `houses[0]` otherwise. Combined with the existing `setSelectedHouse()` save logic this completes the round-trip.
+- **🛠 Splash duplicate config removed**: `app.json` had BOTH the `expo-splash-screen` plugin block AND a top-level `splash` key — Expo SDK 54 ignores the latter when the plugin is present, but the redundancy invited drift. Deleted the top-level `splash` block. Single source of truth: the plugin block now points to `./assets/images/icon.png` at `imageWidth: 128`, `resizeMode: "contain"`.
+- **🛠 Splash chromatic rim — strict mask**: User screenshot revealed a clear **chromatic aberration** (purple/blue/red rim) on the icon's top edge — visible against the gold splash backdrop. Previous warm-only mask let saturated chromatic pixels through. New stricter Python preprocessor:
+  - **Gold body**: `(R - B) ≥ 60 AND R ≥ G ≥ B AND alpha > 0` — only true amber/gold tones
+  - **Dark text**: `total < 250 AND chroma < 50 AND alpha > 0` — neutral dark pixels
+  - Everything else (chromatic rim, grey rim, anti-alias halo) → fully transparent
+  - Result on regenerated icons: **0 chromatic pixels** in the top 200 rows (down from thousands).
+- **🌐 Localization for "X/50 gems" chip**: New i18n key `dp.gem_count_chip = '{{n}}/{{max}} gems'` added to all 15 locales (EN, HI, ZH, ES, AR, FR, BN, PT, RU, DE, JA, KO, TE, TA, MR). The House Info modal chip now interpolates correctly in every language.
+- **Build**: New EAS Android preview queued → https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/c4e49643-b0f8-4440-a731-cacc14814e71
+
+
 ### Session: Apr 2026 — Round 8: Icon Reverted + Real Wipe Scheduler (COMPLETE)
 - **Icon reverted**: `git checkout 12f861c5 -- frontend/assets/images/icon.png adaptive-icon.png splash-icon.png`. Restored the Round 5/6 binary-alpha hardened icons (0 intermediate-alpha pixels). The colour-aware grey-rim mask from Round 7 was rolled back per user request — they confirmed the previous icon looked great in the app tray.
 - **🔴 Proper wipe scheduler (NOT just a label)**: Added a dedicated `useEffect` in `app/(tabs)/index.tsx` that:

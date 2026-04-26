@@ -187,6 +187,7 @@ const mr = {
     starts_on: 'सुरू: {{date}}',
     steps_label: 'पावले',
     step_auto: 'ऑटो',
+    gem_count_chip: '{{n}}/{{max}} रत्ने',
 },
   gn: {
     label_credits_measurement: 'क्रेडिट',

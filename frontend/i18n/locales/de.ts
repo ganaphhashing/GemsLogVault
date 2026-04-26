@@ -181,6 +181,7 @@ const de = {
     starts_on: 'Startet: {{date}}',
     steps_label: 'Schritte',
     step_auto: 'Auto',
+    gem_count_chip: '{{n}}/{{max}} Edelsteine',
 },
   gn: {
     label_credits_measurement: 'Guthaben',

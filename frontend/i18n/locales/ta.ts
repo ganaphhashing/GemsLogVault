@@ -182,6 +182,7 @@ const ta = {
     starts_on: 'தொடக்கம்: {{date}}',
     steps_label: 'படிகள்',
     step_auto: 'தானியங்கி',
+    gem_count_chip: '{{n}}/{{max}} ரத்தினங்கள்',
 },
   gn: {
     label_credits_measurement: 'கிரெடிட்',

@@ -180,6 +180,7 @@ const ja = {
     starts_on: '開始: {{date}}',
     steps_label: '歩',
     step_auto: '自動',
+    gem_count_chip: '{{n}}/{{max}} ジェム',
 },
   gn: {
     label_credits_measurement: 'クレジット',
