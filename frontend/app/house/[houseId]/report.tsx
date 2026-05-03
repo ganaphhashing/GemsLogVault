@@ -345,7 +345,6 @@ export default function HouseReport() {
   const { t } = useTranslation();
   const [house, setHouse] = useState<House | null>(null);
   const [gems, setGems] = useState<Gem[]>([]);
-  const [todayData, setTodayData] = useState<Record<number, TodayData>>({});
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const houseIdNum = Number(houseId);
@@ -355,57 +354,6 @@ export default function HouseReport() {
   const locale = i18n.language || 'en';
   const todayFormatted = now.toLocaleDateString(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   const generatedAt = now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-
-  useEffect(() => {
-    const load = async () => {
-      const currentHouse = await getHouse(houseIdNum);
-      setHouse(currentHouse);
-      const g = await getGems(houseIdNum);
-      const activeGems = g.filter(gem => gem.status !== 'draft');
-      setGems(activeGems);
-      const todayMap: Record<number, TodayData> = {};
-      for (const gem of activeGems) {
-        const tLogs = await getLogsForRange(gem.id, todayStr, todayStr);
-        const allHist = await getLogsForGem(gem.id);
-        const prevLogs = allHist.filter(l => l.log_date < todayStr);
-        const legacyBal = gem.legacy_balance ?? 0;
-        const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
-        const bfOut = legacyBal + prevLogs
-          .filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status === 'completed')
-          .reduce((s, l) => s + (l.amount ?? 0), 0);
-        const bfCred = legacyCreditBal + prevLogs
-          .filter(l => (l.log_type ?? 'status') === 'credit')
-          .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
-        todayMap[gem.id] = {
-          statusLog: tLogs.find(l => (l.log_type ?? 'status') === 'status' && l.log_status !== 'system') ?? null,
-          creditLog: tLogs.find(l => (l.log_type ?? 'status') === 'credit') ?? null,
-          bfNet: bfCred - bfOut,
-        };
-      }
-      setTodayData(todayMap);
-      setLoading(false);
-    };
-    load();
-  }, [houseIdNum]);
-
-  const theme = THEMES[house?.theme_index ?? (houseIdNum % THEMES.length)] ?? THEMES[0];
-
-  const doneCount = gems.filter(g => todayData[g.id]?.statusLog?.log_status === 'completed').length;
-  const missedCount = gems.filter(g => todayData[g.id]?.statusLog?.log_status === 'missed').length;
-  const unloggedCount = gems.filter(g => !todayData[g.id]?.statusLog).length;
-  const totalCount = gems.length;
-  const executionPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
-
-  // Sort: Done (0) → Missed (1) → Unlogged (2)
-  const sortedGems = useMemo(() => {
-    const ord = (id: number) => {
-      const s = todayData[id]?.statusLog?.log_status;
-      if (s === 'completed') return 0;
-      if (s === 'missed') return 1;
-      return 2;
-    };
-    return [...gems].sort((a, b) => ord(a.id) - ord(b.id));
-  }, [gems, todayData]);
 
   // ── Financial Summary state (calendar from→to range, default = today) ────
   // Per spec: range can span Jan 1 of (currentYear - 2) up to today inclusive.
@@ -424,6 +372,18 @@ export default function HouseReport() {
   const [pickingField, setPickingField] = useState<'from' | 'to' | null>(null);
   const [allLogs, setAllLogs] = useState<Record<number, GemLog[]>>({});
 
+  useEffect(() => {
+    const load = async () => {
+      const currentHouse = await getHouse(houseIdNum);
+      setHouse(currentHouse);
+      const g = await getGems(houseIdNum);
+      const activeGems = g.filter(gem => gem.status !== 'draft');
+      setGems(activeGems);
+      setLoading(false);
+    };
+    load();
+  }, [houseIdNum]);
+
   // Pull every log for every active gem once (cheap — local SQLite, capped by 2y)
   useEffect(() => {
     if (gems.length === 0) return;
@@ -438,25 +398,133 @@ export default function HouseReport() {
     return () => { cancelled = true; };
   }, [gems]);
 
-  // Compute Financial Summary for the selected calendar range
+  const theme = THEMES[house?.theme_index ?? (houseIdNum % THEMES.length)] ?? THEMES[0];
+
+  // ── Period-scoped data (derived from fromDate/toDate) ─────────────────────
+  // Every downstream section — Summary bar, Master Table, counts — filters
+  // logs to [fromDate, toDate]. `bfNet` per gem = sum(credits) − sum(debits)
+  // over the entire history BEFORE fromDate. Logs for the period are picked
+  // as-is (aggregated). For 1-day period (fromDate == toDate) we keep the
+  // legacy "single status log per row" shape so the table looks unchanged.
+  const periodData = useMemo(() => {
+    const map: Record<number, { statusLog: GemLog | null; creditLog: GemLog | null; bfNet: number; isMultiDay: boolean; periodExpense: number; periodCredits: number }> = {};
+    for (const gem of gems) {
+      const logs = allLogs[gem.id] ?? [];
+      const legacyBal = gem.legacy_balance ?? 0;
+      const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
+      // Brought Forward: everything strictly BEFORE fromDate
+      const prevLogs = logs.filter(l => l.log_date < fromDate);
+      const bfOut = legacyBal + prevLogs
+        .filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0)))
+        .reduce((s, l) => s + (l.amount ?? 0), 0);
+      const bfCred = legacyCreditBal + prevLogs
+        .filter(l => (l.log_type ?? 'status') === 'credit')
+        .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
+      // Period logs: between fromDate and toDate inclusive
+      const periodLogs = logs.filter(l => l.log_date >= fromDate && l.log_date <= toDate);
+      const periodStatusLogs = periodLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status !== 'system');
+      const periodCreditLogs = periodLogs.filter(l => (l.log_type ?? 'status') === 'credit');
+      const isMultiDay = fromDate !== toDate;
+      // For the MasterRow: pick representative status + credit log.
+      // Single-day: direct pick. Multi-day: pick the LAST status in range (so
+      // status badge reflects most-recent activity) + last credit.
+      let statusLog: GemLog | null = null;
+      let creditLog: GemLog | null = null;
+      if (periodStatusLogs.length > 0) {
+        statusLog = [...periodStatusLogs].sort((a, b) => a.log_date.localeCompare(b.log_date)).pop() ?? null;
+      }
+      if (periodCreditLogs.length > 0) {
+        creditLog = [...periodCreditLogs].sort((a, b) => a.log_date.localeCompare(b.log_date)).pop() ?? null;
+      }
+      // Period expense = signed sum of all status logs in period
+      const periodExpense = periodStatusLogs
+        .filter(l => l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0))
+        .reduce((s, l) => s + (l.amount ?? 0), 0);
+      const periodCredits = periodCreditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0);
+      map[gem.id] = {
+        statusLog,
+        creditLog,
+        bfNet: bfCred - bfOut,
+        isMultiDay,
+        periodExpense,
+        periodCredits,
+      };
+    }
+    return map;
+  }, [gems, allLogs, fromDate, toDate]);
+
+  // Counts/totals now reflect the selected period — not just today.
+  // "Done" means the gem has at least one completed status log in the range,
+  // "Missed" means at least one missed log (and no completed), "Unlogged"
+  // means no status log at all in the range.
+  const { doneCount, missedCount, unloggedCount } = useMemo(() => {
+    let done = 0, missed = 0, unlogged = 0;
+    for (const gem of gems) {
+      const logs = allLogs[gem.id] ?? [];
+      const inRange = logs.filter(l =>
+        (l.log_type ?? 'status') !== 'credit' &&
+        l.log_status !== 'system' &&
+        l.log_date >= fromDate && l.log_date <= toDate
+      );
+      if (inRange.length === 0) { unlogged++; continue; }
+      if (inRange.some(l => l.log_status === 'completed')) { done++; continue; }
+      if (inRange.some(l => l.log_status === 'missed')) { missed++; continue; }
+      // Only 'cleared' (No Log) entries: treat as unlogged for exec%
+      unlogged++;
+    }
+    return { doneCount: done, missedCount: missed, unloggedCount: unlogged };
+  }, [gems, allLogs, fromDate, toDate]);
+  const totalCount = gems.length;
+  const executionPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+  // Sort: Done (0) → Missed (1) → Unlogged (2) using period-scoped status
+  const sortedGems = useMemo(() => {
+    const ord = (id: number) => {
+      const s = periodData[id]?.statusLog?.log_status;
+      if (s === 'completed') return 0;
+      if (s === 'missed') return 1;
+      return 2;
+    };
+    return [...gems].sort((a, b) => ord(a.id) - ord(b.id));
+  }, [gems, periodData]);
+
+  // Compute Financial Summary for the selected calendar range — with Brought Forward
   const finSummary = useMemo(() => {
     const finGems = gems.filter(g => (g.is_financial ?? 1) !== 0);
     let totalVolume = 0;
     let totalCredits = 0;
+    let broughtForward = 0;
     const entries: number[] = [];
     for (const gem of finGems) {
       const logs = allLogs[gem.id] ?? [];
+      // Legacy/carry-forward balances from gem table
+      const legacyBal = gem.legacy_balance ?? 0;
+      const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
+      let bfOut = legacyBal;
+      let bfCred = legacyCreditBal;
       for (const l of logs) {
-        if (l.log_date < fromDate || l.log_date > toDate) continue;
         const isCredit = (l.log_type ?? 'status') === 'credit';
+        if (l.log_date < fromDate) {
+          // Accumulate Brought Forward
+          if (isCredit) bfCred += (l.credit_amount ?? 0);
+          else if (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0)) {
+            bfOut += (l.amount ?? 0);
+          }
+          continue;
+        }
+        if (l.log_date > toDate) continue;
+        // In-period logs
         if (isCredit) {
           totalCredits += l.credit_amount ?? 0;
         } else if (l.log_status === 'completed') {
           const amt = l.amount ?? 0;
           totalVolume += amt;
           if (amt > 0) entries.push(amt);
+        } else if ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0) {
+          totalVolume += l.amount ?? 0;
         }
       }
+      broughtForward += (bfCred - bfOut);
     }
     const avgEntry = entries.length ? totalVolume / entries.length : 0;
     const sorted = [...entries].sort((a, b) => a - b);
@@ -465,12 +533,14 @@ export default function HouseReport() {
       : sorted.length % 2 === 1
         ? sorted[Math.floor(sorted.length / 2)]
         : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
-    const netBalance = totalCredits - totalVolume;
+    // Net Balance = Brought Forward + (current period Credits − current period Debits)
+    const netBalance = broughtForward + (totalCredits - totalVolume);
     const periodLabel = fromDate === toDate
       ? fromDate
       : `${fromDate} → ${toDate}`;
     return {
       gemCount: finGems.length,
+      broughtForward: roundCurrency(broughtForward),
       totalVolume: roundCurrency(totalVolume),
       avgEntry: roundCurrency(avgEntry),
       medianEntry: roundCurrency(medianEntry),
@@ -614,6 +684,13 @@ export default function HouseReport() {
             {t('rp.fin_gems_count', { n: finSummary.gemCount, defaultValue: `Across ${finSummary.gemCount} financial gem${finSummary.gemCount === 1 ? '' : 's'}` })}
           </Text>
           <View style={styles.finStatsGrid}>
+            <FinStatCell
+              label={t('rp.brought_forward', { defaultValue: 'Brought Forward' })}
+              value={finSummary.broughtForward}
+              colors={colors}
+              accent={finSummary.broughtForward >= 0 ? '#16a34a' : '#dc2626'}
+              wide
+            />
             <FinStatCell label={t('rp.fin_total_volume', { defaultValue: 'Total Volume' })} value={finSummary.totalVolume} colors={colors} />
             <FinStatCell label={t('rp.fin_avg_entry', { defaultValue: 'Avg. Entry' })} value={finSummary.avgEntry} colors={colors} />
             <FinStatCell label={t('rp.fin_median', { defaultValue: 'Median Entry' })} value={finSummary.medianEntry} colors={colors} />
@@ -663,11 +740,11 @@ export default function HouseReport() {
               <MasterRow
                 key={g.id}
                 gem={g}
-                statusLog={todayData[g.id]?.statusLog ?? null}
-                creditLog={todayData[g.id]?.creditLog ?? null}
+                statusLog={periodData[g.id]?.statusLog ?? null}
+                creditLog={periodData[g.id]?.creditLog ?? null}
                 t={t}
                 colors={colors}
-                bfNet={todayData[g.id]?.bfNet ?? 0}
+                bfNet={periodData[g.id]?.bfNet ?? 0}
               />
             ))
           }

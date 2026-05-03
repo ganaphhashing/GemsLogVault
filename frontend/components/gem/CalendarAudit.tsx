@@ -178,9 +178,22 @@ export default function CalendarAudit({
       setModalAmount(existingStatus === 'missed' ? '' : '');
       setModalQuantity('');
     } else {
-      // Done mode: auto-populate from gem default amount/qty
-      setModalAmount(existing ? String(existing.amount) : (defaultAmount ? String(defaultAmount) : ''));
-      setModalQuantity(String(existing?.quantity ?? defaultQuantity));
+      // Done mode: auto-populate from gem default amount/qty.
+      // ⚠️ DB stores `amount` = TOTAL (unit × qty). Reconstruct unit price
+      // = existing.amount / existing.quantity so the Amount input shows the
+      // per-unit price, NOT the multiplied total. Without this, re-opening
+      // a log with qty>1 loads the total into Amount → on next save it's
+      // multiplied by qty AGAIN (recursive inflation: 60 → 120 → 240 → …).
+      if (existing) {
+        const storedTotal = existing.amount ?? 0;
+        const storedQty = existing.quantity ?? defaultQuantity ?? 1;
+        const unitAmt = storedQty > 0 ? storedTotal / storedQty : storedTotal;
+        setModalAmount(String(roundCurrency(unitAmt)));
+        setModalQuantity(String(storedQty));
+      } else {
+        setModalAmount(defaultAmount ? String(defaultAmount) : '');
+        setModalQuantity(String(defaultQuantity));
+      }
     }
     setModalVal1(!isSystemEntry && existing?.val1 != null && existing.val1 !== 0 ? String(existing.val1) : (ch1Enabled !== 0 && ch1Target ? String(ch1Target) : ''));
     setModalVal2(!isSystemEntry && existing?.val2 != null && existing.val2 !== 0 ? String(existing.val2) : (ch2Enabled !== 0 && ch2Target ? String(ch2Target) : ''));

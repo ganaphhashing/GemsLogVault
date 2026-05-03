@@ -65,6 +65,20 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: May 2026 — Round 17: Recursive Amount Bug + Period-Scoped Report + Brought Forward (COMPLETE)
+- **🔴 P0 — Recursive Financial Amount Inflation Bug (CalendarAudit)** FIXED:
+  - Root cause: `CalendarAudit.tsx` `openLogModal()` set `modalAmount = existing.amount` (which is the TOTAL: unit × qty), then on save re-computed `total = modalAmount × quantity` → squaring on every re-edit (60 → 120 → 240 → 480...).
+  - Fix: On load, reconstruct `unitAmount = existing.amount / existing.quantity` and populate the Amount field with the per-unit price. The DB contract is unchanged (`amount` column stays the total, so all downstream reports/PDFs/aggregations keep working) — only the Edit-modal display logic changed.
+- **🟢 P0 — Full-page Period Filtering on House Report**:
+  - Replaced per-fetch `todayData` hook (single-date fetch on mount) with derived `periodData` memo: one-time fetch of all logs for all active gems via `getLogsForGem`, then all downstream sections — Scheduled/Done/Missed/Unlogged counts, Execution %, MasterRow status+credit pill, Brought Forward, period expense/credits — reactively filter on `[fromDate, toDate]`.
+  - Multi-day picks: status badge = most-recent status log in range; credit pill = most-recent credit log in range.
+- **🟢 P0 — Brought Forward in Financial Summary**:
+  - New cell at the top of the Financial Summary grid (wide, full-width): `BF = Σ(all pre-`fromDate` credits) − Σ(all pre-`fromDate` debits)` for all financial gems, including legacy_balance and legacy_credit_balance.
+  - Net Balance now = `BF + (period Credits − period Debits)`. Color: green if ≥ 0, red if < 0.
+- **🟢 Localization (15/15 locales complete)**:
+  - Added `rp.fin_summary_title`, `rp.fin_gems_count`, `rp.fin_total_volume`, `rp.fin_avg_entry`, `rp.fin_median`, `rp.fin_credits`, `rp.fin_net_balance`, `rp.brought_forward`, `rp.from`, `rp.to`, `rp.period_today` + period_7d/30d/90d/180d/1y/2y, and `ca.close` to all 14 non-English locales (ar, bn, de, es, fr, hi, ja, ko, mr, pt, ru, ta, te, zh). en.ts already had them. Verified parse & runtime lookup for every locale.
+- **🟢 EAS preview build queued** (2nd of session): https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/383436d9-dca1-44fd-922b-b65a741291c1
+
 ### Session: May 2026 — Round 16: Modal Lift Fix + Inline Date Picker (COMPLETE — Expo Go ready)
 - **🔴 CRITICAL — `LogEntryModal.tsx` runtime crash**: Previous fork added `Keyboard.addListener(...)` on line 67 but never imported `Keyboard` from `react-native`. Added it to the import list. The modal would have crashed on every open.
 - **Modal nav-bar overlap — uniform `bottomLift` workaround applied to all 3 modal sites**: Because `useSafeAreaInsets()` returns 0 inside `<Modal>` on Android edge-to-edge:
