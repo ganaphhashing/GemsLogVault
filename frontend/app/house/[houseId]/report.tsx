@@ -57,6 +57,120 @@ const finCellStyles = StyleSheet.create({
   val: { fontSize: 18, fontWeight: '800', marginTop: 4 },
 });
 
+/**
+ * MiniMonthPicker — compact inline month-grid date picker, restricted to
+ * [minDate, maxDate]. Used by the Financial Summary "From / To" fields.
+ * Tapping a day fires `onSelect(yyyy-MM-dd)`. ‹ / › nav buttons jump months
+ * but are disabled past the bounds. Sun-first 7-col grid.
+ */
+function MiniMonthPicker({ value, minDate, maxDate, accent, colors, onSelect }: {
+  value: string;
+  minDate: string;
+  maxDate: string;
+  accent: string;
+  colors: any;
+  onSelect: (date: string) => void;
+}) {
+  const { i18n: i18nHook } = useTranslation();
+  const localeStr = i18nHook.language || 'en';
+  const [y, m] = (value || maxDate).split('-').map(n => parseInt(n, 10));
+  const [viewYear, setViewYear] = useState(y);
+  const [viewMonth, setViewMonth] = useState(m); // 1-based
+
+  // Month bounds in same yyyy-MM format
+  const minYM = minDate.slice(0, 7);
+  const maxYM = maxDate.slice(0, 7);
+  const curYM = `${viewYear}-${String(viewMonth).padStart(2, '0')}`;
+
+  const goPrev = () => {
+    if (curYM <= minYM) return;
+    const d = new Date(viewYear, viewMonth - 2, 1);
+    setViewYear(d.getFullYear()); setViewMonth(d.getMonth() + 1);
+  };
+  const goNext = () => {
+    if (curYM >= maxYM) return;
+    const d = new Date(viewYear, viewMonth, 1);
+    setViewYear(d.getFullYear()); setViewMonth(d.getMonth() + 1);
+  };
+
+  const firstDow = new Date(viewYear, viewMonth - 1, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < firstDow; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  const monthLabel = new Date(viewYear, viewMonth - 1, 1).toLocaleDateString(localeStr, { month: 'long', year: 'numeric' });
+  const dowNarrow: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(2024, 0, i); // Jan 1 2024 is Sunday(?) — actually Jan 7 2024 was Sun
+    // Use a known Sunday: Jan 7, 2024
+    const ref = new Date(2024, 0, 7 + i);
+    dowNarrow.push(ref.toLocaleDateString(localeStr, { weekday: 'narrow' }));
+  }
+
+  return (
+    <View testID="mini-month-picker" style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
+      {/* Header: ‹ Month YYYY › */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 }}>
+        <TouchableOpacity
+          testID="mmp-prev-btn"
+          onPress={goPrev}
+          disabled={curYM <= minYM}
+          style={{ padding: 6, opacity: curYM <= minYM ? 0.3 : 1 }}
+        >
+          <Text style={{ fontSize: 18, color: colors.text.primary, fontWeight: '600' }}>‹</Text>
+        </TouchableOpacity>
+        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text.primary }}>{monthLabel}</Text>
+        <TouchableOpacity
+          testID="mmp-next-btn"
+          onPress={goNext}
+          disabled={curYM >= maxYM}
+          style={{ padding: 6, opacity: curYM >= maxYM ? 0.3 : 1 }}
+        >
+          <Text style={{ fontSize: 18, color: colors.text.primary, fontWeight: '600' }}>›</Text>
+        </TouchableOpacity>
+      </View>
+      {/* Day-of-week header */}
+      <View style={{ flexDirection: 'row' }}>
+        {dowNarrow.map((d, i) => (
+          <Text key={i} style={{ flex: 1, textAlign: 'center', fontSize: 10, color: colors.text.tertiary, fontWeight: '600' }}>{d}</Text>
+        ))}
+      </View>
+      {/* Day grid */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+        {cells.map((day, idx) => {
+          if (day === null) {
+            return <View key={`b-${idx}`} style={{ width: `${100 / 7}%`, aspectRatio: 1.4 }} />;
+          }
+          const dStr = `${viewYear}-${String(viewMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const isOutOfRange = dStr < minDate || dStr > maxDate;
+          const isSelected = dStr === value;
+          return (
+            <TouchableOpacity
+              key={dStr}
+              testID={`mmp-day-${dStr}`}
+              disabled={isOutOfRange}
+              onPress={() => onSelect(dStr)}
+              style={{
+                width: `${100 / 7}%`, aspectRatio: 1.4, alignItems: 'center', justifyContent: 'center',
+                borderRadius: 6,
+                backgroundColor: isSelected ? accent : 'transparent',
+                opacity: isOutOfRange ? 0.25 : 1,
+              }}
+            >
+              <Text style={{
+                fontSize: 12,
+                fontWeight: isSelected ? '800' : '500',
+                color: isSelected ? '#000' : colors.text.primary,
+              }}>{day}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 const cardStyles = StyleSheet.create({
   card: { padding: 10, borderRadius: 10, alignItems: 'center', minWidth: 72 },
   lbl: { fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.5, textAlign: 'center' },

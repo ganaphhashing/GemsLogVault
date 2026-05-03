@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, TextInput, Modal, KeyboardAvoidingView,
-  Platform, ScrollView, StyleSheet, Alert
+  Platform, ScrollView, StyleSheet, Alert, Keyboard
 } from 'react-native';
 import { SafeAreaView, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../hooks/useThemeColors';

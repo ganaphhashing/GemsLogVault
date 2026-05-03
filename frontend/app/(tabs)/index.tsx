@@ -448,6 +448,19 @@ export default function HouseDashboard() {
 
   const [timeNow, setTimeNow] = useState(Date.now());
 
+  // Keyboard-aware lift — when keyboard is hidden on Android, force-add 64dp
+  // bottom padding so Save/Cancel buttons clear the gesture-nav bar (the
+  // "Keypad Clue" workaround — useSafeAreaInsets returns 0 inside Modals).
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { showSub.remove(); hideSub.remove(); };
+  }, []);
+  const modalBottomLift = keyboardVisible
+    ? Math.max(insets.bottom, 16)
+    : Math.max(insets.bottom + 16, 64);
+
   // Phase 28 — Step Tracker live data (now driven by GlobalStepProvider so
   // counts keep accumulating regardless of which House is open or whether
   // this screen is mounted).
@@ -1322,7 +1335,7 @@ export default function HouseDashboard() {
       {/* Sort Modal */}
       <Modal visible={showSortModal} transparent animationType="slide" onRequestClose={() => setShowSortModal(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
-          <View testID="sort-modal" style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 16, gap: 6, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
+          <View testID="sort-modal" style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingTop: 12, paddingBottom: modalBottomLift, gap: 6, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
             {/* Drag handle pill */}
             <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', marginBottom: 12 }} />
             <Text style={{ color: colors.text.primary, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>{t('dp.sort')}</Text>
@@ -1355,7 +1368,7 @@ export default function HouseDashboard() {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={{ flex: 1, backgroundColor: colors.bg.overlay, justifyContent: 'flex-end' }}>
             {/* Outer wrapper sizes to content (not full-height) — matches CalendarAudit modalBox */}
-            <View style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '87%', shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
+            <View style={{ backgroundColor: colors.bg.tertiary, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '87%', paddingBottom: modalBottomLift, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
             <ScrollView
               testID="quick-log-modal"
               contentContainerStyle={{ padding: 24, paddingTop: 12, gap: 12 }}

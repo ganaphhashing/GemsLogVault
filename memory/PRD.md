@@ -65,7 +65,30 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
-### Session: Apr 2026 — Round 15: New Brand Icon + Financial Summary Report (COMPLETE)
+### Session: May 2026 — Round 16: Modal Lift Fix + Inline Date Picker (COMPLETE — Expo Go ready)
+- **🔴 CRITICAL — `LogEntryModal.tsx` runtime crash**: Previous fork added `Keyboard.addListener(...)` on line 67 but never imported `Keyboard` from `react-native`. Added it to the import list. The modal would have crashed on every open.
+- **Modal nav-bar overlap — uniform `bottomLift` workaround applied to all 3 modal sites**: Because `useSafeAreaInsets()` returns 0 inside `<Modal>` on Android edge-to-edge:
+  1. `LogEntryModal.tsx` — already had keyboard listener; now compiles & runs.
+  2. `app/(tabs)/index.tsx` Quick-Log + Sort modals — added shared `keyboardVisible` state + `modalBottomLift = keyboardVisible ? max(insets.bottom, 16) : max(insets.bottom + 16, 64)`, applied to both modal containers.
+  3. `components/gem/CalendarAudit.tsx` Quick-Log modal — added `useSafeAreaInsets` + same `Keyboard.addListener` pattern + `modalBottomLift` applied to inner `modalBox`.
+  When keyboard is open, KeyboardAvoidingView lifts content (16dp inset is enough). When keyboard is closed, force-add 64dp so Save/Cancel always clear the gesture-nav bar.
+- **🔴 CRITICAL — `MiniMonthPicker` was undefined → crashed report screen**: The previous fork referenced `<MiniMonthPicker>` in `app/house/[houseId]/report.tsx` line 463 but never defined it. Defined it as a self-contained inline component:
+  - Sun-first 7-col month grid with locale-aware narrow weekday header (`Intl.DateTimeFormat(locale, { weekday: 'narrow' })`).
+  - `‹` / `›` month nav buttons, disabled at `minDate`/`maxDate` boundaries (greyed-out at 30% opacity).
+  - Each day cell: tap fires `onSelect(yyyy-MM-dd)`; out-of-range cells are dimmed and disabled.
+  - Selected day rendered with accent-color fill + black 800-weight number.
+- **House Financial Summary date picker — From/To with 2-year regressive cap**:
+  - Default state: `fromDate = toDate = today` (fully today-only, per user spec).
+  - Min selectable date = January 1 of (currentYear − 2); max = today.
+  - Tap "▾" pill → opens menu with two `From` / `To` field tiles.
+  - Tap a field → highlights it + reveals `MiniMonthPicker` below; tap a date → updates that field.
+  - Auto-clamp: setting `from > to` snaps `to = from`; setting `to < from` snaps `from = to`.
+  - "Today" shortcut button + "Close" button at the bottom of the menu.
+  - The pinned `finSummary` recalcs Total Volume / Avg / Median / Credits / Net Balance via `useMemo` keyed on `[gems, allLogs, fromDate, toDate]`.
+- **Localization**: Added `rp.from`, `rp.to`, `rp.period_today`, `ca.close` to `en.ts`. Other 14 locales fall back via `defaultValue`.
+- **No EAS build triggered** — quota exhausted; user testing via Expo Go.
+
+
 - **Branding sync**: Pulled the user's new icon (1000157314.png — gold-framed white circle with "GEMS LOG VAULT" wordmark). Auto-detected dominant gold tile color = `#E7C450`. Regenerated all three asset files (`icon.png`, `adaptive-icon.png`, `splash-icon.png`) at 1024×1024 with hardened binary alpha (0 intermediate-alpha pixels). Set `app.json` adaptive-icon `backgroundColor: "#E7C450"` and splash `backgroundColor: "#E7C450"` so the launch is visually seamless. Splash `resizeMode: "center"`, `imageWidth: 200` for crisp non-stretched display.
 - **House Financial Summary Report (top-of-report block)**:
   - New `<View testID="fin-summary-block">` pinned at the top of `/app/frontend/app/house/[houseId]/report.tsx`.

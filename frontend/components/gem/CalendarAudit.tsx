@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, Modal, TextInput, KeyboardAvoidingView,
-  Platform, ScrollView, StyleSheet, Alert, ActivityIndicator
+  Platform, ScrollView, StyleSheet, Alert, ActivityIndicator, Keyboard
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isBefore, isAfter } from 'date-fns';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { getLogsForRange, getLogsForGem, getAudit, upsertGemLog, upsertCreditLog, getLogCountForGem, deleteGemLogForDate, deleteStatusLogForDate, AuditEntry, GemLog } from '../../services/database';
@@ -75,6 +76,18 @@ export default function CalendarAudit({
 }: Props) {
   const colors = useThemeColors();
   const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
+  // Keyboard-aware lift — guarantees Save/Cancel clear Android gesture-nav bar
+  // when keyboard is hidden (useSafeAreaInsets returns 0 inside Modals).
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { showSub.remove(); hideSub.remove(); };
+  }, []);
+  const modalBottomLift = keyboardVisible
+    ? Math.max(insets.bottom, 16)
+    : Math.max(insets.bottom + 16, 64);
   const today = new Date(new Date().setHours(12, 0, 0, 0));
   const [currentMonth, setCurrentMonth] = useState(today);
   const [logs, setLogs] = useState<GemLog[]>([]);
@@ -1160,7 +1173,7 @@ export default function CalendarAudit({
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => { setModalVisible(false); setModalStatus(null); }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={styles.modalBg}>
-            <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary, maxHeight: '87%' }]}>
+            <View style={[styles.modalBox, { backgroundColor: colors.bg.tertiary, maxHeight: '87%', paddingBottom: modalBottomLift }]}>
               <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
               {/* Match quick-log header: "Log Entry — [date]" + gem name */}
               <Text style={[styles.modalTitle, { color: colors.text.primary }]}>
