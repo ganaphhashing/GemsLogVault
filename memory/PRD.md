@@ -65,6 +65,24 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: Apr 2026 — Round 15: New Brand Icon + Financial Summary Report (COMPLETE)
+- **Branding sync**: Pulled the user's new icon (1000157314.png — gold-framed white circle with "GEMS LOG VAULT" wordmark). Auto-detected dominant gold tile color = `#E7C450`. Regenerated all three asset files (`icon.png`, `adaptive-icon.png`, `splash-icon.png`) at 1024×1024 with hardened binary alpha (0 intermediate-alpha pixels). Set `app.json` adaptive-icon `backgroundColor: "#E7C450"` and splash `backgroundColor: "#E7C450"` so the launch is visually seamless. Splash `resizeMode: "center"`, `imageWidth: 200` for crisp non-stretched display.
+- **House Financial Summary Report (top-of-report block)**:
+  - New `<View testID="fin-summary-block">` pinned at the top of `/app/frontend/app/house/[houseId]/report.tsx`.
+  - **Period selector (max 2 years regressive)** — pill button "▾" opens a dropdown with 6 fixed periods: 7 days / 30 days / 90 days / 180 days / 1 year / 2 years (730 d cap per spec). Default = 30 days.
+  - **Metrics computed in `finSummary` useMemo** across only `gems` whose `is_financial !== 0`, scoped to logs whose `log_date >= (today - selectedDays)`:
+    - Total Volume (sum of completed-status amounts)
+    - Average Entry (volume ÷ count of positive-amount entries)
+    - Median Entry (sorted middle, even-count → average of two middles)
+    - Total Credits (sum of `credit_amount` from `log_type === 'credit'` rows)
+    - Net Balance (Credits − Volume) — green if ≥ 0, red if negative
+  - All values rendered via new `<FinStatCell>` helper as a 2-column grid; Net Balance spans full width.
+  - i18n keys added to `en.ts`: `rp.fin_summary_title`, `rp.fin_gems_count`, `rp.fin_total_volume`, `rp.fin_avg_entry`, `rp.fin_median`, `rp.fin_credits`, `rp.fin_net_balance`, `rp.period_7d` … `rp.period_2y`. Other 14 locales fall back via `defaultValue`.
+- **Per-gem rows**: The existing per-gem expense/credit table below the new summary block already shows individual gems with their period stats; no change needed there since it already iterates `gems` over their full log history.
+- **Round 14 fix preserved**: Verified `LogEntryModal.tsx` retains the Sort-Modal recipe (no `statusBarTranslucent`, plain inner `<View>`, buttons sibling of ScrollView, sheet `paddingBottom: insets.bottom + 16`). No regression.
+- **Build**: New EAS Android preview queued → https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/fd49cc16-c6fe-4ef6-80bd-afa81fb1c596
+
+
 ### Session: Apr 2026 — Round 14: Sort-Modal Recipe Applied to LogEntryModal (Code Change Only — Build Blocked)
 - **Recipe applied per audit verbatim** to `components/modals/LogEntryModal.tsx`:
   1. Removed `statusBarTranslucent` from the `<Modal>` tag.

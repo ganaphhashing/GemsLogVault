@@ -24,7 +24,7 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#FFD700"
+        "backgroundColor": "#E7C450"
       },
       "edgeToEdgeEnabled": true,
       "allowBackup": false,
@@ -47,10 +47,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/icon.png",
-          "imageWidth": 128,
-          "resizeMode": "contain",
-          "backgroundColor": "#FFD700"
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "center",
+          "backgroundColor": "#E7C450"
         }
       ],
       "expo-sqlite",
@@ -70,7 +70,8 @@
         }
       ],
       "expo-task-manager",
-      "expo-background-fetch"
+      "expo-background-fetch",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

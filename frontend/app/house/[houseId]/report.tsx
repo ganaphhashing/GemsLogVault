@@ -25,6 +25,38 @@ function SummaryCard({ label, value, color }: { label: string; value: string | n
   );
 }
 
+/**
+ * FinStatCell — single metric tile for the Financial Summary block at the
+ * top of the House Report. `wide` halves take the full row (e.g., Net Balance).
+ */
+function FinStatCell({ label, value, colors, accent, wide }: {
+  label: string;
+  value: number;
+  colors: any;
+  accent?: string;
+  wide?: boolean;
+}) {
+  const formatted = value.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return (
+    <View style={[
+      finCellStyles.cell,
+      { backgroundColor: colors.bg.card, flexBasis: wide ? '100%' : '48%' },
+    ]}>
+      <Text style={[finCellStyles.lbl, { color: colors.text.tertiary }]}>{label}</Text>
+      <Text style={[finCellStyles.val, { color: accent ?? colors.text.primary }]}>{formatted}</Text>
+    </View>
+  );
+}
+
+const finCellStyles = StyleSheet.create({
+  cell: { padding: 10, borderRadius: 10, marginBottom: 6 },
+  lbl: { fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.5 },
+  val: { fontSize: 18, fontWeight: '800', marginTop: 4 },
+});
+
 const cardStyles = StyleSheet.create({
   card: { padding: 10, borderRadius: 10, alignItems: 'center', minWidth: 72 },
   lbl: { fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.5, textAlign: 'center' },
@@ -261,6 +293,79 @@ export default function HouseReport() {
     return [...gems].sort((a, b) => ord(a.id) - ord(b.id));
   }, [gems, todayData]);
 
+  // ── Financial Summary state (date period selector + computed stats) ───────
+  // Period values (in days back from today). Capped at 2 years (730 d) per spec.
+  const PERIODS: { id: string; days: number; labelKey: string; defaultLabel: string }[] = [
+    { id: '7',   days: 7,   labelKey: 'rp.period_7d',   defaultLabel: '7 days' },
+    { id: '30',  days: 30,  labelKey: 'rp.period_30d',  defaultLabel: '30 days' },
+    { id: '90',  days: 90,  labelKey: 'rp.period_90d',  defaultLabel: '90 days' },
+    { id: '180', days: 180, labelKey: 'rp.period_180d', defaultLabel: '180 days' },
+    { id: '365', days: 365, labelKey: 'rp.period_1y',   defaultLabel: '1 year' },
+    { id: '730', days: 730, labelKey: 'rp.period_2y',   defaultLabel: '2 years' },
+  ];
+  const [periodId, setPeriodId] = useState('30');
+  const [showPeriodMenu, setShowPeriodMenu] = useState(false);
+  const [allLogs, setAllLogs] = useState<Record<number, GemLog[]>>({});
+
+  // Pull every log for every active gem once (cheap — local SQLite, capped by 2y)
+  useEffect(() => {
+    if (gems.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const map: Record<number, GemLog[]> = {};
+      for (const gem of gems) {
+        try { map[gem.id] = await getLogsForGem(gem.id); } catch { map[gem.id] = []; }
+      }
+      if (!cancelled) setAllLogs(map);
+    })();
+    return () => { cancelled = true; };
+  }, [gems]);
+
+  // Compute Financial Summary for the selected period
+  const finSummary = useMemo(() => {
+    const selected = PERIODS.find(p => p.id === periodId) ?? PERIODS[1];
+    const fromDate = new Date();
+    fromDate.setHours(0, 0, 0, 0);
+    fromDate.setDate(fromDate.getDate() - selected.days);
+    const fromStr = fromDate.toISOString().slice(0, 10);
+
+    const finGems = gems.filter(g => (g.is_financial ?? 1) !== 0);
+    let totalVolume = 0;
+    let totalCredits = 0;
+    const entries: number[] = [];
+    for (const gem of finGems) {
+      const logs = allLogs[gem.id] ?? [];
+      for (const l of logs) {
+        if (l.log_date < fromStr) continue;
+        const isCredit = (l.log_type ?? 'status') === 'credit';
+        if (isCredit) {
+          totalCredits += l.credit_amount ?? 0;
+        } else if (l.log_status === 'completed') {
+          const amt = l.amount ?? 0;
+          totalVolume += amt;
+          if (amt > 0) entries.push(amt);
+        }
+      }
+    }
+    const avgEntry = entries.length ? totalVolume / entries.length : 0;
+    const sorted = [...entries].sort((a, b) => a - b);
+    const medianEntry = sorted.length === 0
+      ? 0
+      : sorted.length % 2 === 1
+        ? sorted[Math.floor(sorted.length / 2)]
+        : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+    const netBalance = totalCredits - totalVolume;
+    return {
+      gemCount: finGems.length,
+      totalVolume: roundCurrency(totalVolume),
+      avgEntry: roundCurrency(avgEntry),
+      medianEntry: roundCurrency(medianEntry),
+      totalCredits: roundCurrency(totalCredits),
+      netBalance: roundCurrency(netBalance),
+      periodLabel: i18n.t(selected.labelKey, { defaultValue: selected.defaultLabel }),
+    };
+  }, [gems, allLogs, periodId]);
+
   const handleExportPDF = async () => {
     setExporting(true);
     try {
@@ -316,7 +421,57 @@ export default function HouseReport() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* ── Summary bar ── */}
+        {/* ── Financial Gems Summary (pinned at top) ── */}
+        <View testID="fin-summary-block" style={[styles.finBlock, { backgroundColor: colors.bg.tertiary, borderColor: colors.border.subtle }]}>
+          <View style={styles.finHeaderRow}>
+            <Text style={[styles.finTitle, { color: colors.text.primary }]}>
+              {t('rp.fin_summary_title', { defaultValue: 'Financial Summary' })}
+            </Text>
+            <TouchableOpacity
+              testID="fin-period-btn"
+              style={[styles.periodBtn, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}
+              onPress={() => setShowPeriodMenu(v => !v)}
+            >
+              <Text style={[styles.periodBtnText, { color: theme.accent }]}>
+                {finSummary.periodLabel}  ▾
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {showPeriodMenu && (
+            <View testID="fin-period-menu" style={[styles.periodMenu, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
+              {PERIODS.map(p => (
+                <TouchableOpacity
+                  key={p.id}
+                  testID={`fin-period-${p.id}`}
+                  style={[styles.periodMenuItem, periodId === p.id && { backgroundColor: theme.accent + '22' }]}
+                  onPress={() => { setPeriodId(p.id); setShowPeriodMenu(false); }}
+                >
+                  <Text style={{ color: periodId === p.id ? theme.accent : colors.text.primary, fontWeight: '600', fontSize: 13 }}>
+                    {t(`rp.period_${p.id === '7' ? '7d' : p.id === '30' ? '30d' : p.id === '90' ? '90d' : p.id === '180' ? '180d' : p.id === '365' ? '1y' : '2y'}`, { defaultValue: p.defaultLabel })}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+          <Text style={[styles.finSubtext, { color: colors.text.tertiary }]}>
+            {t('rp.fin_gems_count', { n: finSummary.gemCount, defaultValue: `Across ${finSummary.gemCount} financial gem${finSummary.gemCount === 1 ? '' : 's'}` })}
+          </Text>
+          <View style={styles.finStatsGrid}>
+            <FinStatCell label={t('rp.fin_total_volume', { defaultValue: 'Total Volume' })} value={finSummary.totalVolume} colors={colors} />
+            <FinStatCell label={t('rp.fin_avg_entry', { defaultValue: 'Avg. Entry' })} value={finSummary.avgEntry} colors={colors} />
+            <FinStatCell label={t('rp.fin_median', { defaultValue: 'Median Entry' })} value={finSummary.medianEntry} colors={colors} />
+            <FinStatCell label={t('rp.fin_credits', { defaultValue: 'Credits' })} value={finSummary.totalCredits} colors={colors} accent="#16a34a" />
+            <FinStatCell
+              label={t('rp.fin_net_balance', { defaultValue: 'Net Balance' })}
+              value={finSummary.netBalance}
+              colors={colors}
+              accent={finSummary.netBalance >= 0 ? '#16a34a' : '#dc2626'}
+              wide
+            />
+          </View>
+        </View>
+
+        {/* ── Today's Activity Summary bar ── */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={styles.summaryBar}>
             <SummaryCard label={t('rp.scheduled')} value={totalCount} />
@@ -381,6 +536,16 @@ const styles = StyleSheet.create({
   pdfBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', minWidth: 56, alignSelf: 'flex-start' },
   pdfBtnText: { color: '#000', fontWeight: '700', fontSize: 12 },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
+  // Financial Summary block (top of report)
+  finBlock: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 8 },
+  finHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  finTitle: { fontSize: 16, fontWeight: '800' },
+  periodBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1 },
+  periodBtnText: { fontSize: 12, fontWeight: '700' },
+  periodMenu: { borderRadius: 12, borderWidth: 1, paddingVertical: 4, gap: 0 },
+  periodMenuItem: { paddingHorizontal: 14, paddingVertical: 10 },
+  finSubtext: { fontSize: 11, fontStyle: 'italic' },
+  finStatsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6, marginTop: 4 },
   summaryBar: { flexDirection: 'row', gap: 8, paddingBottom: 4 },
   table: { borderRadius: 12, overflow: 'hidden', borderWidth: 1 },
   tableHeader: {},
