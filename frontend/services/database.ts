@@ -342,6 +342,7 @@ export async function verifyLedgerIntegrity(): Promise<{ violations: number[] }>
 export async function expireOldBlocks(): Promise<void> {}
 export async function debugTamperBlock(purchaseId: number): Promise<void> {}
 export async function setMeta(key: string, value: string): Promise<void> {}
+export async function getMeta(key: string): Promise<string | null> { return null; }
 export async function signDB(): Promise<void> {}
 export async function verifyDB(): Promise<boolean> { return true; }
 export async function performFIFOPurge(): Promise<number> { return 0; }

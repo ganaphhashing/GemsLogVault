@@ -303,6 +303,7 @@ export async function verifyLedgerIntegrity(): Promise<{ violations: number[] }>
 export async function expireOldBlocks(): Promise<void> {}
 export async function debugTamperBlock(purchaseId: number): Promise<void> {}
 export async function setMeta(key: string, value: string): Promise<void> {}
+export async function getMeta(key: string): Promise<string | null> { return null; }
 export async function signDB(): Promise<void> {}
 
 // Phase 14 — Universal Search & House Migration
