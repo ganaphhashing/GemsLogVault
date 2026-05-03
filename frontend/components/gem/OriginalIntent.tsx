@@ -279,7 +279,12 @@ export default function OriginalIntent({ gem, accent, house, periodStatus = null
     ? (FREQ_T_MAP[gem.frequency_type || gem.frequency] ?? gem.frequency)
     : t('oi.one_time_event');
 
-  const amtDisplay = `${currencySymbol}${roundCurrency(gem.amount).toFixed(2)}`;
+  // Display the TOTAL planned amount (unit amount × quantity) — per user spec
+  // the gem card and intent must reflect what the user will actually log,
+  // not the raw unit price.
+  const _qty = (gem.quantity ?? 1);
+  const totalAmount = roundCurrency(gem.amount * (_qty || 1));
+  const amtDisplay = `${currencySymbol}${totalAmount.toFixed(2)}`;
   const qtyDisplay = (gem.quantity ?? 1) > 0
     ? `${roundCurrency(gem.quantity ?? 1).toFixed(2)}${gem.unit_label ? ` ${gem.unit_label}` : ''}`
     : '—';

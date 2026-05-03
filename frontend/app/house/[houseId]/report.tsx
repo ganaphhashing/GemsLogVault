@@ -293,18 +293,21 @@ export default function HouseReport() {
     return [...gems].sort((a, b) => ord(a.id) - ord(b.id));
   }, [gems, todayData]);
 
-  // ── Financial Summary state (date period selector + computed stats) ───────
-  // Period values (in days back from today). Capped at 2 years (730 d) per spec.
-  const PERIODS: { id: string; days: number; labelKey: string; defaultLabel: string }[] = [
-    { id: '7',   days: 7,   labelKey: 'rp.period_7d',   defaultLabel: '7 days' },
-    { id: '30',  days: 30,  labelKey: 'rp.period_30d',  defaultLabel: '30 days' },
-    { id: '90',  days: 90,  labelKey: 'rp.period_90d',  defaultLabel: '90 days' },
-    { id: '180', days: 180, labelKey: 'rp.period_180d', defaultLabel: '180 days' },
-    { id: '365', days: 365, labelKey: 'rp.period_1y',   defaultLabel: '1 year' },
-    { id: '730', days: 730, labelKey: 'rp.period_2y',   defaultLabel: '2 years' },
-  ];
-  const [periodId, setPeriodId] = useState('30');
+  // ── Financial Summary state (calendar from→to range, default = today) ────
+  // Per spec: range can span Jan 1 of (currentYear - 2) up to today inclusive.
+  // Default load shows TODAY ONLY (from = to = today).
+  const today = useMemo(() => {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    return d.toISOString().slice(0, 10);
+  }, []);
+  const minSelectableDate = useMemo(() => {
+    const y = new Date().getFullYear() - 2;
+    return `${y}-01-01`;
+  }, []);
+  const [fromDate, setFromDate] = useState(today);
+  const [toDate, setToDate] = useState(today);
   const [showPeriodMenu, setShowPeriodMenu] = useState(false);
+  const [pickingField, setPickingField] = useState<'from' | 'to' | null>(null);
   const [allLogs, setAllLogs] = useState<Record<number, GemLog[]>>({});
 
   // Pull every log for every active gem once (cheap — local SQLite, capped by 2y)
@@ -321,14 +324,8 @@ export default function HouseReport() {
     return () => { cancelled = true; };
   }, [gems]);
 
-  // Compute Financial Summary for the selected period
+  // Compute Financial Summary for the selected calendar range
   const finSummary = useMemo(() => {
-    const selected = PERIODS.find(p => p.id === periodId) ?? PERIODS[1];
-    const fromDate = new Date();
-    fromDate.setHours(0, 0, 0, 0);
-    fromDate.setDate(fromDate.getDate() - selected.days);
-    const fromStr = fromDate.toISOString().slice(0, 10);
-
     const finGems = gems.filter(g => (g.is_financial ?? 1) !== 0);
     let totalVolume = 0;
     let totalCredits = 0;
@@ -336,7 +333,7 @@ export default function HouseReport() {
     for (const gem of finGems) {
       const logs = allLogs[gem.id] ?? [];
       for (const l of logs) {
-        if (l.log_date < fromStr) continue;
+        if (l.log_date < fromDate || l.log_date > toDate) continue;
         const isCredit = (l.log_type ?? 'status') === 'credit';
         if (isCredit) {
           totalCredits += l.credit_amount ?? 0;
@@ -355,6 +352,9 @@ export default function HouseReport() {
         ? sorted[Math.floor(sorted.length / 2)]
         : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
     const netBalance = totalCredits - totalVolume;
+    const periodLabel = fromDate === toDate
+      ? fromDate
+      : `${fromDate} → ${toDate}`;
     return {
       gemCount: finGems.length,
       totalVolume: roundCurrency(totalVolume),
@@ -362,9 +362,9 @@ export default function HouseReport() {
       medianEntry: roundCurrency(medianEntry),
       totalCredits: roundCurrency(totalCredits),
       netBalance: roundCurrency(netBalance),
-      periodLabel: i18n.t(selected.labelKey, { defaultValue: selected.defaultLabel }),
+      periodLabel,
     };
-  }, [gems, allLogs, periodId]);
+  }, [gems, allLogs, fromDate, toDate]);
 
   const handleExportPDF = async () => {
     setExporting(true);
@@ -439,18 +439,61 @@ export default function HouseReport() {
           </View>
           {showPeriodMenu && (
             <View testID="fin-period-menu" style={[styles.periodMenu, { backgroundColor: colors.bg.card, borderColor: colors.border.base }]}>
-              {PERIODS.map(p => (
+              {/* From / To date pickers + a tiny month grid that supports
+                  selection from Jan 1 of (current year - 2) to today only. */}
+              <View style={{ flexDirection: 'row', gap: 8, padding: 12 }}>
                 <TouchableOpacity
-                  key={p.id}
-                  testID={`fin-period-${p.id}`}
-                  style={[styles.periodMenuItem, periodId === p.id && { backgroundColor: theme.accent + '22' }]}
-                  onPress={() => { setPeriodId(p.id); setShowPeriodMenu(false); }}
+                  testID="fin-from-btn"
+                  style={[{ flex: 1, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: pickingField === 'from' ? theme.accent : colors.border.base, backgroundColor: colors.bg.tertiary }]}
+                  onPress={() => setPickingField(pickingField === 'from' ? null : 'from')}
                 >
-                  <Text style={{ color: periodId === p.id ? theme.accent : colors.text.primary, fontWeight: '600', fontSize: 13 }}>
-                    {t(`rp.period_${p.id === '7' ? '7d' : p.id === '30' ? '30d' : p.id === '90' ? '90d' : p.id === '180' ? '180d' : p.id === '365' ? '1y' : '2y'}`, { defaultValue: p.defaultLabel })}
-                  </Text>
+                  <Text style={{ fontSize: 9, color: colors.text.tertiary, textTransform: 'uppercase' }}>{t('rp.from', { defaultValue: 'From' })}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text.primary, marginTop: 2 }}>{fromDate}</Text>
                 </TouchableOpacity>
-              ))}
+                <TouchableOpacity
+                  testID="fin-to-btn"
+                  style={[{ flex: 1, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: pickingField === 'to' ? theme.accent : colors.border.base, backgroundColor: colors.bg.tertiary }]}
+                  onPress={() => setPickingField(pickingField === 'to' ? null : 'to')}
+                >
+                  <Text style={{ fontSize: 9, color: colors.text.tertiary, textTransform: 'uppercase' }}>{t('rp.to', { defaultValue: 'To' })}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text.primary, marginTop: 2 }}>{toDate}</Text>
+                </TouchableOpacity>
+              </View>
+              {pickingField && (
+                <MiniMonthPicker
+                  value={pickingField === 'from' ? fromDate : toDate}
+                  minDate={minSelectableDate}
+                  maxDate={today}
+                  accent={theme.accent}
+                  colors={colors}
+                  onSelect={(d) => {
+                    if (pickingField === 'from') {
+                      setFromDate(d);
+                      if (d > toDate) setToDate(d);
+                    } else {
+                      if (d < fromDate) setFromDate(d);
+                      setToDate(d);
+                    }
+                    setPickingField(null);
+                  }}
+                />
+              )}
+              <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
+                <TouchableOpacity
+                  testID="fin-period-today"
+                  onPress={() => { setFromDate(today); setToDate(today); setPickingField(null); }}
+                  style={{ flex: 1, padding: 10, borderRadius: 10, backgroundColor: theme.accent + '22', alignItems: 'center' }}
+                >
+                  <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 12 }}>{t('rp.period_today', { defaultValue: 'Today' })}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID="fin-period-close"
+                  onPress={() => { setShowPeriodMenu(false); setPickingField(null); }}
+                  style={{ flex: 1, padding: 10, borderRadius: 10, backgroundColor: colors.bg.card, alignItems: 'center', borderWidth: 1, borderColor: colors.border.base }}
+                >
+                  <Text style={{ color: colors.text.primary, fontWeight: '700', fontSize: 12 }}>{t('ca.close', { defaultValue: 'Close' })}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           )}
           <Text style={[styles.finSubtext, { color: colors.text.tertiary }]}>

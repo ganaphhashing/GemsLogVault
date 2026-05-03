@@ -56,6 +56,21 @@ export default function LogEntryModal({
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+
+  // ── Keyboard-aware bottom padding (the "Keypad Clue") ────────────────────
+  // When keyboard is OPEN, KeyboardAvoidingView lifts the entire layout —
+  // our regular padding is sufficient. When keyboard is CLOSED, the modal
+  // snaps back and the Save/Cancel row lands under Android's gesture-nav
+  // bar / 3-button nav buttons. Force-add 64 dp ONLY when keyboard is hidden.
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { showSub.remove(); hideSub.remove(); };
+  }, []);
+  const bottomLift = keyboardVisible
+    ? Math.max(insets.bottom, 16)         // keyboard up → standard inset
+    : Math.max(insets.bottom + 16, 64);   // keyboard down → guaranteed 64 dp lift
   const currencySymbol = getCurrencySymbol();
   const MAX_LOG_AMOUNT = 1_000_000_000;
 
@@ -75,8 +90,17 @@ export default function LogEntryModal({
         // Editing existing log
         setStatus(existingLog.log_status as LogStatus);
         if (existingLog.log_status === 'completed') {
-          setAmount(String(existingLog.amount || defaultAmount));
-          setQuantity(String(existingLog.quantity || defaultQuantity));
+          // ⚠️ DB stores `amount` = TOTAL (unit × qty + adjustment). For the
+          // Amount input we must reconstruct the UNIT amount = (total - adj) / qty.
+          // Without this, re-opening a log with qty>1 was loading the total
+          // into the Amount field, then the modal multiplied by qty AGAIN
+          // → user-reported edit bug.
+          const storedTotal = existingLog.amount || 0;
+          const storedQty = existingLog.quantity || defaultQuantity || 1;
+          const storedAdj = existingLog.adjustment || 0;
+          const unitAmt = storedQty > 0 ? (storedTotal - storedAdj) / storedQty : storedTotal;
+          setAmount(String(roundCurrency(unitAmt)));
+          setQuantity(String(storedQty));
           setPenaltyAmount(String(defaultPenaltyAmount));
           setPenaltyQuantity(String(defaultPenaltyQuantity));
         } else if (existingLog.log_status === 'missed') {
@@ -205,23 +229,19 @@ export default function LogEntryModal({
       visible={visible}
       animationType="slide"
       transparent
-      /* Per Sort Modal recipe — NO statusBarTranslucent. Lets Android's
-         window decoration physically reserve nav-bar space at the OS level. */
+      /* No statusBarTranslucent — let Android reserve nav-bar space at OS level. */
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         {/* OUTER: full-screen flex container that anchors child to bottom */}
         <View style={[styles.overlay, { backgroundColor: colors.bg.overlay }]}>
-          {/* INNER SHEET: plain View, sized to content (no flex, no maxHeight on
-              the sheet itself — the inner ScrollView handles overflow). The
-              sheet's paddingBottom = insets.bottom + 16 lifts the buttons
-              comfortably above the nav bar. */}
+          {/* INNER SHEET: plain View sized to content; bottomLift dynamically
+              switches between regular padding (keyboard open) and a guaranteed
+              64 dp lift (keyboard closed, addressing the "Keypad Clue"). */}
           <View style={[styles.modalBox, {
             backgroundColor: colors.bg.tertiary,
-            paddingBottom: insets.bottom + 16,
+            paddingBottom: bottomLift,
           }]}>
-            {/* Scrollable content — buttons are OUTSIDE this ScrollView so they
-                are never scrollable under the nav bar. */}
             <ScrollView
               testID={`${testIdPrefix}-modal-scroll`}
               showsVerticalScrollIndicator={false}

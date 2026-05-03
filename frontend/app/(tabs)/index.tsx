@@ -297,7 +297,7 @@ function GemCard({
                 <Text style={[styles.gemAmount, { color: theme.accent }]}>
                   {(gem.is_financial ?? 1) !== 0 ? (
                     <>
-                      {getCurrencySymbol()}{roundCurrency(gem.amount).toFixed(2)}
+                      {getCurrencySymbol()}{roundCurrency(gem.amount * (gem.quantity ?? 1)).toFixed(2)}
                       <Text style={styles.gemFreq}>{gem.is_frequency_on ? ` / ${freqLabel}` : ` · ${freqLabel}`}</Text>
                     </>
                   ) : (
