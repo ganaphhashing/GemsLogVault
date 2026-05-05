@@ -626,6 +626,15 @@ const de = {
     period_180d: '180 Tage',
     period_1y: '1 Jahr',
     period_2y: '2 Jahre',
+    stat_total: 'Gesamt',
+    stat_avg: 'Ø',
+    stat_median: 'Median',
+    penalty: 'Strafe',
+    amount: 'Betrag',
+    quantity: 'Menge',
+    planned: 'Geplant',
+    last_event: 'Letztes Ereignis',
+    gem_type_step: 'Schritt',
   },
 
   battery: {

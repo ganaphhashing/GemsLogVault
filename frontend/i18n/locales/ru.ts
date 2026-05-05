@@ -625,6 +625,15 @@ const ru = {
     period_180d: '180 дней',
     period_1y: '1 год',
     period_2y: '2 года',
+    stat_total: 'Итого',
+    stat_avg: 'Средн.',
+    stat_median: 'Медиана',
+    penalty: 'Штраф',
+    amount: 'Сумма',
+    quantity: 'Кол-во',
+    planned: 'План',
+    last_event: 'Последнее событие',
+    gem_type_step: 'Шаг',
   },
 
   battery: {

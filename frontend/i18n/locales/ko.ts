@@ -600,6 +600,15 @@ const ko = {
     period_180d: '180일',
     period_1y: '1년',
     period_2y: '2년',
+    stat_total: '합계',
+    stat_avg: '평균',
+    stat_median: '중앙값',
+    penalty: '페널티',
+    amount: '금액',
+    quantity: '수량',
+    planned: '계획',
+    last_event: '마지막 이벤트',
+    gem_type_step: '걸음',
   },
 
   battery: {

@@ -212,16 +212,23 @@ ${houseBlocks}
 // ============================================================
 // HOUSE UNIFIED REPORT — merged daily + summary (one PDF export)
 // ============================================================
-export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success: boolean; message: string }> {
+export async function exportHouseUnifiedPDF(houseId: number, fromDate?: string, toDate?: string): Promise<{ success: boolean; message: string }> {
   try {
     const house = await getHouse(houseId);
     const theme = THEMES[house?.theme_index ?? 0];
     const locale = getCurrentLocale();
 
-    // Today in device local time
+    // Date range: caller can override; default = today only.
     const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const todayFormatted = now.toLocaleDateString(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const fromStr = fromDate || localToday;
+    const toStr = toDate || localToday;
+    const isMultiDay = fromStr !== toStr;
+    // For backward-compat with the rest of this function, "todayStr" = end of period.
+    const todayStr = toStr;
+    const todayFormatted = isMultiDay
+      ? `${fromStr} → ${toStr}`
+      : new Date(toStr + 'T12:00:00').toLocaleDateString(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     const timestamp = formatPdfDateTime(Date.now());
 
     const allGems = await getGems(houseId);
@@ -241,26 +248,36 @@ export async function exportHouseUnifiedPDF(houseId: number): Promise<{ success:
       bfCredits: number;
     }
     const prevDayStr = (() => {
-      const d = new Date(todayStr);
+      const d = new Date(fromStr + 'T12:00:00');
       d.setDate(d.getDate() - 1);
-      return d.toISOString().split('T')[0];
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     })();
     const gemData: UnifiedGemData[] = await Promise.all(gems.map(async (gem) => {
-      const tLogs = await getLogsForRange(gem.id, todayStr, todayStr);
+      // Period logs (between fromStr and toStr inclusive). For multi-day, the
+      // representative status/credit log = the most-recent one in the range.
+      const tLogs = await getLogsForRange(gem.id, fromStr, toStr);
       const histLogs = await getLogsForGem(gem.id);
-      const logsBeforeToday = histLogs.filter(l => l.log_date <= prevDayStr);
+      const logsBeforeFrom = histLogs.filter(l => l.log_date <= prevDayStr);
       const legacyBal = gem.legacy_balance ?? 0;
       const legacyCreditBal = (gem as any).legacy_credit_balance ?? 0;
-      const bfOutstanding = legacyBal + logsBeforeToday
+      const bfOutstanding = legacyBal + logsBeforeFrom
         .filter(l => (l.log_type ?? 'status') !== 'credit' && (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0)))
         .reduce((s, l) => s + (l.amount ?? 0), 0); // signed amounts
-      const bfCredits = legacyCreditBal + logsBeforeToday
+      const bfCredits = legacyCreditBal + logsBeforeFrom
         .filter(l => (l.log_type ?? 'status') === 'credit')
         .reduce((s, l) => s + (l.credit_amount ?? 0), 0);
+      // For multi-day: pick the most-recent representative status & credit log.
+      const sortedLogs = [...tLogs].sort((a, b) => a.log_date.localeCompare(b.log_date));
+      const statusCandidate = sortedLogs
+        .filter(l => (l.log_type ?? 'status') === 'status' && l.log_status !== 'system')
+        .pop() ?? null;
+      const creditCandidate = sortedLogs
+        .filter(l => (l.log_type ?? 'status') === 'credit')
+        .pop() ?? null;
       return {
         gem,
-        statusLog: tLogs.find(l => (l.log_type ?? 'status') === 'status' && l.log_status !== 'system') ?? null,
-        creditLog: tLogs.find(l => (l.log_type ?? 'status') === 'credit') ?? null,
+        statusLog: statusCandidate,
+        creditLog: creditCandidate,
         bfNet: bfCredits - bfOutstanding,
         bfOutstanding,
         bfCredits,

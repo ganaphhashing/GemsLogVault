@@ -648,6 +648,15 @@ const zh = {
     period_180d: '180天',
     period_1y: '1年',
     period_2y: '2年',
+    stat_total: '总计',
+    stat_avg: '平均',
+    stat_median: '中位数',
+    penalty: '罚款',
+    amount: '金额',
+    quantity: '数量',
+    planned: '计划',
+    last_event: '最后事件',
+    gem_type_step: '步',
   },
 
   battery: {

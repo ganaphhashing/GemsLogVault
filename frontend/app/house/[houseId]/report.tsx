@@ -186,6 +186,168 @@ function gemFreqShort(gem: Gem): string {
   return f.charAt(0).toUpperCase() + f.slice(1);
 }
 
+// Pure-arithmetic helpers used by the multi-day aggregate row.
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+function mean(values: number[]): number {
+  if (values.length === 0) return 0;
+  return values.reduce((a, b) => a + b, 0) / values.length;
+}
+function fmtNum(n: number): string {
+  if (!isFinite(n)) return '0';
+  return n % 1 === 0 ? String(n) : n.toFixed(2);
+}
+
+/**
+ * AggregateRow — multi-day per-gem summary.
+ * Shows: type · frequency · notification · last-event timestamp,
+ * plus Total/Avg/Median for amount, quantity, channel1, channel2 (whichever apply),
+ * plus Scheduled/Done/Missed/NoLog/Execution counts, Credits, Net Balance, Penalty.
+ * Renders as a vertical card (mobile-friendly) with key-value rows.
+ */
+function AggregateRow({ gem, gemLogs, fromDate, toDate, t, colors }: {
+  gem: Gem;
+  gemLogs: GemLog[];
+  fromDate: string;
+  toDate: string;
+  t: (key: string, opts?: any) => string;
+  colors: any;
+}) {
+  const isFinancial = (gem.is_financial ?? 1) !== 0;
+  const isStep = (gem as any).is_step === 1;
+  const isAlarmOn = (gem.is_alarm_on ?? 0) !== 0;
+  const ch1Enabled = (gem.ch1_enabled ?? 0) !== 0;
+  const ch2Enabled = (gem.ch2_enabled ?? 0) !== 0;
+  const ch1Lbl = gem.ch1_label || t('ca.channel_1_default');
+  const ch2Lbl = gem.ch2_label || t('ca.channel_2_default');
+
+  // Filter logs to range
+  const periodLogs = gemLogs.filter(l => l.log_date >= fromDate && l.log_date <= toDate);
+  const statusLogs = periodLogs.filter(l => (l.log_type ?? 'status') !== 'credit' && l.log_status !== 'system');
+  const creditLogs = periodLogs.filter(l => (l.log_type ?? 'status') === 'credit');
+
+  // Counts
+  const doneLogs = statusLogs.filter(l => l.log_status === 'completed');
+  const missedLogs = statusLogs.filter(l => l.log_status === 'missed');
+  const noLogLogs = statusLogs.filter(l => l.log_status === 'cleared');
+  const scheduledCount = statusLogs.length;
+  const execPct = scheduledCount > 0 ? Math.round((doneLogs.length / scheduledCount) * 100) : 0;
+
+  // Amount, quantity (financial)
+  const amounts = doneLogs.map(l => l.amount ?? 0);
+  const qtys = doneLogs.map(l => l.quantity ?? 0);
+  const v1s = doneLogs.map(l => l.val1 ?? 0).filter(v => v !== 0);
+  const v2s = doneLogs.map(l => l.val2 ?? 0).filter(v => v !== 0);
+
+  const amountTotal = amounts.reduce((a, b) => a + b, 0);
+  const creditTotal = creditLogs.reduce((s, l) => s + (l.credit_amount ?? 0), 0);
+  const penaltyTotal = missedLogs.reduce((s, l) => s + Math.abs(l.penalty_amount ?? 0) + (l.amount ?? 0), 0);
+  const netBalance = creditTotal - amountTotal - missedLogs.reduce((s, l) => s + Math.abs(l.penalty_amount ?? 0), 0);
+
+  // Last event timestamp
+  const lastLog = [...periodLogs].sort((a, b) =>
+    String(a.created_at || a.log_date).localeCompare(String(b.created_at || b.log_date))
+  ).pop();
+  const lastEvent = lastLog
+    ? new Date(lastLog.created_at || lastLog.log_date).toLocaleString(t('locale'), {
+        year: 'numeric', month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      })
+    : '—';
+
+  const typeLbl = isStep ? t('rp.gem_type_step', { defaultValue: 'Step' })
+    : isFinancial ? t('rp.gem_type_fin')
+    : t('rp.gem_type_meas');
+
+  const Stat = ({ label, value, color }: { label: string; value: string; color?: string }) => (
+    <View style={{ flex: 1, paddingHorizontal: 4, paddingVertical: 4 }}>
+      <Text style={{ fontSize: 9, color: colors.text.tertiary, textTransform: 'uppercase', letterSpacing: 0.4 }}>{label}</Text>
+      <Text style={{ fontSize: 12, fontWeight: '700', color: color || colors.text.primary, marginTop: 2 }}>{value}</Text>
+    </View>
+  );
+
+  const StatGroup = ({ title, total, avg, med, color, prefix }: { title: string; total: number; avg: number; med: number; color?: string; prefix?: string }) => (
+    <View style={{ marginTop: 6 }}>
+      <Text style={{ fontSize: 10, color: colors.text.secondary, fontWeight: '700', marginBottom: 2 }}>{title}</Text>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        <Stat label={t('rp.stat_total', { defaultValue: 'Total' })} value={`${prefix ?? ''}${fmtNum(total)}`} color={color} />
+        <Stat label={t('rp.stat_avg', { defaultValue: 'Avg' })} value={`${prefix ?? ''}${fmtNum(Math.round(avg * 100) / 100)}`} color={color} />
+        <Stat label={t('rp.stat_median', { defaultValue: 'Median' })} value={`${prefix ?? ''}${fmtNum(Math.round(med * 100) / 100)}`} color={color} />
+      </View>
+    </View>
+  );
+
+  return (
+    <View testID={`agg-row-${gem.id}`} style={{ padding: 10, borderBottomWidth: 1, borderBottomColor: colors.border.subtle }}>
+      {/* Header line: name + type/freq/alarm + last-event */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.text.primary, fontWeight: '800', fontSize: 13 }}>
+            #{String(gem.gem_index).padStart(2, '0')} {gem.name}
+          </Text>
+          <Text style={{ color: colors.text.tertiary, fontSize: 10, marginTop: 2 }}>
+            {typeLbl} · {gemFreqShort(gem)} · {isAlarmOn ? t('rp.alarm_on') : t('rp.alarm_off')}
+          </Text>
+          {(gem.amount ?? 0) > 0 || (gem.quantity ?? 0) > 0 ? (
+            <Text style={{ color: colors.text.tertiary, fontSize: 10, marginTop: 1 }}>
+              {t('rp.planned', { defaultValue: 'Planned' })}: {isFinancial ? `₹${fmtNum(gem.amount ?? 0)}` : ''} {(gem.quantity ?? 0) > 0 ? `× ${fmtNum(gem.quantity ?? 1)}` : ''}
+            </Text>
+          ) : null}
+          {(ch1Enabled || ch2Enabled) ? (
+            <Text style={{ color: colors.text.tertiary, fontSize: 10, marginTop: 1 }}>
+              {ch1Enabled ? `Ch1: ${ch1Lbl}` : ''}{ch1Enabled && ch2Enabled ? ' · ' : ''}{ch2Enabled ? `Ch2: ${ch2Lbl}` : ''}
+            </Text>
+          ) : null}
+          <Text style={{ color: colors.text.tertiary, fontSize: 10, marginTop: 1 }}>
+            {t('rp.last_event', { defaultValue: 'Last event' })}: {lastEvent}
+          </Text>
+        </View>
+      </View>
+
+      {/* Counts row */}
+      <View style={{ flexDirection: 'row', marginTop: 6, gap: 4 }}>
+        <Stat label={t('rp.scheduled')} value={String(scheduledCount)} />
+        <Stat label={t('ca.status_done')} value={String(doneLogs.length)} color="#16a34a" />
+        <Stat label={t('ca.status_missed')} value={String(missedLogs.length)} color="#dc2626" />
+        <Stat label={t('rp.status_unlogged')} value={String(noLogLogs.length)} color="#d97706" />
+        <Stat label={t('rp.exec_pct')} value={`${execPct}%`} color="#0891b2" />
+      </View>
+
+      {/* Amount stats (financial) */}
+      {isFinancial && doneLogs.length > 0 && (
+        <StatGroup title={t('rp.amount', { defaultValue: 'Amount' })} prefix="₹"
+          total={amountTotal} avg={mean(amounts)} med={median(amounts)} />
+      )}
+      {isFinancial && doneLogs.length > 0 && qtys.some(q => q > 0) && (
+        <StatGroup title={t('rp.quantity', { defaultValue: 'Quantity' })}
+          total={qtys.reduce((a, b) => a + b, 0)} avg={mean(qtys)} med={median(qtys)} />
+      )}
+      {/* Channel stats (measurement) */}
+      {!isFinancial && ch1Enabled && v1s.length > 0 && (
+        <StatGroup title={ch1Lbl}
+          total={v1s.reduce((a, b) => a + b, 0)} avg={mean(v1s)} med={median(v1s)} />
+      )}
+      {!isFinancial && ch2Enabled && v2s.length > 0 && (
+        <StatGroup title={ch2Lbl}
+          total={v2s.reduce((a, b) => a + b, 0)} avg={mean(v2s)} med={median(v2s)} />
+      )}
+
+      {/* Aggregate financial row */}
+      {(creditTotal !== 0 || isFinancial) && (
+        <View style={{ flexDirection: 'row', marginTop: 6, gap: 4 }}>
+          <Stat label={t('rp.fin_credits')} value={`${isFinancial ? '₹' : ''}${fmtNum(creditTotal)}`} color="#0891b2" />
+          {isFinancial && <Stat label={t('rp.penalty', { defaultValue: 'Penalty' })} value={`₹${fmtNum(penaltyTotal)}`} color="#dc2626" />}
+          {isFinancial && <Stat label={t('rp.fin_net_balance')} value={`₹${fmtNum(netBalance)}`} color={netBalance >= 0 ? '#16a34a' : '#dc2626'} />}
+        </View>
+      )}
+    </View>
+  );
+}
+
 function MasterRow({ gem, statusLog, creditLog, t, colors, bfNet }: {
   gem: Gem;
   statusLog: GemLog | null;
@@ -351,17 +513,10 @@ export default function HouseReport() {
 
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = todayStr;
   const locale = i18n.language || 'en';
   const todayFormatted = now.toLocaleDateString(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   const generatedAt = now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-
-  // ── Financial Summary state (calendar from→to range, default = today) ────
-  // Per spec: range can span Jan 1 of (currentYear - 2) up to today inclusive.
-  // Default load shows TODAY ONLY (from = to = today).
-  const today = useMemo(() => {
-    const d = new Date(); d.setHours(0, 0, 0, 0);
-    return d.toISOString().slice(0, 10);
-  }, []);
   const minSelectableDate = useMemo(() => {
     const y = new Date().getFullYear() - 2;
     return `${y}-01-01`;
@@ -488,11 +643,12 @@ export default function HouseReport() {
     return [...gems].sort((a, b) => ord(a.id) - ord(b.id));
   }, [gems, periodData]);
 
-  // Compute Financial Summary for the selected calendar range — with Brought Forward
+  // Compute Financial Summary for the selected calendar range — with Brought Forward + Penalty
   const finSummary = useMemo(() => {
     const finGems = gems.filter(g => (g.is_financial ?? 1) !== 0);
     let totalVolume = 0;
     let totalCredits = 0;
+    let totalPenalty = 0;
     let broughtForward = 0;
     const entries: number[] = [];
     for (const gem of finGems) {
@@ -505,11 +661,12 @@ export default function HouseReport() {
       for (const l of logs) {
         const isCredit = (l.log_type ?? 'status') === 'credit';
         if (l.log_date < fromDate) {
-          // Accumulate Brought Forward
+          // Accumulate Brought Forward (also counts pre-period penalties as outflow)
           if (isCredit) bfCred += (l.credit_amount ?? 0);
           else if (l.log_status === 'completed' || ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0)) {
             bfOut += (l.amount ?? 0);
           }
+          if (l.log_status === 'missed') bfOut += Math.abs(l.penalty_amount ?? 0);
           continue;
         }
         if (l.log_date > toDate) continue;
@@ -523,6 +680,7 @@ export default function HouseReport() {
         } else if ((l.log_status === 'missed' || l.log_status === 'cleared') && (l.amount ?? 0) !== 0) {
           totalVolume += l.amount ?? 0;
         }
+        if (l.log_status === 'missed') totalPenalty += Math.abs(l.penalty_amount ?? 0);
       }
       broughtForward += (bfCred - bfOut);
     }
@@ -533,8 +691,8 @@ export default function HouseReport() {
       : sorted.length % 2 === 1
         ? sorted[Math.floor(sorted.length / 2)]
         : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
-    // Net Balance = Brought Forward + (current period Credits − current period Debits)
-    const netBalance = broughtForward + (totalCredits - totalVolume);
+    // Net Balance = BF + (period Credits − period Debits − period Penalty)
+    const netBalance = broughtForward + (totalCredits - totalVolume - totalPenalty);
     const periodLabel = fromDate === toDate
       ? fromDate
       : `${fromDate} → ${toDate}`;
@@ -545,6 +703,7 @@ export default function HouseReport() {
       avgEntry: roundCurrency(avgEntry),
       medianEntry: roundCurrency(medianEntry),
       totalCredits: roundCurrency(totalCredits),
+      totalPenalty: roundCurrency(totalPenalty),
       netBalance: roundCurrency(netBalance),
       periodLabel,
     };
@@ -553,7 +712,7 @@ export default function HouseReport() {
   const handleExportPDF = async () => {
     setExporting(true);
     try {
-      const result = await exportHouseUnifiedPDF(houseIdNum);
+      const result = await exportHouseUnifiedPDF(houseIdNum, fromDate, toDate);
       if (!result.success) Alert.alert(t('rp.export_failed'), result.message);
     } catch (e: any) {
       Alert.alert(t('rp.export_failed'), e.message || 'Could not generate PDF.');
@@ -695,6 +854,7 @@ export default function HouseReport() {
             <FinStatCell label={t('rp.fin_avg_entry', { defaultValue: 'Avg. Entry' })} value={finSummary.avgEntry} colors={colors} />
             <FinStatCell label={t('rp.fin_median', { defaultValue: 'Median Entry' })} value={finSummary.medianEntry} colors={colors} />
             <FinStatCell label={t('rp.fin_credits', { defaultValue: 'Credits' })} value={finSummary.totalCredits} colors={colors} accent="#16a34a" />
+            <FinStatCell label={t('rp.penalty', { defaultValue: 'Penalty' })} value={finSummary.totalPenalty} colors={colors} accent="#dc2626" />
             <FinStatCell
               label={t('rp.fin_net_balance', { defaultValue: 'Net Balance' })}
               value={finSummary.netBalance}
@@ -736,17 +896,34 @@ export default function HouseReport() {
 
           {sortedGems.length === 0
             ? <Text style={[styles.emptyRow, { color: colors.text.tertiary }]}>—</Text>
-            : sortedGems.map(g => (
-              <MasterRow
-                key={g.id}
-                gem={g}
-                statusLog={periodData[g.id]?.statusLog ?? null}
-                creditLog={periodData[g.id]?.creditLog ?? null}
-                t={t}
-                colors={colors}
-                bfNet={periodData[g.id]?.bfNet ?? 0}
-              />
-            ))
+            : sortedGems.map(g => {
+                // Single-day = legacy MasterRow (status/reading/credits w/ user notes).
+                // Multi-day = AggregateRow (Total/Avg/Median + counts + metadata).
+                if (fromDate === toDate) {
+                  return (
+                    <MasterRow
+                      key={g.id}
+                      gem={g}
+                      statusLog={periodData[g.id]?.statusLog ?? null}
+                      creditLog={periodData[g.id]?.creditLog ?? null}
+                      t={t}
+                      colors={colors}
+                      bfNet={periodData[g.id]?.bfNet ?? 0}
+                    />
+                  );
+                }
+                return (
+                  <AggregateRow
+                    key={g.id}
+                    gem={g}
+                    gemLogs={allLogs[g.id] ?? []}
+                    fromDate={fromDate}
+                    toDate={toDate}
+                    t={t}
+                    colors={colors}
+                  />
+                );
+              })
           }
         </View>
 

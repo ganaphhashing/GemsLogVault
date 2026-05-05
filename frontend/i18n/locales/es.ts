@@ -647,6 +647,15 @@ const es = {
     period_180d: '180 días',
     period_1y: '1 año',
     period_2y: '2 años',
+    stat_total: 'Total',
+    stat_avg: 'Prom.',
+    stat_median: 'Mediana',
+    penalty: 'Penalización',
+    amount: 'Importe',
+    quantity: 'Cantidad',
+    planned: 'Planeado',
+    last_event: 'Último evento',
+    gem_type_step: 'Paso',
   },
 
   battery: {

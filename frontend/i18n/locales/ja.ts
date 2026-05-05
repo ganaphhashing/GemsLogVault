@@ -600,6 +600,15 @@ const ja = {
     period_180d: '180日',
     period_1y: '1年',
     period_2y: '2年',
+    stat_total: '合計',
+    stat_avg: '平均',
+    stat_median: '中央値',
+    penalty: 'ペナルティ',
+    amount: '金額',
+    quantity: '数量',
+    planned: '計画',
+    last_event: '最終イベント',
+    gem_type_step: '歩',
   },
 
   battery: {

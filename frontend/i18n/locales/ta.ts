@@ -627,6 +627,15 @@ const ta = {
     period_180d: '180 நாட்கள்',
     period_1y: '1 ஆண்டு',
     period_2y: '2 ஆண்டுகள்',
+    stat_total: 'மொத்தம்',
+    stat_avg: 'சராசரி',
+    stat_median: 'நடுநிலை',
+    penalty: 'அபராதம்',
+    amount: 'தொகை',
+    quantity: 'அளவு',
+    planned: 'திட்டமிடப்பட்டது',
+    last_event: 'கடைசி நிகழ்வு',
+    gem_type_step: 'படி',
   },
 
   battery: {

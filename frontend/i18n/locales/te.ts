@@ -601,6 +601,15 @@ const te = {
     period_180d: '180 రోజులు',
     period_1y: '1 సంవత్సరం',
     period_2y: '2 సంవత్సరాలు',
+    stat_total: 'మొత్తం',
+    stat_avg: 'సగటు',
+    stat_median: 'మధ్య',
+    penalty: 'జరిమానా',
+    amount: 'మొత్తం',
+    quantity: 'పరిమాణం',
+    planned: 'ప్రణాళిక',
+    last_event: 'చివరి ఈవెంట్',
+    gem_type_step: 'అడుగు',
   },
 
   battery: {

@@ -625,6 +625,15 @@ const bn = {
     period_180d: '180 দিন',
     period_1y: '1 বছর',
     period_2y: '2 বছর',
+    stat_total: 'মোট',
+    stat_avg: 'গড়',
+    stat_median: 'মধ্যম',
+    penalty: 'জরিমানা',
+    amount: 'পরিমাণ',
+    quantity: 'পরিমাণ',
+    planned: 'পরিকল্পিত',
+    last_event: 'শেষ ঘটনা',
+    gem_type_step: 'পদক্ষেপ',
   },
 
   battery: {

@@ -237,7 +237,9 @@ export default function CalendarAudit({
       }
     } else if (nonFinancial) {
       if (modalStatus === 'missed') {
-        await upsertGemLog(gemId, selectedDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0, 0);
+        // ⚠️ Save user-entered notes verbatim. The display layer falls back to
+        // localized "No Reading Logged" only when notes is empty.
+        await upsertGemLog(gemId, selectedDate, 0, modalNotes, 'missed', 0, 0, 0, 0, 0, 0, 0);
       } else {
         const v1 = parseFloat(modalVal1) || 0;
         const v2 = parseFloat(modalVal2) || 0;
@@ -1084,7 +1086,9 @@ export default function CalendarAudit({
                                     )}
                                   </View>
                                 ) : (
-                                  <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '600' }}>{t('ca.no_reading_logged')}</Text>
+                                  <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '600' }}>
+                                    {(log.notes && log.notes.trim()) ? log.notes : t('ca.no_reading_logged')}
+                                  </Text>
                                 )
                               ) : (
                                 /* Financial: show amount with VALUE-based color */

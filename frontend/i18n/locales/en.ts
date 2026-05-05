@@ -755,6 +755,15 @@ const en = {
     report_for: 'Report for',
     brought_forward: 'Brought Forward',
     running_net: 'Net Balance',
+    stat_total: 'Total',
+    stat_avg: 'Avg',
+    stat_median: 'Median',
+    penalty: 'Penalty',
+    amount: 'Amount',
+    quantity: 'Quantity',
+    planned: 'Planned',
+    last_event: 'Last Event',
+    gem_type_step: 'Step',
   },
 
   battery: {

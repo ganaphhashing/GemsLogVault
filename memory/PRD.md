@@ -65,6 +65,19 @@ A personal finance & habit tracking app built with React Native (Expo) and a loc
 ---
 
 ## What's Been Implemented (Changelog)
+### Session: May 2026 — Round 18: Missed Notes + Tabular Multi-Day Report + PDF Sync (COMPLETE)
+- **🔴 P0 — Measurement "Missed" Notes Bug** FIXED:
+  - Root cause: `CalendarAudit.tsx` line 240 and `index.tsx` line 927 hardcoded `'No Reading Logged'` as the notes column, ignoring user's typed notes.
+  - Fix: Save `modalNotes` / `qlNotes` verbatim. Display falls back to localized `t('ca.no_reading_logged')` only when notes is empty.
+- **🔴 P0 — Timezone Bug on `today`** FIXED: `today` was using UTC date (`toISOString`) — off by 1 day for IST users at midnight. Now uses local `getFullYear/getMonth/getDate`.
+- **🟢 P0 — Master-Filtered House Report (Dual-Mode)**:
+  - Single-day (`fromDate === toDate`): existing `MasterRow` (status + reading + credits + user notes).
+  - Multi-day (`fromDate !== toDate`): new `AggregateRow` component with Counts (Scheduled/Done/Missed/NoLog/Exec%), Math Total/Avg/Median for Amount+Quantity (financial) or Channel 1+Channel 2 (measurement), Aggregates Credits/Net Balance/Penalty, Metadata (Type/Frequency/Notification/Last Event/Planned values/Channel names).
+- **🟢 P0 — Penalty in Financial Summary**: New Penalty cell + Net Balance now includes Penalty in formula. BF accumulates pre-period penalties.
+- **🟢 PDF Export Sync**: `exportHouseUnifiedPDF(houseId, fromDate?, toDate?)` accepts date range, filters BF + period logs accordingly, label switches between single-day and multi-day.
+- **🟢 Localization (15/15, 9 new keys per locale ≈ 135 translations)**: stat_total, stat_avg, stat_median, penalty, amount, quantity, planned, last_event, gem_type_step.
+- **🟢 EAS preview build queued** (3rd of session): https://expo.dev/accounts/saurabhstuvw/projects/gemslogvault/builds/d041aa2a-c173-4fda-a271-0213f711085b
+
 ### Session: May 2026 — Round 17: Recursive Amount Bug + Period-Scoped Report + Brought Forward (COMPLETE)
 - **🔴 P0 — Recursive Financial Amount Inflation Bug (CalendarAudit)** FIXED:
   - Root cause: `CalendarAudit.tsx` `openLogModal()` set `modalAmount = existing.amount` (which is the TOTAL: unit × qty), then on save re-computed `total = modalAmount × quantity` → squaring on every re-edit (60 → 120 → 240 → 480...).

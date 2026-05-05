@@ -607,6 +607,15 @@ const mr = {
     period_180d: '180 दिवस',
     period_1y: '1 वर्ष',
     period_2y: '2 वर्षे',
+    stat_total: 'एकूण',
+    stat_avg: 'सरासरी',
+    stat_median: 'मध्यम',
+    penalty: 'दंड',
+    amount: 'रक्कम',
+    quantity: 'मात्रा',
+    planned: 'योजना',
+    last_event: 'शेवटची घटना',
+    gem_type_step: 'पाऊल',
   },
 
   battery: {

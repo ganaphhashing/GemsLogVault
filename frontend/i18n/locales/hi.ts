@@ -680,6 +680,15 @@ const hi = {
     period_180d: '180 दिन',
     period_1y: '1 वर्ष',
     period_2y: '2 वर्ष',
+    stat_total: 'कुल',
+    stat_avg: 'औसत',
+    stat_median: 'मध्यक',
+    penalty: 'जुर्माना',
+    amount: 'राशि',
+    quantity: 'मात्रा',
+    planned: 'योजना',
+    last_event: 'अंतिम घटना',
+    gem_type_step: 'क़दम',
   },
 
   battery: {

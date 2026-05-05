@@ -924,7 +924,9 @@ export default function HouseDashboard() {
       }
     } else if (nonFinancial) {
       if (qlStatus === 'missed') {
-        await upsertGemLog(qlGemId, logDate, 0, 'No Reading Logged', 'missed', 0, 0, 0, 0, 0, 0, 0);
+        // Save user-entered notes verbatim; display falls back to localized
+        // "No Reading Logged" only when notes is empty.
+        await upsertGemLog(qlGemId, logDate, 0, qlNotes, 'missed', 0, 0, 0, 0, 0, 0, 0);
       } else {
         const v1 = parseInt(qlVal1) || 0;
         const v2 = parseInt(qlVal2) || 0;

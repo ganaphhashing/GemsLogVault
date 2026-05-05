@@ -684,6 +684,15 @@ const ar = {
     period_180d: '180 يومًا',
     period_1y: 'سنة واحدة',
     period_2y: 'سنتان',
+    stat_total: 'الإجمالي',
+    stat_avg: 'المتوسط',
+    stat_median: 'الوسيط',
+    penalty: 'غرامة',
+    amount: 'المبلغ',
+    quantity: 'الكمية',
+    planned: 'المخطط',
+    last_event: 'آخر حدث',
+    gem_type_step: 'خطوة',
   },
 
   battery: {
